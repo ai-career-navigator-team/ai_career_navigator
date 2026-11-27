@@ -70,7 +70,9 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
             menuId={sidebarDialogId}
             menuOpen={sidebarOpen}
             onMenuClick={() => {
-              sidebarDialog.current.showModal()
+              const dialog = sidebarDialog.current
+              dialog.showModal()
+              dialog.querySelector('.sidebar-close-button')?.focus()
               openSidebar()
             }}
           />

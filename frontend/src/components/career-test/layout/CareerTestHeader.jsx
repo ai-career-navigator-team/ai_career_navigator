@@ -19,8 +19,8 @@ export default function CareerTestHeader({ menuId, menuOpen, onMenuClick }) {
       >
         <Menu aria-hidden="true" />
       </button>
-      <Link className="career-test-brand" to="/career-test">
-        <img src={mascot} alt="" width="1491" height="1055" />
+      <Link className="career-test-brand" to="/dashboard" draggable={false}>
+        <img src={mascot} alt="" width="1491" height="1055" draggable={false} />
         <span>AI Career Test</span>
       </Link>
     </header>
