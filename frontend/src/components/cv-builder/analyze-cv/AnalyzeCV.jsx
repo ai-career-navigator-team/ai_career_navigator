@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, ScanText } from 'lucide-react'
 import AnalysisCategories from './AnalysisCategories'
@@ -8,6 +8,10 @@ import '../../../styles/analyze-cv.css'
 
 export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const heading = useRef(null)
+  const [settings, setSettings] = useState({
+    jobTitle: '', industry: '', specialization: '', customIndustry: '',
+    customSpecialization: '', careerLevel: '', targetMarket: ''
+  })
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -31,7 +35,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
       </header>
 
       <CVSourcePicker savedCVId={savedCVId} onCreate={onCreate} />
-      <AnalysisSettings />
+      <AnalysisSettings settings={settings} onChange={patch => setSettings(previous => ({ ...previous, ...patch }))} />
       <AnalysisCategories />
 
       <footer className="analyze-cv-actions">

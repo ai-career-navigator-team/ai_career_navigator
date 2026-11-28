@@ -5,6 +5,7 @@
 // ==========================================
 
 // Import country data
+import { careerLevels } from '../careerLevels'
 import { Country } from 'country-state-city'
 // Import international phone number input
 import PhoneInput from 'react-phone-number-input'
@@ -18,17 +19,6 @@ import { UserRound } from 'lucide-react'
 // ==========================================
 
 const countries = Country.getAllCountries()
-
-const careerLevels = [
-  'Student',
-  'Recent Graduate',
-  'Entry Level',
-  'Mid Level',
-  'Senior Level',
-  'Manager',
-  'Executive',
-  'Career Changer'
-]
 
 const MAX_SUMMARY_LENGTH = 500
 
