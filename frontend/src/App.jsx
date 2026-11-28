@@ -49,10 +49,21 @@ const router = createBrowserRouter([
       },
       {
         path: 'assessment',
+        lazy: async () => ({ Component: (await import('./components/career-test/assessment/AssessmentLayout')).default }),
         children: [
           {
             index: true,
             lazy: async () => ({ Component: (await import('./components/career-test/assessment/Assessment')).default })
+          },
+          {
+            path: 'completed/:sessionId',
+            handle: { assessmentBreadcrumb: 'Completed' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/AssessmentCompletion')).default })
+          },
+          {
+            path: 'session',
+            handle: { assessmentBreadcrumb: 'Session' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/session/AssessmentSession')).default })
           }
         ]
       },
