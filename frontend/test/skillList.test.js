@@ -6,11 +6,15 @@ import { createServer } from 'vite'
 
 let server
 let SkillList
+let SkillFormModal
+let RemoveSkillModal
 
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, ws: false, watch: null } })
   const module = await server.ssrLoadModule('/src/components/my-skills/profile/SkillList.jsx')
   SkillList = module.default
+  SkillFormModal = (await server.ssrLoadModule('/src/components/my-skills/profile/SkillFormModal.jsx')).default
+  RemoveSkillModal = (await server.ssrLoadModule('/src/components/my-skills/profile/RemoveSkillModal.jsx')).default
 })
 
 after(async () => {
@@ -22,10 +26,10 @@ function renderList(skills) {
 }
 
 function skill(proficiency, assessment = null) {
-  return { id: 'test-skill', name: 'Test skill', category: 'Test category', proficiency, assessment }
+  return { id: 'test-skill', name: 'Test skill', category: 'Creative Skills', proficiency, assessment }
 }
 
-test('an empty collection preserves the empty state and enables only Add Skill', () => {
+test('an empty collection preserves the empty state with Add Skill enabled', () => {
   const page = renderList([])
   assert.match(page, /No skills added yet/)
   assert.match(page, /Your skills and proficiency levels will appear here./)
@@ -42,16 +46,41 @@ test('each proficiency renders five segments, the correct fill, and a readable l
     const page = renderList([skill(level)])
     const score = index + 1
     assert.match(page, /<h3>Test skill<\/h3>/)
-    assert.match(page, /Test category/)
+    assert.match(page, /Creative Skills/)
     assert.match(page, new RegExp(`aria-valuenow="${score}" aria-valuetext="${level}, level ${score} of 5"`))
     assert.equal([...page.matchAll(/data-filled=/g)].length, 5)
     assert.equal([...page.matchAll(/data-filled="true"/g)].length, score)
     assert.match(page, /Self-reported/)
     assert.match(page, /Not assessed/)
-    assert.match(page, /aria-label="Edit Test skill" disabled=""/)
-    assert.match(page, /aria-label="Remove Test skill" disabled=""/)
+    assert.match(page, /aria-label="Actions for Test skill" aria-haspopup="menu" aria-expanded="false"/)
+    assert.doesNotMatch(page, /role="menuitem"/)
     assert.doesNotMatch(page, /No skills added yet/)
   }
+})
+
+test('the edit form prepopulates self-reported fields and labels the separate assessment result', () => {
+  const selected = { ...skill('Beginner', { status: 'completed', proficiency: 'Expert' }), description: 'A note' }
+  const page = renderToStaticMarkup(createElement(SkillFormModal, { skill: selected, skills: [selected] }))
+
+  assert.match(page, />Edit Skill<\/h2>/)
+  assert.match(page, /value="Test skill"/)
+  assert.match(page, /<option selected="">Creative Skills<\/option>/)
+  assert.match(page, /<option selected="">Beginner<\/option>/)
+  assert.match(page, />A note<\/textarea>/)
+  assert.match(page, /Assessed level: Expert\. This field edits your self-reported level\./)
+  assert.match(page, /Only capitalization or spacing can change/)
+  assert.match(page, />Save Changes<\/button>/)
+})
+
+test('removal discloses the selected record and the relevant assessment impact', () => {
+  const render = assessment => renderToStaticMarkup(createElement(RemoveSkillModal, { skill: skill('Expert', assessment) }))
+  const completed = render({ status: 'completed', proficiency: 'Expert' })
+  assert.match(completed, />Remove Skill\?<\/h2>/)
+  assert.match(completed, /remove <strong>Test skill<\/strong> from your skill profile/)
+  assert.match(completed, /The completed assessment record for this skill will also be removed\./)
+  assert.match(completed, /This action cannot be undone\./)
+  assert.match(render({ status: 'in-progress' }), /The in-progress assessment for this skill will also be removed\./)
+  assert.doesNotMatch(render(null), /assessment.*also be removed/)
 })
 
 test('assessment status and proficiency provenance render independently', () => {

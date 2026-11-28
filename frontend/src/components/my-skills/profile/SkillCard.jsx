@@ -1,3 +1,4 @@
+import SkillActionMenu from './SkillActionMenu'
 import SkillProficiencyMeter from './SkillProficiencyMeter'
 import { getSkillProficiency } from './skillModel.js'
 
@@ -6,8 +7,7 @@ const assessmentLabels = {
   completed: 'Assessment completed',
 }
 
-/** @param {{ skill: import('./skillModel.js').Skill }} props */
-export default function SkillCard({ skill }) {
+export default function SkillCard({ skill, onEdit, onRemove }) {
   const { level, source } = getSkillProficiency(skill)
   const assessmentStatus = assessmentLabels[skill.assessment?.status] ?? 'Not assessed'
 
@@ -29,10 +29,7 @@ export default function SkillCard({ skill }) {
 
       <p className="skill-profile__assessment-status">{assessmentStatus}</p>
 
-      <div className="skill-profile__actions">
-        <button type="button" aria-label={`Edit ${skill.name}`} disabled>Edit</button>
-        <button type="button" aria-label={`Remove ${skill.name}`} disabled>Remove</button>
-      </div>
+      <SkillActionMenu skill={skill} onEdit={onEdit} onRemove={onRemove} />
     </li>
   )
 }

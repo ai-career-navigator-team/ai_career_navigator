@@ -258,17 +258,57 @@
 }
 
 .skill-profile__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  position: relative;
+  justify-self: end;
   font-size: .875rem;
 }
 
-.skill-profile__actions button {
-  padding: 3px 8px;
-  border: 1px solid #cdbcdf;
-  border-radius: 6px;
+.skill-profile__actions-trigger {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #d3bfe6;
+  border-radius: 8px;
+  background: #faf7ff;
   color: #493c61;
+  cursor: pointer;
+}
+
+.skill-profile__actions-trigger:hover,
+.skill-profile__actions-trigger[aria-expanded='true'] {
+  background: #eadcf9;
+}
+
+.skill-profile__actions [role='menu'] {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 148px;
+  padding: 5px;
+  border: 1px solid #d3bfe6;
+  border-radius: 10px;
+  background: #faf7ff;
+  box-shadow: 0 6px 18px #48217330;
+}
+
+.skill-profile__actions [role='menuitem'] {
+  min-height: 40px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  text-align: start;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.skill-profile__actions [role='menuitem']:is(:focus, :hover) {
+  background: #eadcf9;
+}
+
+.skill-profile__actions [role='menuitem']:last-child {
+  color: #9e1937;
 }
 
 .skill-profile__empty {

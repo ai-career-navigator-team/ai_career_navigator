@@ -2,15 +2,14 @@ import { ListChecks, Plus, Search } from 'lucide-react'
 import { useId } from 'react'
 import SkillCard from './SkillCard'
 
-/** @param {{ skills: readonly import('./skillModel.js').Skill[], onAddSkill: import('react').MouseEventHandler<HTMLButtonElement> }} props */
-export default function SkillList({ skills, onAddSkill }) {
+export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkill, onRemoveSkill }) {
   const titleId = useId()
 
   return (
     <section className="skill-profile__panel" aria-labelledby={titleId}>
       <div className="skill-profile__list-heading">
         <h2 id={titleId}>My Skills</h2>
-        <button className="skill-profile__add" type="button" aria-haspopup="dialog" onClick={onAddSkill}>
+        <button ref={addButtonRef} className="skill-profile__add" type="button" aria-haspopup="dialog" onClick={onAddSkill}>
           <Plus size={17} aria-hidden="true" />
           Add Skill
         </button>
@@ -34,7 +33,9 @@ export default function SkillList({ skills, onAddSkill }) {
 
       {skills.length > 0 ? (
         <ul className="skill-profile__skill-list" aria-labelledby={titleId} role="list">
-          {skills.map(skill => <SkillCard key={skill.id} skill={skill} />)}
+          {skills.map(skill => (
+            <SkillCard key={skill.id} skill={skill} onEdit={onEditSkill} onRemove={onRemoveSkill} />
+          ))}
         </ul>
       ) : (
         <table className="skill-profile__table" aria-labelledby={titleId}>

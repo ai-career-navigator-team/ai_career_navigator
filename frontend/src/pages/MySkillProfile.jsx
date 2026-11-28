@@ -1,11 +1,12 @@
 import { ArrowLeft, ClipboardCheck, Sparkles } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
 import SkillOverview from '../components/my-skills/profile/SkillOverview'
 import SkillList from '../components/my-skills/profile/SkillList'
-import AddSkillModal from '../components/my-skills/profile/AddSkillModal'
-import { createSelfReportedSkill, hasSkillName } from '../components/my-skills/profile/skillModel.js'
+import SkillFormModal from '../components/my-skills/profile/SkillFormModal'
+import RemoveSkillModal from '../components/my-skills/profile/RemoveSkillModal'
+import { createSelfReportedSkill, hasSkillName, updateSkill } from '../components/my-skills/profile/skillModel.js'
 import '../styles/my-skills.css'
 import '../styles/my-skill-profile.css'
 
@@ -27,22 +28,39 @@ export default function MySkillProfile() {
   /** @type {import('../components/my-skills/profile/skillModel.js').Skill[]} */
   const initialSkills = []
   const [skills, setSkills] = useState(initialSkills)
-  const [isAddSkillOpen, setIsAddSkillOpen] = useState(false)
-  const addSkillTrigger = useRef(null)
+  const [dialog, setDialog] = useState(null)
+  const addButton = useRef(null)
+  const returnFocus = useRef(null)
+  const selectedSkill = dialog?.id ? skills.find(skill => skill.id === dialog.id) : null
 
-  function openAddSkill(event) {
-    addSkillTrigger.current = event.currentTarget
-    setIsAddSkillOpen(true)
+  useLayoutEffect(() => {
+    if (dialog || !returnFocus.current) return
+    const target = returnFocus.current.isConnected ? returnFocus.current : addButton.current
+    target?.focus()
+    returnFocus.current = null
+  }, [dialog])
+
+  function openDialog(type, trigger, id) {
+    returnFocus.current = trigger
+    setDialog({ type, id })
   }
 
-  function closeAddSkill() {
-    setIsAddSkillOpen(false)
-    addSkillTrigger.current?.focus()
+  function closeDialog() {
+    setDialog(null)
   }
 
-  function addSkill(fields) {
+  function saveSkill(fields) {
+    if (selectedSkill) {
+      setSkills(current => updateSkill(current, selectedSkill.id, fields))
+      return
+    }
+
     const skill = createSelfReportedSkill(fields)
     setSkills(current => hasSkillName(current, skill.name) ? current : [...current, skill])
+  }
+
+  function removeSkill(id) {
+    setSkills(current => current.filter(skill => skill.id !== id))
   }
 
   return (
@@ -59,8 +77,19 @@ export default function MySkillProfile() {
           </div>
 
           <SkillOverview skills={skills} />
-          <SkillList skills={skills} onAddSkill={openAddSkill} />
-          {isAddSkillOpen && <AddSkillModal skills={skills} onAdd={addSkill} onDismiss={closeAddSkill} />}
+          <SkillList
+            skills={skills}
+            addButtonRef={addButton}
+            onAddSkill={event => openDialog('add', event.currentTarget)}
+            onEditSkill={(id, trigger) => openDialog('edit', trigger, id)}
+            onRemoveSkill={(id, trigger) => openDialog('remove', trigger, id)}
+          />
+          {(dialog?.type === 'add' || (dialog?.type === 'edit' && selectedSkill)) && (
+            <SkillFormModal skills={skills} skill={selectedSkill} onSave={saveSkill} onDismiss={closeDialog} />
+          )}
+          {dialog?.type === 'remove' && selectedSkill && (
+            <RemoveSkillModal skill={selectedSkill} onRemove={removeSkill} onDismiss={closeDialog} />
+          )}
 
           <div className="skill-profile__features">
             <SkillProfilePanel icon={ClipboardCheck} title="Skill Assessment">

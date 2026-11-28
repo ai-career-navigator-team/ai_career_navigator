@@ -1,4 +1,4 @@
-.add-skill-dialog {
+.skill-dialog {
   position: fixed;
   inset: 0;
   width: min(560px, calc(100% - 24px));
@@ -15,16 +15,16 @@
   box-shadow: 0 18px 56px #26113c4d;
 }
 
-.add-skill-dialog::backdrop {
+.skill-dialog::backdrop {
   background: #20103180;
 }
 
-.add-skill-dialog h2 {
+.skill-dialog h2 {
   margin-bottom: 16px;
   font-size: 1.4rem;
 }
 
-.add-skill-dialog form {
+.skill-dialog form {
   display: grid;
   gap: 14px;
 }
@@ -69,11 +69,11 @@
 }
 
 .add-skill-dialog__field [aria-invalid='true'] {
-  border-color: #a01947;
+  border-color: #5a1a9d;
 }
 
 .add-skill-dialog__error {
-  color: #95153f;
+  color: #491089;
   font-weight: 650;
 }
 
@@ -90,13 +90,13 @@
 }
 
 .add-skill-dialog__suggestions ul,
-.add-skill-dialog__actions {
+.skill-dialog__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.add-skill-dialog button {
+.skill-dialog button {
   border: 1px solid #bfa8d7;
   border-radius: 8px;
   background: #f0e5fb;
@@ -110,11 +110,11 @@
   padding: 4px 10px;
 }
 
-.add-skill-dialog__actions {
+.skill-dialog__actions {
   justify-content: flex-end;
 }
 
-.add-skill-dialog__actions button {
+.skill-dialog__actions button {
   min-height: 44px;
   padding-inline: 16px;
 }
@@ -125,13 +125,29 @@
   color: #fff;
 }
 
-.add-skill-dialog button:hover {
+.skill-dialog button:hover {
   filter: brightness(.94);
 }
 
-.add-skill-dialog :is(input, textarea, select, button):focus-visible {
+.skill-dialog :is(input, textarea, select, button):focus-visible {
   outline: 2px solid #5a1a9d;
   outline-offset: 2px;
+}
+
+.remove-skill-dialog {
+  width: min(456px, calc(100% - 24px));
+  overflow-wrap: anywhere;
+}
+
+.remove-skill-dialog__description {
+  display: grid;
+  gap: 8px;
+}
+
+.skill-dialog .skill-dialog__destructive {
+  border-color: #9e1937;
+  background: #9e1937;
+  color: #fff;
 }
 
 @media (max-width: 480px) {
