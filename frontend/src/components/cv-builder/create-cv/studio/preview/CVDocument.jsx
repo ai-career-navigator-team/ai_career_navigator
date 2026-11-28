@@ -5,7 +5,7 @@ import CVSection, { CVText } from './CVSection'
 import { customFields, entryHasContent, standardSections } from '../sections/sectionCatalog'
 import { getSectionGroups } from '../sections/sectionDefaults'
 import { formatDocumentDate, getLocalization } from '../international/localizationUtils'
-import { getDocumentSectionTitle } from './documentContent'
+import { getDocumentSectionTitle, getVisibleHistoryEntries } from './documentContent'
 import './cv-document.css'
 
 function hasText(entries, fields) {
@@ -22,8 +22,8 @@ function TextList({ values }) {
 
 function getSections(cvData, layout, localization) {
   const { basicInformation, workExperience = [], education = [], skills = {} } = cvData
-  const work = hasText(workExperience, ['jobTitle', 'company', 'location', 'employmentType', 'startDate', 'endDate', 'description'])
-  const study = hasText(education, ['degree', 'institution', 'fieldOfStudy', 'location', 'startDate', 'endDate', 'grade', 'description'])
+  const work = getVisibleHistoryEntries(workExperience)
+  const study = getVisibleHistoryEntries(education, true)
   const technical = (skills.technicalSkills ?? []).filter(value => value.trim())
   const soft = (skills.softSkills ?? []).filter(value => value.trim())
   const languages = hasText(skills.languages ?? [], ['name'])

@@ -31,6 +31,14 @@ export function orderHistory(entries, order) {
   })
 }
 
+const workFields = ['jobTitle', 'company', 'location', 'employmentType', 'startDate', 'endDate', 'description']
+const educationFields = ['degree', 'institution', 'fieldOfStudy', 'location', 'startDate', 'endDate', 'grade', 'description']
+
+export function getVisibleHistoryEntries(entries, studying = false) {
+  const fields = studying ? educationFields : workFields
+  return entries.filter(entry => fields.some(field => entry[field]?.trim()))
+}
+
 export function getDocumentSectionTitle({ id, title, custom }, settings, localization) {
   return localization.headings && localization.locale !== 'en' && !custom && !settings?.[id]?.title
     ? localization.heading(id)

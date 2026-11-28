@@ -13,7 +13,7 @@ export default function CVViewer({ cv, onClose, onEdit }) {
         <h2 dir="auto">{cv.title || 'Untitled CV'}</h2>
         <div className="cv-section-actions">
           <button type="button" className="cv-design-action" onClick={onClose}>Close viewer</button>
-          <button type="button" className="cv-design-action" onClick={() => onEdit(cv)}>{cv.status === 'draft' ? 'Resume draft' : 'Edit CV'}</button>
+          {onEdit && <button type="button" className="cv-design-action" onClick={() => onEdit(cv)}>{cv.status === 'draft' ? 'Resume draft' : 'Edit CV'}</button>}
         </div>
       </div>
       <CVPreview cvData={cvData} template={template} exportTitle={cv.title} titleId={titleId} />
