@@ -1,6 +1,30 @@
 # Career Test backend integration
 
-The contracts below are provisional and subject to frontend and backend agreement. The current frontend stores completed assessments in browser IndexedDB and returns an unavailable analysis status. The assessment has no established psychometric validation.
+The contracts below are provisional and subject to frontend and backend agreement. Phase 02 uses a development-only question adapter, browser-local drafts and completed snapshots, and a local Results adapter that reports `unavailable`. The assessment has no established psychometric validation.
+
+## Assessment generation and session contract
+
+The frontend calls asynchronous `requestAssessment()` to obtain a session ID, then `getAssessment(id)` to retrieve its question set. The service checks that the returned ID matches and that the payload meets the session contract. The preview uses `preview-1` for `schemaVersion`, `frameworkVersion`, and `questionSetVersion`. A production build deliberately excludes the development adapter and reports generation as unavailable until an authenticated backend adapter is connected.
+
+A session includes `id`, the three versions, an ISO 8601 `createdAt`, `totalQuestionCount: 20`, and the original ordered `questions` array. The five dimensions are `career-personality`, `career-interests`, `skills-strengths`, `work-values`, and `work-preferences`, with four questions each. Every question includes a unique stable `id`, `dimension`, `constructId`, `type`, `statement`, and boolean `required`. `instructions` is optional. Choice options have stable IDs unique within their question and nonempty labels.
+
+| Question type | Options and answer value |
+| --- | --- |
+| `likert-5` | Exactly five ordered options. The answer contains one selected option ID. |
+| `single-choice` | At least two options. The answer contains one selected option ID. |
+| `multiple-choice` | At least two options. The answer contains distinct selected option IDs. |
+| `situational` | At least two predefined options. The answer contains one selected option ID. |
+| `open_ended` | No options. The answer is a plain string with original line breaks. The default limit is 2,000 UTF-16 code units. A question can supply a positive integer `maxResponseLength`. |
+
+The frontend validates answers against the original question IDs, option IDs, selection cardinality, and written length. An empty selection or whitespace-only response counts as unanswered. Optional unanswered questions do not block submission, while malformed supplied answers and unknown question IDs do. Progress is the proportion of questions with valid answers. Submission checks readiness independently and revalidates the answers before completion.
+
+## Draft persistence and recovery
+
+Save & Exit writes a `draftVersion: 1` record with `status: in_progress`, `workspaceId`, the original session, answer pairs, `currentQuestionId`, zero-based `questionIndex`, and `updatedAt`. Saves update the same workspace/session key. Resume checks compatibility and restores the original question order, answers, and position. If several drafts exist, the frontend selects the latest valid one, breaking ties by session ID. An all-invalid set surfaces recovery. Start New validates the replacement session before removing the selected draft and checks that the draft has not changed in the meantime.
+
+Generation or storage failures surface a recovery message. Retry repeats the failed operation. Failed saves or submissions preserve the stored draft and the current answers. Unsuccessful generation during Start New preserves the selected draft. Pending operations guard against duplicate confirmations, and obsolete requests cannot replace the active workspace's UI.
+
+Drafts and completed snapshots live in IndexedDB for the current browser origin and profile. Access also depends on the active workspace identifier and its revocation state. There is no autosave or cross-device sync. Clearing site data can remove saved drafts and completed records. Sign-out revokes workspace access, while the local records can remain in storage.
 
 ## Completed assessment
 
@@ -42,3 +66,9 @@ The frontend calls `retrieve(workspaceId, sessionId, signal)`. The service verif
 The backend must independently validate authenticated identity, assessment ownership and completed status, question-set identity, framework and schema compatibility, analysis permissions, and results ownership. Local workspace isolation only controls access to browser data. The backend owns authoritative submission validation, validated scoring, analysis methodology, and the lifecycle of an analysis. Interpretations and recommendations must use actual assessment data. The application should render analysis text as text and avoid logging credentials or assessment content.
 
 Confirm the API and authentication scheme, error mapping, how analysis starts, idempotency keys for analysis creation and retries, result retention, version negotiation, and the presentation of scores and methodology before integration. A network retry or repeated route visit must never create duplicate analysis records.
+
+## Phase 02 verification and limitations
+
+The approved functional baseline recorded 247 passing checks, including isolated Chrome workflows, the eleven-width responsive matrix, and an Apple WebKit smoke test. The owner separately approved manual acceptance. The final checkpoint reran the 44 contract tests, production build, lint, and fixture exclusion. Direct Safari automation, Firefox, screen readers, physical devices, and mobile software keyboards were outside the verified coverage. Live authenticated generation, scoring, and results remain future integration work.
+
+The production build retains the existing Vite large-chunk warning. Lint succeeds with nine baseline warnings in the auth service, AI Assistant, and UserContext.
