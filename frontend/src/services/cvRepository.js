@@ -1,4 +1,4 @@
-import { isCVWorkspaceActive } from './cvWorkspace'
+import { isCVWorkspaceActive, workspaceRevocationPrefix } from './cvWorkspace'
 
 const databaseName = 'ai-career-cvs'
 const storeName = 'cvs'
@@ -28,15 +28,32 @@ function openDatabase() {
   })
 }
 
-async function transaction(mode, action) {
+async function transaction(mode, action, protectedWorkspace) {
   const db = await openDatabase()
   try {
+    if (protectedWorkspace) requireWorkspace(protectedWorkspace)
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, mode)
       let value
       let failure
-      tx.oncomplete = () => resolve(value)
-      tx.onabort = () => reject(failure ?? tx.error ?? new Error('CV transaction was aborted.'))
+      function revoke(event) {
+        if (event.key === workspaceRevocationPrefix + protectedWorkspace && event.newValue) {
+          try { abort(new Error('Workspace unavailable.')) } catch { /* A committed transaction is checked on completion. */ }
+        }
+      }
+      if (protectedWorkspace) window.addEventListener('storage', revoke)
+      function cleanup() {
+        if (protectedWorkspace) window.removeEventListener('storage', revoke)
+      }
+      tx.oncomplete = () => {
+        cleanup()
+        if (protectedWorkspace && !isCVWorkspaceActive(protectedWorkspace)) reject(new Error('Workspace unavailable.'))
+        else resolve(value)
+      }
+      tx.onabort = () => {
+        cleanup()
+        reject(failure ?? tx.error ?? new Error('CV transaction was aborted.'))
+      }
       const complete = result => { value = result }
       const abort = error => {
         failure = error
@@ -114,6 +131,38 @@ export const cvRepository = {
       complete(saved)
     })
   },
+  saveAnalysisCopy(workspaceId, sourceId, revision, record) {
+    requireWorkspace(workspaceId)
+    if (!sourceId || !revision || !record.id || record.id === sourceId) {
+      return Promise.reject(new Error('An independent copy ID and analyzed revision are required.'))
+    }
+    const saved = { ...record, workspaceId }
+    return transaction('readwrite', (store, complete, abort) => {
+      const original = store.get(sourceId)
+      original.onsuccess = () => {
+        const source = original.result
+        if (!isCVWorkspaceActive(workspaceId) || source?.workspaceId !== workspaceId ||
+            (source.updatedAt ?? source.createdAt) !== revision) {
+          abort(new Error('The source revision is no longer available.'))
+          return
+        }
+        const request = store.get(record.id)
+        request.onsuccess = () => {
+          if (!isCVWorkspaceActive(workspaceId)) { abort(new Error('Workspace unavailable.')); return }
+          const existing = request.result
+          if (!existing) {
+            store.add(saved)
+            complete(saved)
+          } else if (existing.workspaceId === workspaceId && existing.createdAt === saved.createdAt &&
+              JSON.stringify({ ...existing, updatedAt: saved.updatedAt }) === JSON.stringify(saved)) {
+            // Recover a committed retry without writing or replacing the existing copy.
+            complete(existing)
+          } else abort(new Error('The copy identity is already in use.'))
+        }
+      }
+    }, workspaceId)
+  },
+
   rename(workspaceId, id, title) {
     return change(workspaceId, id, (store, current) => {
       const saved = { ...current, title, updatedAt: new Date().toISOString() }

@@ -29,3 +29,14 @@ export async function resolveAnalyzedSavedCV(selected, workspaceId) {
     return { error: 'unavailable' }
   }
 }
+
+export async function resolveHistoricalSource(document, workspaceId) {
+  if (!isCVWorkspaceActive(workspaceId) || document?.source !== 'saved' || !document.id || !document.revision) return null
+  try {
+    const record = await cvRepository.get(workspaceId, document.id)
+    return isCVWorkspaceActive(workspaceId) && record &&
+      (record.updatedAt ?? record.createdAt) === document.revision && createAnalysisSnapshot(record) ? record : null
+  } catch {
+    return null
+  }
+}

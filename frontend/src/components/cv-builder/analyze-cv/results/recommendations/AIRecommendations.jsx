@@ -12,7 +12,7 @@ const choices = [['all', 'All'], ['high', 'High'], ['medium', 'Medium'], ['low',
 const uploadNotice = 'Your uploaded document will not be modified. Copy the reviewed suggestion to update your CV manually.'
 const protection = 'Your original CV will remain unchanged.'
 
-function RecommendationCard({ record, expanded, onToggle, saved, onSave, onCopy, onReview, labels, related, openFeedback, applied }) {
+function RecommendationCard({ record, expanded, onToggle, saved, onSave, onCopy, onReview, labels, related, openFeedback, applied, onPersistentSave }) {
   const id = useId()
   return (
     <article className="analysis-recommendation-card">
@@ -44,23 +44,26 @@ function RecommendationCard({ record, expanded, onToggle, saved, onSave, onCopy,
         <div className="analysis-recommendation-actions">
           <button className="analyze-cv-button" type="button" onClick={() => onCopy(record.suggested ?? record.explanation)}>
             {record.suggested ? 'Copy' : 'Copy Guidance'}</button>
-          <button className="analyze-cv-button" type="button" onClick={onSave}>{saved ? 'Unsave Suggestion' : 'Save Suggestion'}</button>
-          {record.suggested && <button className="analyze-cv-button analysis-use-suggestion" type="button" onClick={onReview}>Use Suggestion</button>}
+          {onSave && <button className="analyze-cv-button" type="button" onClick={onSave}>{saved ? 'Unsave Suggestion' : 'Save Suggestion'}</button>}
+          {onPersistentSave && <button className="analyze-cv-button" type="button" onClick={onPersistentSave}>Save to Saved Suggestions</button>}
+          {record.suggested && onReview && <button className="analyze-cv-button analysis-use-suggestion" type="button" onClick={onReview}>Use Suggestion</button>}
         </div>
       </div>
     </article>
   )
 }
 
-export default function AIRecommendations({ result, workspaceId, sectionJump, openFeedback, onDirty, priority, setPriority, section, setSection }) {
+export default function AIRecommendations({ result, workspaceId, sectionJump, openFeedback, onDirty, priority, setPriority, section, setSection, workingCopy, setWorkingCopy, historical, onSaveSuggestion, resolveApplication }) {
   const id = useId()
   const heading = useRef(null)
   const restore = useRef(null)
   const mounted = useRef(false)
   const [expanded, setExpanded] = useState(new Set())
   const [saved, setSaved] = useState(new Set())
+  const currentReview = useRef(null)
+  const applying = useRef(false)
+  const [reviewSource, setReviewSource] = useState(null)
   const [review, setReview] = useState(null)
-  const [workingCopy, setWorkingCopy] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState('')
   const [reviewStatus, setReviewStatus] = useState('')
@@ -77,7 +80,7 @@ export default function AIRecommendations({ result, workspaceId, sectionJump, op
     mounted.current = true
     return () => { mounted.current = false; onDirty(false) }
   }, [onDirty])
-  useEffect(() => { onDirty(dirty || Boolean(workingCopy)) }, [dirty, workingCopy, onDirty])
+  useEffect(() => { onDirty(dirty || Boolean(workingCopy) || saved.size > 0) }, [dirty, workingCopy, saved, onDirty])
   useEffect(() => {
     if (!sectionJump) return
     heading.current.focus({ preventScroll: true })
@@ -107,26 +110,55 @@ export default function AIRecommendations({ result, workspaceId, sectionJump, op
   }
 
   const closeReview = useCallback(() => {
+    currentReview.current = null
     setReview(null)
+    setReviewSource(null)
     setDirty(false)
     requestAnimationFrame(() => restore.current?.focus())
   }, [])
 
-  function applicationOptions(record, replacement) {
-    return { ...fixture, state: workingCopy, recommendation: record, replacement, attemptId: result.operationId,
+  async function persist(record, edited, feedback = setStatus) {
+    try {
+      await onSaveSuggestion(record.id, edited)
+      if (mounted.current && isCVWorkspaceActive(workspaceId)) feedback('Suggestion added to Saved Suggestions.')
+    } catch { if (mounted.current) feedback('Unable to save this suggestion. Try again.') }
+  }
+
+  function applicationOptions(record, replacement, resolved = fixture ?? reviewSource) {
+    return { ...resolved, state: workingCopy, recommendation: record, replacement, attemptId: result.operationId,
       workspaceId, authorized: isCVWorkspaceActive }
   }
 
-  function apply(text, confirmed) {
-    if (!fixture || !review) return
-    const next = applyReviewedSuggestion({ ...applicationOptions(review, text), confirmed })
-    if (!next) {
-      setReviewStatus('Unable to apply suggestion. The suggestion no longer matches the editable document or cannot be safely applied.')
-      return
+  function openReview(event, record) {
+    restore.current = event.currentTarget
+    const token = {}
+    currentReview.current = token
+    setReviewStatus('')
+    setReview(record)
+    if (resolveApplication && record.target) {
+      resolveApplication().then(resolved => {
+        if (mounted.current && currentReview.current === token && isCVWorkspaceActive(workspaceId)) setReviewSource(resolved)
+      }).catch(() => {})
     }
-    setWorkingCopy(next)
-    setStatus('Suggestion applied to working copy.')
-    closeReview()
+  }
+
+  async function apply(text, confirmed) {
+    if (applying.current || !review || !confirmed || (!fixture && !resolveApplication)) return
+    applying.current = true
+    const token = currentReview.current
+    try {
+      const resolved = fixture ?? await resolveApplication()
+      if (!mounted.current || currentReview.current !== token) return
+      const next = applyReviewedSuggestion({ ...applicationOptions(review, text, resolved), confirmed })
+      if (!next) throw new Error()
+      setWorkingCopy(next)
+      setStatus('Suggestion applied to working copy.')
+      closeReview()
+    } catch {
+      if (mounted.current && currentReview.current === token) {
+        setReviewStatus('Unable to apply suggestion. The suggestion no longer matches the editable document or cannot be safely applied.')
+      }
+    } finally { applying.current = false }
   }
 
   let empty
@@ -152,11 +184,11 @@ export default function AIRecommendations({ result, workspaceId, sectionJump, op
         {[['Recommendations', view.total], ['High Priority', view.high], ['Saved', view.saved]].map(([label, count]) =>
           <div key={label}><dt>{label}</dt><dd>{count ?? 'Count unavailable'}</dd></div>)}
       </dl>
-      <p>Suggestions are saved temporarily during this analysis.</p>
+      {!historical && <p>Bookmarks are temporary. Save to Saved Suggestions keeps an independent copy when available.</p>}
       {records.length > 0 && <>
         <div className="analysis-recommendation-filters">
           <div role="group" aria-label="Filter recommendations">
-            {choices.map(([key, label]) => <button type="button" className="analyze-cv-button" key={key}
+            {choices.filter(([key]) => !historical || key !== 'saved').map(([key, label]) => <button type="button" className="analyze-cv-button" key={key}
               aria-pressed={priority === key} onClick={() => setPriority(key)}>{label}</button>)}
           </div>
           <label> Section <select value={section} onChange={event => setSection(event.target.value)}>
@@ -174,12 +206,14 @@ export default function AIRecommendations({ result, workspaceId, sectionJump, op
         saved={saved.has(record.id)} expanded={expanded.has(record.id)} applied={workingCopy?.applied.has(record.id)}
         onToggle={() => toggle(setExpanded, record.id)} openFeedback={openFeedback}
         related={(record.findingIds ?? []).map(key => findings.get(key))}
-        onCopy={copy} onReview={event => { restore.current = event.currentTarget; setReviewStatus(''); setReview(record) }}
-        onSave={() => { toggle(setSaved, record.id); setStatus(saved.has(record.id) ? 'Suggestion removed from Saved.' : 'Suggestion saved for this analysis.') }} />)}
+        onCopy={copy} onReview={historical ? undefined : event => openReview(event, record)}
+        onPersistentSave={onSaveSuggestion ? () => persist(record) : undefined}
+        onSave={historical ? undefined : () => { toggle(setSaved, record.id); setStatus(saved.has(record.id) ? 'Suggestion removed from Saved.' : 'Suggestion saved for this analysis.') }} />)}
       {review && <ReviewSuggestionDialog record={review} sections={labels(review)} notice={notice}
         onClose={closeReview} onDirty={setDirty} onCopy={text => copy(text, setReviewStatus)} status={reviewStatus}
-        application={Boolean(fixture)} eligible={Boolean(fixture && canApplySuggestion(applicationOptions(review, review.suggested)))}
-        onApply={apply} />}
+        application={Boolean(fixture || resolveApplication)} eligible={Boolean((fixture || reviewSource) && canApplySuggestion(applicationOptions(review, review.suggested)))}
+        simulated={Boolean(fixture)}
+        onApply={apply} onSave={onSaveSuggestion ? text => persist(review, text, setReviewStatus) : undefined} />}
     </section>
   )
 }

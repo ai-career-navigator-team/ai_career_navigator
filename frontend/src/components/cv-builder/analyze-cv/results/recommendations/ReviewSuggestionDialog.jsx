@@ -4,7 +4,7 @@ import { editableFields, hasText } from '../../recommendations/recommendationVal
 import { findingPriorities } from '../../analysisResultValidation'
 
 export default function ReviewSuggestionDialog({ record, sections, notice, onClose, onDirty, onCopy, status,
-  eligible, onApply, application }) {
+  eligible, onApply, application, onSave, simulated }) {
   const id = useId()
   const [text, setText] = useState(record.suggested)
   const [confirmed, setConfirmed] = useState(false)
@@ -43,7 +43,7 @@ export default function ReviewSuggestionDialog({ record, sections, notice, onClo
           'Suggested text exceeds the field limit.' : limit ? text.length + ' / ' + limit + ' characters' : ''}</p>
         <h4>Why this improvement?</h4><p dir="auto">{record.explanation}</p>
         <p>{notice}</p>
-        {application && <p>Application changes only the isolated synthetic CV in memory.</p>}
+        {simulated && <p>Application changes only the isolated synthetic CV in memory.</p>}
         {record.applicability === 'unsupported' && <p>This suggestion can be copied for manual use.</p>}
         {unavailable && <div><strong>Unable to apply suggestion</strong>
           <p>The suggestion no longer matches the editable document or cannot be safely applied.</p></div>}
@@ -55,6 +55,8 @@ export default function ReviewSuggestionDialog({ record, sections, notice, onClo
           <button type="button" className="analyze-cv-button" onClick={() => edit(record.suggested)}>Reset</button>
           <button type="button" className="analyze-cv-button" onClick={close}>Cancel</button>
           <button type="button" className="analyze-cv-button" disabled={!hasText(text)} onClick={() => onCopy(text)}>Copy</button>
+          {onSave && <button type="button" className="analyze-cv-button" disabled={!valid}
+            onClick={() => onSave(text)}>Save to Saved Suggestions</button>}
           {application && record.applicability === 'structured' && <button type="button" className="analyze-cv-button"
             disabled={!eligible || !valid || !confirmed} onClick={() => onApply(text, confirmed)}>Apply Suggestion</button>}
         </div>

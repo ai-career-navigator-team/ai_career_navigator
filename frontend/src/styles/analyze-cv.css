@@ -1050,3 +1050,29 @@
 @media (max-width: 600px) {
   .analysis-recommendation-comparison { grid-template-columns: minmax(0, 1fr); }
 }
+
+.analysis-next, .analysis-library, .analysis-action-dialog { color: #071b60; overflow-wrap: anywhere; }
+.analysis-next, .analysis-library { display: grid; gap: 10px; min-width: 0; }
+.analyze-cv[hidden], .analysis-next > [role='status']:empty { display: none; }
+.analysis-action-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.analysis-action-dialog {
+  width: min(600px, calc(100% - 24px));
+  max-height: 90dvh;
+  padding: clamp(14px, 3vw, 24px);
+  background: white;
+  overflow: auto;
+}
+.analysis-action-dialog h2, .analysis-library h1, .analysis-library h2 { font-weight: 750; }
+.analysis-action-dialog > *, .analysis-action-dialog form > * { margin-block: 0 8px; }
+.analysis-action-dialog input, .analysis-library :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid #607ba6;
+  border-radius: 6px;
+  background: white;
+}
+.analysis-action-dialog input { display: block; width: 100%; }
+.analysis-library label { max-width: 100%; }
+.analysis-library article { display: grid; gap: 6px; min-width: 0; }
+.analysis-action-dialog :focus-visible, .analysis-library :focus-visible { outline: 2px solid #1767c1; outline-offset: 2px; }

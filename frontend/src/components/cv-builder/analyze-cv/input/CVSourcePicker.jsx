@@ -183,6 +183,11 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
 
   useImperativeHandle(sourceActions, () => ({
     browse,
+    reset: next => {
+      removeSelection()
+      if (next?.source === 'saved') confirmSaved(next.record)
+      else if (next) setSelection(next)
+    },
     selectSaved: () => openPicker('saved', browseButton.current ?? selectedHeading.current),
     invalidate: () => setDocumentInvalid(true)
   }))

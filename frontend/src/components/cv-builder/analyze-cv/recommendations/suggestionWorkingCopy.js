@@ -51,5 +51,6 @@ export function applyReviewedSuggestion(options) {
   owner[field] = replacement
   return { attemptId, workspaceId, sourceId: source.id, data,
     applied: new Set([...(state?.applied ?? []), recommendation.id]),
-    targets: new Set([...(state?.targets ?? []), key]) }
+    targets: new Set([...(state?.targets ?? []), key]),
+    reviewed: [...(state?.reviewed ?? []), { id: recommendation.id, replacement }] }
 }

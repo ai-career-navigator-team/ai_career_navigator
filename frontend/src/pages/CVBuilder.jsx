@@ -248,7 +248,7 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
             onCreate={() => openEditor()} {...cardActions} />
         )}
         {activeView === 'analyze' && (
-          <AnalyzeCV savedCVId={featureCV?.id} onBack={() => setActiveView(returnView)}
+          <AnalyzeCV profile={profile} onCopySaved={upsert} savedCVId={featureCV?.id} onBack={() => setActiveView(returnView)}
             onHome={() => setActiveView('home')} onCreate={() => openEditor(null, returnView)} />
         )}
         {activeView === 'optimize' && (

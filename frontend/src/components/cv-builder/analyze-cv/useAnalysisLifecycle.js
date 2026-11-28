@@ -25,7 +25,7 @@ export default function useAnalysisLifecycle({ workspaceId, enabled, readiness, 
     const run = { id: crypto.randomUUID(), controller: new AbortController() }
     const record = selection.record
     const document = record ? {
-      name: record.title || 'Untitled CV', source: 'saved', revision: record.updatedAt ?? record.createdAt ?? null
+      name: record.title || 'Untitled CV', id: record.id, source: 'saved', revision: record.updatedAt ?? record.createdAt ?? null
     } : { name: selection.file.name, source: 'upload', format: selection.format }
     const context = Object.freeze({ document: Object.freeze(document), settings: Object.freeze(normalizedSettings), selection })
     current.current = run

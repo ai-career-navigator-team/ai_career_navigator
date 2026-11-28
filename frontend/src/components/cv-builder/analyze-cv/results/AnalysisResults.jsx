@@ -7,14 +7,16 @@ import ScoreBreakdown from './ScoreBreakdown'
 import ScoreOverview from './ScoreOverview'
 import DetailedFeedback from './feedback/DetailedFeedback'
 import AIRecommendations from './recommendations/AIRecommendations'
+import AnalysisActions from '../actions/AnalysisActions'
 import SectionAnalysis from './sections/SectionAnalysis'
 
 const findingIcons = [CircleCheck, TrendingUp, CircleAlert]
 
-export default function AnalysisResults({ result, workspaceId, onAgain, onRecommendationDirty }) {
+export default function AnalysisResults({ result, workspaceId, actions, onRecommendationDirty }) {
   const heading = useRef(null)
   const tabRefs = useRef({})
   const findingRefs = useRef(new Map())
+  const [workingCopy, setWorkingCopy] = useState(null)
   const [activeFeedback, setActiveFeedback] = useState('strength')
 
   const [recommendationPriority, setRecommendationPriority] = useState('all')
@@ -53,7 +55,6 @@ export default function AnalysisResults({ result, workspaceId, onAgain, onRecomm
           <h1 ref={heading} tabIndex={-1}>CV Analysis Results</h1>
           <p>Understand your performance. Improve your potential.</p>
         </div>
-        <button type="button" className="analyze-cv-button" onClick={onAgain}>Analyze Again</button>
       </header>
       {result.provenance === 'demo' && (
         <aside className="analysis-results-demo">
@@ -64,7 +65,7 @@ export default function AnalysisResults({ result, workspaceId, onAgain, onRecomm
       {result.status === 'partial' && <p className="analysis-results-notice" role="status">
         <strong>Partial Results.</strong> Some evaluations are unavailable. Use Analyze Again to return to setup and retry.
       </p>}
-      <AnalysisDocumentSummary context={result.context} completedAt={result.completedAt} workspaceId={workspaceId} />
+      <AnalysisDocumentSummary context={result.context} completedAt={result.completedAt} workspaceId={workspaceId} historical={actions.historical} simulated={actions.simulated} />
       <ScoreOverview overall={result.overall} />
       <section>
         <h2>Findings Summary</h2>
@@ -100,16 +101,13 @@ export default function AnalysisResults({ result, workspaceId, onAgain, onRecomm
       <AIRecommendations result={result} workspaceId={workspaceId} sectionJump={sectionJump}
         priority={recommendationPriority} setPriority={setRecommendationPriority}
         section={recommendationSection} setSection={setRecommendationSection}
-        openFeedback={openFeedback} onDirty={onRecommendationDirty} />
+        openFeedback={openFeedback} onDirty={onRecommendationDirty}
+        workingCopy={workingCopy} setWorkingCopy={setWorkingCopy} historical={actions.historical} onSaveSuggestion={actions.saveSuggestion} resolveApplication={actions.resolveApplication} />
       <section className="analyze-cv-card analysis-results-summary">
         <h2>AI Summary</h2>
         <p dir="auto">{result.summary ?? 'Summary unavailable.'}</p>
       </section>
-      <footer className="analysis-results-actions">
-        <p>Saving analyses and improving CVs from results are coming later.</p>
-        <button type="button" className="analyze-cv-button" disabled>Save Analysis</button>
-        <button type="button" className="analyze-cv-button" disabled>Improve My CV</button>
-      </footer>
+      <AnalysisActions result={result} actions={actions} workingCopy={workingCopy} />
     </div>
   )
 }

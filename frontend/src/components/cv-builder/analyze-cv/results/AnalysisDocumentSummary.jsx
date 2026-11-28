@@ -7,11 +7,11 @@ import UploadedCVViewer from '../input/UploadedCVViewer'
 import { getAnalysisMarket } from '../input/analysisMarketCatalog'
 import { getIndustry, getSpecializations, specialIndustries } from '../input/industryCatalog'
 import { analysisCareerLevels } from '../utils/analysisSettingsValidation'
-import { resolveAnalyzedSavedCV } from '../utils/validateAnalysisSource'
+import { resolveAnalyzedSavedCV, resolveHistoricalSource } from '../utils/validateAnalysisSource'
 
 const completionFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function AnalysisDocumentSummary({ context, completedAt, workspaceId }) {
+export default function AnalysisDocumentSummary({ context, completedAt, workspaceId, historical, simulated }) {
   const { document, settings, selection } = context
   const [preview, setPreview] = useState(null)
   const [previewStatus, setPreviewStatus] = useState('idle')
@@ -30,7 +30,8 @@ export default function AnalysisDocumentSummary({ context, completedAt, workspac
     pending.current = request
     setPreviewStatus('checking')
     if (document.source === 'saved') {
-      const { record } = await resolveAnalyzedSavedCV(selection.record, workspaceId)
+      const record = historical ? await resolveHistoricalSource(document, workspaceId) :
+        (await resolveAnalyzedSavedCV(selection?.record, workspaceId)).record
       if (pending.current !== request || !isCVWorkspaceActive(workspaceId)) return
       if (record) setPreview({ record })
       setPreviewStatus(record ? 'idle' : 'unavailable')
@@ -53,10 +54,12 @@ export default function AnalysisDocumentSummary({ context, completedAt, workspac
     requestAnimationFrame(() => trigger.current?.focus())
   }
 
-  const canPreview = document.source === 'saved' || document.format === 'pdf'
+  const canPreview = historical ? !simulated && document.source === 'saved' && Boolean(document.revision) :
+    Boolean(selection) && (document.source === 'saved' || document.format === 'pdf')
   const fields = [
     ['Source', document.source === 'saved' ? 'My CVs' : 'Upload'],
     ['File type', document.format?.toUpperCase()],
+    ['Analyzed revision', historical && document.source === 'saved' ? document.revision ?? 'Unavailable' : null],
     ['Completed', completedAt ? completionFormat.format(new Date(completedAt)) : null],
     ['Target Job Title', settings.jobTitle],
     ['Career Level', analysisCareerLevels.find(item => item.id === settings.careerLevel)?.label],
@@ -82,7 +85,7 @@ export default function AnalysisDocumentSummary({ context, completedAt, workspac
       </dl>
       {previewStatus === 'checking' && <p role="status">Checking preview availability…</p>}
       {previewStatus === 'unavailable' && <p role="status">The analyzed document revision is no longer available to preview.</p>}
-      {!canPreview && <p>DOCX preview is currently unavailable.</p>}
+      {!canPreview && <p>{historical ? 'The original file or analyzed revision is unavailable for preview.' : 'DOCX preview is currently unavailable.'}</p>}
       {preview?.record && createPortal(<CVViewer cv={preview.record} onClose={closePreview} />, window.document.body)}
       {preview?.url && createPortal(
         <UploadedCVViewer fileName={document.name} url={preview.url} onClose={closePreview} />, window.document.body

@@ -114,26 +114,28 @@ function CreateCV({
    onSave,
 
    record,
+   newDocument,
+   protectSourceChanges = false,
 
    profile = {}
 
 }) {
 
-   const [currentStep, setCurrentStep] = useState(() => record ? Math.max(1, Math.min(5, Number(record.step) || (record.status === 'draft' ? 1 : 5))) : 1)
+   const [currentStep, setCurrentStep] = useState(() => record ? Math.max(1, Math.min(5, Number(record.step) || (record.status === 'draft' ? 1 : 5))) : newDocument ? 5 : 1)
 
    const [cvData, setCVData] = useState(
 
-     () => restoreCVData(profile, record)
+     () => restoreCVData(newDocument ? {} : profile, record ?? newDocument)
 
    )
 
    const [errors, setErrors] = useState({})
 
    const [saving, setSaving] = useState(null)
-   const [title, setTitle] = useState(record?.title ?? '')
+   const [title, setTitle] = useState(record?.title ?? newDocument?.title ?? '')
    const [sectionEditing, setSectionEditing] = useState(false)
    const [photoPending, setPhotoPending] = useState(false)
-   const identity = useRef(record ? { id: record.id, createdAt: record.createdAt } : null)
+   const identity = useRef(record || newDocument ? { id: (record ?? newDocument).id, createdAt: (record ?? newDocument).createdAt } : null)
    const saveLock = useRef(false)
    const initialSnapshot = useRef(null)
    const photoSource = cvData.design?.photo?.src
@@ -148,7 +150,7 @@ function CreateCV({
    if (initialSnapshot.current === null) initialSnapshot.current = { snapshot, photoSource }
    const dirty = snapshot !== initialSnapshot.current.snapshot || photoSource !== initialSnapshot.current.photoSource
    const pendingStudioChange = sectionEditing || photoPending
-   const canExit = useCVExitProtection(dirty || pendingStudioChange, Boolean(saving))
+   const canExit = useCVExitProtection(dirty || pendingStudioChange || protectSourceChanges, Boolean(saving))
    const isUpdate = Boolean(record && record.status !== 'draft')
    const suggestedTitle = cvData.basicInformation.jobTitle.trim()
      ? `${cvData.basicInformation.jobTitle.trim()} CV`
@@ -754,7 +756,7 @@ function validateEducation(draft = cvData) {
    // ==========================================
 
    function handleExit() {
-     if (canExit()) onBack?.()
+     if ((protectSourceChanges && !dirty && !pendingStudioChange && !saving) || canExit()) onBack?.()
    }
 
    async function saveCV(status) {

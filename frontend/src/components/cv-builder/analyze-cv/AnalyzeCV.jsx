@@ -3,6 +3,15 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, ScanText } from 'lucide-react'
 import { useUser } from '../../../context/UserContext'
 import useCVExitProtection from '../create-cv/useCVExitProtection'
+import CreateCV from '../create-cv/CreateCV'
+import { isCVWorkspaceActive } from '../../../services/cvWorkspace'
+import { cvRepository } from '../../../services/cvRepository'
+import { analysisRepository } from './actions/analysisRepository'
+import { prepareEditableCopy } from './actions/editableCopy'
+import { AgainDialog } from './actions/AnalysisActions'
+import SavedAnalysisLibrary from './actions/SavedAnalysisLibrary'
+import { createAnalysisSnapshot, isEligibleSavedCV } from './utils/analysisSnapshot'
+import { resolveAnalyzedSavedCV, resolveHistoricalSource, validateAnalysisSource } from './utils/validateAnalysisSource'
 import AnalysisResults from './results/AnalysisResults'
 import AnalysisProgress from './progress/AnalysisProgress'
 import { isAnalysisActive } from './analysisReducer'
@@ -59,7 +68,14 @@ const recommendationScenarios = import.meta.env.DEV ? [
   ['recommendations-invalid-priority', 'Invalid recommendation priority fixture']
 ] : []
 
-export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
+const ignoreDirty = () => {}
+const discard = 'Leave this analysis and discard your temporary suggestion changes?'
+function AnalysisNavigationGuard({ active, dirty }) {
+  useCVExitProtection(active || dirty, false, dirty ? discard : 'Leave this analysis demonstration? Your progress will be lost.')
+  return null
+}
+
+export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile, onCopySaved }) {
   const heading = useRef(null)
   const demoButton = useRef(null)
   const sourceActions = useRef(null)
@@ -69,6 +85,20 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const demoEnabled = import.meta.env.DEV && new URLSearchParams(search).get('analysisDemo') === '1'
   const showSectionFixtures = import.meta.env.DEV && new URLSearchParams(search).get('sectionFixtures') === '1'
   const showRecommendationFixtures = import.meta.env.DEV && new URLSearchParams(search).get('recommendationFixtures') === '1'
+  const showActionFixtures = demoEnabled && new URLSearchParams(search).get('actionFixtures') === '1'
+  const simulateCopyFailure = showActionFixtures && new URLSearchParams(search).get('actionCopyFailure') === '1'
+  const [actionDemo, setActionDemo] = useState(null)
+  const [library, setLibrary] = useState(null)
+  const [historical, setHistorical] = useState(null)
+  const [editor, setEditor] = useState(null)
+  const [again, setAgain] = useState(null)
+  const [againError, setAgainError] = useState('')
+  const [againBusy, setAgainBusy] = useState(false)
+  const [editorNotice, setEditorNotice] = useState('')
+  const pending = useRef(null)
+  const libraryTrigger = useRef(null)
+  const reportTrigger = useRef(null)
+  const againTrigger = useRef(null)
   const [recommendationDirty, setRecommendationDirty] = useState(false)
   const [scenario, setScenario] = useState('success')
   const [selection, setSelection] = useState(null)
@@ -84,11 +114,28 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
     workspaceId, enabled: demoEnabled, readiness, selection, settings, scenario,
     onDocumentRejected: () => sourceActions.current?.invalidate()
   })
-  const result = demoEnabled ? state.result : null
+  const result = state.result?.provenance === 'live' || demoEnabled ? state.result : null
   const setupVisible = state.status === 'setup' || state.status === 'cancelled'
-  const canLeave = useCVExitProtection(isAnalysisActive(state.status) || recommendationDirty, false,
-    recommendationDirty ? 'Leave this analysis and discard your temporary suggestion changes?' :
-      'Leave this analysis demonstration? Your progress will be lost.')
+  const simulated = showActionFixtures && Boolean(actionDemo)
+  const repository = simulated ? actionDemo.repository : analysisRepository
+  const visibleHistory = Boolean(historical)
+  const guard = useRef(null)
+
+  useEffect(() => {
+    guard.current = {}
+    const token = guard.current
+    if (import.meta.env.DEV && showActionFixtures) {
+      import('./development/actionDemo').then(({ createActionDemo }) => {
+        if (guard.current === token && isCVWorkspaceActive(workspaceId)) setActionDemo(createActionDemo(isCVWorkspaceActive, simulateCopyFailure))
+      })
+    }
+    return () => { guard.current = null; pending.current = null }
+  }, [workspaceId, showActionFixtures, simulateCopyFailure])
+
+  function canLeave() {
+    return recommendationDirty ? window.confirm(discard) : !isAnalysisActive(state.status) ||
+      window.confirm('Leave this analysis demonstration? Your progress will be lost.')
+  }
 
   function goHome() {
     if (canLeave()) onHome()
@@ -108,6 +155,131 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
     restoreSetupFocus()
   }
 
+  function openLibrary(kind, trigger) {
+    if (!library && !historical) libraryTrigger.current = trigger
+    setHistorical(null)
+    setLibrary(kind)
+  }
+
+  function closeLibrary() {
+    setLibrary(null)
+    setHistorical(null)
+    requestAnimationFrame(() => libraryTrigger.current?.focus())
+  }
+
+  function openAgain(report, trigger) {
+    againTrigger.current = trigger
+    setAgain(report)
+    setAgainError('')
+  }
+
+  function closeAgain() {
+    if (pending.current) return
+    setAgain(null)
+    requestAnimationFrame(() => againTrigger.current?.focus())
+  }
+
+  async function chooseAgain(mode) {
+    if (pending.current || !again || !isCVWorkspaceActive(workspaceId)) return
+    const report = again
+    const token = {}
+    pending.current = token
+    setAgainBusy(true)
+    setAgainError('')
+    const document = report.context.document
+    const original = report.context.selection
+    let selected = null
+    try {
+      if (mode === 'same') {
+        if (original && !(await validateAnalysisSource(original, workspaceId))) selected = original
+        else if (!original && report.provenance === 'live') {
+          const record = await resolveHistoricalSource(document, workspaceId)
+          if (record) selected = { source: 'saved', record }
+        }
+        if (!selected) throw new Error()
+      } else if (mode === 'updated' && document.source === 'saved' && (original || report.provenance === 'live')) {
+        const record = await cvRepository.get(workspaceId, document.id)
+        if (isEligibleSavedCV(record)) selected = { source: 'saved', record }
+      }
+      if (pending.current !== token || !isCVWorkspaceActive(workspaceId) || !canLeave()) return
+      if (selected) sourceActions.current?.reset(selected)
+      else sourceActions.current?.reset(null)
+      setSettings(report.context.settings)
+      setAgain(null)
+      setHistorical(null)
+      setLibrary(null)
+      setRecommendationDirty(false)
+      reset()
+      restoreSetupFocus()
+      if (!selected && mode !== 'same') requestAnimationFrame(() => sourceActions.current?.selectSaved())
+    } catch {
+      if (pending.current === token) setAgainError('The analyzed document is no longer available. Choose an updated or different CV.')
+    } finally {
+      if (pending.current === token) { pending.current = null; setAgainBusy(false) }
+    }
+  }
+
+  function actionsFor(report, isHistory = false) {
+    const fixture = simulated && report.provenance === 'demo' ? report.context.syntheticApplication : null
+    const live = report.provenance === 'live'
+    const source = fixture?.source
+    const copyDocument = source ? { source: 'saved', name: source.title, id: source.id, revision: source.updatedAt } : report.context.document
+    const saveAllowed = !isHistory && (live || simulated && report.provenance === 'demo')
+    // Simulated history uses a synthetic document label, never real source identifiers.
+    const storedReport = live ? report : { ...report, context: { ...report.context, document: {
+      source: 'upload', name: 'Synthetic analysis report', format: 'pdf'
+    } } }
+    async function resolveApplication() {
+      if (fixture) return fixture
+      if (!live || isHistory || copyDocument.source !== 'saved' || !copyDocument.revision) return null
+      const { record } = await resolveAnalyzedSavedCV(report.context.selection?.record, workspaceId)
+      return record ? { source: record, snapshot: createAnalysisSnapshot(record) } : null
+    }
+    return {
+      resolveApplication: live && !isHistory && copyDocument.source === 'saved' ? resolveApplication : undefined,
+      historical: isHistory, simulated: !live && simulated, copyDocument,
+      back: () => { if (canLeave()) onBack() }, openAgain, openLibrary,
+      saveAnalysis: saveAllowed ? () => repository.saveAnalysis(workspaceId, storedReport) : undefined,
+      saveSuggestion: saveAllowed ? (id, edited) => repository.saveSuggestion(workspaceId, storedReport, id, edited) : undefined,
+      openCopy: !isHistory && (source || live && copyDocument.source === 'saved' && copyDocument.revision) ? async (title, workingCopy) => {
+        const token = guard.current
+        const resolved = await resolveApplication()
+        if (!token || guard.current !== token || !isCVWorkspaceActive(workspaceId)) throw new Error()
+        const document = prepareEditableCopy({
+          result: { ...report, context: { ...report.context, document: copyDocument } }, source: resolved?.source,
+          snapshot: resolved?.snapshot, workingCopy, title, workspaceId,
+          authorized: isCVWorkspaceActive, simulated: Boolean(source)
+        })
+        if (!document) throw new Error()
+        setEditorNotice('')
+        setEditor({ document, sourceId: copyDocument.id, revision: copyDocument.revision, demo: Boolean(source) })
+        requestAnimationFrame(() => {
+          window.scrollTo(0, 0)
+          window.document.querySelector('.create-cv-breadcrumb-button')?.focus({ preventScroll: true })
+        })
+      } : undefined
+    }
+  }
+
+  function closeEditor() {
+    setEditor(null)
+    requestAnimationFrame(() => document.querySelector('.analysis-next .analysis-use-suggestion')?.focus())
+  }
+
+  async function saveCopy(record) {
+    if (!editor || record.id !== editor.document.id || !isCVWorkspaceActive(workspaceId)) throw new Error()
+    if (editor.demo) {
+      await actionDemo.saveCopy(workspaceId, record)
+      setEditorNotice('Simulated copy saved in memory.')
+    } else {
+      const saved = await cvRepository.saveAnalysisCopy(workspaceId, editor.sourceId, editor.revision, record)
+      if (!isCVWorkspaceActive(workspaceId)) throw new Error()
+      onCopySaved(saved)
+      setEditorNotice('Editable copy saved in My CVs.')
+    }
+    closeEditor()
+  }
+
   function recover(action) {
     reset()
     if (action === 'Upload Another CV') sourceActions.current?.browse()
@@ -121,29 +293,41 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   }, [])
 
   return (
-    <section className="analyze-cv" aria-label="Analyze CV">
+    <>
+    {editor ? <div>
+      {editor.demo && <p className="analysis-results-notice">Simulated editor · Saves stay in memory.</p>}
+      <CreateCV key={editor.document.id} newDocument={editor.document} protectSourceChanges={recommendationDirty} profile={profile} onBack={closeEditor} onSave={saveCopy} />
+    </div> : <AnalysisNavigationGuard active={isAnalysisActive(state.status)} dirty={recommendationDirty} />}
+    <section hidden={Boolean(editor)} className="analyze-cv" aria-label="Analyze CV">
       <header className="analyze-cv-header">
         <nav className="create-cv-breadcrumb" aria-label="Breadcrumb">
           <Link to="/" className="create-cv-breadcrumb-button">Home</Link>
           <ChevronRight size={14} aria-hidden="true" />
           <button type="button" className="create-cv-breadcrumb-button" onClick={goHome}>CV Builder</button>
           <ChevronRight size={14} aria-hidden="true" />
-          {result ? <>
+          {library || visibleHistory ? <>
+            <button type="button" className="create-cv-breadcrumb-button" onClick={closeLibrary}>Analyze CV</button>
+            <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{visibleHistory ? 'Saved Results' : library === 'suggestions' ? 'Saved Suggestions' : 'Saved Analyses'}</span>
+          </> : result ? <>
             <button type="button" className="create-cv-breadcrumb-button" onClick={returnToSetup}>Analyze CV</button>
             <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">Results</span>
           </> : <span aria-current="page">Analyze CV</span>}
         </nav>
-        <div hidden={!setupVisible}>
+        <div hidden={!setupVisible || Boolean(library || historical)}>
           <h1 id="analyze-cv-title" ref={heading} tabIndex={-1}>Analyze CV</h1>
           <p>Discover your CV's strengths and unlock its full potential.</p>
         </div>
       </header>
 
-      <div className="analyze-cv-setup" hidden={!setupVisible}>
+      <div className="analyze-cv-setup" hidden={!setupVisible || Boolean(library || historical)}>
         <CVSourcePicker savedCVId={savedCVId} onCreate={onCreate} onStatusChange={setDocumentStatus}
           selection={selection} onSelectionChange={setSelection} sourceActions={sourceActions} />
         <AnalysisSettings settings={settings} errors={settingsErrors} onChange={patch => setSettings(previous => ({ ...previous, ...patch }))} />
         <AnalysisCategories />
+        <div className="analysis-action-buttons">
+          <button className="analyze-cv-button" type="button" onClick={event => openLibrary('analyses', event.currentTarget)}>Saved Analyses</button>
+          <button className="analyze-cv-button" type="button" onClick={event => openLibrary('suggestions', event.currentTarget)}>Saved Suggestions</button>
+        </div>
 
         <footer className="analyze-cv-actions" data-analysis-readiness={readiness}>
           <button type="button" className="analyze-cv-button" onClick={onBack}>
@@ -162,7 +346,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
               <select value={scenario} onChange={event => setScenario(event.target.value)}>
                 {[...demoScenarios, ...(showFeedbackFixtures ? feedbackTestScenarios : []),
                   ...(showSectionFixtures ? sectionTestScenarios : []),
-                  ...(showRecommendationFixtures ? recommendationScenarios : [])].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  ...(showRecommendationFixtures || showActionFixtures ? recommendationScenarios : [])].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
             <button ref={demoButton} type="button" className="analyze-cv-button" onClick={start}
@@ -171,8 +355,28 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
           </div>
         )}
       </div>
-      {result && <AnalysisResults key={result.operationId} result={result} workspaceId={workspaceId} onAgain={returnToSetup}
-        onRecommendationDirty={setRecommendationDirty} />}
+      {result && <div hidden={Boolean(library || historical)}>
+        <p role="status">{editorNotice}</p>
+        <AnalysisResults key={result.operationId} result={result} workspaceId={workspaceId} actions={actionsFor(result)}
+          onRecommendationDirty={setRecommendationDirty} />
+      </div>}
+      {library && <div hidden={visibleHistory}><SavedAnalysisLibrary key={library} kind={library} repository={repository} workspaceId={workspaceId} simulated={simulated}
+        onBack={closeLibrary} onAgain={openAgain} onView={(row, trigger) => {
+          reportTrigger.current = trigger
+          setHistorical(row)
+        }} /></div>}
+      {visibleHistory && <div>
+        <button className="analyze-cv-button" type="button" onClick={() => {
+          setHistorical(null)
+          setLibrary('analyses')
+          requestAnimationFrame(() => reportTrigger.current?.focus())
+        }}>Back to Saved Analyses</button>
+        <p className="analysis-results-notice">Saved report · Read-only</p>
+        <AnalysisResults key={historical.id} result={historical.report} workspaceId={workspaceId}
+          actions={actionsFor(historical.report, true)} onRecommendationDirty={ignoreDirty} />
+      </div>}
+      {again && <AgainDialog onClose={closeAgain} onChoose={chooseAgain} busy={againBusy} error={againError}
+        canReuse={Boolean(again.context.selection || again.provenance === 'live' && again.context.document.revision)} />}
       {demoEnabled && !setupVisible && !result && (
         <AnalysisProgress state={state} selection={selection} onCancel={() => {
           cancel()
@@ -180,5 +384,6 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
         }} onBack={returnToSetup} onRetry={start} onRecover={recover} />
       )}
     </section>
+    </>
   )
 }
