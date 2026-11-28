@@ -10,7 +10,7 @@ export default function AssessmentResultsPreview() {
 
   return (
     <>
-      <p>Development preview · synthetic demonstration data</p>
+      <p className="career-test-results-demo-note">Development preview · synthetic demonstration data</p>
       <ResultsRequest key={preview.sessionId} {...preview} />
     </>
   )

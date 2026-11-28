@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useUser } from '../../../../context/UserContext'
 import { assessmentResultsService } from '../../../../services/assessment/assessmentResultsService'
+import AssessmentResultsDashboard from './AssessmentResultsDashboard'
 import AssessmentResultsStatus from './AssessmentResultsStatus'
 
 export default function AssessmentResults() {
@@ -52,7 +53,10 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
     setAttempt(previous => previous + 1)
   }
 
-  // The dashboard will consume response.viewModel at the ready presentation boundary.
+  if (response?.status === 'ready') {
+    return <AssessmentResultsDashboard viewModel={response.viewModel} headingRef={heading} />
+  }
+
   return (
     <AssessmentResultsStatus
       status={response?.status ?? 'loading'}

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, ClipboardList, Clock3 } from 'lucide-react'
+import { CircleAlert, ClipboardList, Clock3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const messages = {
@@ -6,8 +6,7 @@ const messages = {
   pending: { title: 'Analysis Pending', icon: Clock3 },
   processing: { title: 'Analyzing Your Assessment', icon: Clock3 },
   unavailable: { title: 'Results Unavailable', description: 'Assessment analysis is not available yet.', icon: ClipboardList },
-  failed: { title: 'Unable to Load Results', description: 'Please try again.', icon: CircleAlert },
-  ready: { title: 'Results Ready', icon: CircleCheck }
+  failed: { title: 'Unable to Load Results', description: 'Please try again.', icon: CircleAlert }
 }
 
 export default function AssessmentResultsStatus({ status, headingRef, onRetry }) {
