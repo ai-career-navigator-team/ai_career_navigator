@@ -1,4 +1,5 @@
 import { ArrowLeft, ClipboardCheck, Sparkles } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
 import SkillOverview from '../components/my-skills/profile/SkillOverview'
@@ -21,6 +22,10 @@ function SkillProfilePanel({ icon: Icon, title, children }) {
 }
 
 export default function MySkillProfile() {
+  /** @type {import('../components/my-skills/profile/skillModel.js').Skill[]} */
+  const initialSkills = []
+  const [skills] = useState(initialSkills)
+
   return (
     <div className="my-skills">
       <MySkillsNavigation>
@@ -34,8 +39,8 @@ export default function MySkillProfile() {
             <p>Discover your strengths and understand your professional abilities.</p>
           </div>
 
-          <SkillOverview total={0} assessed={0} advanced={0} />
-          <SkillList skills={[]} />
+          <SkillOverview skills={skills} />
+          <SkillList skills={skills} />
 
           <div className="skill-profile__features">
             <SkillProfilePanel icon={ClipboardCheck} title="Skill Assessment">
