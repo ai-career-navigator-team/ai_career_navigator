@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { FolderOpen } from 'lucide-react'
 import { useUser } from '../../../../context/UserContext'
 import { cvRepository } from '../../../../services/cvRepository'
@@ -13,9 +13,8 @@ import SelectedCVPreview from './SelectedCVPreview'
 import UploadedCVViewer from './UploadedCVViewer'
 import { cvFileAccept, cvFileErrors, validateCVFile } from './cvFileValidation'
 
-export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange }) {
+export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, selection, onSelectionChange: setSelection, sourceActions }) {
   const { cvWorkspace: workspaceId } = useUser()
-  const [selection, setSelection] = useState(null)
   const [picker, setPicker] = useState(null)
   const [savedPreview, setSavedPreview] = useState(null)
   const pickerTrigger = useRef(null)
@@ -73,7 +72,7 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange }) 
       }
     }
     loadOrigin()
-  }, [savedCVId, workspaceId])
+  }, [savedCVId, setSelection, workspaceId])
 
   function openPicker(mode, button) {
     request.current++
@@ -181,6 +180,12 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange }) 
   function browse() {
     fileInput.current?.click()
   }
+
+  useImperativeHandle(sourceActions, () => ({
+    browse,
+    selectSaved: () => openPicker('saved', browseButton.current ?? selectedHeading.current),
+    invalidate: () => setDocumentInvalid(true)
+  }))
 
   const dropProps = {
     onDragEnter(event) {

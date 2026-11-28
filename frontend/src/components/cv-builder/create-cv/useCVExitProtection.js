@@ -3,14 +3,14 @@ import { useBlocker } from 'react-router-dom'
 
 const discardMessage = 'Your unsaved changes will be lost. Do you want to leave?'
 
-export default function useCVExitProtection(dirty, saving) {
+export default function useCVExitProtection(dirty, saving, message = discardMessage) {
   const blocker = useBlocker(dirty || saving)
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return
-    if (!saving && window.confirm(discardMessage)) blocker.proceed()
+    if (!saving && window.confirm(message)) blocker.proceed()
     else blocker.reset()
-  }, [blocker, saving])
+  }, [blocker, message, saving])
 
   useEffect(() => {
     if (!dirty && !saving) return
@@ -22,5 +22,5 @@ export default function useCVExitProtection(dirty, saving) {
     return () => window.removeEventListener('beforeunload', handleUnload)
   }, [dirty, saving])
 
-  return () => !saving && (!dirty || window.confirm(discardMessage))
+  return () => !saving && (!dirty || window.confirm(message))
 }

@@ -593,3 +593,143 @@
   outline: 2px solid #2987f5;
   outline-offset: -2px;
 }
+
+.analyze-cv-setup:not([hidden]) {
+  display: grid;
+  gap: inherit;
+}
+
+.analyze-cv-demo-controls,
+.analyze-cv-progress {
+  display: grid;
+  gap: 18px;
+}
+
+.analyze-cv-demo-controls,
+.analyze-cv-progress {
+  justify-items: start;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.analyze-cv-demo-label {
+  display: inline-block;
+  color: #594000;
+  background: #fff1b4;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.analyze-cv-progress {
+  justify-self: center;
+  width: min(100%, 650px);
+  justify-items: center;
+  text-align: center;
+}
+
+.analyze-cv-progress h1 {
+  color: #071b60;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.analyze-cv-progress-mascot {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+}
+
+.analyze-cv-progress-document {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: start;
+  border: 1px solid #cbdff3;
+  border-radius: 10px;
+  background: #edf7ff;
+  overflow-wrap: anywhere;
+}
+
+.analyze-cv-progress-document svg {
+  flex: none;
+}
+
+.analyze-cv-progress-bar {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  color: #385781;
+  font-size: 13px;
+}
+
+.analyze-cv-progress-bar progress {
+  width: 100%;
+  height: 12px;
+  accent-color: #2987f5;
+}
+
+.analyze-cv-progress-stages {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.analyze-cv-progress-stages li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f3f7fc;
+  font-size: 13px;
+  color: #526684;
+  overflow-wrap: anywhere;
+}
+
+.analyze-cv-progress-stages [data-status="Completed"] { color: #17663f; }
+.analyze-cv-progress-stages [data-status="Processing"] { color: #1767c6; }
+.analyze-cv-progress-stages [data-status="Failed"] { color: #8f1c1c; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .analyze-cv-progress-stages [data-status="Processing"] svg {
+    animation: analyze-cv-spin 1.2s linear infinite;
+  }
+}
+
+@keyframes analyze-cv-spin {
+  to { transform: rotate(360deg); }
+}
+
+.analyze-cv-progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.analyze-cv-cancel-dialog h2 {
+  margin-block-end: 8px;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.analyze-cv-cancel-dialog .analyze-cv-progress-actions {
+  margin-block-start: 14px;
+}
+
+.analyze-cv-stop-button,
+.analyze-cv-stop-button:hover:enabled {
+  background: #a83232;
+  color: #fff;
+  border-color: #a83232;
+}
