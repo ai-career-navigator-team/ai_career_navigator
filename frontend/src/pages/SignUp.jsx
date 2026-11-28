@@ -5,7 +5,7 @@
 // ==========================================
 // Import React and navigation tools
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 // Import social authentication icons
 import { FcGoogle } from 'react-icons/fc'
 import { FaApple } from 'react-icons/fa'
@@ -45,6 +45,10 @@ function SignUp() {
   const { language, locale, setLanguage, t } = useLocale()
   const { authenticate, status, user } = useSession()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const returnTo = typeof state?.returnTo === 'string' &&
+    /^\/(?:resume|profile|settings|ai-assistant|interview-simulator)(?:[/?]|$)/.test(state.returnTo)
+    ? state.returnTo : '/dashboard'
   const [pending, setPending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -87,7 +91,7 @@ function SignUp() {
         upgradeGuest: user?.is_guest === true
       })
       if (registeredUser) {
-        navigate('/dashboard', { replace: true })
+        navigate(returnTo, { replace: true })
       }
     } catch (error) {
       setMessage(apiErrorText(error, t, 'register'))

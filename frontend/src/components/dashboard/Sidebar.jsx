@@ -83,18 +83,21 @@ const mainMenu = [
     label: 'Interview Simulator',
     labelZh: '模拟面试',
     path: '/interview-simulator',
+    registeredOnly: true,
     icon: ClipboardList
   },
   {
     label: 'My Resume',
     labelZh: '我的简历',
     path: '/resume',
+    registeredOnly: true,
     icon: FileText
   },
   {
     label: 'AI Assistant',
     labelZh: 'AI 助手',
     path: '/ai-assistant',
+    registeredOnly: true,
     icon: Bot
   }
 ]
@@ -103,13 +106,14 @@ const mainMenu = [
 // 02. ACCOUNT NAVIGATION
 // ==========================================
 
-const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant'])
+const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant', '/career-test', '/career-match', '/interview-simulator'])
 
 const accountMenu = [
   {
     label: 'My Profile',
     labelZh: '我的资料',
     path: '/profile',
+    registeredOnly: true,
     icon: UserRound
   },
   {
@@ -122,6 +126,7 @@ const accountMenu = [
     label: 'Settings',
     labelZh: '设置',
     path: '/settings',
+    registeredOnly: true,
     icon: Settings
   }
 ]
@@ -137,12 +142,19 @@ function SidebarItem({ item, onClose }) {
   const { t } = useLocale()
   const content = <><Icon size={21} strokeWidth={2} /><span>{t(item.label, item.labelZh)}</span></>
 
-  if (!availableRoutes.has(item.path) || (['/ai-assistant', '/resume'].includes(item.path) && user.is_guest)) {
+  if (!availableRoutes.has(item.path)) {
     return (
       <span className="sidebar-link" aria-disabled="true" title={t('Screen unavailable', '此页面暂不可用')}>
         {content}
       </span>
     )
+  }
+
+  if (item.registeredOnly && user.is_guest) {
+    return <Link to="/signup" state={{ returnTo: item.path }} onClick={onClose} className="sidebar-link"
+      title={t('Create an account to open this page', '创建账户后即可打开此页面')}>
+      {content}
+    </Link>
   }
 
   return (

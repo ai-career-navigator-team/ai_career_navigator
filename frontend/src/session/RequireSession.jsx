@@ -23,6 +23,6 @@ export default function RequireSession({ children, registeredOnly = false }) {
     const state = pathname === '/ai-assistant' && search && { assistantSearch: search }
     return <Navigate to="/signin" replace state={state || undefined} />
   }
-  if (registeredOnly && user.is_guest) return <Navigate to="/signup" replace />
+  if (registeredOnly && user.is_guest) return <Navigate to="/signup" replace state={{ returnTo: pathname + search }} />
   return children ?? <Outlet />
 }
