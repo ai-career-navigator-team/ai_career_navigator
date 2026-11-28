@@ -4,14 +4,20 @@ import { ArrowLeft, ChevronRight, ScanText } from 'lucide-react'
 import AnalysisCategories from './AnalysisCategories'
 import AnalysisSettings from './input/AnalysisSettings'
 import CVSourcePicker from './input/CVSourcePicker'
+import { getAnalysisReadiness } from './utils/analysisReadiness'
+import { validateAnalysisSettings } from './utils/analysisSettingsValidation'
 import '../../../styles/analyze-cv.css'
 
 export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const heading = useRef(null)
+  const [documentStatus, setDocumentStatus] = useState(savedCVId ? 'pending' : 'missing')
   const [settings, setSettings] = useState({
     jobTitle: '', industry: '', specialization: '', customIndustry: '',
     customSpecialization: '', careerLevel: '', targetMarket: ''
   })
+
+  const settingsErrors = validateAnalysisSettings(settings)
+  const readiness = getAnalysisReadiness(documentStatus, settingsErrors)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -34,11 +40,11 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
         </div>
       </header>
 
-      <CVSourcePicker savedCVId={savedCVId} onCreate={onCreate} />
-      <AnalysisSettings settings={settings} onChange={patch => setSettings(previous => ({ ...previous, ...patch }))} />
+      <CVSourcePicker savedCVId={savedCVId} onCreate={onCreate} onStatusChange={setDocumentStatus} />
+      <AnalysisSettings settings={settings} errors={settingsErrors} onChange={patch => setSettings(previous => ({ ...previous, ...patch }))} />
       <AnalysisCategories />
 
-      <footer className="analyze-cv-actions">
+      <footer className="analyze-cv-actions" data-analysis-readiness={readiness}>
         <button type="button" className="analyze-cv-button" onClick={onBack}>
           <ArrowLeft size={18} aria-hidden="true" /> Back to CV Builder
         </button>

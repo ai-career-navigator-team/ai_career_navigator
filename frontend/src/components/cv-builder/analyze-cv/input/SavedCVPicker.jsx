@@ -7,7 +7,7 @@ import CVThumbnail from '../../my-cvs/CVThumbnail'
 import { isEligibleSavedCV } from '../utils/analysisSnapshot'
 import { savedCVDate, unavailableSavedCV } from '../utils/savedCVDetails'
 
-export default function SavedCVPicker({ workspaceId, initialId, onSelect, onClose, onCreate, onUpload }) {
+export default function SavedCVPicker({ workspaceId, initialId, onSelect, onClose, onCreate, onUpload, onCheckingChange, onUnavailable }) {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -58,6 +58,7 @@ export default function SavedCVPicker({ workspaceId, initialId, onSelect, onClos
     if (!pending || confirmation.current) return
     confirmation.current = true
     setConfirming(true)
+    onCheckingChange(true)
     setError('')
     try {
       const record = await cvRepository.get(workspaceId, pending.id)
@@ -66,6 +67,7 @@ export default function SavedCVPicker({ workspaceId, initialId, onSelect, onClos
         onSelect(record)
         return
       }
+      onUnavailable(pending.id)
       setError(unavailableSavedCV)
       setPendingId(null)
       reload()
@@ -73,7 +75,10 @@ export default function SavedCVPicker({ workspaceId, initialId, onSelect, onClos
       if (active.current) setError('Could not open the saved CV. Please try again.')
     } finally {
       confirmation.current = false
-      if (active.current) setConfirming(false)
+      if (active.current) {
+        setConfirming(false)
+        onCheckingChange(false)
+      }
     }
   }
 

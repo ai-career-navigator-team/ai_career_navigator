@@ -439,3 +439,18 @@
     height: 68px;
   }
 }
+
+.analyze-cv-field-error {
+  color: #8f1c1c;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.analyze-cv-field-error:empty {
+  position: absolute;
+}
+
+.analyze-cv-field [aria-invalid="true"] {
+  border-color: #a83232;
+}

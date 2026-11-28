@@ -13,14 +13,16 @@ import SelectedCVPreview from './SelectedCVPreview'
 import UploadedCVViewer from './UploadedCVViewer'
 import { cvFileAccept, cvFileErrors, validateCVFile } from './cvFileValidation'
 
-export default function CVSourcePicker({ savedCVId, onCreate }) {
+export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange }) {
   const { cvWorkspace: workspaceId } = useUser()
   const [selection, setSelection] = useState(null)
   const [picker, setPicker] = useState(null)
   const [savedPreview, setSavedPreview] = useState(null)
   const pickerTrigger = useRef(null)
   const [error, setError] = useState('')
-  const [checking, setChecking] = useState(false)
+  const [checking, setChecking] = useState(Boolean(savedCVId))
+  const [checkingSaved, setCheckingSaved] = useState(false)
+  const [documentInvalid, setDocumentInvalid] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [previewUrl, setPreviewUrl] = useState(null)
   const fileInput = useRef(null)
@@ -30,6 +32,10 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
   const restoreBrowse = useRef(false)
   const request = useRef(0)
   const dragDepth = useRef(0)
+  const status = checking || checkingSaved ? 'pending'
+    : documentInvalid ? 'invalid' : selection ? 'valid' : 'missing'
+
+  useEffect(() => { onStatusChange(status) }, [onStatusChange, status])
 
   useEffect(() => () => { request.current++ }, [])
   useEffect(() => () => {
@@ -53,9 +59,17 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
         const record = await cvRepository.get(workspaceId, savedCVId)
         if (current !== request.current || !isCVWorkspaceActive(workspaceId)) return
         if (isEligibleSavedCV(record)) setSelection({ source: 'saved', record })
-        else setError(unavailableSavedCV)
+        else {
+          setDocumentInvalid(true)
+          setError(unavailableSavedCV)
+        }
       } catch {
-        if (current === request.current) setError(unavailableSavedCV)
+        if (current === request.current) {
+          setDocumentInvalid(true)
+          setError(unavailableSavedCV)
+        }
+      } finally {
+        if (current === request.current) setChecking(false)
       }
     }
     loadOrigin()
@@ -70,6 +84,7 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
 
   function closePicker() {
     setPicker(null)
+    setCheckingSaved(false)
     requestAnimationFrame(() => pickerTrigger.current?.focus())
   }
 
@@ -77,6 +92,8 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
     request.current++
     setError('')
     setChecking(false)
+    setCheckingSaved(false)
+    setDocumentInvalid(false)
     setPreviewUrl(null)
     setSavedPreview(null)
     setSelection({ source: 'saved', record })
@@ -95,6 +112,7 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
     setError('')
     if (files.length > 1) {
       setChecking(false)
+      if (!selection) setDocumentInvalid(true)
       setError(cvFileErrors.multiple)
       return
     }
@@ -102,14 +120,16 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
     setChecking(true)
     const file = files[0]
     const result = await validateCVFile(file)
-    if (current !== request.current) return
+    if (current !== request.current || (workspaceId && !isCVWorkspaceActive(workspaceId))) return
 
     setChecking(false)
     if (result.error) {
+      if (!selection) setDocumentInvalid(true)
       setError(result.error)
       return
     }
     setError('')
+    setDocumentInvalid(false)
     setPreviewUrl(null)
     setSelection({ source: 'upload', file, format: result.format })
   }
@@ -118,6 +138,7 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
     request.current++
     restoreBrowse.current = true
     setChecking(false)
+    setDocumentInvalid(false)
     setError('')
     setPreviewUrl(null)
     setSavedPreview(null)
@@ -127,15 +148,25 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
   async function openPreview() {
     if (selection.source === 'saved') {
       const current = ++request.current
-      setChecking(false)
+      setChecking(true)
       setError('')
       try {
         const record = await cvRepository.get(workspaceId, selection.record.id)
         if (current !== request.current || !isCVWorkspaceActive(workspaceId)) return
-        if (isEligibleSavedCV(record)) setSavedPreview(record)
-        else setError(unavailableSavedCV)
+        if (isEligibleSavedCV(record)) {
+          setDocumentInvalid(false)
+          setSavedPreview(record)
+        } else {
+          setDocumentInvalid(true)
+          setError(unavailableSavedCV)
+        }
       } catch {
-        if (current === request.current) setError(unavailableSavedCV)
+        if (current === request.current) {
+          setDocumentInvalid(true)
+          setError(unavailableSavedCV)
+        }
+      } finally {
+        if (current === request.current) setChecking(false)
       }
       return
     }
@@ -200,11 +231,14 @@ export default function CVSourcePicker({ savedCVId, onCreate }) {
           </article>
         </div>
       )}
-      <p className="analyze-cv-upload-status" role="status">{checking ? 'Checking your file…' : ''}</p>
+      <p className="analyze-cv-upload-status" role="status">{checking ? 'Checking your CV…' : ''}</p>
       <p className="analyze-cv-upload-error" role="alert">{error}</p>
       {picker === 'saved' && (
         <SavedCVPicker workspaceId={workspaceId} initialId={selection?.record?.id} onSelect={confirmSaved}
-          onClose={closePicker} onCreate={onCreate} onUpload={uploadFromPicker} />
+          onClose={closePicker} onCreate={onCreate} onUpload={uploadFromPicker}
+          onCheckingChange={setCheckingSaved} onUnavailable={id => {
+            if (!selection || selection.record?.id === id) setDocumentInvalid(true)
+          }} />
       )}
       {picker === 'change' && (
         <ChangeCVDialog onUpload={uploadFromPicker} onSaved={() => setPicker('saved')} onClose={closePicker} />
