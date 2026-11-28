@@ -163,6 +163,27 @@
   flex: none;
 }
 
+.skill-profile__filter-select {
+  position: relative;
+}
+
+.skill-profile__filter-select select {
+  width: 100%;
+}
+
+.skill-profile__filter-select svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 10px;
+  transform: translateY(-50%);
+  color: #5a1a9d;
+  pointer-events: none;
+}
+
+.skill-profile__filter-select svg + select {
+  padding-inline-start: 30px;
+}
+
 .skill-profile__search input {
   flex: 1;
   min-width: 0;
@@ -278,6 +299,19 @@
 .skill-profile__proficiency {
   color: #382e58;
   font-size: .875rem;
+}
+
+.skill-profile__category {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.skill-profile__category svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+  color: #5a1a9d;
 }
 
 .skill-profile__proficiency p {

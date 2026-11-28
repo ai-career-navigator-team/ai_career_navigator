@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_SKILL_QUERY, selectVisibleSkills } from '../src/components/my-skills/profile/skillListQuery.js'
-import { getSkillStatistics, SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from '../src/components/my-skills/profile/skillModel.js'
+import { SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from '../src/components/my-skills/profile/skillDefinitions.js'
+import { getSkillStatistics } from '../src/components/my-skills/profile/skillModel.js'
 
 const skills = Object.freeze([
   { id: 'sql', name: 'SQL', category: 'Technical Skills', proficiency: 'Intermediate', assessment: null },
@@ -23,11 +24,11 @@ test('search matches names partially and ignores case and extra whitespace', () 
 })
 
 test('every shared category and proficiency option can be filtered', () => {
-  for (const category of SKILL_CATEGORIES) {
+  for (const { id: category } of SKILL_CATEGORIES) {
     const fixture = { ...skills[0], category }
     assert.deepEqual(ids({ category }, [fixture]), ['sql'])
   }
-  for (const proficiency of SKILL_PROFICIENCY_LEVELS) {
+  for (const { label: proficiency } of SKILL_PROFICIENCY_LEVELS) {
     const fixture = { ...skills[0], proficiency }
     assert.deepEqual(ids({ proficiency }, [fixture]), ['sql'])
   }

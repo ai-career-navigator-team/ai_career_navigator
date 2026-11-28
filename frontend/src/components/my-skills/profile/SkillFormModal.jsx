@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from 'react'
 import SkillDialog from './SkillDialog'
 import SkillProficiencyMeter from './SkillProficiencyMeter'
-import { SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS, validateSkillForm } from './skillModel.js'
+import { getProficiencyDefinition, getSkillCategory, SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from './skillDefinitions.js'
+import { getSkillProficiency, validateSkillForm } from './skillModel.js'
 import { findSkillSuggestions } from './skillSuggestions.js'
 
 const emptyFields = { name: '', category: '', proficiency: '', description: '' }
@@ -16,14 +17,19 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
   const submitted = useRef(false)
   const [fields, setFields] = useState(() => skill ? {
     name: skill.name,
-    category: skill.category,
-    proficiency: skill.proficiency ?? '',
+    category: getSkillCategory(skill.category)?.id ?? '',
+    proficiency: getProficiencyDefinition(skill.proficiency)?.label ?? '',
     description: skill.description ?? '',
   } : emptyFields)
   const [errors, setErrors] = useState({})
   const [showSuggestions, setShowSuggestions] = useState(!skill)
   const suggestions = showSuggestions ? findSkillSuggestions(fields.name) : []
   const hasAssessment = Boolean(skill?.assessment)
+  const category = getSkillCategory(fields.category)
+  const CategoryIcon = category?.icon
+  const proficiency = getProficiencyDefinition(fields.proficiency)
+  const effectiveProficiency = skill && getSkillProficiency(skill)
+  const assessedLevel = effectiveProficiency?.source === 'Assessed' ? effectiveProficiency.level : null
 
   function updateField(event) {
     const { name, value } = event.currentTarget
@@ -56,10 +62,10 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
     onDismiss()
   }
 
-  function errorAttributes(field) {
+  function fieldAttributes(field, descriptionId) {
     return {
       'aria-invalid': errors[field] ? true : undefined,
-      'aria-describedby': errors[field] ? `${id}-${field}-error` : undefined,
+      'aria-describedby': [descriptionId, errors[field] && `${id}-${field}-error`].filter(Boolean).join(' ') || undefined,
     }
   }
 
@@ -84,11 +90,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
             placeholder={hasAssessment ? undefined : 'Search suggestions or enter a custom skill'}
             autoComplete="off"
             required
-            {...errorAttributes('name')}
-            aria-describedby={[
-              hasAssessment && `${id}-assessment-name`,
-              errors.name && `${id}-name-error`,
-            ].filter(Boolean).join(' ') || undefined}
+            {...fieldAttributes('name', hasAssessment && `${id}-assessment-name`)}
           />
           {hasAssessment && (
             <p id={`${id}-assessment-name`}>Only capitalization or spacing can change for a skill with an assessment.</p>
@@ -124,11 +126,17 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
               value={fields.category}
               onChange={updateField}
               required
-              {...errorAttributes('category')}
+              {...fieldAttributes('category', category && `${id}-category-description`)}
             >
               <option value="">Choose a category</option>
-              {SKILL_CATEGORIES.map(category => <option key={category}>{category}</option>)}
+              {SKILL_CATEGORIES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </select>
+            {category && (
+              <p id={`${id}-category-description`} className="skill-profile__category">
+                <CategoryIcon size={15} aria-hidden="true" />
+                {category.description}
+              </p>
+            )}
             <FieldError id={`${id}-category-error`}>{errors.category}</FieldError>
           </div>
 
@@ -140,14 +148,17 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
               value={fields.proficiency}
               onChange={updateField}
               required
-              {...errorAttributes('proficiency')}
+              {...fieldAttributes('proficiency', (proficiency || assessedLevel) && `${id}-proficiency-description`)}
             >
               <option value="">Choose a level</option>
-              {SKILL_PROFICIENCY_LEVELS.map(level => <option key={level}>{level}</option>)}
+              {SKILL_PROFICIENCY_LEVELS.map(({ rank, label }) => <option key={rank}>{label}</option>)}
             </select>
-            {fields.proficiency && <SkillProficiencyMeter level={fields.proficiency} />}
-            {skill?.assessment?.status === 'completed' && skill.assessment.proficiency && (
-              <p>Assessed level: {skill.assessment.proficiency}. This field edits your self-reported level.</p>
+            {proficiency && <SkillProficiencyMeter level={proficiency.label} />}
+            {(proficiency || assessedLevel) && (
+              <div id={`${id}-proficiency-description`}>
+                {proficiency && <p>{proficiency.description}</p>}
+                {assessedLevel && <p>Assessed level: {assessedLevel}. This field edits your self-reported level.</p>}
+              </div>
             )}
             <FieldError id={`${id}-proficiency-error`}>{errors.proficiency}</FieldError>
           </div>

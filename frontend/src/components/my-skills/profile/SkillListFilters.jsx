@@ -1,10 +1,10 @@
 import { Search, X } from 'lucide-react'
 import { useId, useRef } from 'react'
-import { SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from './skillModel.js'
+import { getSkillCategory, SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from './skillDefinitions.js'
 
 const controls = [
-  { name: 'category', label: 'Category', allLabel: 'All Skills', options: SKILL_CATEGORIES.map(value => [value, value]) },
-  { name: 'proficiency', label: 'Proficiency', allLabel: 'All Levels', options: SKILL_PROFICIENCY_LEVELS.map(value => [value, value]) },
+  { name: 'category', label: 'Category', allLabel: 'All Skills', options: SKILL_CATEGORIES.map(({ id, label }) => [id, label]) },
+  { name: 'proficiency', label: 'Proficiency', allLabel: 'All Levels', options: SKILL_PROFICIENCY_LEVELS.map(({ label }) => [label, label]) },
   { name: 'assessment', label: 'Assessment Status', allLabel: 'All Statuses', options: [
     ['assessed', 'Assessed'], ['not-assessed', 'Not Assessed'],
   ] },
@@ -17,6 +17,7 @@ const controls = [
 export default function SkillListFilters({ query, onChange }) {
   const searchId = useId()
   const searchInput = useRef(null)
+  const SelectedCategoryIcon = getSkillCategory(query.category)?.icon
 
   function clearSearch() {
     onChange('search', '')
@@ -44,15 +45,22 @@ export default function SkillListFilters({ query, onChange }) {
           )}
         </div>
       </div>
-      {controls.map(({ name, label, allLabel, options }) => (
-        <label key={name} className="skill-profile__field">
-          {label}
-          <select name={name} value={query[name]} onChange={event => onChange(name, event.target.value)}>
-            <option value="">{allLabel}</option>
-            {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-          </select>
-        </label>
-      ))}
+      {controls.map(({ name, label, allLabel, options }) => {
+        const Icon = name === 'category' ? SelectedCategoryIcon : null
+
+        return (
+          <label key={name} className="skill-profile__field">
+            {label}
+            <span className="skill-profile__filter-select">
+              {Icon && <Icon size={15} aria-hidden="true" />}
+              <select name={name} value={query[name]} onChange={event => onChange(name, event.target.value)}>
+                <option value="">{allLabel}</option>
+                {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+              </select>
+            </span>
+          </label>
+        )
+      })}
     </div>
   )
 }

@@ -12,7 +12,7 @@ test('editing updates all supported fields in place and preserves identifiers', 
     name: '  Public   speaking ', category: 'Soft Skills', proficiency: 'Advanced', description: ' New note ',
   })
   assert.deepEqual(result[0], {
-    id: 'one', name: 'Public speaking', category: 'Soft Skills', proficiency: 'Advanced', description: 'New note', assessment: null,
+    id: 'one', name: 'Public speaking', category: 'soft', proficiency: 'Advanced', description: 'New note', assessment: null,
   })
   assert.equal(result[1], second)
   assert.equal(original[0], first)

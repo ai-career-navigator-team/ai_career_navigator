@@ -1,7 +1,9 @@
-import { SKILL_PROFICIENCY_LEVELS } from './skillModel.js'
+import { getProficiencyDefinition, SKILL_PROFICIENCY_LEVELS } from './skillDefinitions.js'
 
 export default function SkillProficiencyMeter({ level }) {
-  const score = SKILL_PROFICIENCY_LEVELS.indexOf(level) + 1
+  const proficiency = getProficiencyDefinition(level)
+  if (!proficiency) return null
+
   const levelCount = SKILL_PROFICIENCY_LEVELS.length
 
   return (
@@ -11,11 +13,11 @@ export default function SkillProficiencyMeter({ level }) {
       aria-label="Proficiency"
       aria-valuemin={1}
       aria-valuemax={levelCount}
-      aria-valuenow={score}
-      aria-valuetext={`${level}, level ${score} of ${levelCount}`}
+      aria-valuenow={proficiency.rank}
+      aria-valuetext={`${proficiency.label}, level ${proficiency.rank} of ${levelCount}`}
     >
-      {SKILL_PROFICIENCY_LEVELS.map((proficiency, index) => (
-        <span key={proficiency} aria-hidden="true" data-filled={index < score} />
+      {SKILL_PROFICIENCY_LEVELS.map(({ rank }) => (
+        <span key={rank} aria-hidden="true" data-filled={rank <= proficiency.rank} />
       ))}
     </div>
   )

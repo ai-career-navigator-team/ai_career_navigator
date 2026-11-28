@@ -1,4 +1,5 @@
-import { getSkillProficiency, isSkillAssessed, SKILL_PROFICIENCY_LEVELS, skillNameKey } from './skillModel.js'
+import { getEffectiveProficiencyRank, getSkillProficiency, isSkillAssessed, skillNameKey } from './skillModel.js'
+import { getSkillCategory } from './skillDefinitions.js'
 
 export const DEFAULT_SKILL_QUERY = Object.freeze({
   search: '', category: '', proficiency: '', assessment: '', sort: '',
@@ -7,11 +8,11 @@ export const DEFAULT_SKILL_QUERY = Object.freeze({
 const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' })
 
 function compareProficiency(left, right, direction) {
-  const leftRank = SKILL_PROFICIENCY_LEVELS.indexOf(getSkillProficiency(left).level)
-  const rightRank = SKILL_PROFICIENCY_LEVELS.indexOf(getSkillProficiency(right).level)
+  const leftRank = getEffectiveProficiencyRank(left)
+  const rightRank = getEffectiveProficiencyRank(right)
 
   // Skills without a level stay at the end in either order.
-  if (leftRank === -1 || rightRank === -1) return rightRank - leftRank
+  if (!leftRank || !rightRank) return rightRank - leftRank
   return (leftRank - rightRank) * direction
 }
 
@@ -24,9 +25,10 @@ const sorters = {
 
 export function selectVisibleSkills(skills, { search, category, proficiency, assessment, sort } = DEFAULT_SKILL_QUERY) {
   const searchKey = skillNameKey(search)
+  const categoryId = getSkillCategory(category)?.id
   const matches = skills.filter(skill => (
     (!searchKey || skillNameKey(skill.name).includes(searchKey)) &&
-    (!category || skill.category === category) &&
+    (!category || (categoryId && getSkillCategory(skill.category)?.id === categoryId)) &&
     (!proficiency || getSkillProficiency(skill).level === proficiency) &&
     (!assessment || isSkillAssessed(skill) === (assessment === 'assessed'))
   ))

@@ -52,6 +52,7 @@ test('each proficiency renders five segments, the correct fill, and a readable l
     const score = index + 1
     assert.match(page, /<h3>Test skill<\/h3>/)
     assert.match(page, /Creative Skills/)
+    assert.match(page, /<svg[^>]*class="lucide lucide-palette"/)
     assert.match(page, new RegExp(`aria-valuenow="${score}" aria-valuetext="${level}, level ${score} of 5"`))
     assert.equal([...page.matchAll(/data-filled=/g)].length, 5)
     assert.equal([...page.matchAll(/data-filled="true"/g)].length, score)
@@ -69,12 +70,26 @@ test('the edit form prepopulates self-reported fields and labels the separate as
 
   assert.match(page, />Edit Skill<\/h2>/)
   assert.match(page, /value="Test skill"/)
-  assert.match(page, /<option selected="">Creative Skills<\/option>/)
+  assert.match(page, /<option value="creative" selected="">Creative Skills<\/option>/)
   assert.match(page, /<option selected="">Beginner<\/option>/)
   assert.match(page, />A note<\/textarea>/)
   assert.match(page, /Assessed level: Expert\. This field edits your self-reported level\./)
+  assert.match(page, /Basic knowledge and limited practical experience\./)
   assert.match(page, /Only capitalization or spacing can change/)
   assert.match(page, />Save Changes<\/button>/)
+})
+
+test('unsupported values render safe fallbacks and are left unselected in Edit', () => {
+  const unknown = { ...skill('Unknown', { status: 'completed', proficiency: 'Unsupported' }), category: 'Unknown' }
+  const list = renderList([unknown])
+  assert.match(list, /Uncategorized/)
+  assert.match(list, /Proficiency not set/)
+  assert.match(list, /Assessment completed/)
+  assert.doesNotMatch(list, /role="meter"|Unsupported/)
+  const form = renderToStaticMarkup(createElement(SkillFormModal, { skill: unknown, skills: [unknown] }))
+  assert.match(form, /<option value="" selected="">Choose a category<\/option>/)
+  assert.match(form, /<option value="" selected="">Choose a level<\/option>/)
+  assert.doesNotMatch(form, /Assessed level: Unsupported/)
 })
 
 test('removal discloses the selected record and the relevant assessment impact', () => {

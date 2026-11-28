@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   createSelfReportedSkill, getSkillProficiency, getSkillStatistics,
-  SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS, validateSkillForm,
+  validateSkillForm,
 } from '../src/components/my-skills/profile/skillModel.js'
+import { SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from '../src/components/my-skills/profile/skillDefinitions.js'
 import { findSkillSuggestions } from '../src/components/my-skills/profile/skillSuggestions.js'
 
 const fields = { name: 'Custom skill', category: 'Other', proficiency: 'Advanced', description: '' }
@@ -24,7 +25,7 @@ test('accepts custom names, trims fields, and preserves interior description tex
   }, [])
 
   assert.deepEqual(result, { values: {
-    name: 'Customer Discovery', category: 'Soft Skills', proficiency: 'Expert',
+    name: 'Customer Discovery', category: 'soft', proficiency: 'Expert',
     description: 'First line\nSecond line',
   }, errors: {} })
 })
@@ -38,8 +39,8 @@ test('prevents duplicates across categories, casing and extra spaces', () => {
 test('accepts the supported categories and all five proficiency levels', () => {
   assert.equal(SKILL_CATEGORIES.length, 7)
   assert.equal(SKILL_PROFICIENCY_LEVELS.length, 5)
-  for (const category of SKILL_CATEGORIES) {
-    for (const proficiency of SKILL_PROFICIENCY_LEVELS) {
+  for (const { id: category } of SKILL_CATEGORIES) {
+    for (const { label: proficiency } of SKILL_PROFICIENCY_LEVELS) {
       assert.deepEqual(validateSkillForm({ ...fields, category, proficiency }, []).errors, {})
     }
   }
@@ -56,8 +57,8 @@ test('new skills have distinct stable IDs and update counts as self-reported ski
 })
 
 test('searches the local suggestions by name or category', () => {
-  assert.deepEqual(findSkillSuggestions('  PROJECT manageMENT '), [{ name: 'Project management', category: 'Management Skills' }])
-  assert.ok(findSkillSuggestions('language skills').every(skill => skill.category === 'Language Skills'))
+  assert.deepEqual(findSkillSuggestions('  PROJECT manageMENT '), [{ name: 'Project management', category: 'management' }])
+  assert.ok(findSkillSuggestions('language skills').every(skill => skill.category === 'language'))
   assert.equal(findSkillSuggestions('language skills').length, 2)
   assert.deepEqual(findSkillSuggestions('not in the local catalog'), [])
 })

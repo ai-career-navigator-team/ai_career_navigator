@@ -1,22 +1,13 @@
-export const SKILL_PROFICIENCY_LEVELS = Object.freeze(
-  /** @type {const} */ (['Beginner', 'Elementary', 'Intermediate', 'Advanced', 'Expert'])
-)
+import { getProficiencyDefinition, getSkillCategory } from './skillDefinitions.js'
 
-export const SKILL_CATEGORIES = Object.freeze(
-  /** @type {const} */ ([
-    'Technical Skills', 'Soft Skills', 'Digital Skills', 'Language Skills',
-    'Management Skills', 'Creative Skills', 'Other',
-  ])
-)
-
-/** @typedef {typeof SKILL_PROFICIENCY_LEVELS[number]} SkillProficiency */
+/** @typedef {typeof import('./skillDefinitions.js').SKILL_PROFICIENCY_LEVELS[number]['label']} SkillProficiency */
 /** @typedef {{ status: 'in-progress' } | { status: 'completed', proficiency?: SkillProficiency }} SkillAssessment */
 
 /**
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
- * @property {typeof SKILL_CATEGORIES[number]} category
+ * @property {string} category Category ID. Earlier records may contain a display label.
  * @property {SkillProficiency | null} proficiency Self-reported level.
  * @property {SkillAssessment | null} assessment Null until a skill assessment is started.
  * @property {string} [description]
@@ -37,10 +28,10 @@ export function hasSkillName(skills, name, excludedId) {
 
 export function validateSkillForm(fields, skills, currentSkill = null) {
   const values = {
-    name: normalizeSkillName(fields.name),
-    category: fields.category.trim(),
-    proficiency: fields.proficiency.trim(),
-    description: fields.description.trim(),
+    name: normalizeSkillName(fields.name ?? ''),
+    category: getSkillCategory(fields.category)?.id ?? null,
+    proficiency: getProficiencyDefinition(fields.proficiency)?.label ?? null,
+    description: fields.description?.trim() ?? '',
   }
   const errors = {}
 
@@ -52,10 +43,10 @@ export function validateSkillForm(fields, skills, currentSkill = null) {
     errors.name = 'This skill is already on your list.'
   }
 
-  if (!SKILL_CATEGORIES.includes(values.category)) {
+  if (!values.category) {
     errors.category = 'Choose a category.'
   }
-  if (!SKILL_PROFICIENCY_LEVELS.includes(values.proficiency)) {
+  if (!values.proficiency) {
     errors.proficiency = 'Choose a proficiency level.'
   }
 
@@ -82,12 +73,23 @@ export function isSkillAssessed(skill) {
 }
 
 /** @param {Skill} skill */
-export function getSkillProficiency(skill) {
-  if (skill.assessment?.status === 'completed' && skill.assessment.proficiency) {
-    return { level: skill.assessment.proficiency, source: 'Assessed' }
-  }
+function resolveEffectiveProficiency(skill) {
+  const assessed = isSkillAssessed(skill) ? getProficiencyDefinition(skill.assessment.proficiency) : null
+  if (assessed) return { definition: assessed, source: 'Assessed' }
 
-  return { level: skill.proficiency, source: skill.proficiency ? 'Self-reported' : null }
+  const definition = getProficiencyDefinition(skill.proficiency)
+  return { definition, source: definition ? 'Self-reported' : null }
+}
+
+/** @param {Skill} skill */
+export function getSkillProficiency(skill) {
+  const { definition, source } = resolveEffectiveProficiency(skill)
+  return { level: definition?.label ?? null, source }
+}
+
+/** @param {Skill} skill */
+export function getEffectiveProficiencyRank(skill) {
+  return resolveEffectiveProficiency(skill).definition?.rank ?? 0
 }
 
 /**
@@ -102,8 +104,7 @@ export function getSkillStatistics(skills) {
       statistics.assessed += 1
     }
 
-    const { level } = getSkillProficiency(skill)
-    if (level === 'Advanced' || level === 'Expert') {
+    if (getEffectiveProficiencyRank(skill) >= 4) {
       statistics.advanced += 1
     }
   }

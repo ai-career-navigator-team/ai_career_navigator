@@ -1,24 +1,26 @@
+import { getSkillCategory } from './skillDefinitions.js'
+
 const suggestions = [
-  { name: 'JavaScript', category: 'Technical Skills' },
-  { name: 'Python', category: 'Technical Skills' },
-  { name: 'SQL', category: 'Technical Skills' },
-  { name: 'Active listening', category: 'Soft Skills' },
-  { name: 'Public speaking', category: 'Soft Skills' },
-  { name: 'Spreadsheets', category: 'Digital Skills' },
-  { name: 'Digital collaboration', category: 'Digital Skills' },
-  { name: 'English', category: 'Language Skills' },
-  { name: 'Spanish', category: 'Language Skills' },
-  { name: 'Project management', category: 'Management Skills' },
-  { name: 'Team leadership', category: 'Management Skills' },
-  { name: 'Graphic design', category: 'Creative Skills' },
-  { name: 'Copywriting', category: 'Creative Skills' },
+  { name: 'JavaScript', category: 'technical' },
+  { name: 'Python', category: 'technical' },
+  { name: 'SQL', category: 'technical' },
+  { name: 'Active listening', category: 'soft' },
+  { name: 'Public speaking', category: 'soft' },
+  { name: 'Spreadsheets', category: 'digital' },
+  { name: 'Digital collaboration', category: 'digital' },
+  { name: 'English', category: 'language' },
+  { name: 'Spanish', category: 'language' },
+  { name: 'Project management', category: 'management' },
+  { name: 'Team leadership', category: 'management' },
+  { name: 'Graphic design', category: 'creative' },
+  { name: 'Copywriting', category: 'creative' },
 ]
 
 export function findSkillSuggestions(query) {
   const terms = query.trim().toLowerCase().split(/\s+/)
 
   return suggestions.filter(({ name, category }) => {
-    const text = `${name} ${category}`.toLowerCase()
+    const text = `${name} ${getSkillCategory(category)?.label ?? ''}`.toLowerCase()
     return terms.every(term => text.includes(term))
   }).slice(0, 4)
 }
