@@ -32,7 +32,8 @@ export function analysisReducer(state, action) {
         : state
     case 'completed':
     case 'partial':
-      return state.status === 'running' ? { ...state, status: action.type } : state
+      return state.status === 'running' && action.result?.operationId === state.id
+        ? { ...state, status: action.type, result: action.result } : state
     case 'failed':
       return ['submitting', 'queued', 'running'].includes(state.status)
         ? { ...state, status: 'failed', error: action.error, failedStage: state.status === 'running' ? state.stage : null }

@@ -11,16 +11,21 @@ export async function validateAnalysisSource(selection, workspaceId) {
     return result.error ? 'invalid-upload' : null
   }
 
-  try {
-    const record = await cvRepository.get(workspaceId, selection.record.id)
-    const snapshot = createAnalysisSnapshot(record)
-    if (!snapshot) return 'unavailable'
+  const { error } = await resolveAnalyzedSavedCV(selection.record, workspaceId)
+  return error
+}
 
-    const selected = createAnalysisSnapshot(selection.record)
-    // Compare both revision and visible content for older records without revision metadata.
-    return record.title === selection.record.title && JSON.stringify(snapshot) === JSON.stringify(selected)
-      ? null : 'changed'
+export async function resolveAnalyzedSavedCV(selected, workspaceId) {
+  if (!selected || !isCVWorkspaceActive(workspaceId)) return { error: 'unavailable' }
+  try {
+    const record = await cvRepository.get(workspaceId, selected.id)
+    if (!isCVWorkspaceActive(workspaceId) || !createAnalysisSnapshot(record)) return { error: 'unavailable' }
+    // Legacy records may lack a revision. Compare complete renderer input, including photos.
+    const revision = item => item.updatedAt ?? item.createdAt ?? null
+    return record.title === selected.title && revision(record) === revision(selected) &&
+      JSON.stringify(record.data) === JSON.stringify(selected.data)
+      ? { error: null, record } : { error: 'changed' }
   } catch {
-    return 'unavailable'
+    return { error: 'unavailable' }
   }
 }

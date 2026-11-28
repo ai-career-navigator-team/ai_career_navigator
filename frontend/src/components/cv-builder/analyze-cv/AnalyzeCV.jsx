@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, ScanText } from 'lucide-react'
 import { useUser } from '../../../context/UserContext'
 import useCVExitProtection from '../create-cv/useCVExitProtection'
+import AnalysisResults from './results/AnalysisResults'
 import AnalysisProgress from './progress/AnalysisProgress'
 import { isAnalysisActive } from './analysisReducer'
 import useAnalysisLifecycle from './useAnalysisLifecycle'
@@ -23,6 +24,7 @@ const demoScenarios = import.meta.env.DEV ? [
   ['network', 'Network failure'],
   ['timeout', 'Timeout'],
   ['partial', 'Partial completion'],
+  ['malformed', 'Malformed result'],
   ['late', 'Late response after cancellation or workspace revocation']
 ] : []
 
@@ -47,6 +49,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
     workspaceId, enabled: demoEnabled, readiness, selection, settings, scenario,
     onDocumentRejected: () => sourceActions.current?.invalidate()
   })
+  const result = demoEnabled ? state.result : null
   const setupVisible = state.status === 'setup' || state.status === 'cancelled'
   const canLeave = useCVExitProtection(isAnalysisActive(state.status), false,
     'Leave this analysis demonstration? Your progress will be lost.')
@@ -87,7 +90,10 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
           <ChevronRight size={14} aria-hidden="true" />
           <button type="button" className="create-cv-breadcrumb-button" onClick={goHome}>CV Builder</button>
           <ChevronRight size={14} aria-hidden="true" />
-          <span aria-current="page">Analyze CV</span>
+          {result ? <>
+            <button type="button" className="create-cv-breadcrumb-button" onClick={returnToSetup}>Analyze CV</button>
+            <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">Results</span>
+          </> : <span aria-current="page">Analyze CV</span>}
         </nav>
         <div hidden={!setupVisible}>
           <h1 id="analyze-cv-title" ref={heading} tabIndex={-1}>Analyze CV</h1>
@@ -125,7 +131,8 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
           </div>
         )}
       </div>
-      {demoEnabled && !setupVisible && (
+      {result && <AnalysisResults result={result} workspaceId={workspaceId} onAgain={returnToSetup} />}
+      {demoEnabled && !setupVisible && !result && (
         <AnalysisProgress state={state} selection={selection} onCancel={() => {
           cancel()
           restoreSetupFocus()

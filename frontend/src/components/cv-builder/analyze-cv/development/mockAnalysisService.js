@@ -1,3 +1,4 @@
+import { createMockResult } from './mockAnalysisResults.js'
 import { analysisStages } from '../analysisReducer.js'
 
 function waitForStep(ms, signal) {
@@ -15,10 +16,12 @@ function waitForStep(ms, signal) {
 }
 
 // Synthetic lifecycle events only. This adapter never receives document or settings data.
-export async function runMockAnalysis({ scenario, signal, emit, delayMs = 900 }) {
+export async function runMockAnalysis({ scenario, operationId, signal, emit, delayMs = 900 }) {
   const pause = async (multiplier = 1) => {
     const continued = await waitForStep(delayMs * multiplier, signal)
-    if (!continued && scenario === 'late') emit({ type: 'completed' })
+    if (!continued && scenario === 'late') {
+      emit({ type: 'completed', result: createMockResult(operationId, 'completed') })
+    }
     return continued
   }
 
@@ -42,9 +45,11 @@ export async function runMockAnalysis({ scenario, signal, emit, delayMs = 900 })
       return
     }
     if (scenario === 'partial' && stage === 3) {
-      emit({ type: 'partial' })
+      emit({ type: 'partial', result: createMockResult(operationId, 'partial') })
       return
     }
   }
-  emit({ type: 'completed' })
+  const result = createMockResult(operationId, 'completed')
+  if (scenario === 'malformed') result.overall.score = 101
+  emit({ type: 'completed', result })
 }

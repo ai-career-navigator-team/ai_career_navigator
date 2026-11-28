@@ -8,6 +8,7 @@ import AnalysisProgressBar from './AnalysisProgressBar'
 
 const icons = { Completed: CheckCircle2, Processing: LoaderCircle, Pending: Circle, Failed: CircleAlert }
 const errors = {
+  'invalid-result': ['Unable to open analysis results', 'The result did not pass validation. Your CV and settings are still available.'],
   processing: ["Something went wrong", "We couldn't complete your CV analysis. Please try again."],
   unreadable: ['Unable to read your CV', "We couldn't extract enough readable content from your document.", 'Upload Another CV'],
   'invalid-upload': ['Unable to read your CV', 'The selected file no longer passes the local document checks.', 'Upload Another CV'],

@@ -733,3 +733,124 @@
   color: #fff;
   border-color: #a83232;
 }
+
+.analysis-results {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  color: #071b60;
+  overflow-wrap: anywhere;
+}
+
+.analysis-results :is(h1, h2, h3, p, dl) { margin: 0; }
+.analysis-results h1 { font-size: clamp(1.65rem, 4vw, 2.5rem); font-weight: 800; }
+.analysis-results h2, .analysis-category-dialog h2 { font-size: 1.25rem; font-weight: 750; }
+.analysis-results h3 { font-size: 1rem; font-weight: 700; }
+.analysis-results p { color: #42547e; }
+.analysis-results-header,
+.analysis-result-heading,
+.analysis-results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.analysis-results-header > div,
+.analysis-result-heading > div,
+.analysis-results-actions > p { flex: 1 1 225px; min-width: 0; }
+.analysis-results .analyze-cv-card { padding: clamp(16px, 2.5vw, 24px); }
+.analysis-result-heading > svg { color: #1767c1; flex: none; }
+.analysis-results-demo,
+.analysis-results-notice {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  background: #fff8dc;
+  border: 1px solid #e7c96a;
+  border-radius: 12px;
+}
+.analysis-result-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+}
+.analysis-result-metadata > div {
+  min-width: 0;
+  max-width: 100%;
+  background: #edf6ff;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.analysis-result-metadata dt { font-size: .75rem; color: #42547e; }
+.analysis-result-metadata dd { margin: 0; font-size: .875rem; font-weight: 650; }
+.analysis-results-document > p { margin-top: 12px; }
+
+.analysis-score-overview-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding-top: 12px;
+}
+.analysis-score-overview-body > div:last-child { flex: 1 1 200px; }
+.analysis-score-overview-body p + p, .analysis-results-summary p { margin-top: 8px; white-space: pre-wrap; }
+.analysis-score-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(158px, 100%);
+  aspect-ratio: 1;
+}
+.analysis-score-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.analysis-score-ring circle { fill: none; stroke: #e4effc; stroke-width: 8; }
+.analysis-score-ring circle + circle { stroke: var(--analysis-score-color, #2987f5); }
+.analysis-score-ring strong { font-size: 2.5rem; }
+.analysis-score-ring span { z-index: 1; }
+[data-band='excellent'] { --analysis-score-color: #248453; --analysis-score-text: #17643d; }
+[data-band='very_good'] { --analysis-score-color: #2987f5; --analysis-score-text: #175bb0; }
+[data-band='good'] { --analysis-score-color: #60b1ff; --analysis-score-text: #245887; }
+[data-band='needs_improvement'] { --analysis-score-color: #d59a09; --analysis-score-text: #775007; }
+[data-band='significant_improvement_needed'] { --analysis-score-color: #cc514d; --analysis-score-text: #9d302d; }
+.analysis-score-label { color: var(--analysis-score-text); font-weight: 750; }
+
+.analysis-category-grid, .analysis-findings-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+.analysis-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.analysis-findings-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.analysis-category-card { display: grid; gap: 8px; min-width: 0; }
+.analysis-category-card progress { display: block; width: 100%; height: .65rem; accent-color: #2987f5; }
+.analysis-category-card button { justify-self: start; }
+.analysis-findings-card {
+  padding: 12px;
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  border: 1px solid #c6e7d4;
+  border-radius: 12px;
+  background: #eefaf3;
+  color: #17643d;
+}
+.analysis-findings-card svg { flex: none; }
+.analysis-findings-card[data-kind='improvement'] { color: #775007; background: #fff8e8; border-color: #efdeb4; }
+.analysis-findings-card[data-kind='critical'] { color: #9d302d; background: #fff2f1; border-color: #f1d0cf; }
+.analysis-findings-card p { color: inherit; font-weight: 700; }
+.analysis-results :is(button, [tabindex]):focus-visible,
+.analysis-category-dialog button:focus-visible { outline: 2px solid #1767c1; outline-offset: 3px; }
+.analysis-category-dialog { color: #071b60; overflow-wrap: anywhere; }
+.analysis-category-dialog ul { padding: 0; list-style: none; }
+.analysis-category-dialog li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #d9e6f5;
+  padding: 8px 0;
+}
+.analysis-category-dialog li span:last-child { text-align: right; }
+
+@media (max-width: 620px) {
+  .analysis-category-grid, .analysis-findings-grid { grid-template-columns: minmax(0, 1fr); }
+}
