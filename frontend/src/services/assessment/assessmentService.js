@@ -1,4 +1,4 @@
-import { validateAssessmentSession } from './assessmentData'
+import { hasPreviewAssessmentVersions, validateAssessmentSession } from './assessmentData'
 
 async function getAdapter() {
   if (import.meta.env.DEV) return import('./assessmentPreviewAdapter')
@@ -14,5 +14,9 @@ export async function requestAssessment() {
 
 export async function getAssessment(id) {
   const adapter = await getAdapter()
-  return validateAssessmentSession(await adapter.getAssessment(id))
+  const session = validateAssessmentSession(await adapter.getAssessment(id))
+  if (session.id !== id || !hasPreviewAssessmentVersions(session)) {
+    throw new Error('Invalid assessment session data.')
+  }
+  return session
 }

@@ -1,19 +1,19 @@
 import { isValidAnswer } from './assessmentAnswers'
-import { validateAssessmentSession } from './assessmentData'
+import { hasPreviewAssessmentVersions, isAssessmentTimestamp, validateAssessmentSession } from './assessmentData'
 
 export class InvalidAssessmentDraftError extends Error {}
 
 export function restoreAssessmentDraft(draft, workspaceId) {
   try {
     if (draft?.draftVersion !== 1 || draft.workspaceId !== workspaceId || draft.status !== 'in_progress' ||
-      !import.meta.env.DEV || draft.session?.schemaVersion !== 'preview-1' || draft.session.frameworkVersion !== 'preview-1') {
+      !import.meta.env.DEV || !hasPreviewAssessmentVersions(draft.session)) {
       throw new Error('Unsupported draft.')
     }
 
     const session = validateAssessmentSession(draft.session)
     const { questionIndex, currentQuestionId, updatedAt } = draft
     if (!Number.isInteger(questionIndex) || session.questions[questionIndex]?.id !== currentQuestionId ||
-      !session.questions[questionIndex] || typeof updatedAt !== 'string' ||
+      !session.questions[questionIndex] || !isAssessmentTimestamp(updatedAt) ||
       !(Date.parse(updatedAt) >= Date.parse(session.createdAt)) || !Array.isArray(draft.answers)) {
       throw new Error('Invalid draft metadata.')
     }

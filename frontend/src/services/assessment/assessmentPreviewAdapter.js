@@ -1,4 +1,4 @@
-import { dimensions, questionsPerDimension, totalQuestionCount } from './assessmentData'
+import { dimensions, previewAssessmentVersion, questionsPerDimension, totalQuestionCount } from './assessmentData'
 
 const previewTypes = [
   {
@@ -64,9 +64,9 @@ export async function requestAssessment() {
 
   previews.set(id, {
     id,
-    schemaVersion: 'preview-1',
-    frameworkVersion: 'preview-1',
-    questionSetVersion: 'preview-1',
+    schemaVersion: previewAssessmentVersion,
+    frameworkVersion: previewAssessmentVersion,
+    questionSetVersion: previewAssessmentVersion,
     createdAt: new Date().toISOString(),
     totalQuestionCount,
     questions

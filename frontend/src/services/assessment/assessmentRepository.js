@@ -1,6 +1,7 @@
 import { isCVWorkspaceActive as isWorkspaceActive } from '../cvWorkspace'
 import { getAssessmentProgress, isValidAnswer, validateAssessmentAnswers } from './assessmentAnswers'
-import { validateAssessmentSession } from './assessmentData'
+import { hasPreviewAssessmentVersions, isAssessmentTimestamp, validateAssessmentSession } from './assessmentData'
+import { InvalidAssessmentDraftError, restoreAssessmentDraft } from './assessmentDraft'
 
 const databaseName = 'ai-career-assessments'
 // Drafts and completed snapshots share one workspace/session key. Existing drafts
@@ -92,9 +93,8 @@ function createDraft(workspaceId, { session, answers, questionIndex }) {
 function verifyCompletion(record, workspaceId, sessionId) {
   if (record.completionVersion !== 1 || record.status !== 'completed' ||
     record.workspaceId !== workspaceId || record.session?.id !== sessionId ||
-    !import.meta.env.DEV || record.session.schemaVersion !== 'preview-1' ||
-    record.session.frameworkVersion !== 'preview-1' || record.session.questionSetVersion !== 'preview-1' ||
-    typeof record.completedAt !== 'string' ||
+    !import.meta.env.DEV || !hasPreviewAssessmentVersions(record.session) ||
+    !isAssessmentTimestamp(record.completedAt) ||
     !(Date.parse(record.completedAt) >= Date.parse(record.session.createdAt)) ||
     !Array.isArray(record.answers)) {
     throw new Error('This completed assessment cannot be opened.')
@@ -168,10 +168,22 @@ export const assessmentRepository = {
     const drafts = await transact(workspaceId, 'readonly', store =>
       store.getAll(IDBKeyRange.bound([workspaceId], [workspaceId, []], false, true)))
 
-    // Legacy workspaces may have several drafts. Use the latest, with a stable ID tiebreaker.
-    return drafts.filter(record => record.status !== 'completed').sort((left, right) =>
+    // Legacy workspaces may have several drafts. Use the latest valid one, with a stable ID tiebreaker.
+    const candidates = drafts.filter(record => record.status !== 'completed').sort((left, right) =>
       (Date.parse(right.updatedAt) || 0) - (Date.parse(left.updatedAt) || 0) ||
-      String(left.session.id).localeCompare(String(right.session.id)))[0]
+      String(left.session.id).localeCompare(String(right.session.id)))
+
+    for (const draft of candidates) {
+      try {
+        restoreAssessmentDraft(draft, workspaceId)
+        return draft
+      } catch (error) {
+        if (!(error instanceof InvalidAssessmentDraftError)) throw error
+      }
+    }
+
+    // Preserve the existing recovery screen when the workspace has only invalid drafts.
+    return candidates[0]
   },
   async remove(workspaceId, sessionId, expectedUpdatedAt) {
     await updateRecord(workspaceId, sessionId, (store, key, current) => {

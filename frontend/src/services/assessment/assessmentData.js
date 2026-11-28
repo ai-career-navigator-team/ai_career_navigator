@@ -24,6 +24,7 @@ export const dimensions = [
 export const questionsPerDimension = 4
 export const totalQuestionCount = dimensions.length * questionsPerDimension
 export const defaultMaxResponseLength = 2000
+export const previewAssessmentVersion = 'preview-1'
 
 export const questionInputTypes = new Map([
   ['likert-5', 'radio'],
@@ -33,6 +34,22 @@ export const questionInputTypes = new Map([
 ])
 const nonEmpty = value => typeof value === 'string' && value.trim().length > 0
 const uniqueIds = items => new Set(items.map(({ id }) => id)).size === items.length
+
+export function isAssessmentTimestamp(value) {
+  if (!nonEmpty(value) || !Number.isFinite(Date.parse(value))) return false
+
+  const date = /^(\d{4}-\d{2}-\d{2})T/.exec(value)?.[1]
+  if (!date) return false
+
+  // Date.parse can normalize impossible calendar dates such as February 30.
+  const midnight = new Date(`${date}T00:00:00.000Z`)
+  return Number.isFinite(midnight.getTime()) && midnight.toISOString().startsWith(`${date}T`)
+}
+
+export function hasPreviewAssessmentVersions(session) {
+  return [session?.schemaVersion, session?.frameworkVersion, session?.questionSetVersion]
+    .every(version => version === previewAssessmentVersion)
+}
 
 function isQuestion(question) {
   if (!question ||
@@ -62,9 +79,7 @@ function isQuestion(question) {
 export function validateAssessmentSession(session) {
   if (!session ||
     ![session.id, session.schemaVersion, session.frameworkVersion, session.questionSetVersion].every(nonEmpty) ||
-    !nonEmpty(session.createdAt) ||
-    !/^\d{4}-\d{2}-\d{2}T/.test(session.createdAt) ||
-    !Number.isFinite(Date.parse(session.createdAt)) ||
+    !isAssessmentTimestamp(session.createdAt) ||
     session.totalQuestionCount !== totalQuestionCount ||
     !Array.isArray(session.questions) ||
     session.questions.length !== totalQuestionCount ||
