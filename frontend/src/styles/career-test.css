@@ -617,9 +617,11 @@
 
 .career-test .career-test-session-question {
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .career-test .career-test-session-question legend {
+  max-inline-size: 100%;
   font: var(--ct-type-card);
 }
 
