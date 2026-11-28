@@ -1,3 +1,4 @@
+import { getAnalysisMarket } from '../input/analysisMarketCatalog.js'
 import { isKnownIndustry, isKnownSpecialization } from '../input/industryCatalog.js'
 
 export const analysisCareerLevels = [
@@ -50,8 +51,8 @@ export function validateAnalysisSettings(settings) {
   if (customIndustryError) errors.customIndustry = { code: 'invalid', message: customIndustryError }
   if (customSpecializationError) errors.customSpecialization = { code: 'invalid', message: customSpecializationError }
 
-  if (settings.targetMarket != null && typeof settings.targetMarket !== 'string') {
-    errors.targetMarket = { code: 'invalid', message: 'Please review this setting.' }
+  if (hasValue(settings.targetMarket) && !getAnalysisMarket(settings.targetMarket)) {
+    errors.targetMarket = { code: 'invalid', message: 'Please select a supported country or region.' }
   }
 
   return errors

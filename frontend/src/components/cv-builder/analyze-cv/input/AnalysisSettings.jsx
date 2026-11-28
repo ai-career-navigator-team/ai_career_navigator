@@ -1,10 +1,8 @@
 import { useId, useState } from 'react'
 import { analysisCareerLevels } from '../utils/analysisSettingsValidation'
-import { getInternationalTargetId, internationalFormatCatalog, internationalRegions } from '../../create-cv/studio/templates/internationalFormatCatalog'
+import { getAnalysisMarket, searchAnalysisMarkets } from './analysisMarketCatalog'
 import { getIndustry, getSpecializations, searchIndustries, specialIndustries } from './industryCatalog'
 import SearchableAnalysisSelect from './SearchableAnalysisSelect'
-
-const marketNames = new Intl.DisplayNames(['en'], { type: 'region' })
 
 export default function AnalysisSettings({ settings, errors, onChange }) {
   const [careerTouched, setCareerTouched] = useState(false)
@@ -93,20 +91,12 @@ export default function AnalysisSettings({ settings, errors, onChange }) {
           </select>
           <span id={fieldId + '-career'} className="analyze-cv-field-error" aria-live="polite">{careerError}</span>
         </label>
-        <label className="analyze-cv-field">
-          <span>Target Country / Region <small>Optional</small></span>
-          <select name="target-market" value={settings.targetMarket} onChange={update('targetMarket')}>
-            <option value="">Select country or region</option>
-            {internationalRegions.map(region => (
-              <optgroup key={region} label={region}>
-                {internationalFormatCatalog.filter(template => template.internationalFormat.region === region).map(template => {
-                  const id = getInternationalTargetId(template)
-                  return <option key={id} value={id}>{id === 'europass' ? 'Europass (regional format)' : marketNames.of(id)}</option>
-                })}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <SearchableAnalysisSelect label="Target Country / Region" placeholder="Select country or region"
+          searchPlaceholder="Search countries or regions..." emptyMessage="No matching countries or regions found."
+          description="Choose the market where you intend to apply for jobs."
+          selectedOption={getAnalysisMarket(settings.targetMarket)} error={errors.targetMarket?.message}
+          getGroups={searchAnalysisMarkets} isSelected={option => settings.targetMarket === option.id}
+          onSelect={option => onChange({ targetMarket: option?.id ?? '' })} />
       </div>
     </section>
   )
