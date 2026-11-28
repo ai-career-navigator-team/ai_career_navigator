@@ -1,9 +1,18 @@
 import { ListChecks, Plus, Search } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import SkillCard from './SkillCard'
+import SkillListFilters from './SkillListFilters'
+import { DEFAULT_SKILL_QUERY, selectVisibleSkills } from './skillListQuery.js'
 
 export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkill, onRemoveSkill }) {
   const titleId = useId()
+  const [query, setQuery] = useState(DEFAULT_SKILL_QUERY)
+  const visibleSkills = selectVisibleSkills(skills, query)
+  const count = visibleSkills.length
+
+  function updateQuery(field, value) {
+    setQuery(current => ({ ...current, [field]: value }))
+  }
 
   return (
     <section className="skill-profile__panel" aria-labelledby={titleId}>
@@ -15,29 +24,31 @@ export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkil
         </button>
       </div>
 
-      <div className="skill-profile__filters">
-        <label className="skill-profile__field">
-          Search skills
-          <span className="skill-profile__search">
-            <Search size={17} aria-hidden="true" />
-            <input type="search" placeholder="Search by skill name" disabled />
-          </span>
-        </label>
-        <label className="skill-profile__field">
-          Category
-          <select disabled>
-            <option>All categories</option>
-          </select>
-        </label>
+      <SkillListFilters query={query} onChange={updateQuery} />
+      <div className="skill-profile__results">
+        <p role="status">{count} matching {count === 1 ? 'skill' : 'skills'}</p>
+        <button type="button" onClick={() => setQuery(DEFAULT_SKILL_QUERY)}>
+          Clear Filters
+        </button>
       </div>
 
-      {skills.length > 0 ? (
+      {count > 0 && (
         <ul className="skill-profile__skill-list" aria-labelledby={titleId} role="list">
-          {skills.map(skill => (
+          {visibleSkills.map(skill => (
             <SkillCard key={skill.id} skill={skill} onEdit={onEditSkill} onRemove={onRemoveSkill} />
           ))}
         </ul>
-      ) : (
+      )}
+      {skills.length > 0 && count === 0 && (
+        <div className="skill-profile__empty skill-profile__no-results">
+          <span className="skill-profile__icon">
+            <Search size={24} aria-hidden="true" />
+          </span>
+          <h3>No matching skills</h3>
+          <p>Try a different search or clear your filters.</p>
+        </div>
+      )}
+      {skills.length === 0 && (
         <table className="skill-profile__table" aria-labelledby={titleId}>
           <thead>
             <tr>

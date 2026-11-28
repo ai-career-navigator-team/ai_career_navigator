@@ -26,7 +26,7 @@ function normalizeSkillName(name) {
   return name.trim().replace(/\s+/g, ' ')
 }
 
-function skillNameKey(name) {
+export function skillNameKey(name) {
   return normalizeSkillName(name).toLowerCase()
 }
 
@@ -77,6 +77,11 @@ export function updateSkill(skills, id, fields) {
 }
 
 /** @param {Skill} skill */
+export function isSkillAssessed(skill) {
+  return skill.assessment?.status === 'completed'
+}
+
+/** @param {Skill} skill */
 export function getSkillProficiency(skill) {
   if (skill.assessment?.status === 'completed' && skill.assessment.proficiency) {
     return { level: skill.assessment.proficiency, source: 'Assessed' }
@@ -93,7 +98,7 @@ export function getSkillStatistics(skills) {
   const statistics = { total: skills.length, assessed: 0, advanced: 0 }
 
   for (const skill of skills) {
-    if (skill.assessment?.status === 'completed') {
+    if (isSkillAssessed(skill)) {
       statistics.assessed += 1
     }
 

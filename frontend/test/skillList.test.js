@@ -32,10 +32,15 @@ function skill(proficiency, assessment = null) {
 test('an empty collection preserves the empty state with Add Skill enabled', () => {
   const page = renderList([])
   assert.match(page, /No skills added yet/)
+  assert.match(page, /0 matching skills/)
   assert.match(page, /Your skills and proficiency levels will appear here./)
   assert.match(page, /<button[^>]* aria-haspopup="dialog">.*Add Skill/)
-  assert.match(page, /<input[^>]*type="search"[^>]* disabled=""/)
-  assert.match(page, /<select disabled="">/)
+  assert.match(page, /<input[^>]*type="search"/)
+  assert.match(page, /<select name="category"><option value="" selected="">All Skills<\/option>/)
+  assert.match(page, /<select name="proficiency"><option value="" selected="">All Levels<\/option>/)
+  assert.match(page, /<select name="assessment"><option value="" selected="">All Statuses<\/option>/)
+  assert.match(page, /<select name="sort"><option value="" selected="">Default order<\/option>/)
+  assert.doesNotMatch(page, /<input[^>]*disabled|<select[^>]*disabled/)
   assert.doesNotMatch(page, /skill-profile__skill-card/)
 })
 

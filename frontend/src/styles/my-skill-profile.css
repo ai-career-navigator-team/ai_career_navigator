@@ -130,13 +130,18 @@
 
 .skill-profile__filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(165px, 28%);
-  gap: 12px;
-  margin-block: 14px 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+
+.skill-profile__search-field {
+  grid-column: 1 / -1;
 }
 
 .skill-profile__field {
   display: grid;
+  min-width: 0;
   gap: 4px;
   font-size: .875rem;
   font-weight: 650;
@@ -159,13 +164,62 @@
 }
 
 .skill-profile__search input {
-  width: 100%;
+  flex: 1;
   min-width: 0;
+}
+
+.skill-profile__search input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .skill-profile__search input::placeholder {
   color: #55496a;
   opacity: 1;
+}
+
+.skill-profile__search button {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 6px;
+  color: #491089;
+  cursor: pointer;
+}
+
+.skill-profile__search button:hover,
+.skill-profile__results button:hover {
+  background: #eadcf9;
+}
+
+.skill-profile__filters :is(input, select):focus-visible {
+  outline: 2px solid #5a1a9d;
+  outline-offset: 2px;
+}
+
+.skill-profile__results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: 8px;
+  font-size: .875rem;
+}
+
+.skill-profile__results button {
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 6px;
+  color: #491089;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.skill-profile__no-results {
+  border: 1px solid #e4d7f1;
+  border-radius: 12px;
 }
 
 .skill-profile :is(button, input, select):disabled {
@@ -341,8 +395,7 @@
 
 @media (max-width: 600px) {
   .skill-profile__metrics,
-  .skill-profile__features,
-  .skill-profile__filters {
+  .skill-profile__features {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -352,7 +405,14 @@
 }
 
 @media (max-width: 760px) {
-  .skill-profile__skill-card {
+  .skill-profile__skill-card,
+  .skill-profile__filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .skill-profile__filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
