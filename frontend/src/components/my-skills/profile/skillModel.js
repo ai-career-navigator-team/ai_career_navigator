@@ -75,6 +75,12 @@ export function isSkillAssessed(skill) {
   return skill.assessment?.status === 'completed'
 }
 
+export function getSkillAssessmentStatus(skill) {
+  if (isSkillAssessed(skill)) return 'Assessment completed'
+  if (skill.assessment?.status === 'in-progress') return 'Assessment in progress'
+  return 'Not assessed'
+}
+
 /** @param {Skill} skill */
 function resolveEffectiveProficiency(skill) {
   const assessed = isSkillAssessed(skill) ? getProficiencyDefinition(skill.assessment.proficiency) : null

@@ -4,18 +4,33 @@ import { createSelfReportedSkill } from './skillModel.js'
 
 const loading = { skills: null, error: null }
 
-export default function useSkillCollection(scope) {
+export default function useSkillCollection(scope, { observeChanges = false } = {}) {
   const [snapshot, setSnapshot] = useState(loading)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
-    skillRepository.list(scope).then(
-      skills => { if (active) setSnapshot({ skills, error: null }) },
-      error => { if (active) setSnapshot({ skills: null, error }) }
-    )
-    return () => { active = false }
-  }, [scope, attempt])
+    let latestRequest = 0
+
+    async function load() {
+      const request = ++latestRequest
+      try {
+        const skills = await skillRepository.list(scope)
+        if (active && request === latestRequest) setSnapshot({ skills, error: null })
+      } catch (error) {
+        if (active && request === latestRequest) setSnapshot({ skills: null, error })
+      }
+    }
+
+    const unsubscribe = observeChanges ? skillRepository.subscribe(scope, load) : null
+    if (observeChanges) window.addEventListener('focus', load)
+    load()
+    return () => {
+      active = false
+      unsubscribe?.()
+      if (observeChanges) window.removeEventListener('focus', load)
+    }
+  }, [scope, attempt, observeChanges])
 
   function retry() {
     setSnapshot(loading)

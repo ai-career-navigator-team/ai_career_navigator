@@ -1,18 +1,13 @@
 import SkillActionMenu from './SkillActionMenu'
 import SkillProficiencyMeter from './SkillProficiencyMeter'
 import { getSkillCategory } from './skillDefinitions.js'
-import { getSkillProficiency } from './skillModel.js'
-
-const assessmentLabels = {
-  'in-progress': 'Assessment in progress',
-  completed: 'Assessment completed',
-}
+import { getSkillAssessmentStatus, getSkillProficiency } from './skillModel.js'
 
 export default function SkillCard({ skill, onEdit, onRemove }) {
   const { level, source } = getSkillProficiency(skill)
   const category = getSkillCategory(skill.category)
   const CategoryIcon = category?.icon
-  const assessmentStatus = assessmentLabels[skill.assessment?.status] ?? 'Not assessed'
+  const assessmentStatus = getSkillAssessmentStatus(skill)
 
   return (
     <li className="skill-profile__skill-card">

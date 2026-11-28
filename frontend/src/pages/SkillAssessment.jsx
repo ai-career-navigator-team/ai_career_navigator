@@ -20,7 +20,7 @@ export default function SkillAssessment() {
 }
 
 function AssessmentWorkspace({ scope }) {
-  const { skills, error, retry } = useSkillCollection(scope)
+  const { skills, error, retry } = useSkillCollection(scope, { observeChanges: true })
 
   return (
     <div className="my-skills">

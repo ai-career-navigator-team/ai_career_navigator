@@ -3,6 +3,26 @@ import { skillNameKey, updateSkill, validateSkillForm } from '../components/my-s
 const databaseName = 'ai-career-skills'
 const databaseVersion = 1
 const storeName = 'skills'
+const changesChannel = 'ai-career-skills:changes'
+
+function openChangesChannel() {
+  try {
+    return typeof window === 'undefined' ? null : new BroadcastChannel(changesChannel)
+  } catch {
+    return null
+  }
+}
+
+function notifyChange(scope) {
+  const channel = openChangesChannel()
+  try {
+    channel?.postMessage(scope)
+  } catch {
+    // The storage transaction is already committed. Readers can refresh on focus.
+  } finally {
+    channel?.close()
+  }
+}
 
 class SkillStorageError extends Error {
   constructor(code) {
@@ -96,6 +116,15 @@ function changeRecord(scope, id, expectedRevision, change) {
 }
 
 export const skillRepository = {
+  subscribe(scope, onChange) {
+    const channel = openChangesChannel()
+    if (!channel) return () => {}
+    channel.onmessage = ({ data }) => {
+      if (data === scope) onChange()
+    }
+    return () => channel.close()
+  },
+
   list(scope) {
     return run(scope, 'readonly', (store, result, abort) => {
       const request = store.index('byScope').getAll(scope)
@@ -126,14 +155,15 @@ export const skillRepository = {
       ...values, id: skill.id, assessment: skill.assessment ?? null,
       createdAt: timestamp, updatedAt: timestamp, revision: 1,
     }
-    return run(scope, 'readwrite', (store, result) => {
+    await run(scope, 'readwrite', store => {
       store.add({ scope, id: saved.id, nameKey: skillNameKey(saved.name), skill: saved })
-      result(saved)
     })
+    notifyChange(scope)
+    return saved
   },
 
-  update(scope, id, expectedRevision, fields) {
-    return changeRecord(scope, id, expectedRevision, (store, record, result, abort) => {
+  async update(scope, id, expectedRevision, fields) {
+    const updated = await changeRecord(scope, id, expectedRevision, (store, record, result, abort) => {
       const [edited] = updateSkill([record.skill], id, fields)
       if (edited === record.skill) {
         abort('invalid-skill')
@@ -146,11 +176,14 @@ export const skillRepository = {
       store.put({ ...record, nameKey: skillNameKey(saved.name), skill: saved })
       result(saved)
     })
+    notifyChange(scope)
+    return updated
   },
 
-  remove(scope, id, expectedRevision) {
-    return changeRecord(scope, id, expectedRevision, (store, record) => {
+  async remove(scope, id, expectedRevision) {
+    await changeRecord(scope, id, expectedRevision, (store, record) => {
       store.delete(record.sequence)
     })
+    notifyChange(scope)
   },
 }
