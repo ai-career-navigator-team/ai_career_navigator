@@ -14,7 +14,7 @@ function ResultsSection({ id, title, icon: Icon, children }) {
   )
 }
 
-export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport }) {
+export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport, retakeAction }) {
   const { profileSummary, responseDistribution, careerRecommendations, aiInsight } = viewModel
   const [selection, setSelection] = useState(null)
   if (selection && selection.model !== viewModel) setSelection(null)
@@ -101,9 +101,11 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
       </div>
       <div className="career-test-results-footer">
         <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />
-        <button className="career-test-completion-button" type="button" disabled>
-          <RotateCcw size={16} aria-hidden="true" /> Retake Assessment
-        </button>
+        {retakeAction || (
+          <button className="career-test-completion-button career-test-results-retake" type="button" disabled>
+            <RotateCcw size={16} aria-hidden="true" /> Retake Assessment
+          </button>
+        )}
       </div>
       {selectedCareer && (
         <CareerRecommendationDetails

@@ -282,7 +282,7 @@ for (const scenario of fixture.resultsPreviewScenarios) {
     const response = await demoService.retrieve(workspaceId, sessionId)
     assert.equal(response.status, 'ready')
     assert.equal(response.viewModel.demonstration, true)
-    assert.deepEqual(response.viewModel.actions, { download: true, retake: false })
+    assert.deepEqual(response.viewModel.actions, { download: true, retake: true })
     assert.equal((await demoService.retrieve(owner, sessionId)).reason, 'workspace-unavailable')
     assert.equal((await demoService.retrieve(workspaceId, 'genuine-record')).reason, 'missing-record')
     if (scenario === 'missing-profile') assert.equal(response.viewModel.profileSummary, null)
@@ -628,4 +628,27 @@ test('verified partial reports preserve progress and counts without inventing pe
   const productionSession = { ...record.session, schemaVersion: '2', frameworkVersion: 'real', questionSetVersion: 'real' }
   const productionModel = view.createAssessmentResultsViewModel({ ...record, session: productionSession }, 'unavailable')
   assert.doesNotMatch(renderToStaticMarkup(createElement(Report, { viewModel: productionModel })), /DEMONSTRATION REPORT/)
+})
+
+test('the isolated Retake preview replaces only its confirmed draft and refuses obsolete or revoked requests', async () => {
+  const demo = fixture.createResultsPreview('partial')
+  const drafts = demo.retakeRepository
+  const before = await drafts.getLatest(demo.workspaceId)
+  const newSession = preview.createPreviewAssessment('independent-demo-retake', createdAt)
+  const controller = new AbortController()
+  await assert.rejects(drafts.getLatest('other-workspace'))
+  await assert.rejects(drafts.startRetake(demo.workspaceId, 'other-source', newSession, before, controller.signal))
+  assert.equal(await drafts.getLatest(demo.workspaceId), before)
+  await drafts.startRetake(demo.workspaceId, demo.sessionId, newSession, before, controller.signal)
+  const after = await drafts.getLatest(demo.workspaceId)
+  assert.equal(after.session.id, newSession.id)
+  assert.equal(after.questionIndex, 0)
+  assert.deepEqual(after.answers, [])
+  await assert.rejects(drafts.startRetake(demo.workspaceId, demo.sessionId, newSession, before, controller.signal),
+    repository.AssessmentDraftChangedError)
+  controller.abort()
+  await assert.rejects(drafts.startRetake(demo.workspaceId, demo.sessionId, newSession, after, controller.signal),
+    { name: 'AbortError' })
+  assert.equal((await demo.service.retrieve(demo.workspaceId, demo.sessionId)).status, 'ready')
+  assert.equal(await drafts.getLatest(demo.workspaceId), after)
 })

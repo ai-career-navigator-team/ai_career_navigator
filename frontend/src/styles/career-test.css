@@ -1269,7 +1269,7 @@
   gap: var(--ct-space-sm);
 }
 
-.career-test .career-test-results-footer button:last-child {
+.career-test .career-test-results-footer .career-test-results-retake {
   margin-inline-start: auto;
 }
 
@@ -1423,7 +1423,7 @@ html:has(.career-test-recommendation-dialog[open]) {
 }
 
 
-.career-test .career-test-results-print-status {
+.career-test .career-test-results-action-status {
   flex-basis: 100%;
   order: 1;
   font: var(--ct-type-caption);

@@ -31,12 +31,14 @@ function openDatabase() {
   })
 }
 
-async function transact(workspaceId, mode, operation) {
+async function transact(workspaceId, mode, operation, signal) {
+  signal?.throwIfAborted()
   requireWorkspace(workspaceId)
   const db = await openDatabase()
 
   try {
     requireWorkspace(workspaceId)
+    signal?.throwIfAborted()
     const result = await new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, mode)
       let request
@@ -45,8 +47,20 @@ async function transact(workspaceId, mode, operation) {
         failure = error
         tx.abort()
       }
-      tx.oncomplete = () => resolve(request.result)
-      tx.onabort = () => reject(failure ?? tx.error ?? new Error('Assessment storage transaction was aborted.'))
+      const cancel = () => {
+        try { abort(signal.reason) } catch (error) {
+          if (error.name !== 'InvalidStateError') throw error
+        }
+      }
+      tx.oncomplete = () => {
+        signal?.removeEventListener('abort', cancel)
+        resolve(request.result)
+      }
+      tx.onabort = () => {
+        signal?.removeEventListener('abort', cancel)
+        reject(failure ?? tx.error ?? new Error('Assessment storage transaction was aborted.'))
+      }
+      signal?.addEventListener('abort', cancel, { once: true })
       try {
         request = operation(tx.objectStore(storeName), abort)
       } catch (error) {
@@ -86,7 +100,8 @@ function createDraft(workspaceId, { session, answers, questionIndex }) {
     answers: Array.from(answers, ([questionId, answer]) => [questionId, Array.isArray(answer) ? [...answer] : answer]),
     currentQuestionId: currentQuestion.id,
     questionIndex,
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
+    revision: crypto.randomUUID()
   }
 }
 
@@ -135,12 +150,35 @@ function updateRecord(workspaceId, sessionId, update) {
   })
 }
 
+function readWorkspace(store, workspaceId) {
+  return store.getAll(IDBKeyRange.bound([workspaceId], [workspaceId, []], false, true))
+}
+
+function latestDraft(records, workspaceId) {
+  // Legacy workspaces may have several drafts. Keep the existing recovery behavior.
+  const candidates = records.filter(record => !['completed', 'replaced'].includes(record.status)).sort((left, right) =>
+    (Date.parse(right.updatedAt) || 0) - (Date.parse(left.updatedAt) || 0) ||
+    String(left.session.id).localeCompare(String(right.session.id)))
+  for (const draft of candidates) {
+    try {
+      restoreAssessmentDraft(draft, workspaceId)
+      return draft
+    } catch (error) {
+      if (!(error instanceof InvalidAssessmentDraftError)) throw error
+    }
+  }
+  return candidates[0]
+}
+
+export class AssessmentDraftChangedError extends Error {}
+
 export const assessmentRepository = {
   async save(workspaceId, snapshot) {
     requireWorkspace(workspaceId)
     const draft = createDraft(workspaceId, snapshot)
     await updateRecord(workspaceId, draft.session.id, (store, key, current) => {
       if (current?.status === 'completed') throw new Error('This assessment is already completed.')
+      if (current?.status === 'replaced') throw new AssessmentDraftChangedError('This assessment has been replaced.')
       store.put(draft)
     })
     return draft
@@ -159,6 +197,7 @@ export const assessmentRepository = {
 
     // A read/write transaction serializes completion and draft writes across tabs.
     const existing = await updateRecord(workspaceId, draft.session.id, (store, key, current) => {
+      if (current?.status === 'replaced') throw new AssessmentDraftChangedError('This assessment has been replaced.')
       if (current?.status !== 'completed') store.put(record)
     })
     return existing?.status === 'completed'
@@ -170,32 +209,49 @@ export const assessmentRepository = {
     return record?.status === 'completed' ? validateCompletedAssessment(record, workspaceId, sessionId) : undefined
   },
   async get(workspaceId, sessionId) {
-    return transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+    return record?.status === 'replaced' ? undefined : record
   },
   async getLatest(workspaceId) {
-    const drafts = await transact(workspaceId, 'readonly', store =>
-      store.getAll(IDBKeyRange.bound([workspaceId], [workspaceId, []], false, true)))
+    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId))
+    return latestDraft(records, workspaceId)
+  },
+  async startRetake(workspaceId, completedId, session, expectedDraft, signal) {
+    const next = createDraft(workspaceId, { session, answers: new Map(), questionIndex: 0 })
+    restoreAssessmentDraft(next, workspaceId)
 
-    // Legacy workspaces may have several drafts. Use the latest valid one, with a stable ID tiebreaker.
-    const candidates = drafts.filter(record => record.status !== 'completed').sort((left, right) =>
-      (Date.parse(right.updatedAt) || 0) - (Date.parse(left.updatedAt) || 0) ||
-      String(left.session.id).localeCompare(String(right.session.id)))
+    await transact(workspaceId, 'readwrite', (store, abort) => {
+      const request = readWorkspace(store, workspaceId)
+      request.onsuccess = () => {
+        try {
+          requireWorkspace(workspaceId)
+          const records = request.result
+          validateCompletedAssessment(records.find(record => record.session.id === completedId), workspaceId, completedId)
+          const current = latestDraft(records, workspaceId)
+          if (current?.session.id !== expectedDraft?.session.id || current?.revision !== expectedDraft?.revision ||
+            current?.updatedAt !== expectedDraft?.updatedAt) {
+            throw new AssessmentDraftChangedError('Saved progress changed. Check for a draft again.')
+          }
+          if (current) restoreAssessmentDraft(current, workspaceId)
 
-    for (const draft of candidates) {
-      try {
-        restoreAssessmentDraft(draft, workspaceId)
-        return draft
-      } catch (error) {
-        if (!(error instanceof InvalidAssessmentDraftError)) throw error
+          if (current) {
+            // Discard saved answers and prevent a stale tab from writing this session again.
+            store.put({ workspaceId, session: { id: current.session.id }, status: 'replaced' })
+          }
+          store.add(next).onsuccess = () => {
+            try { requireWorkspace(workspaceId) } catch (error) { abort(error) }
+          }
+        } catch (error) {
+          abort(error)
+        }
       }
-    }
-
-    // Preserve the existing recovery screen when the workspace has only invalid drafts.
-    return candidates[0]
+      return request
+    }, signal)
+    return next
   },
   async remove(workspaceId, sessionId, expectedUpdatedAt) {
     await updateRecord(workspaceId, sessionId, (store, key, current) => {
-      if (current && current.status !== 'completed' && current.updatedAt === expectedUpdatedAt) {
+      if (current?.status === 'in_progress' && current.updatedAt === expectedUpdatedAt) {
         store.delete(key)
       } else {
         throw new Error('The saved assessment has changed.')

@@ -1,5 +1,5 @@
 import { createPreviewAssessment } from './assessmentPreviewAdapter'
-import { validateCompletedAssessment } from './assessmentRepository'
+import { AssessmentDraftChangedError, validateCompletedAssessment } from './assessmentRepository'
 import { resultsSchemaVersion } from './assessmentResultsData'
 import { createAssessmentResultsService } from './assessmentResultsService'
 
@@ -103,5 +103,27 @@ export function createResultsPreview(scenario) {
     demonstration: true
   })
 
-  return { service, sessionId, workspaceId }
+  function makeDraft(draftSession) {
+    return {
+      draftVersion: 1, workspaceId, status: 'in_progress', session: draftSession,
+      questionIndex: 0, currentQuestionId: draftSession.questions[0].id,
+      updatedAt: draftSession.createdAt, answers: []
+    }
+  }
+
+  let draft = scenario === 'partial' ? makeDraft(createPreviewAssessment('isolated-retake-draft', createdAt)) : undefined
+  const retakeRepository = {
+    async getLatest(owner) {
+      if (owner !== workspaceId) throw new Error('Preview workspace is unavailable.')
+      return draft
+    },
+    async startRetake(owner, source, next, expectedDraft, signal) {
+      signal.throwIfAborted()
+      if (owner !== workspaceId || source !== sessionId) throw new Error('Preview Results are unavailable.')
+      if (draft !== expectedDraft) throw new AssessmentDraftChangedError()
+      draft = makeDraft(next)
+    }
+  }
+
+  return { service, sessionId, workspaceId, retakeRepository }
 }

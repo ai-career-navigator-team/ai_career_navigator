@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useUser } from '../../../../context/UserContext'
 import { assessmentResultsService } from '../../../../services/assessment/assessmentResultsService'
 import AssessmentResultsDashboard from './AssessmentResultsDashboard'
+import AssessmentResultsRetake from './AssessmentResultsRetake'
 import AssessmentResultsStatus from './AssessmentResultsStatus'
 
 export default function AssessmentResults() {
@@ -11,7 +12,7 @@ export default function AssessmentResults() {
   return <ResultsRequest key={JSON.stringify([workspaceId, sessionId])} workspaceId={workspaceId} sessionId={sessionId} />
 }
 
-export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService }) {
+export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository }) {
   const [attempt, setAttempt] = useState(0)
   const [response, setResponse] = useState(null)
   const request = useRef(null)
@@ -53,8 +54,19 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
     setAttempt(previous => previous + 1)
   }
 
+  const retakeAction = response?.viewModel?.actions.retake && response.canExport &&
+    (!response.viewModel.demonstration || retakeRepository) && (
+    <AssessmentResultsRetake
+      workspaceId={workspaceId}
+      sessionId={sessionId}
+      canRetake={response.canExport}
+      repository={retakeRepository}
+      demonstration={response.viewModel.demonstration}
+    />
+  )
+
   if (response?.status === 'ready') {
-    return <AssessmentResultsDashboard viewModel={response.viewModel} headingRef={heading} canExport={response.canExport} />
+    return <AssessmentResultsDashboard viewModel={response.viewModel} headingRef={heading} canExport={response.canExport} retakeAction={retakeAction} />
   }
 
   return (
@@ -63,6 +75,7 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
       headingRef={heading}
       viewModel={response?.viewModel}
       canExport={response?.canExport}
+      retakeAction={retakeAction}
       onRetry={response?.retryable ? retry : undefined}
     />
   )

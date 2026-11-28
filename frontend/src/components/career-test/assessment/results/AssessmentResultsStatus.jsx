@@ -10,7 +10,7 @@ const messages = {
   failed: { title: 'Unable to Load Results', description: 'Please try again.', icon: CircleAlert }
 }
 
-export default function AssessmentResultsStatus({ status, headingRef, onRetry, viewModel, canExport }) {
+export default function AssessmentResultsStatus({ status, headingRef, onRetry, viewModel, canExport, retakeAction }) {
   const { title, description, icon: Icon } = messages[status]
   return (
     <section className="career-test-completion-panel career-test-results-panel" aria-labelledby="assessment-results-title">
@@ -25,6 +25,7 @@ export default function AssessmentResultsStatus({ status, headingRef, onRetry, v
         <div className="career-test-results-actions">
           {onRetry && <button className="career-test-completion-button" type="button" onClick={onRetry}>Retry</button>}
           {canExport && <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />}
+          {retakeAction}
           <Link className="career-test-completion-button" to="/career-test/assessment">Back to Assessment</Link>
         </div>
       )}

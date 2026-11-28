@@ -53,7 +53,7 @@ export function createAssessmentResultsViewModel(completed, status, analysis, { 
       frameworkVersion: session.frameworkVersion,
       questionSetVersion: session.questionSetVersion
     },
-    actions: { download: true, retake: !demonstration },
+    actions: { download: true, retake: true },
     synthetic: demonstration || hasPreviewAssessmentVersions(session),
     demonstration
   }

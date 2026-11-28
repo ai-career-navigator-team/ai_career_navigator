@@ -85,7 +85,7 @@ export default function AssessmentResultsDownload({ viewModel, canExport }) {
       <button className="career-test-completion-button" type="button" onClick={download} disabled={!canExport?.()}>
         <Download size={16} aria-hidden="true" /> Download Results
       </button>
-      {message && <p className="career-test-results-print-status" role="status">{message}</p>}
+      {message && <p className="career-test-results-action-status" role="status">{message}</p>}
       {report && report.viewModel === viewModel && createPortal(<AssessmentResultsReport viewModel={viewModel} />, report.container)}
     </>
   )
