@@ -134,3 +134,72 @@
   background: #eadff6;
   color: #513f63;
 }
+
+.skill-assessment__continue {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 42px;
+  padding-inline: 12px;
+  border: 1px solid #491089;
+  border-radius: 8px;
+  background: #52139c;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+a.skill-assessment__continue:hover {
+  background: #491089;
+}
+
+.skill-assessment__continue:disabled {
+  border-color: #8a749f;
+  background: #eadff6;
+  color: #513f63;
+}
+
+.skill-assessment__setup {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.skill-assessment__types,
+.skill-assessment__settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 8px 12px;
+}
+
+.skill-assessment__types svg {
+  flex: none;
+  color: #52139c;
+}
+
+.skill-assessment__settings select:focus-visible {
+  outline: 2px solid #52139c;
+  outline-offset: 2px;
+}
+
+.skill-assessment__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 8px 12px;
+}
+
+.skill-assessment__summary > div {
+  padding: 8px 12px;
+  border: 1px solid #e4d7f1;
+  border-radius: 8px;
+  background: #f3ebfc;
+}
+
+.skill-assessment__summary dt {
+  color: #382e58;
+  font-size: .875rem;
+}
+
+.skill-assessment__summary dd {
+  font-weight: 700;
+}

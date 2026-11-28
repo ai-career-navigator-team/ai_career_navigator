@@ -1,26 +1,12 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { skillProfilePath } from '../mySkillsSections.js'
+import { assessmentSetupSegment, skillProfilePath } from '../mySkillsSections.js'
 import AssessmentSkillDetails from './AssessmentSkillDetails'
 import AssessmentSkillPicker from './AssessmentSkillPicker'
 
-export default function AssessmentStart({ skills }) {
+export default function AssessmentStart({ skills, selectedSkill, selectSkill, selectionUnavailable }) {
   const id = useId()
   const searchInput = useRef(null)
-  const [selectedId, setSelectedId] = useState(null)
-  const [selectionUnavailable, setSelectionUnavailable] = useState(false)
-  const selectedSkill = skills?.find(skill => skill.id === selectedId)
-
-  if (skills && selectedId !== null && !selectedSkill) {
-    setSelectedId(null)
-    setSelectionUnavailable(true)
-  }
-
-  function selectSkill(skillId) {
-    setSelectedId(skillId)
-    setSelectionUnavailable(false)
-  }
-
   function clearSelection() {
     searchInput.current?.focus()
     selectSkill(null)
@@ -32,7 +18,7 @@ export default function AssessmentStart({ skills }) {
       <p>Choose a skill from your profile to assess your proficiency.</p>
 
       {skills?.length > 0 && (
-        <AssessmentSkillPicker skills={skills} selectedId={selectedId} onSelect={selectSkill} searchInput={searchInput} />
+        <AssessmentSkillPicker skills={skills} selectedId={selectedSkill?.id} onSelect={selectSkill} searchInput={searchInput} />
       )}
       {skills?.length === 0 && (
         <Link className="skill-profile__back" to={skillProfilePath}>Add a skill in My Skill Profile</Link>
@@ -48,8 +34,14 @@ export default function AssessmentStart({ skills }) {
           <button type="button" onClick={clearSelection}>Clear selection</button>
         </section>
       )}
-      <button type="button" disabled aria-describedby={`${id}-availability`}>Continue to Setup</button>
-      <p id={`${id}-availability`}>Assessment setup is currently unavailable.</p>
+      {selectedSkill ? (
+        <Link
+          className="skill-assessment__continue"
+          to={{ pathname: assessmentSetupSegment, search: new URLSearchParams({ skillId: selectedSkill.id }).toString() }}
+        >
+          Continue to Setup
+        </Link>
+      ) : <button type="button" disabled>Continue to Setup</button>}
     </section>
   )
 }
