@@ -28,19 +28,30 @@ function isRiasecScores(value) {
   return hasFields(value, Object.fromEntries(riasecTraits.map(trait => [trait, Number.isFinite])))
 }
 
+function isScoreScale(value) {
+  return hasFields(value, { min: Number.isFinite, max: Number.isFinite }) && value.min < value.max
+}
+
 function isRecommendation(value) {
   return hasFields(value, {
     careerId: isText,
     title: isText,
+    shortDescription: isText,
     explanations: isTextList,
-    compatibility: item => hasFields(item, { value: Number.isFinite, interpretation: isText }) &&
+    compatibility: item => hasFields(item, {
+      value: Number.isFinite, interpretation: isText,
+      unit: unit => unit === 'percent' || unit === 'score',
+      scale: isScoreScale
+    }) &&
       Number.isFinite(item.value) && isText(item.interpretation),
+    relevantSkills: isTextList,
     developmentAreas: isTextList
   }) && isText(value.careerId) && isText(value.title)
 }
 
 const sections = {
   careerPersonality: value => hasFields(value, {
+    summary: isText,
     characteristics: isTextList,
     behavioralTendencies: isTextList,
     explanations: isTextList
@@ -62,6 +73,7 @@ const sections = {
     motivations: isTextList
   }),
   aiInsights: value => hasFields(value, {
+    summary: isText,
     interpretations: isTextList,
     developmentSuggestions: isTextList,
     limitations: isTextList

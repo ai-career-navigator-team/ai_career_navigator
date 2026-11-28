@@ -90,22 +90,30 @@ function createDraft(workspaceId, { session, answers, questionIndex }) {
   }
 }
 
-function verifyCompletion(record, workspaceId, sessionId) {
-  if (record.completionVersion !== 1 || record.status !== 'completed' ||
+export class IncompatibleAssessmentCompletionError extends Error {}
+
+export function validateCompletedAssessment(record, workspaceId, sessionId) {
+  if (record?.completionVersion !== 1 || record.status !== 'completed' ||
     record.workspaceId !== workspaceId || record.session?.id !== sessionId ||
     !import.meta.env.DEV || !hasPreviewAssessmentVersions(record.session) ||
     !isAssessmentTimestamp(record.completedAt) ||
     !(Date.parse(record.completedAt) >= Date.parse(record.session.createdAt)) ||
     !Array.isArray(record.answers)) {
-    throw new Error('This completed assessment cannot be opened.')
+    throw new IncompatibleAssessmentCompletionError('This completed assessment cannot be opened.')
   }
 
-  const session = validateAssessmentSession(record.session)
+  let session
+  try {
+    session = validateAssessmentSession(record.session)
+  } catch {
+    throw new IncompatibleAssessmentCompletionError('This completed assessment cannot be opened.')
+  }
+  if (Array.from(record.answers).some(entry => !Array.isArray(entry) || entry.length !== 2)) {
+    throw new IncompatibleAssessmentCompletionError('This completed assessment cannot be opened.')
+  }
   const answers = new Map(record.answers)
-  if (answers.size !== record.answers.length ||
-    record.answers.some(entry => !Array.isArray(entry) || entry.length !== 2) ||
-    !validateAssessmentAnswers(session, answers).ready) {
-    throw new Error('This completed assessment cannot be opened.')
+  if (answers.size !== record.answers.length || !validateAssessmentAnswers(session, answers).ready) {
+    throw new IncompatibleAssessmentCompletionError('This completed assessment cannot be opened.')
   }
 
   return { ...record, progress: getAssessmentProgress(session, answers) }
@@ -140,7 +148,7 @@ export const assessmentRepository = {
   async complete(workspaceId, snapshot) {
     requireWorkspace(workspaceId)
     const draft = createDraft(workspaceId, snapshot)
-    const record = verifyCompletion({
+    const record = validateCompletedAssessment({
       completionVersion: 1,
       workspaceId,
       session: draft.session,
@@ -154,12 +162,12 @@ export const assessmentRepository = {
       if (current?.status !== 'completed') store.put(record)
     })
     return existing?.status === 'completed'
-      ? verifyCompletion(existing, workspaceId, draft.session.id)
+      ? validateCompletedAssessment(existing, workspaceId, draft.session.id)
       : record
   },
   async getCompleted(workspaceId, sessionId) {
     const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
-    return record?.status === 'completed' ? verifyCompletion(record, workspaceId, sessionId) : undefined
+    return record?.status === 'completed' ? validateCompletedAssessment(record, workspaceId, sessionId) : undefined
   },
   async get(workspaceId, sessionId) {
     return transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))

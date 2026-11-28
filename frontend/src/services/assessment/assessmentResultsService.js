@@ -1,6 +1,7 @@
 import { isCVWorkspaceActive } from '../cvWorkspace'
-import { assessmentRepository } from './assessmentRepository'
-import { resultsSchemaVersion, validateAssessmentResults, validateResultsStatus } from './assessmentResultsData'
+import { assessmentRepository, IncompatibleAssessmentCompletionError } from './assessmentRepository'
+import { resultsSchemaVersion, validateResultsStatus } from './assessmentResultsData'
+import { createAssessmentResultsViewModel } from './assessmentResultsViewModel'
 
 const localAdapter = {
   async getStatus(sessionId, { frameworkVersion, questionSetVersion }) {
@@ -8,36 +9,65 @@ const localAdapter = {
   }
 }
 
-export function createAssessmentResultsService(adapter) {
-  return {
-    async retrieve(workspaceId, sessionId, signal) {
-      signal?.throwIfAborted()
-      const completed = await assessmentRepository.getCompleted(workspaceId, sessionId)
-      signal?.throwIfAborted()
-      if (!completed) return { status: 'unavailable' }
-
-      const { session } = completed
-      const versions = { frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion }
-      const statusPayload = await adapter.getStatus(sessionId, versions, signal)
-      signal?.throwIfAborted()
-      requireActiveWorkspace(workspaceId)
-      const status = validateResultsStatus(statusPayload, session)
-      if (status.status !== 'ready') return { status: status.status, retryable: status.retryable === true }
-
-      const resultsPayload = await adapter.getResults(sessionId, versions, signal)
-      signal?.throwIfAborted()
-      requireActiveWorkspace(workspaceId)
-      const results = validateAssessmentResults(resultsPayload, session)
-      if (results.resultId !== status.resultId || results.methodologyVersion !== status.methodologyVersion) {
-        throw new Error('Assessment analysis identity changed during retrieval.')
-      }
-      return { status: 'ready', results }
-    }
-  }
+function failed(reason, retryable = true) {
+  return { status: 'failed', reason, retryable }
 }
 
-function requireActiveWorkspace(workspaceId) {
-  if (!isCVWorkspaceActive(workspaceId)) throw new Error('Assessment workspace is unavailable.')
+export function createAssessmentResultsService(adapter, {
+  readCompleted = assessmentRepository.getCompleted,
+  isWorkspaceActive = isCVWorkspaceActive,
+  demonstration = false
+} = {}) {
+  function canContinue(workspaceId, signal) {
+    signal?.throwIfAborted()
+    return isWorkspaceActive(workspaceId)
+  }
+
+  return {
+    async retrieve(workspaceId, sessionId, signal) {
+      if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable', Boolean(workspaceId))
+      let completed
+      try {
+        completed = await readCompleted(workspaceId, sessionId)
+      } catch (error) {
+        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+        return failed(error instanceof IncompatibleAssessmentCompletionError ? 'incompatible-record' : 'storage-failure')
+      }
+
+      if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+      if (!completed) return { status: 'unavailable', reason: 'missing-record' }
+      const { session } = completed
+      if (session.id !== sessionId) return failed('incompatible-record')
+      const versions = { frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion }
+
+      let reading = true
+      try {
+        const statusPayload = await adapter.getStatus(sessionId, versions, signal)
+        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+        reading = false
+        const status = validateResultsStatus(statusPayload, session)
+        if (status.status !== 'ready') {
+          return {
+            status: status.status,
+            retryable: status.retryable === true,
+            viewModel: createAssessmentResultsViewModel(completed, status.status, undefined, { demonstration })
+          }
+        }
+
+        reading = true
+        const results = await adapter.getResults(sessionId, versions, signal)
+        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+        reading = false
+        if (!results || results.resultId !== status.resultId || results.methodologyVersion !== status.methodologyVersion) {
+          return failed('invalid-analysis')
+        }
+        return { status: 'ready', viewModel: createAssessmentResultsViewModel(completed, 'ready', results, { demonstration }) }
+      } catch {
+        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+        return failed(reading ? 'analysis-read-failure' : 'invalid-analysis')
+      }
+    }
+  }
 }
 
 export const assessmentResultsService = createAssessmentResultsService(localAdapter)

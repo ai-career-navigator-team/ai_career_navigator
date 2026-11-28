@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { createServer } from 'vite'
+
+const server = await createServer({ configFile: false, server: { middlewareMode: true, ws: false } })
+after(() => server.close())
+const [preview, distribution, view, contract, serviceModule, repository, fixture] = await Promise.all([
+  'assessmentPreviewAdapter', 'assessmentResponseDistribution', 'assessmentResultsViewModel',
+  'assessmentResultsData', 'assessmentResultsService', 'assessmentRepository', 'assessmentResultsPreviewAdapter'
+].map(name => server.ssrLoadModule(`/src/services/assessment/${name}.js`)))
+
+const owner = 'test-workspace'
+const createdAt = '2026-01-01T10:00:00Z'
+const completedAt = '2026-01-01T10:30:00Z'
+
+function snapshot() {
+  const session = preview.createPreviewAssessment('session-a', createdAt)
+  let index = 0
+  return {
+    session, workspaceId: owner, status: 'completed', completionVersion: 1, completedAt,
+    answers: session.questions.map(q => [q.id, q.type === 'open_ended' ? 'RAW_WRITTEN_RESPONSE_SENTINEL' :
+      [q.options[q.type === 'likert-5' ? index++ : 0].id]])
+  }
+}
+
+function results(sections, overrides) {
+  return {
+    sessionId: 'session-a', schemaVersion: '1', frameworkVersion: 'preview-1',
+    questionSetVersion: 'preview-1', status: 'ready', resultId: 'result-a',
+    methodologyVersion: 'results-demo-v1', createdAt, completedAt, sections, ...overrides
+  }
+}
+
+function scores(compatibility) {
+  return { careerRecommendations: [{ careerId: 'a', title: 'Analyst', compatibility }] }
+}
+
+function summarize(record) {
+  return distribution.getAssessmentResponseDistribution(record.session, new Map(record.answers))
+}
+
+test('all 20 mixed answers produce the five distinct categories in visual order', () => {
+  const record = snapshot()
+  const outcome = summarize(record)
+  assert.equal(outcome.totalQuestions, 20)
+  assert.equal(outcome.totalLikertQuestions, 5)
+  assert.equal(outcome.answeredLikertQuestions, 5)
+  assert.equal(outcome.available, true)
+  assert.deepEqual(outcome.categories.map(item => [item.category, item.count, item.percentage]), [
+    ['agree', 1, 20], ['neutral', 1, 20], ['disagree', 1, 20],
+    ['stronglyAgree', 1, 20], ['stronglyDisagree', 1, 20]
+  ])
+})
+
+test('partial Likert participation supplies the denominator and preserves raw percentages', () => {
+  const record = snapshot()
+  const likert = record.session.questions.filter(q => q.type === 'likert-5')
+  record.answers = [[likert[0].id, ['option-4']], [likert[1].id, ['option-4']], [likert[2].id, ['option-5']]]
+  const outcome = summarize(record)
+  assert.equal(outcome.answeredLikertQuestions, 3)
+  assert.deepEqual(outcome.categories[0], {
+    category: 'agree', count: 2, percentage: 2 / 3 * 100, displayPercentage: 67
+  })
+  assert.equal(outcome.categories[3].displayPercentage, 33)
+})
+
+test('absent, invalid, duplicate, and unknown selections do not enter the denominator', () => {
+  const record = snapshot()
+  const likert = record.session.questions.filter(q => q.type === 'likert-5')
+  record.answers = [[likert[0].id, ['unknown']], [likert[1].id, ['option-1', 'option-1']],
+    [likert[2].id, []], [likert[3].id, 'option-1'], ['unknown-question', ['option-1']]]
+  const outcome = summarize(record)
+  assert.equal(outcome.available, false)
+  assert.equal(outcome.answeredLikertQuestions, 0)
+  assert.ok(outcome.categories.every(item => item.count === 0 && item.percentage === null && item.displayPercentage === null))
+})
+
+test('no Likert questions is distinct from no answered Likert questions', () => {
+  const record = snapshot()
+  record.session.questions.filter(q => q.type === 'likert-5').forEach(q => { q.type = 'single-choice' })
+  const outcome = summarize(record)
+  assert.equal(outcome.totalQuestions, 20)
+  assert.equal(outcome.totalLikertQuestions, 0)
+  assert.equal(outcome.available, false)
+})
+
+test('scale identity uses version, question, and option IDs without guessing from labels or position', () => {
+  const record = snapshot()
+  const first = record.session.questions[0]
+  first.options.reverse().forEach(option => { option.label = 'Translated label' })
+  assert.equal(summarize(record).categories[4].count, 1)
+  first.constructId = 'different-scale'
+  assert.equal(summarize(record).answeredLikertQuestions, 4)
+  record.session.questions[4].options[0].id = 'different-option'
+  assert.equal(summarize(record).answeredLikertQuestions, 3)
+  record.session.questionSetVersion = 'unknown-version'
+  assert.equal(summarize(record).available, false)
+})
+
+test('the view model keeps validated text literal and omits raw answers and storage identities', () => {
+  const record = snapshot()
+  const analysis = results({
+    careerPersonality: { summary: '<b>Profile</b>' },
+    aiInsights: { summary: '<script>Untrusted text</script>' },
+    careerRecommendations: [
+      { careerId: 'b', title: 'Developer', shortDescription: 'Builds things', explanations: ['A reason'],
+        relevantSkills: ['Testing'], developmentAreas: ['Documentation'] },
+      { careerId: 'a', title: 'Analyst' }
+    ]
+  })
+  const originalRecord = structuredClone(record)
+  const originalAnalysis = structuredClone(analysis)
+  const model = view.createAssessmentResultsViewModel(record, 'ready', analysis)
+  assert.equal(model.profileSummary, '<b>Profile</b>')
+  assert.equal(model.aiInsight, '<script>Untrusted text</script>')
+  assert.deepEqual(model.careerRecommendations.map(item => item.careerId), ['b', 'a'])
+  assert.equal(model.sessionId, record.session.id)
+  assert.equal(model.completedAt, completedAt)
+  assert.equal(model.totalQuestions, 20)
+  assert.equal(model.answeredQuestions, 20)
+  assert.ok(!/RAW_WRITTEN_RESPONSE_SENTINEL|workspaceId|resultId/.test(JSON.stringify(model)))
+  model.careerRecommendations[0].relevantSkills.push('new')
+  model.careerRecommendations[0].explanations.push('new')
+  assert.deepEqual(record, originalRecord)
+  assert.deepEqual(analysis, originalAnalysis)
+})
+
+test('missing analysis and sections stay missing while an explicit empty recommendation list is preserved', () => {
+  const record = snapshot()
+  const unavailable = view.createAssessmentResultsViewModel(record, 'unavailable')
+  assert.equal(unavailable.analysis.available, false)
+  assert.equal(unavailable.profileSummary, null)
+  assert.equal(unavailable.careerRecommendations, null)
+  assert.equal(unavailable.aiInsight, null)
+  assert.deepEqual(unavailable.actions, { download: true, retake: true })
+  const empty = view.createAssessmentResultsViewModel(record, 'ready', results({ careerRecommendations: [] }))
+  assert.equal(empty.analysis.available, true)
+  assert.deepEqual(empty.careerRecommendations, [])
+  const legacy = view.createAssessmentResultsViewModel(record, 'ready', results({
+    aiInsights: { interpretations: ['Legacy insight'] }, careerPersonality: { characteristics: ['Legacy characteristic'] }
+  }))
+  assert.equal(legacy.aiInsight, 'Legacy insight')
+  assert.equal(legacy.profileSummary, null)
+})
+
+test('wrong session, versions, status, methodology metadata, and duplicate career IDs are rejected', () => {
+  for (const overrides of [
+    { sessionId: 'different' }, { questionSetVersion: 'different' }, { frameworkVersion: 'different' },
+    { schemaVersion: '2' }, { methodologyVersion: undefined }, { status: 'pending' }
+  ]) {
+    assert.throws(() => view.createAssessmentResultsViewModel(snapshot(), 'ready', results(undefined, overrides)))
+  }
+  assert.throws(() => contract.validateAssessmentResults(results({
+    careerRecommendations: [{ careerId: 'a', title: 'A' }, { careerId: 'a', title: 'B' }]
+  }), snapshot().session))
+})
+
+test('compatibility rejects malformed metadata and legacy numeric values stay supported', () => {
+  for (const score of [
+    { value: NaN, interpretation: 'Test' }, { value: Infinity, interpretation: 'Test' },
+    { value: 86, unit: 'unknown', interpretation: 'Test' },
+    { value: 86, interpretation: 'Test', scale: { min: 100, max: 0 } }
+  ]) assert.throws(() => contract.validateAssessmentResults(results(scores(score)), snapshot().session))
+  const analysis = results(scores({ value: 0.82, interpretation: 'Legacy score' }))
+  assert.equal(contract.validateAssessmentResults(analysis, snapshot().session), analysis)
+  assert.equal(view.createAssessmentResultsViewModel(snapshot(), 'ready', analysis).careerRecommendations[0].matchPercentage, undefined)
+})
+
+test('match percentages require recognized methodology, unit, scale and range', () => {
+  const percent = { value: 86, unit: 'percent', interpretation: 'Test score' }
+  const make = (score, overrides, demonstration = true) => view.createAssessmentResultsViewModel(
+    snapshot(), 'ready', results(scores(score), overrides), { demonstration }
+  ).careerRecommendations[0]
+  assert.equal(make(percent).matchPercentage, 86)
+  assert.equal(make({ ...percent, value: 0 }).matchPercentage, 0)
+  assert.equal(make({ ...percent, value: 100 }).matchPercentage, 100)
+  assert.equal(make(percent, {}, false).matchPercentage, undefined)
+  assert.equal(make(percent, { methodologyVersion: 'unrecognized' }).matchPercentage, undefined)
+  for (const fields of [{ unit: 'score' }, { value: 101 }, { value: -1 }, { scale: { min: 0, max: 200 } }]) {
+    assert.equal(make({ ...percent, ...fields }).matchPercentage, undefined)
+  }
+})
+
+function service({ readCompleted = async () => snapshot(), isWorkspaceActive = id => id === owner, getStatus, getResults } = {}) {
+  const { sections: _sections, ...status } = results()
+  return serviceModule.createAssessmentResultsService({
+    getStatus: getStatus ?? (async () => status),
+    getResults: getResults ?? (async () => results())
+  }, { readCompleted, isWorkspaceActive })
+}
+
+test('invalid completed answer pairs are classified as incompatible snapshots', () => {
+  const record = snapshot()
+  record.answers[0] = null
+  assert.throws(() => repository.validateCompletedAssessment(record, owner, 'session-a'),
+    repository.IncompatibleAssessmentCompletionError)
+})
+
+test('one snapshot serves both verified response data and validated analysis', async () => {
+  let reads = 0
+  const result = await service({ readCompleted: async () => { reads++; return snapshot() } }).retrieve(owner, 'session-a')
+  assert.equal(reads, 1)
+  assert.equal(result.status, 'ready')
+  assert.equal(result.viewModel.responseDistribution.answeredLikertQuestions, 5)
+  assert.equal('results' in result, false)
+})
+
+test('missing and unauthorized sessions never reach the analysis adapter', async () => {
+  let calls = 0
+  const getStatus = () => { calls++ }
+  const missing = service({ readCompleted: async () => undefined, getStatus })
+  const result = await missing.retrieve(owner, 'non-owned-or-missing')
+  assert.deepEqual(result, { status: 'unavailable', reason: 'missing-record' })
+  assert.equal((await missing.retrieve('other-workspace', 'session-a')).reason, 'workspace-unavailable')
+  assert.equal((await service({ getStatus }).retrieve(owner, 'wrong-session')).reason, 'incompatible-record')
+  assert.equal(calls, 0)
+})
+
+test('read, contract and workspace failures have safe recovery classifications', async () => {
+  const broken = error => async () => { throw error }
+  assert.equal((await service({ readCompleted: broken(Error('private details')) }).retrieve(owner, 'session-a')).reason, 'storage-failure')
+  assert.equal((await service({ readCompleted: broken(new repository.IncompatibleAssessmentCompletionError()) }).retrieve(owner, 'session-a')).reason, 'incompatible-record')
+  assert.equal((await service({ getStatus: broken(Error('private details')) }).retrieve(owner, 'session-a')).reason, 'analysis-read-failure')
+  assert.equal((await service({ getResults: async () => results(undefined, { resultId: 'changed' }) }).retrieve(owner, 'session-a')).reason, 'invalid-analysis')
+})
+
+test('revocation during snapshot and analysis reads prevents publishing presentation data', async () => {
+  let active = true
+  const isWorkspaceActive = () => active
+  const readCompleted = async () => { active = false; return snapshot() }
+  assert.equal((await service({ isWorkspaceActive, readCompleted }).retrieve(owner, 'session-a')).reason, 'workspace-unavailable')
+  active = true
+  const getResults = async () => { active = false; return results() }
+  const response = await service({ isWorkspaceActive, getResults }).retrieve(owner, 'session-a')
+  assert.equal(response.reason, 'workspace-unavailable')
+  assert.equal(response.viewModel, undefined)
+})
+
+test('an obsolete session aborts while a new identity can load independently', async () => {
+  const controller = new AbortController()
+  let finish
+  const pending = service({ getStatus: () => new Promise(resolve => { finish = resolve }) })
+    .retrieve(owner, 'session-a', controller.signal)
+  await Promise.resolve()
+  controller.abort()
+  const { sections: _sections, ...status } = results()
+  finish(status)
+  await assert.rejects(pending, { name: 'AbortError' })
+  const second = snapshot()
+  second.session.id = 'session-b'
+  const response = await service({
+    readCompleted: async () => second,
+    getStatus: async () => ({ ...status, sessionId: 'session-b' }),
+    getResults: async () => results(undefined, { sessionId: 'session-b' })
+  }).retrieve(owner, 'session-b')
+  assert.equal(response.viewModel.sessionId, 'session-b')
+})
+
+test('non-ready lifecycle states retain verified response data and avoid analysis retrieval', async () => {
+  let reads = 0
+  for (const state of ['pending', 'processing', 'unavailable', 'failed']) {
+    const { sections: _sections, ...status } = results(undefined, state === 'unavailable' ? {
+      status: state, resultId: undefined, methodologyVersion: undefined, createdAt: undefined, completedAt: undefined
+    } : { status: state, ...(state === 'failed' && { retryable: true }) })
+    const response = await service({
+      getStatus: async () => status, getResults: async () => { reads++ }
+    }).retrieve(owner, 'session-a')
+    assert.equal(response.status, state)
+    assert.equal(response.viewModel.analysis.available, false)
+    assert.equal(response.viewModel.answeredQuestions, 20)
+    assert.equal(response.retryable, state === 'failed')
+  }
+  assert.equal(reads, 0)
+})
+
+for (const scenario of fixture.resultsPreviewScenarios) {
+  test(`isolated development scenario resolves via the Results boundary: ${scenario}`, async () => {
+    const { service: demoService, sessionId, workspaceId } = fixture.createResultsPreview(scenario)
+    const response = await demoService.retrieve(workspaceId, sessionId)
+    assert.equal(response.status, 'ready')
+    assert.equal(response.viewModel.demonstration, true)
+    assert.deepEqual(response.viewModel.actions, { download: false, retake: false })
+    assert.equal((await demoService.retrieve(owner, sessionId)).reason, 'workspace-unavailable')
+    assert.equal((await demoService.retrieve(workspaceId, 'genuine-record')).reason, 'missing-record')
+    if (scenario === 'missing-profile') assert.equal(response.viewModel.profileSummary, null)
+    if (scenario === 'missing-insight') assert.equal(response.viewModel.aiInsight, null)
+    if (scenario === 'partial') assert.equal(response.viewModel.careerRecommendations, null)
+    if (scenario === 'empty-recommendations') assert.deepEqual(response.viewModel.careerRecommendations, [])
+    if (scenario === 'no-match-percentages') assert.ok(response.viewModel.careerRecommendations.every(item => item.matchPercentage === undefined))
+    if (scenario === 'no-likert-answers') assert.equal(response.viewModel.responseDistribution.available, false)
+    if (scenario === 'long-content') assert.ok(response.viewModel.profileSummary.length > 200)
+  })
+}

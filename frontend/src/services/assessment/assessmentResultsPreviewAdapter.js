@@ -1,0 +1,86 @@
+import { createPreviewAssessment } from './assessmentPreviewAdapter'
+import { validateCompletedAssessment } from './assessmentRepository'
+import { resultsSchemaVersion } from './assessmentResultsData'
+import { createAssessmentResultsService } from './assessmentResultsService'
+
+const workspaceId = 'isolated-results-demo'
+export const resultsPreviewScenarios = Object.freeze([
+  'complete', 'partial', 'missing-profile', 'missing-insight', 'empty-recommendations',
+  'no-match-percentages', 'no-likert-answers', 'mixed-types', 'long-content'
+])
+
+export function createResultsPreview(scenario) {
+  if (!import.meta.env.DEV || !resultsPreviewScenarios.includes(scenario)) return null
+
+  const sessionId = `results-demo-${scenario}`
+  const createdAt = '2026-01-01T12:00:00Z'
+  const completedAt = '2026-01-01T12:20:00Z'
+  const session = createPreviewAssessment(sessionId, createdAt)
+  const answers = []
+  let likertIndex = 0
+
+  for (const question of session.questions) {
+    if (question.type === 'likert-5') {
+      if (scenario === 'no-likert-answers') {
+        question.required = false
+        continue
+      }
+      const optionIndex = scenario === 'mixed-types' ? 3 : likertIndex++ % 5
+      answers.push([question.id, [question.options[optionIndex].id]])
+    } else {
+      const answer = question.type === 'open_ended'
+        ? 'Synthetic written response for the isolated Results demonstration.'
+        : [question.options[0].id]
+      answers.push([question.id, answer])
+    }
+  }
+
+  const snapshot = { completionVersion: 1, status: 'completed', session, answers, workspaceId, completedAt }
+  const metadata = {
+    sessionId, schemaVersion: resultsSchemaVersion, frameworkVersion: session.frameworkVersion,
+    questionSetVersion: session.questionSetVersion, status: 'ready', resultId: `analysis-${sessionId}`,
+    methodologyVersion: 'results-demo-v1', createdAt, completedAt
+  }
+  const long = scenario === 'long-content'
+  const sections = {
+    ...(scenario !== 'missing-profile' && {
+      careerPersonality: { summary: long
+        ? 'Synthetic professional profile. '.repeat(14).trim()
+        : 'Demonstration profile for a person who enjoys practical tasks and collaborative problem-solving.' }
+    }),
+    ...(!['partial', 'missing-insight'].includes(scenario) && {
+      aiInsights: { summary: 'Demonstration insight about a preference for structured, practical work.' }
+    }),
+    ...(scenario !== 'partial' && {
+      careerRecommendations: scenario === 'empty-recommendations' ? [] : [{
+        careerId: 'demo-career-analyst',
+        title: long ? 'Demonstration systems and service improvement analyst' : 'Systems Analyst',
+        shortDescription: long ? 'Synthetic career description for layout testing. '.repeat(12).trim()
+          : 'Reviews how teams use systems and proposes improvements.',
+        explanations: ['Example explanation supplied by the synthetic analysis.'],
+        relevantSkills: ['Process analysis'],
+        developmentAreas: ['Technical documentation'],
+        compatibility: scenario === 'no-match-percentages'
+          ? { value: 0.86, interpretation: 'Synthetic score without a percentage unit.' }
+          : { value: 86, unit: 'percent', interpretation: 'Synthetic demonstration score.' }
+      }, {
+        careerId: 'demo-career-product-specialist',
+        title: 'Product Specialist',
+        shortDescription: 'Helps teams understand product needs and improve how customers use a product.'
+      }]
+    })
+  }
+
+  const service = createAssessmentResultsService({
+    getStatus: async () => metadata,
+    getResults: async () => ({ ...metadata, sections })
+  }, {
+    readCompleted: async (owner, id) => owner === workspaceId && id === sessionId
+      ? validateCompletedAssessment(snapshot, owner, id)
+      : undefined,
+    isWorkspaceActive: owner => owner === workspaceId,
+    demonstration: true
+  })
+
+  return { service, sessionId, workspaceId }
+}

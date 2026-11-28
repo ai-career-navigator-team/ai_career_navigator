@@ -59,6 +59,29 @@ A ready payload can include any of these optional `sections`. Text fields are pl
 
 The frontend accepts finite numeric values for supplied scores and compatibility values. Scales, ranges, and interpretation rules depend on the backend methodology and require agreement before presentation.
 
+## Phase 03 Results presentation boundary
+
+The Results service reads one verified completed snapshot per request and builds a presentation model from that snapshot and optional validated analysis. The model contains the original session ID, completion date, question and answered counts, response distribution, optional profile and insight text, ordered recommendations, analysis status and methodology, assessment versions, and action availability. Raw answers, workspace IDs, and internal analysis record IDs are excluded. Missing profile, insight, or recommendation sections remain unavailable. An explicitly empty recommendations list remains empty.
+
+The response distribution is a factual summary of the snapshot, separate from backend scoring. It counts only answered `likert-5` questions whose stable question and option IDs match a supported scale registry for the saved question-set version. For `preview-1`, the registry recognizes the five `preview-<dimension>-1` question IDs with matching construct IDs. It maps `option-1` through `option-5` to Strongly Disagree, Disagree, Neutral, Agree, and Strongly Agree respectively. A production question set needs its own agreed stable mapping. The five categories remain distinct in this order: Agree, Neutral, Disagree, Strongly Agree, Strongly Disagree. The denominator is the number of valid answered Likert items with a supported scale. The model keeps raw counts and unrounded percentages alongside independently rounded whole-number display values, which may sum to 99% or 101%. A zero denominator produces an unavailable distribution. The full assessment count remains separate.
+
+The frontend validator recognizes these **optional provisional additions** to Results schema `"1"`:
+
+| Field | Meaning |
+| --- | --- |
+| `careerPersonality.summary` | Concise professional profile supplied as plain text by the backend. Existing personality fields retain their original meaning. |
+| `aiInsights.summary` | Concise plain-text insight. Older results may use the first validated `interpretations` entry. |
+| Recommendation `shortDescription` and `relevantSkills` | Optional plain text and a list of relevant skills. `developmentAreas` continues to identify development areas. |
+| Recommendation `compatibility.unit` and `compatibility.scale` | Optional unit `percent` or `score` and an optional finite ordered `{ min, max }` scale. Existing `value` and `interpretation` retain their meanings. Scores without these additions remain valid. |
+
+The model exposes a match percentage only for a recognized methodology and a finite percentage on the 0–100 scale. An explicit scale must agree with that range. No production methodology has been agreed, so real payloads currently expose no match percentage. The isolated synthetic preview uses its own development-only methodology. These schema additions are implemented in the frontend validator. Backend adoption, methodology recognition, and any other conversion require agreement.
+
+The architecture retains distinct internal outcomes for missing records, incompatible snapshots, storage failures, invalid analysis, and revoked workspace access. The missing outcome is identical for records outside the active workspace. Preserve the existing generic recovery UI until the dedicated recovery step.
+
+The development-only route `/career-test/assessment/results-preview/:scenario?` lazily loads labeled synthetic scenarios. Its adapter validates an in-memory snapshot and analysis through the same Results boundary. It never reads or writes genuine IndexedDB records, and the route and fixtures are excluded from production. The authoritative Results route continues to use the local unavailable adapter until backend integration.
+
+The future report should select completion date, summary counts, distribution, available analysis, and methodology from the view model. Omit raw responses and record IDs from the print export. Retake should use the existing generation and draft recovery boundaries, with explicit confirmation before replacing an active draft. Career Match navigation requires an agreed career ID namespace and a registered details route; Phase 03 architecture exposes the stable ID and adds no navigation target.
+
 ## Service and ownership
 
 The frontend calls `retrieve(workspaceId, sessionId, signal)`. The service verifies the completed snapshot and workspace before calling the adapter. An authenticated adapter will implement asynchronous `getStatus(sessionId, versions, signal)` and `getResults(sessionId, versions, signal)`. The frontend reads results only after a ready status and checks that the result ID and methodology version match. The signal allows an adapter to abandon obsolete reads. Retry rereads status and results without creating an assessment or analysis. Transport errors and invalid payloads map to a generic recovery message. Missing and incomplete records cannot reach the adapter.

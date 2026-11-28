@@ -39,9 +39,7 @@ const writtenPreviews = {
   }
 }
 
-export async function requestAssessment() {
-  await new Promise(resolve => setTimeout(resolve, 350))
-  const id = globalThis.crypto.randomUUID()
+export function createPreviewAssessment(id, createdAt) {
   const questions = dimensions.flatMap(dimension =>
     Array.from({ length: questionsPerDimension }, (_, index) => {
       const fields = {
@@ -62,16 +60,21 @@ export async function requestAssessment() {
     })
   )
 
-  previews.set(id, {
+  return {
     id,
     schemaVersion: previewAssessmentVersion,
     frameworkVersion: previewAssessmentVersion,
     questionSetVersion: previewAssessmentVersion,
-    createdAt: new Date().toISOString(),
+    createdAt,
     totalQuestionCount,
     questions
-  })
+  }
+}
 
+export async function requestAssessment() {
+  await new Promise(resolve => setTimeout(resolve, 350))
+  const id = globalThis.crypto.randomUUID()
+  previews.set(id, createPreviewAssessment(id, new Date().toISOString()))
   return id
 }
 

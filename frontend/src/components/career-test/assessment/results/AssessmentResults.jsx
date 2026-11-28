@@ -10,7 +10,7 @@ export default function AssessmentResults() {
   return <ResultsRequest key={JSON.stringify([workspaceId, sessionId])} workspaceId={workspaceId} sessionId={sessionId} />
 }
 
-function ResultsRequest({ workspaceId, sessionId }) {
+export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService }) {
   const [attempt, setAttempt] = useState(0)
   const [response, setResponse] = useState(null)
   const request = useRef(null)
@@ -23,7 +23,7 @@ function ResultsRequest({ workspaceId, sessionId }) {
       const controller = new AbortController()
       request.current = {
         controller,
-        promise: assessmentResultsService.retrieve(workspaceId, sessionId, controller.signal)
+        promise: service.retrieve(workspaceId, sessionId, controller.signal)
       }
     }
     const current = request.current
@@ -40,7 +40,7 @@ function ResultsRequest({ workspaceId, sessionId }) {
         if (!current.active) current.controller.abort()
       })
     }
-  }, [workspaceId, sessionId, attempt])
+  }, [workspaceId, sessionId, attempt, service])
 
   useEffect(() => {
     if (response) heading.current?.focus()
@@ -52,7 +52,7 @@ function ResultsRequest({ workspaceId, sessionId }) {
     setAttempt(previous => previous + 1)
   }
 
-  // The future dashboard can consume response.results after validation.
+  // The dashboard will consume response.viewModel at the ready presentation boundary.
   return (
     <AssessmentResultsStatus
       status={response?.status ?? 'loading'}
