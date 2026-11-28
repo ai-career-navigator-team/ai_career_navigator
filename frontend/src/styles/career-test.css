@@ -1152,6 +1152,16 @@
   font: var(--ct-type-caption);
 }
 
+.career-test .career-test-results-section[aria-labelledby="assessment-results-insight"] {
+  background: #f1edff;
+  color: var(--ct-text);
+}
+
+.career-test .career-test-results-insight-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .career-test .career-test-results-distribution,
 .career-test .career-test-results-recommendations {
   display: grid;

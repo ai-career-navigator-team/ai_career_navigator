@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, Download, Lightbulb, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, Download, RotateCcw, Sparkles, UserRound } from 'lucide-react'
 
 import CareerRecommendationDetails, { CareerMatchBadge } from './CareerRecommendationDetails'
 
@@ -98,8 +98,10 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
                 : 'Career recommendations are not available yet.'}</p>
             )}
           </ResultsSection>
-          <ResultsSection id="assessment-results-insight" title="AI Insight" icon={Lightbulb}>
-            <p>{aiInsight ?? 'An AI insight is unavailable.'}</p>
+          <ResultsSection id="assessment-results-insight" title="AI Insight" icon={Sparkles}>
+            <p className="career-test-results-caption career-test-results-insight-text" dir="auto">
+              {aiInsight ?? 'Your AI insight is not available yet.'}
+            </p>
           </ResultsSection>
         </div>
       </div>

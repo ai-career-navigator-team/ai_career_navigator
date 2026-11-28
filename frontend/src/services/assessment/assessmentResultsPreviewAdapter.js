@@ -49,7 +49,12 @@ export function createResultsPreview(scenario) {
         : 'Demonstration profile for a person who enjoys practical tasks and collaborative problem-solving.' }
     }),
     ...(!['partial', 'missing-insight'].includes(scenario) && {
-      aiInsights: { summary: 'Demonstration insight about a preference for structured, practical work.' }
+      aiInsights: {
+        summary: long
+          ? 'يصف هذا المثال التجريبي تفضيل العمل المنظّم.\nこの例は、計画的な仕事への関心を示しています。\n' +
+            'This synthetic insight describes a preference for structured, practical work. '.repeat(8).trim()
+          : 'Demonstration insight about a preference for structured, practical work.'
+      }
     }),
     ...(scenario !== 'partial' && {
       careerRecommendations: scenario === 'empty-recommendations' ? [] : [{

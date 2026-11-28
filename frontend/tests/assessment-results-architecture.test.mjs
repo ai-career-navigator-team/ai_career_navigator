@@ -514,3 +514,35 @@ test('title-only and empty optional details show unavailable messages and only a
     assert.equal(markup.includes('0% Match'), showMatch)
   }
 })
+
+test('AI Insight renders only the validated summary or legacy interpretation as directional plain text', async () => {
+  const { default: Dashboard } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsDashboard.jsx'
+  )
+  const summary = 'العمل المنظّم\n日本語 <img src=x> ' + '分析'.repeat(120)
+  const renderInsight = sections => {
+    const viewModel = view.createAssessmentResultsViewModel(snapshot(), 'ready', results(sections))
+    const markup = renderToStaticMarkup(createElement(Dashboard, { viewModel }))
+    return markup.match(/<section[^>]*aria-labelledby="assessment-results-insight"[\s\S]*?<\/section>/)[0]
+  }
+  const insight = renderInsight({ aiInsights: {
+    summary, interpretations: ['Legacy interpretation'], developmentSuggestions: ['Separate suggestion']
+  } })
+  assert.match(insight, /<h2 id="assessment-results-insight"><svg[^>]*aria-hidden="true"/)
+  assert.ok(insight.includes('dir="auto">العمل المنظّم\n日本語 &lt;img src=x&gt; ' + '分析'.repeat(120)))
+  assert.doesNotMatch(insight, /<img\b|Legacy interpretation|Separate suggestion/)
+  assert.match(renderInsight({ aiInsights: { interpretations: ['First legacy entry', 'Second legacy entry'] } }),
+    /dir="auto">First legacy entry<\/p>/)
+
+  for (const sections of [undefined, {}, { aiInsights: { interpretations: [], limitations: ['Separate limitation'] } }]) {
+    assert.match(renderInsight(sections), /dir="auto">Your AI insight is not available yet\.<\/p>/)
+  }
+})
+
+test('malformed insight content follows the existing invalid-analysis path', async () => {
+  for (const aiInsights of [{ summary: '' }, { summary: 42 }, { interpretations: ['Valid entry', null] }]) {
+    const response = await service({ getResults: async () => results({ aiInsights }) }).retrieve(owner, 'session-a')
+    assert.equal(response.reason, 'invalid-analysis')
+    assert.equal(response.viewModel, undefined)
+  }
+})
