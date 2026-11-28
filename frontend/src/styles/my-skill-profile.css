@@ -555,3 +555,17 @@
   outline: 2px solid #52139c;
   outline-offset: 3px;
 }
+
+.skill-profile__assessment-link {
+  align-items: center;
+}
+
+.skill-profile__assessment-link > svg {
+  flex: none;
+  margin-inline-start: auto;
+  color: #52139c;
+}
+
+.skill-profile__assessment-link:hover h2 {
+  text-decoration: underline;
+}

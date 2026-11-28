@@ -1,9 +1,12 @@
 import { ArrowRightLeft, Compass, GraduationCap, UserRound } from 'lucide-react'
 
+export const skillProfilePath = '/my-skills/profile'
+export const skillAssessmentSegment = 'assessment'
+
 // Set each illustration to its original asset import when the files arrive.
 export const mySkillsSections = [
   {
-    path: '/my-skills/profile',
+    path: skillProfilePath,
     title: 'My Skill Profile',
     description: 'Manage and assess your skills.',
     icon: UserRound,

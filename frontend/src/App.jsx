@@ -15,7 +15,8 @@ import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import MySkills from './pages/MySkills'
 import MySkillProfile from './pages/MySkillProfile'
-import { mySkillsSections } from './components/my-skills/mySkillsSections'
+import SkillAssessment from './pages/SkillAssessment'
+import { mySkillsSections, skillAssessmentSegment, skillProfilePath } from './components/my-skills/mySkillsSections'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
@@ -30,11 +31,16 @@ const router = createBrowserRouter([
   { path: '/', element: <Home /> },
   { path: '/dashboard', element: <Dashboard /> },
   { path: '/my-skills', element: <MySkills /> },
-  ...mySkillsSections.map(section => ({
+  {
+    path: skillProfilePath,
+    children: [
+      { index: true, element: <MySkillProfile /> },
+      { path: skillAssessmentSegment, element: <SkillAssessment /> },
+    ],
+  },
+  ...mySkillsSections.filter(section => section.path !== skillProfilePath).map(section => ({
     path: section.path,
-    element: section.path === '/my-skills/profile'
-      ? <MySkillProfile />
-      : <MySkills section={section} />,
+    element: <MySkills section={section} />,
   })),
   { path: '/profile', element: <MyProfile /> },
   { path: '/about', element: <About /> },

@@ -1,9 +1,11 @@
-import { ArrowLeft, ClipboardCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ClipboardCheck } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
 import { getSkillWorkspace } from '../services/skillWorkspace.js'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
+import { skillAssessmentSegment } from '../components/my-skills/mySkillsSections.js'
+import SkillCollectionStatus from '../components/my-skills/profile/SkillCollectionStatus'
 import AIInsights from '../components/my-skills/profile/AIInsights'
 import SkillOverview from '../components/my-skills/profile/SkillOverview'
 import SkillList from '../components/my-skills/profile/SkillList'
@@ -12,20 +14,6 @@ import RemoveSkillModal from '../components/my-skills/profile/RemoveSkillModal'
 import useSkillCollection from '../components/my-skills/profile/useSkillCollection'
 import '../styles/my-skills.css'
 import '../styles/my-skill-profile.css'
-
-function SkillProfilePanel({ icon: Icon, title, children }) {
-  return (
-    <section className="skill-profile__panel skill-profile__feature">
-      <span className="skill-profile__icon">
-        <Icon size={22} aria-hidden="true" />
-      </span>
-      <div>
-        <h2>{title}</h2>
-        <p>{children}</p>
-      </div>
-    </section>
-  )
-}
 
 export default function MySkillProfile() {
   const { profile } = useUser()
@@ -81,18 +69,7 @@ function SkillWorkspace({ scope, careerGoal }) {
               />
             </>
           ) : (
-            <div className="skill-profile__panel skill-profile__storage">
-              {error ? (
-                <>
-                  <p role="alert">
-                    {error.code === 'unavailable'
-                      ? 'Local skill storage is unavailable. Check browser storage and try again.'
-                      : 'Saved skills could not be loaded. Try again to retrieve them.'}
-                  </p>
-                  <button type="button" onClick={retry}>Retry</button>
-                </>
-              ) : <p role="status">Loading saved skills…</p>}
-            </div>
+            <SkillCollectionStatus error={error} retry={retry} />
           )}
           {(dialog?.type === 'add' || (dialog?.type === 'edit' && selectedSkill)) && (
             <SkillFormModal skills={skills} skill={selectedSkill} onSave={fields => save(fields, selectedSkill)} onDismiss={closeDialog} />
@@ -102,9 +79,14 @@ function SkillWorkspace({ scope, careerGoal }) {
           )}
 
           <div className="skill-profile__features">
-            <SkillProfilePanel icon={ClipboardCheck} title="Skill Assessment">
-              Evaluate your professional skills.
-            </SkillProfilePanel>
+            <Link className="skill-profile__panel skill-profile__feature skill-profile__assessment-link" to={skillAssessmentSegment}>
+              <span className="skill-profile__icon"><ClipboardCheck size={22} aria-hidden="true" /></span>
+              <div>
+                <h2>Skill Assessment</h2>
+                <p>Evaluate your professional skills.</p>
+              </div>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
             <AIInsights scope={scope} skills={skills} careerGoal={careerGoal} storageError={error} />
           </div>
         </main>

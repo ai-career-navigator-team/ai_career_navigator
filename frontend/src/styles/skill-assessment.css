@@ -1,0 +1,33 @@
+.skill-assessment__start {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.skill-assessment__start p {
+  color: #382e58;
+}
+
+.skill-assessment__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.skill-assessment__controls label {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+
+.skill-assessment__controls button {
+  min-height: 42px;
+  padding-inline: 12px;
+  border: 1px solid #8a749f;
+  border-radius: 8px;
+  background: #eadff6;
+  color: #513f63;
+  font-size: .875rem;
+  font-weight: 750;
+}
