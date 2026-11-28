@@ -13,6 +13,8 @@ import { UserProvider } from './context/UserContext'
 // Import application pages
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
+import MySkills from './pages/MySkills'
+import { mySkillsSections } from './components/my-skills/mySkillsSections'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
@@ -26,6 +28,11 @@ import CVBuilder from './pages/CVBuilder'
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
   { path: '/dashboard', element: <Dashboard /> },
+  { path: '/my-skills', element: <MySkills /> },
+  ...mySkillsSections.map(section => ({
+    path: section.path,
+    element: <MySkills section={section} />,
+  })),
   { path: '/profile', element: <MyProfile /> },
   { path: '/about', element: <About /> },
   { path: '/signin', element: <SignIn /> },
