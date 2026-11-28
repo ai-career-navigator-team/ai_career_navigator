@@ -11,6 +11,9 @@ import { getProficiencyDefinition, getSkillCategory } from './skillDefinitions.j
  * @property {SkillProficiency | null} proficiency Self-reported level.
  * @property {SkillAssessment | null} assessment Null until a skill assessment is started.
  * @property {string} [description]
+ * @property {string} [createdAt]
+ * @property {string} [updatedAt]
+ * @property {number} [revision]
  */
 
 function normalizeSkillName(name) {

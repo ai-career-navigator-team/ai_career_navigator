@@ -129,6 +129,11 @@
   filter: brightness(.94);
 }
 
+.skill-dialog button:is(:disabled, [aria-disabled='true']) {
+  cursor: wait;
+  opacity: .72;
+}
+
 .skill-dialog :is(input, textarea, select, button):focus-visible {
   outline: 2px solid #5a1a9d;
   outline-offset: 2px;

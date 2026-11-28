@@ -1,17 +1,20 @@
 import { useId, useRef } from 'react'
 import SkillDialog from './SkillDialog'
+import useSkillMutation, { getSkillMutationMessage } from './useSkillMutation.js'
 
 export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
   const id = useId()
   const cancelRef = useRef(null)
-  const submitted = useRef(false)
+  const { pending, error, perform, isPending } = useSkillMutation()
+  const storageMessage = getSkillMutationMessage(error, 'remove')
+
+  function dismiss() {
+    if (!isPending()) onDismiss()
+  }
 
   function confirm(event) {
     event.preventDefault()
-    if (submitted.current) return
-    submitted.current = true
-    onRemove(skill.id)
-    onDismiss()
+    void perform(() => onRemove(skill), onDismiss)
   }
 
   return (
@@ -20,7 +23,7 @@ export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
       titleId={`${id}-title`}
       descriptionId={`${id}-description`}
       initialFocus={cancelRef}
-      onDismiss={onDismiss}
+      onDismiss={dismiss}
     >
       <h2 id={`${id}-title`}>Remove Skill?</h2>
       <form onSubmit={confirm}>
@@ -35,9 +38,11 @@ export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
           )}
           <p><strong>This action cannot be undone.</strong></p>
         </div>
+        {pending && <p role="status">Removing skill…</p>}
+        {storageMessage && <p className="add-skill-dialog__error" role="alert">{storageMessage}</p>}
         <div className="skill-dialog__actions">
-          <button ref={cancelRef} type="button" onClick={onDismiss}>Cancel</button>
-          <button type="submit" className="skill-dialog__destructive">Remove Skill</button>
+          <button ref={cancelRef} type="button" onClick={dismiss} aria-disabled={pending || undefined}>Cancel</button>
+          <button type="submit" className="skill-dialog__destructive" aria-disabled={pending || undefined}>Remove Skill</button>
         </div>
       </form>
     </SkillDialog>

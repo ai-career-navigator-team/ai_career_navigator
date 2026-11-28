@@ -1,12 +1,14 @@
 import { ArrowLeft, ClipboardCheck, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useUser } from '../context/UserContext'
+import { getSkillWorkspace } from '../services/skillWorkspace.js'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
 import SkillOverview from '../components/my-skills/profile/SkillOverview'
 import SkillList from '../components/my-skills/profile/SkillList'
 import SkillFormModal from '../components/my-skills/profile/SkillFormModal'
 import RemoveSkillModal from '../components/my-skills/profile/RemoveSkillModal'
-import { createSelfReportedSkill, hasSkillName, updateSkill } from '../components/my-skills/profile/skillModel.js'
+import useSkillCollection from '../components/my-skills/profile/useSkillCollection'
 import '../styles/my-skills.css'
 import '../styles/my-skill-profile.css'
 
@@ -25,13 +27,17 @@ function SkillProfilePanel({ icon: Icon, title, children }) {
 }
 
 export default function MySkillProfile() {
-  /** @type {import('../components/my-skills/profile/skillModel.js').Skill[]} */
-  const initialSkills = []
-  const [skills, setSkills] = useState(initialSkills)
+  const { profile } = useUser()
+  const scope = getSkillWorkspace(profile)
+  return <SkillWorkspace key={scope} scope={scope} />
+}
+
+function SkillWorkspace({ scope }) {
+  const { skills, error, retry, save, remove } = useSkillCollection(scope)
   const [dialog, setDialog] = useState(null)
   const addButton = useRef(null)
   const returnFocus = useRef(null)
-  const selectedSkill = dialog?.id ? skills.find(skill => skill.id === dialog.id) : null
+  const selectedSkill = dialog?.id ? skills?.find(skill => skill.id === dialog.id) : null
 
   useLayoutEffect(() => {
     if (dialog || !returnFocus.current) return
@@ -49,20 +55,6 @@ export default function MySkillProfile() {
     setDialog(null)
   }
 
-  function saveSkill(fields) {
-    if (selectedSkill) {
-      setSkills(current => updateSkill(current, selectedSkill.id, fields))
-      return
-    }
-
-    const skill = createSelfReportedSkill(fields)
-    setSkills(current => hasSkillName(current, skill.name) ? current : [...current, skill])
-  }
-
-  function removeSkill(id) {
-    setSkills(current => current.filter(skill => skill.id !== id))
-  }
-
   return (
     <div className="my-skills">
       <MySkillsNavigation>
@@ -76,19 +68,36 @@ export default function MySkillProfile() {
             <p>Discover your strengths and understand your professional abilities.</p>
           </div>
 
-          <SkillOverview skills={skills} />
-          <SkillList
-            skills={skills}
-            addButtonRef={addButton}
-            onAddSkill={event => openDialog('add', event.currentTarget)}
-            onEditSkill={(id, trigger) => openDialog('edit', trigger, id)}
-            onRemoveSkill={(id, trigger) => openDialog('remove', trigger, id)}
-          />
+          {skills ? (
+            <>
+              <SkillOverview skills={skills} />
+              <SkillList
+                skills={skills}
+                addButtonRef={addButton}
+                onAddSkill={event => openDialog('add', event.currentTarget)}
+                onEditSkill={(id, trigger) => openDialog('edit', trigger, id)}
+                onRemoveSkill={(id, trigger) => openDialog('remove', trigger, id)}
+              />
+            </>
+          ) : (
+            <div className="skill-profile__panel skill-profile__storage">
+              {error ? (
+                <>
+                  <p role="alert">
+                    {error.code === 'unavailable'
+                      ? 'Local skill storage is unavailable. Check browser storage and try again.'
+                      : 'Saved skills could not be loaded. Try again to retrieve them.'}
+                  </p>
+                  <button type="button" onClick={retry}>Retry</button>
+                </>
+              ) : <p role="status">Loading saved skills…</p>}
+            </div>
+          )}
           {(dialog?.type === 'add' || (dialog?.type === 'edit' && selectedSkill)) && (
-            <SkillFormModal skills={skills} skill={selectedSkill} onSave={saveSkill} onDismiss={closeDialog} />
+            <SkillFormModal skills={skills} skill={selectedSkill} onSave={fields => save(fields, selectedSkill)} onDismiss={closeDialog} />
           )}
           {dialog?.type === 'remove' && selectedSkill && (
-            <RemoveSkillModal skill={selectedSkill} onRemove={removeSkill} onDismiss={closeDialog} />
+            <RemoveSkillModal skill={selectedSkill} onRemove={remove} onDismiss={closeDialog} />
           )}
 
           <div className="skill-profile__features">

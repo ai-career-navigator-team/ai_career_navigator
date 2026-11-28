@@ -4,6 +4,7 @@ import SkillProficiencyMeter from './SkillProficiencyMeter'
 import { getProficiencyDefinition, getSkillCategory, SKILL_CATEGORIES, SKILL_PROFICIENCY_LEVELS } from './skillDefinitions.js'
 import { getSkillProficiency, validateSkillForm } from './skillModel.js'
 import { findSkillSuggestions } from './skillSuggestions.js'
+import useSkillMutation, { getSkillMutationMessage } from './useSkillMutation.js'
 
 const emptyFields = { name: '', category: '', proficiency: '', description: '' }
 
@@ -14,7 +15,7 @@ function FieldError({ id, children }) {
 export default function SkillFormModal({ skills, skill = null, onSave, onDismiss }) {
   const id = useId()
   const nameRef = useRef(null)
-  const submitted = useRef(false)
+  const { pending, error, perform, isPending } = useSkillMutation()
   const [fields, setFields] = useState(() => skill ? {
     name: skill.name,
     category: getSkillCategory(skill.category)?.id ?? '',
@@ -30,6 +31,10 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
   const proficiency = getProficiencyDefinition(fields.proficiency)
   const effectiveProficiency = skill && getSkillProficiency(skill)
   const assessedLevel = effectiveProficiency?.source === 'Assessed' ? effectiveProficiency.level : null
+  const [duplicateName, setDuplicateName] = useState('')
+  const nameError = errors.name || (error?.code === 'duplicate' && fields.name === duplicateName
+    ? 'This skill is already on your list.' : null)
+  const storageMessage = getSkillMutationMessage(error, skill ? 'edit' : 'add')
 
   function updateField(event) {
     const { name, value } = event.currentTarget
@@ -47,7 +52,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
 
   function submit(event) {
     event.preventDefault()
-    if (submitted.current) return
+    if (isPending()) return
 
     const { values, errors: validationErrors } = validateSkillForm(fields, skills, skill)
     const [firstInvalid] = Object.keys(validationErrors)
@@ -57,15 +62,19 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
       return
     }
 
-    submitted.current = true
-    onSave(values)
-    onDismiss()
+    setDuplicateName(fields.name)
+    void perform(() => onSave(values), onDismiss)
+  }
+
+  function dismiss() {
+    if (!isPending()) onDismiss()
   }
 
   function fieldAttributes(field, descriptionId) {
+    const invalid = field === 'name' ? nameError : errors[field]
     return {
-      'aria-invalid': errors[field] ? true : undefined,
-      'aria-describedby': [descriptionId, errors[field] && `${id}-${field}-error`].filter(Boolean).join(' ') || undefined,
+      'aria-invalid': invalid ? true : undefined,
+      'aria-describedby': [descriptionId, invalid && `${id}-${field}-error`].filter(Boolean).join(' ') || undefined,
     }
   }
 
@@ -74,7 +83,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
       className="add-skill-dialog"
       titleId={`${id}-title`}
       initialFocus={nameRef}
-      onDismiss={onDismiss}
+      onDismiss={dismiss}
     >
       <h2 id={`${id}-title`}>{skill ? 'Edit Skill' : 'Add Skill'}</h2>
 
@@ -89,13 +98,14 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
             onChange={updateField}
             placeholder={hasAssessment ? undefined : 'Search suggestions or enter a custom skill'}
             autoComplete="off"
+            readOnly={pending}
             required
             {...fieldAttributes('name', hasAssessment && `${id}-assessment-name`)}
           />
           {hasAssessment && (
             <p id={`${id}-assessment-name`}>Only capitalization or spacing can change for a skill with an assessment.</p>
           )}
-          <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
+          <FieldError id={`${id}-name-error`}>{nameError}</FieldError>
         </div>
 
         {showSuggestions && (
@@ -105,7 +115,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
               <ul role="list" aria-labelledby={`${id}-suggestions`}>
                 {suggestions.map(suggestion => (
                   <li key={suggestion.name}>
-                    <button type="button" onClick={() => selectSuggestion(suggestion)}>
+                    <button type="button" disabled={pending} onClick={() => selectSuggestion(suggestion)}>
                       {suggestion.name}
                     </button>
                   </li>
@@ -125,6 +135,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
               name="category"
               value={fields.category}
               onChange={updateField}
+              disabled={pending}
               required
               {...fieldAttributes('category', category && `${id}-category-description`)}
             >
@@ -147,6 +158,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
               name="proficiency"
               value={fields.proficiency}
               onChange={updateField}
+              disabled={pending}
               required
               {...fieldAttributes('proficiency', (proficiency || assessedLevel) && `${id}-proficiency-description`)}
             >
@@ -166,12 +178,14 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
 
         <div className="add-skill-dialog__field">
           <label htmlFor={`${id}-description`}>Description <span>(optional)</span></label>
-          <textarea id={`${id}-description`} name="description" value={fields.description} onChange={updateField} rows={2} />
+          <textarea id={`${id}-description`} name="description" value={fields.description} onChange={updateField} readOnly={pending} rows={2} />
         </div>
 
+        {pending && <p role="status">Saving changes…</p>}
+        {storageMessage && <p className="add-skill-dialog__error" role="alert">{storageMessage}</p>}
         <div className="skill-dialog__actions add-skill-dialog__actions">
-          <button type="button" onClick={onDismiss}>Cancel</button>
-          <button type="submit">{skill ? 'Save Changes' : 'Add Skill'}</button>
+          <button type="button" onClick={dismiss} aria-disabled={pending || undefined}>Cancel</button>
+          <button type="submit" aria-disabled={pending || undefined}>{skill ? 'Save Changes' : 'Add Skill'}</button>
         </div>
       </form>
     </SkillDialog>
