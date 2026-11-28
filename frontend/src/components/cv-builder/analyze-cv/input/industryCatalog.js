@@ -1,161 +1,203 @@
-// IDs are independent of display labels so the analysis API can use a stable taxonomy.
+// Application-defined taxonomy. IDs are independent of display labels.
 export const industryCatalog = [
-  ['technology', 'Technology & Software', [
-    ['software-engineering', 'Software Engineering'],
-    ['data-ai', 'Data & AI'],
+  ['technology-it', 'Technology & IT', [
+    ['software-development', 'Software Development'],
     ['cybersecurity', 'Cybersecurity'],
-    ['cloud-infrastructure', 'Cloud & Infrastructure'],
-    ['product-management', 'Product Management'],
+    ['cloud-computing', 'Cloud Computing'],
+    ['it-services', 'IT Services'],
+    ['telecommunications', 'Telecommunications'],
   ]],
-  ['finance', 'Banking & Finance', [
+  ['artificial-intelligence-data', 'Artificial Intelligence & Data', [
+    ['artificial-intelligence', 'Artificial Intelligence'],
+    ['machine-learning', 'Machine Learning'],
+    ['data-science', 'Data Science'],
+    ['data-analytics', 'Data Analytics'],
+    ['robotics', 'Robotics'],
+  ]],
+  ['engineering', 'Engineering', [
+    ['electrical-engineering', 'Electrical Engineering'],
+    ['mechanical-engineering', 'Mechanical Engineering'],
+    ['civil-engineering', 'Civil Engineering'],
+    ['chemical-engineering', 'Chemical Engineering'],
+    ['industrial-engineering', 'Industrial Engineering'],
+  ]],
+  ['finance-banking', 'Finance & Banking', [
     ['banking', 'Banking'],
-    ['investment', 'Investment Management'],
-    ['financial-planning', 'Financial Planning'],
-    ['risk-compliance', 'Risk & Compliance'],
-    ['fintech', 'Financial Technology'],
+    ['accounting', 'Accounting'],
+    ['investment', 'Investment'],
+    ['insurance', 'Insurance'],
+    ['fintech', 'FinTech'],
   ]],
-  ['accounting', 'Accounting & Audit', [
-    ['financial-accounting', 'Financial Accounting'],
-    ['management-accounting', 'Management Accounting'],
-    ['audit', 'Audit'],
-    ['tax', 'Tax'],
-    ['payroll', 'Payroll'],
-  ]],
-  ['healthcare', 'Healthcare', [
+  ['healthcare-medicine', 'Healthcare & Medicine', [
     ['medicine', 'Medicine'],
     ['nursing', 'Nursing'],
-    ['allied-health', 'Allied Health'],
-    ['health-administration', 'Healthcare Administration'],
+    ['dentistry', 'Dentistry'],
+    ['pharmacy', 'Pharmacy'],
     ['public-health', 'Public Health'],
   ]],
-  ['life-sciences', 'Life Sciences & Pharmaceuticals', [
-    ['clinical-research', 'Clinical Research'],
+  ['biotechnology-life-sciences', 'Biotechnology & Life Sciences', [
     ['biotechnology', 'Biotechnology'],
-    ['pharmacy', 'Pharmacy'],
-    ['regulatory-affairs', 'Regulatory Affairs'],
-    ['quality-assurance', 'Quality Assurance'],
+    ['genetics', 'Genetics'],
+    ['biomedical-science', 'Biomedical Science'],
+    ['pharmaceuticals', 'Pharmaceuticals'],
+    ['clinical-research', 'Clinical Research'],
   ]],
-  ['education', 'Education & Training', [
-    ['early-childhood', 'Early Childhood Education'],
-    ['primary-secondary', 'Primary & Secondary Teaching'],
+  ['education-research', 'Education & Research', [
     ['higher-education', 'Higher Education'],
-    ['instructional-design', 'Instructional Design'],
+    ['teaching', 'Teaching'],
+    ['academic-research', 'Academic Research'],
+    ['edtech', 'EdTech'],
     ['vocational-training', 'Vocational Training'],
   ]],
-  ['engineering', 'Engineering & Manufacturing', [
-    ['mechanical-engineering', 'Mechanical Engineering'],
-    ['electrical-engineering', 'Electrical Engineering'],
-    ['industrial-engineering', 'Industrial Engineering'],
-    ['production', 'Production Operations'],
-    ['automation', 'Automation & Robotics'],
+  ['business-management', 'Business & Management', [
+    ['consulting', 'Consulting'],
+    ['human-resources', 'Human Resources'],
+    ['operations', 'Operations'],
+    ['project-management', 'Project Management'],
+    ['entrepreneurship', 'Entrepreneurship'],
   ]],
-  ['construction', 'Construction & Infrastructure', [
-    ['civil-engineering', 'Civil Engineering'],
-    ['architecture', 'Architecture'],
-    ['construction-management', 'Construction Management'],
-    ['quantity-surveying', 'Quantity Surveying'],
-    ['skilled-trades', 'Skilled Trades'],
-  ]],
-  ['energy', 'Energy & Utilities', [
-    ['renewable-energy', 'Renewable Energy'],
-    ['oil-gas', 'Oil & Gas'],
-    ['power', 'Power Generation'],
-    ['water', 'Water & Utilities'],
-    ['energy-efficiency', 'Energy Efficiency'],
-  ]],
-  ['environment', 'Environment & Sustainability', [
-    ['environmental-science', 'Environmental Science'],
-    ['sustainability', 'Sustainability Management'],
-    ['conservation', 'Conservation'],
-    ['waste-management', 'Waste Management'],
-    ['climate-policy', 'Climate Policy'],
-  ]],
-  ['agriculture', 'Agriculture & Food Production', [
-    ['crop-production', 'Crop Production'],
-    ['animal-production', 'Animal Production'],
-    ['agritech', 'Agricultural Technology'],
-    ['food-science', 'Food Science'],
-    ['food-safety', 'Food Safety'],
-  ]],
-  ['logistics', 'Transportation & Logistics', [
-    ['supply-chain', 'Supply Chain'],
-    ['procurement', 'Procurement'],
-    ['warehouse-operations', 'Warehouse Operations'],
-    ['freight', 'Freight & Distribution'],
-    ['transport-operations', 'Transportation Operations'],
-  ]],
-  ['retail', 'Retail & E-commerce', [
-    ['store-operations', 'Store Operations'],
-    ['merchandising', 'Merchandising'],
-    ['ecommerce', 'E-commerce Operations'],
-    ['customer-service', 'Customer Service'],
-    ['category-management', 'Category Management'],
-  ]],
-  ['hospitality', 'Hospitality & Tourism', [
-    ['hotel-operations', 'Hotel Operations'],
-    ['food-beverage', 'Food & Beverage'],
-    ['travel-services', 'Travel Services'],
-    ['events', 'Events Management'],
-    ['guest-services', 'Guest Services'],
-  ]],
-  ['marketing', 'Marketing & Communications', [
+  ['marketing-advertising', 'Marketing & Advertising', [
     ['digital-marketing', 'Digital Marketing'],
-    ['brand-management', 'Brand Management'],
+    ['branding', 'Branding'],
+    ['advertising', 'Advertising'],
     ['public-relations', 'Public Relations'],
     ['market-research', 'Market Research'],
-    ['content-marketing', 'Content Marketing'],
   ]],
-  ['media', 'Media, Arts & Design', [
+  ['design-creative-industries', 'Design & Creative Industries', [
+    ['ui-ux-design', 'UI/UX Design'],
     ['graphic-design', 'Graphic Design'],
-    ['film-audio', 'Film & Audio Production'],
+    ['product-design', 'Product Design'],
+    ['fashion-design', 'Fashion Design'],
+    ['interior-design', 'Interior Design'],
+  ]],
+  ['media-entertainment', 'Media & Entertainment', [
     ['journalism', 'Journalism'],
-    ['performing-arts', 'Performing Arts'],
-    ['ux-design', 'UX & Interaction Design'],
+    ['film', 'Film'],
+    ['music', 'Music'],
+    ['gaming', 'Gaming'],
+    ['content-creation', 'Content Creation'],
   ]],
-  ['legal', 'Legal Services', [
+  ['law-legal-services', 'Law & Legal Services', [
     ['corporate-law', 'Corporate Law'],
-    ['litigation', 'Litigation'],
-    ['paralegal', 'Paralegal Services'],
+    ['international-law', 'International Law'],
+    ['criminal-law', 'Criminal Law'],
+    ['compliance', 'Compliance'],
     ['intellectual-property', 'Intellectual Property'],
-    ['legal-operations', 'Legal Operations'],
   ]],
-  ['government', 'Government & Public Services', [
+  ['government-public-services', 'Government & Public Services', [
     ['public-administration', 'Public Administration'],
-    ['policy', 'Policy Analysis'],
-    ['municipal-services', 'Municipal Services'],
+    ['diplomacy', 'Diplomacy'],
+    ['public-policy', 'Public Policy'],
     ['public-safety', 'Public Safety'],
     ['international-relations', 'International Relations'],
   ]],
-  ['nonprofit', 'Nonprofit & Social Services', [
-    ['program-management', 'Program Management'],
-    ['fundraising', 'Fundraising'],
-    ['community-outreach', 'Community Outreach'],
-    ['social-work', 'Social Work'],
-    ['humanitarian-aid', 'Humanitarian Aid'],
+  ['manufacturing-industry', 'Manufacturing & Industry', [
+    ['electronics', 'Electronics'],
+    ['automotive', 'Automotive'],
+    ['industrial-automation', 'Industrial Automation'],
+    ['semiconductor', 'Semiconductor'],
+    ['consumer-goods', 'Consumer Goods'],
   ]],
-  ['real-estate', 'Real Estate & Property', [
-    ['brokerage', 'Real Estate Brokerage'],
+  ['energy-utilities', 'Energy & Utilities', [
+    ['renewable-energy', 'Renewable Energy'],
+    ['oil-gas', 'Oil & Gas'],
+    ['nuclear-energy', 'Nuclear Energy'],
+    ['electricity', 'Electricity'],
+    ['water-management', 'Water Management'],
+  ]],
+  ['environment-sustainability', 'Environment & Sustainability', [
+    ['environmental-science', 'Environmental Science'],
+    ['climate-technology', 'Climate Technology'],
+    ['conservation', 'Conservation'],
+    ['waste-management', 'Waste Management'],
+    ['sustainable-development', 'Sustainable Development'],
+  ]],
+  ['agriculture-food', 'Agriculture & Food', [
+    ['agriculture', 'Agriculture'],
+    ['food-science', 'Food Science'],
+    ['agritech', 'AgriTech'],
+    ['fisheries', 'Fisheries'],
+    ['food-production', 'Food Production'],
+  ]],
+  ['transportation-logistics', 'Transportation & Logistics', [
+    ['aviation', 'Aviation'],
+    ['maritime', 'Maritime'],
+    ['railways', 'Railways'],
+    ['supply-chain', 'Supply Chain'],
+    ['logistics', 'Logistics'],
+  ]],
+  ['construction-real-estate', 'Construction & Real Estate', [
+    ['architecture', 'Architecture'],
+    ['construction', 'Construction'],
+    ['real-estate', 'Real Estate'],
+    ['urban-planning', 'Urban Planning'],
     ['property-management', 'Property Management'],
-    ['property-development', 'Property Development'],
-    ['valuation', 'Property Valuation'],
-    ['facilities-management', 'Facilities Management'],
   ]],
-  ['professional-services', 'Consulting & Professional Services', [
-    ['management-consulting', 'Management Consulting'],
-    ['business-analysis', 'Business Analysis'],
-    ['project-management', 'Project Management'],
-    ['human-resources', 'Human Resources'],
-    ['operations', 'Business Operations'],
+  ['hospitality-tourism', 'Hospitality & Tourism', [
+    ['hotels', 'Hotels'],
+    ['tourism', 'Tourism'],
+    ['restaurants', 'Restaurants'],
+    ['event-management', 'Event Management'],
+    ['travel-services', 'Travel Services'],
   ]],
-  ['insurance', 'Insurance', [
-    ['underwriting', 'Underwriting'],
-    ['claims', 'Claims Management'],
-    ['actuarial', 'Actuarial Science'],
-    ['insurance-brokerage', 'Insurance Brokerage'],
-    ['insurance-operations', 'Insurance Operations'],
+  ['retail-e-commerce', 'Retail & E-commerce', [
+    ['retail', 'Retail'],
+    ['e-commerce', 'E-commerce'],
+    ['wholesale', 'Wholesale'],
+    ['luxury-goods', 'Luxury Goods'],
+    ['customer-services', 'Customer Services'],
+  ]],
+  ['nonprofit-social-services', 'Nonprofit & Social Services', [
+    ['ngos', 'NGOs'],
+    ['humanitarian-aid', 'Humanitarian Aid'],
+    ['social-work', 'Social Work'],
+    ['community-development', 'Community Development'],
+    ['international-development', 'International Development'],
   ]]
 ].map(([id, label, specializations]) => ({
   id, label, specializations: specializations.map(([specializationId, specializationLabel]) => ({
     id: specializationId, label: specializationLabel
   }))
 }))
+
+export const specialIndustries = [
+  { id: 'general', label: 'General / No specific industry' },
+  { id: 'unsure', label: 'Not sure yet' },
+  { id: 'custom', label: 'Other / Custom' }
+]
+
+const specialSpecializations = [
+  { id: 'general', label: 'General' },
+  { id: 'custom', label: 'Other / Custom' }
+]
+
+export function getIndustry(id) {
+  return industryCatalog.find(item => item.id === id)
+}
+
+export function isKnownIndustry(id) {
+  return Boolean(getIndustry(id) || specialIndustries.some(item => item.id === id))
+}
+
+export function getSpecializations(industryId) {
+  const industry = getIndustry(industryId)
+  return industry || industryId === 'custom'
+    ? [specialSpecializations[0], ...(industry?.specializations ?? []), specialSpecializations[1]]
+    : []
+}
+
+export function isKnownSpecialization(industryId, id) {
+  return getSpecializations(industryId).some(item => item.id === id)
+}
+
+export function searchIndustries(query) {
+  const needle = query.trim().toLocaleLowerCase()
+  const industries = [...specialIndustries, ...industryCatalog]
+  if (!needle) return industries
+
+  return industries.flatMap(item => [
+    ...(item.label.toLocaleLowerCase().includes(needle) ? [item] : []),
+    ...(item.specializations ?? []).filter(option => option.label.toLocaleLowerCase().includes(needle))
+      .map(option => ({ ...option, industryId: item.id, industryLabel: item.label }))
+  ])
+}

@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import { analysisCareerLevels } from '../utils/analysisSettingsValidation'
 import { getInternationalTargetId, internationalFormatCatalog, internationalRegions } from '../../create-cv/studio/templates/internationalFormatCatalog'
-import { industryCatalog } from './industryCatalog'
+import { getIndustry, getSpecializations, searchIndustries, specialIndustries } from './industryCatalog'
+import SearchableAnalysisSelect from './SearchableAnalysisSelect'
 
 const marketNames = new Intl.DisplayNames(['en'], { type: 'region' })
 
@@ -10,16 +11,33 @@ export default function AnalysisSettings({ settings, errors, onChange }) {
   const fieldId = useId()
   const jobError = errors.jobTitle?.message
   const careerError = careerTouched ? errors.careerLevel?.message : undefined
-  const industry = industryCatalog.find(item => item.id === settings.industry)
+  const industry = getIndustry(settings.industry)
+  const specializationOptions = getSpecializations(settings.industry)
   const update = key => event => onChange({ [key]: event.target.value })
+  const industryLabel = settings.industry === 'custom' && settings.customIndustry.trim()
+    ? settings.customIndustry.trim() : industry?.label ?? specialIndustries.find(item => item.id === settings.industry)?.label
+  const specializationLabel = settings.specialization === 'custom' && settings.customSpecialization.trim()
+    ? settings.customSpecialization.trim() : specializationOptions.find(item => item.id === settings.specialization)?.label
 
-  function updateIndustry(event) {
-    onChange({
-      industry: event.target.value,
-      specialization: '',
-      customIndustry: '',
-      customSpecialization: ''
-    })
+  function selectIndustry(option, customValue) {
+    const industryId = option?.industryId ?? option?.id ?? ''
+    const sameIndustry = industryId === settings.industry &&
+      (customValue === undefined || customValue.trim() === settings.customIndustry.trim())
+    const patch = sameIndustry ? {} : {
+      industry: industryId, specialization: '', customIndustry: '', customSpecialization: ''
+    }
+    if (customValue !== undefined) patch.customIndustry = customValue
+    if (option?.industryId) {
+      patch.specialization = option.id
+      patch.customSpecialization = ''
+    }
+    onChange(patch)
+  }
+
+  function selectSpecialization(option, customValue) {
+    const specialization = option?.id ?? ''
+    if (specialization === settings.specialization && customValue === undefined) return
+    onChange({ specialization, customSpecialization: customValue ?? '' })
   }
 
   return (
@@ -34,39 +52,33 @@ export default function AnalysisSettings({ settings, errors, onChange }) {
             aria-describedby={jobError ? fieldId + '-job' : undefined} />
           <span id={fieldId + '-job'} className="analyze-cv-field-error" aria-live="polite">{jobError}</span>
         </label>
-        <label className="analyze-cv-field">
-          <span>Industry <small>Optional</small></span>
-          <select name="industry" value={settings.industry} onChange={updateIndustry}>
-            <option value="">Select industry</option>
-            <option value="general">General</option>
-            {industryCatalog.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-            <option value="custom">Custom industry</option>
-          </select>
-        </label>
+        <SearchableAnalysisSelect label="Industry" placeholder="Select industry" searchPlaceholder="Search industries..."
+          emptyMessage="No matching industries found." selectedLabel={industryLabel} error={errors.industry?.message}
+          getOptions={searchIndustries} onSelect={selectIndustry} onCustom={value => selectIndustry({ id: 'custom' }, value)}
+          isSelected={option => option.industryId
+            ? settings.industry === option.industryId && settings.specialization === option.id
+            : settings.industry === option.id} />
         {settings.industry === 'custom' && (
-          <label className="analyze-cv-field">
-            <span>Custom Industry <small>Optional</small></span>
-            <input name="custom-industry" value={settings.customIndustry} onChange={update('customIndustry')} />
-          </label>
+          <CustomAnalysisField id={fieldId + '-custom-industry'} name="custom-industry" label="Custom Industry" placeholder="Enter your industry"
+            value={settings.customIndustry} error={errors.customIndustry?.message}
+            onChange={event => {
+              const customIndustry = event.target.value
+              const changed = customIndustry.trim() !== settings.customIndustry.trim()
+              onChange(changed ? { customIndustry, specialization: '', customSpecialization: '' } : { customIndustry })
+            }} />
         )}
-        {settings.industry && (
-          <label className="analyze-cv-field">
-            <span>Specialization <small>Optional</small></span>
-            <select name="specialization" value={settings.specialization} onChange={event =>
-              onChange({ specialization: event.target.value, customSpecialization: '' })
-            }>
-              <option value="">Select specialization</option>
-              <option value="general">General</option>
-              {industry?.specializations.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-              <option value="custom">Custom specialization</option>
-            </select>
-          </label>
+        {specializationOptions.length > 0 && (
+          <SearchableAnalysisSelect key={settings.industry} label="Specialization" placeholder="Select specialization"
+            searchPlaceholder="Search specializations..." emptyMessage="No matching specializations found."
+            selectedLabel={specializationLabel} error={errors.specialization?.message}
+            getOptions={query => specializationOptions.filter(item => item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))}
+            onSelect={selectSpecialization} onCustom={value => selectSpecialization({ id: 'custom' }, value)}
+            isSelected={option => settings.specialization === option.id} />
         )}
         {settings.specialization === 'custom' && (
-          <label className="analyze-cv-field">
-            <span>Custom Specialization <small>Optional</small></span>
-            <input name="custom-specialization" value={settings.customSpecialization} onChange={update('customSpecialization')} />
-          </label>
+          <CustomAnalysisField id={fieldId + '-custom-specialization'} name="custom-specialization" label="Custom Specialization"
+            placeholder="Enter your specialization" value={settings.customSpecialization}
+            error={errors.customSpecialization?.message} onChange={update('customSpecialization')} />
         )}
         <label className="analyze-cv-field">
           <span id={fieldId + '-career-label'}>Career Level <small>Required</small></span>
@@ -97,5 +109,17 @@ export default function AnalysisSettings({ settings, errors, onChange }) {
         </label>
       </div>
     </section>
+  )
+}
+
+function CustomAnalysisField({ id, name, label, placeholder, value, error, onChange }) {
+  return (
+    <div className="analyze-cv-field">
+      <label htmlFor={id}>{label} <small>Required</small></label>
+      <input id={id} name={name}
+        required placeholder={placeholder} value={value} onChange={onChange}
+        aria-invalid={Boolean(error)} aria-describedby={error ? id + '-error' : undefined} />
+      <span id={id + '-error'} className="analyze-cv-field-error" aria-live="polite">{error}</span>
+    </div>
   )
 }
