@@ -1,14 +1,27 @@
-/** @typedef {'Beginner' | 'Intermediate' | 'Advanced' | 'Expert'} SkillProficiency */
-/** @typedef {{ status: 'in-progress' | 'completed' }} SkillAssessment */
+export const SKILL_PROFICIENCY_LEVELS = Object.freeze(
+  /** @type {const} */ (['Beginner', 'Elementary', 'Intermediate', 'Advanced', 'Expert'])
+)
+
+/** @typedef {typeof SKILL_PROFICIENCY_LEVELS[number]} SkillProficiency */
+/** @typedef {{ status: 'in-progress' } | { status: 'completed', proficiency?: SkillProficiency }} SkillAssessment */
 
 /**
  * @typedef {object} Skill
  * @property {string} id
  * @property {string} name
  * @property {string} category
- * @property {SkillProficiency | null} proficiency
+ * @property {SkillProficiency | null} proficiency Self-reported level.
  * @property {SkillAssessment | null} assessment Null until a skill assessment is started.
  */
+
+/** @param {Skill} skill */
+export function getSkillProficiency(skill) {
+  if (skill.assessment?.status === 'completed' && skill.assessment.proficiency) {
+    return { level: skill.assessment.proficiency, source: 'Assessed' }
+  }
+
+  return { level: skill.proficiency, source: skill.proficiency ? 'Self-reported' : null }
+}
 
 /**
  * @param {readonly Skill[]} skills
@@ -22,7 +35,8 @@ export function getSkillStatistics(skills) {
       statistics.assessed += 1
     }
 
-    if (skill.proficiency === 'Advanced' || skill.proficiency === 'Expert') {
+    const { level } = getSkillProficiency(skill)
+    if (level === 'Advanced' || level === 'Expert') {
       statistics.advanced += 1
     }
   }

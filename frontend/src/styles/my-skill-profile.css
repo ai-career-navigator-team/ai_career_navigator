@@ -192,10 +192,71 @@
   border-top: 1px solid #e4d7f1;
 }
 
+.skill-profile__skill-list {
+  display: grid;
+  gap: 8px;
+}
+
+.skill-profile__skill-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px clamp(10px, 1.5vw, 16px);
+  border: 1px solid #e4d7f1;
+  border-radius: 12px;
+  background: #f5eefb;
+  overflow-wrap: anywhere;
+}
+
+.skill-profile__skill-card h3 {
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.skill-profile__skill-detail,
+.skill-profile__assessment-status,
+.skill-profile__proficiency {
+  color: #382e58;
+  font-size: .875rem;
+}
+
+.skill-profile__proficiency p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.skill-profile__proficiency strong {
+  color: #10132f;
+}
+
+.skill-profile__segments {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 168px;
+  margin-top: 5px;
+}
+
+.skill-profile__segments span {
+  height: 6px;
+  border: 1px solid #9e84bb;
+  border-radius: 4px;
+  background: #faf7ff;
+}
+
+.skill-profile__segments [data-filled='true'] {
+  border-color: #6427a6;
+  background: #6427a6;
+}
+
 .skill-profile__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  font-size: .875rem;
 }
 
 .skill-profile__actions button {
@@ -242,5 +303,11 @@
 
   .skill-profile__metric {
     padding-block: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .skill-profile__skill-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

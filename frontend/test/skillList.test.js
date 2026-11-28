@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createServer } from 'vite'
+
+let server
+let SkillList
+
+before(async () => {
+  server = await createServer({ server: { middlewareMode: true, ws: false, watch: null } })
+  const module = await server.ssrLoadModule('/src/components/my-skills/profile/SkillList.jsx')
+  SkillList = module.default
+})
+
+after(async () => {
+  await server?.close()
+})
+
+function renderList(skills) {
+  return renderToStaticMarkup(createElement(SkillList, { skills }))
+}
+
+function skill(proficiency, assessment = null) {
+  return { id: 'test-skill', name: 'Test skill', category: 'Test category', proficiency, assessment }
+}
+
+test('an empty collection preserves the empty state and disabled controls', () => {
+  const page = renderList([])
+  assert.match(page, /No skills added yet/)
+  assert.match(page, /Your skills and proficiency levels will appear here./)
+  assert.match(page, /<button[^>]* disabled="">.*Add Skill/)
+  assert.match(page, /<input[^>]*type="search"[^>]* disabled=""/)
+  assert.match(page, /<select disabled="">/)
+  assert.doesNotMatch(page, /skill-profile__skill-card/)
+})
+
+test('each proficiency renders five segments, the correct fill, and a readable label', () => {
+  const levels = ['Beginner', 'Elementary', 'Intermediate', 'Advanced', 'Expert']
+
+  for (const [index, level] of levels.entries()) {
+    const page = renderList([skill(level)])
+    const score = index + 1
+    assert.match(page, /<h3>Test skill<\/h3>/)
+    assert.match(page, /Test category/)
+    assert.match(page, new RegExp(`aria-valuenow="${score}" aria-valuetext="${level}, level ${score} of 5"`))
+    assert.equal([...page.matchAll(/data-filled=/g)].length, 5)
+    assert.equal([...page.matchAll(/data-filled="true"/g)].length, score)
+    assert.match(page, /Self-reported/)
+    assert.match(page, /Not assessed/)
+    assert.match(page, /aria-label="Edit Test skill" disabled=""/)
+    assert.match(page, /aria-label="Remove Test skill" disabled=""/)
+    assert.doesNotMatch(page, /No skills added yet/)
+  }
+})
+
+test('assessment status and proficiency provenance render independently', () => {
+  const pending = renderList([skill('Expert', { status: 'in-progress' })])
+  assert.match(pending, /Assessment in progress/)
+  assert.match(pending, /Self-reported/)
+
+  const completed = renderList([skill('Expert', { status: 'completed', proficiency: 'Elementary' })])
+  assert.match(completed, /Assessment completed/)
+  assert.match(completed, />Assessed<\/span>/)
+  assert.match(completed, /Elementary, level 2 of 5/)
+  assert.doesNotMatch(completed, /Self-reported/)
+
+  const completedWithoutLevel = renderList([skill('Advanced', { status: 'completed' })])
+  assert.match(completedWithoutLevel, /Assessment completed/)
+  assert.match(completedWithoutLevel, /Self-reported/)
+
+  const unset = renderList([skill(null)])
+  assert.match(unset, /Proficiency not set/)
+  assert.doesNotMatch(unset, /role="meter"/)
+})

@@ -17,9 +17,10 @@ test('Advanced and Expert proficiency count without a completed assessment', () 
     createSkill('c', 'Advanced'),
     createSkill('d', 'Expert', { status: 'in-progress' }),
     createSkill('e', null),
+    createSkill('f', 'Elementary'),
   ]
 
-  assert.deepEqual(getSkillStatistics(skills), { total: 5, assessed: 0, advanced: 2 })
+  assert.deepEqual(getSkillStatistics(skills), { total: 6, assessed: 0, advanced: 2 })
 })
 
 test('only completed assessments count, regardless of proficiency', () => {
@@ -44,4 +45,14 @@ test('counts follow additions, proficiency edits, assessment completion, and rem
   assert.deepEqual(getSkillStatistics(edited), { total: 1, assessed: 0, advanced: 1 })
   assert.deepEqual(getSkillStatistics(assessed), { total: 1, assessed: 1, advanced: 1 })
   assert.deepEqual(getSkillStatistics(removed), { total: 0, assessed: 0, advanced: 0 })
+})
+
+test('Advanced Skills follows the displayed assessed level when there is a result', () => {
+  const skills = [
+    createSkill('a', 'Expert', { status: 'completed', proficiency: 'Elementary' }),
+    createSkill('b', null, { status: 'completed', proficiency: 'Advanced' }),
+    createSkill('c', 'Advanced', { status: 'completed' }),
+  ]
+
+  assert.deepEqual(getSkillStatistics(skills), { total: 3, assessed: 3, advanced: 2 })
 })

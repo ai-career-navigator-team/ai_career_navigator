@@ -1,10 +1,15 @@
 import { ListChecks, Plus, Search } from 'lucide-react'
+import { useId } from 'react'
+import SkillCard from './SkillCard'
 
+/** @param {{ skills: readonly import('./skillModel.js').Skill[] }} props */
 export default function SkillList({ skills }) {
+  const titleId = useId()
+
   return (
-    <section className="skill-profile__panel" aria-labelledby="skill-list-title">
+    <section className="skill-profile__panel" aria-labelledby={titleId}>
       <div className="skill-profile__list-heading">
-        <h2 id="skill-list-title">My Skills</h2>
+        <h2 id={titleId}>My Skills</h2>
         <button className="skill-profile__add" type="button" disabled>
           <Plus size={17} aria-hidden="true" />
           Add Skill
@@ -27,28 +32,20 @@ export default function SkillList({ skills }) {
         </label>
       </div>
 
-      <table className="skill-profile__table" aria-labelledby="skill-list-title">
-        <thead>
-          <tr>
-            <th scope="col">Skill</th>
-            <th scope="col">Proficiency</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {skills.map(skill => (
-            <tr key={skill.id}>
-              <th scope="row">{skill.name}</th>
-              <td>{skill.proficiency}</td>
-              <td>
-                <div className="skill-profile__actions">
-                  <button type="button" disabled>Edit</button>
-                  <button type="button" disabled>Remove</button>
-                </div>
-              </td>
+      {skills.length > 0 ? (
+        <ul className="skill-profile__skill-list" aria-labelledby={titleId} role="list">
+          {skills.map(skill => <SkillCard key={skill.id} skill={skill} />)}
+        </ul>
+      ) : (
+        <table className="skill-profile__table" aria-labelledby={titleId}>
+          <thead>
+            <tr>
+              <th scope="col">Skill</th>
+              <th scope="col">Proficiency</th>
+              <th scope="col">Actions</th>
             </tr>
-          ))}
-          {skills.length === 0 && (
+          </thead>
+          <tbody>
             <tr>
               <td colSpan={3}>
                 <div className="skill-profile__empty">
@@ -60,9 +57,9 @@ export default function SkillList({ skills }) {
                 </div>
               </td>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      )}
     </section>
   )
 }
