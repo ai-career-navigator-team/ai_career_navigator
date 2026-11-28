@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
+import react from '@vitejs/plugin-react'
 
-const server = await createServer({ configFile: false, server: { middlewareMode: true, ws: false } })
+const server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, ws: false } })
 after(() => server.close())
 const [preview, distribution, view, contract, serviceModule, repository, fixture] = await Promise.all([
   'assessmentPreviewAdapter', 'assessmentResponseDistribution', 'assessmentResultsViewModel',
@@ -291,3 +294,79 @@ for (const scenario of fixture.resultsPreviewScenarios) {
     if (scenario === 'long-content') assert.ok(response.viewModel.profileSummary.length > 200)
   })
 }
+
+test('validated profile summaries retain short, long, multilingual, and markup-like text verbatim', async () => {
+  for (const summary of [
+    'You enjoy solving practical problems.',
+    'You enjoy solving practical problems with others. '.repeat(80).trim(),
+    '你喜欢团队协作。 تفضّل العمل المنظّم. Vous aimez résoudre des problèmes.',
+    '<img src=x onerror="alert(1)">'
+  ]) {
+    const response = await service({
+      getResults: async () => results({ careerPersonality: { summary } })
+    }).retrieve(owner, 'session-a')
+
+    assert.equal(response.status, 'ready')
+    assert.equal(response.viewModel.profileSummary, summary)
+    assert.equal(response.viewModel.demonstration, false)
+  }
+})
+
+test('a missing profile summary preserves other Results sections without inventing profile content', async () => {
+  const response = await service({ getResults: async () => results({
+    careerPersonality: { characteristics: ['Collaborative'] },
+    careerRecommendations: [{ careerId: 'analyst', title: 'Analyst' }],
+    aiInsights: { summary: 'You value structured work.' }
+  }) }).retrieve(owner, 'session-a')
+
+  assert.equal(response.status, 'ready')
+  assert.equal(response.viewModel.profileSummary, null)
+  assert.equal(response.viewModel.aiInsight, 'You value structured work.')
+  assert.equal(response.viewModel.careerRecommendations[0].title, 'Analyst')
+  assert.equal(response.viewModel.responseDistribution.answeredLikertQuestions, 5)
+})
+
+test('empty or invalid profile summaries follow the existing invalid-analysis path', async () => {
+  for (const summary of ['', ' \n\t', null, 17, ['Collaborative'], { text: 'Collaborative' }]) {
+    const response = await service({
+      getResults: async () => results({ careerPersonality: { summary } })
+    }).retrieve(owner, 'session-a')
+
+    assert.equal(response.reason, 'invalid-analysis')
+    assert.equal(response.viewModel, undefined)
+  }
+})
+
+test('a profile summary cannot cross workspace or result session boundaries', async () => {
+  let analysisReads = 0
+  const request = service({ getResults: async () => {
+    analysisReads++
+    return results({ careerPersonality: { summary: 'Another session’s profile.' } }, { sessionId: 'session-b' })
+  } })
+
+  const foreignWorkspace = await request.retrieve('other-workspace', 'session-a')
+  assert.equal(foreignWorkspace.reason, 'workspace-unavailable')
+  assert.equal(foreignWorkspace.viewModel, undefined)
+  assert.equal(analysisReads, 0)
+
+  const foreignResult = await request.retrieve(owner, 'session-a')
+  assert.equal(foreignResult.reason, 'invalid-analysis')
+  assert.equal(foreignResult.viewModel, undefined)
+  assert.equal(analysisReads, 1)
+})
+
+test('the Results dashboard renders profile text safely and shows the approved fallback', async () => {
+  const { default: Dashboard } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsDashboard.jsx'
+  )
+  const render = sections => renderToStaticMarkup(createElement(Dashboard, {
+    viewModel: view.createAssessmentResultsViewModel(snapshot(), 'ready', results(sections))
+  }))
+  const markup = render({ careerPersonality: { summary: '<img src=x onerror="alert(1)"> 你喜欢团队协作。' } })
+
+  assert.match(markup, /<h2 id="assessment-results-profile">/)
+  assert.match(markup, /<p dir="auto">&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt; 你喜欢团队协作。<\/p>/)
+  assert.doesNotMatch(markup, /<img\b/)
+  assert.match(render({ aiInsights: { summary: 'Insight remains visible.' } }),
+    /Your profile summary is not available yet\.[\s\S]*Insight remains visible\./)
+})

@@ -29,7 +29,7 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
       <div className="career-test-results-grid">
         <div className="career-test-results-column">
           <ResultsSection id="assessment-results-profile" title="Your Profile" icon={UserRound}>
-            <p>{profileSummary ?? 'A profile summary is unavailable.'}</p>
+            <p dir="auto">{profileSummary ?? 'Your profile summary is not available yet.'}</p>
           </ResultsSection>
           <ResultsSection id="assessment-results-responses" title="Your Responses" icon={ChartNoAxesColumn}>
             <p>{viewModel.answeredQuestions} of {viewModel.totalQuestions} questions answered</p>
