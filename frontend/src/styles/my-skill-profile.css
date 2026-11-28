@@ -436,6 +436,7 @@
 }
 
 .skill-profile__features {
+  align-items: start;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -467,4 +468,90 @@
   .skill-profile__filters {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.skill-insights {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.skill-insights__status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eee3fa;
+  color: #382051;
+  font-size: .875rem;
+}
+
+.skill-insights__sections {
+  display: grid;
+  gap: 10px;
+}
+
+.skill-insights__section {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e4d7f1;
+  font-size: .875rem;
+}
+
+.skill-insights__section svg {
+  margin-top: 2px;
+  color: #52139c;
+}
+
+.skill-insights__section h3,
+.skill-insights__updated strong {
+  font-weight: 750;
+}
+
+.skill-insights__section p,
+.skill-insights__note,
+.skill-insights__updated {
+  color: #382e58;
+}
+
+.skill-insights__section :is(ul, ol) {
+  margin-top: 4px;
+  padding-inline-start: 1.25em;
+}
+
+.skill-insights__section ul { list-style: disc; }
+.skill-insights__section ol { list-style: decimal; }
+
+.skill-insights__note,
+.skill-insights__updated {
+  font-size: .8125rem;
+}
+
+.skill-insights__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-insights__actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #52139c;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.skill-insights__actions button:is(:disabled, [aria-disabled="true"]) {
+  background: #eadff6;
+  color: #513f63;
+}
+
+.skill-insights__actions :focus-visible {
+  outline: 2px solid #52139c;
+  outline-offset: 3px;
 }

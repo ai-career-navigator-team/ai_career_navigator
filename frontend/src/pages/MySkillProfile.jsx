@@ -1,9 +1,10 @@
-import { ArrowLeft, ClipboardCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, ClipboardCheck } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
 import { getSkillWorkspace } from '../services/skillWorkspace.js'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
+import AIInsights from '../components/my-skills/profile/AIInsights'
 import SkillOverview from '../components/my-skills/profile/SkillOverview'
 import SkillList from '../components/my-skills/profile/SkillList'
 import SkillFormModal from '../components/my-skills/profile/SkillFormModal'
@@ -29,10 +30,10 @@ function SkillProfilePanel({ icon: Icon, title, children }) {
 export default function MySkillProfile() {
   const { profile } = useUser()
   const scope = getSkillWorkspace(profile)
-  return <SkillWorkspace key={scope} scope={scope} />
+  return <SkillWorkspace key={scope} scope={scope} careerGoal={profile?.careerGoal} />
 }
 
-function SkillWorkspace({ scope }) {
+function SkillWorkspace({ scope, careerGoal }) {
   const { skills, error, retry, save, remove } = useSkillCollection(scope)
   const [dialog, setDialog] = useState(null)
   const addButton = useRef(null)
@@ -104,9 +105,7 @@ function SkillWorkspace({ scope }) {
             <SkillProfilePanel icon={ClipboardCheck} title="Skill Assessment">
               Evaluate your professional skills.
             </SkillProfilePanel>
-            <SkillProfilePanel icon={Sparkles} title="AI Insights">
-              Discover your strengths and areas for improvement.
-            </SkillProfilePanel>
+            <AIInsights scope={scope} skills={skills} careerGoal={careerGoal} storageError={error} />
           </div>
         </main>
       </MySkillsNavigation>
