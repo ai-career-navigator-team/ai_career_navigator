@@ -1421,3 +1421,14 @@ html:has(.career-test-recommendation-dialog[open]) {
   padding-block: var(--ct-space-sm);
   border-top: 1px solid var(--ct-border);
 }
+
+
+.career-test .career-test-results-print-status {
+  flex-basis: 100%;
+  order: 1;
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-test-results-footer .career-test-completion-button:enabled {
+  cursor: pointer;
+}

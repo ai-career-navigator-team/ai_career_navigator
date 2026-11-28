@@ -1,4 +1,5 @@
 import { getAssessmentProgress } from './assessmentAnswers'
+import { hasPreviewAssessmentVersions } from './assessmentData'
 import { validateAssessmentResults } from './assessmentResultsData'
 import { getAssessmentResponseDistribution } from './assessmentResponseDistribution'
 
@@ -22,6 +23,7 @@ export function createAssessmentResultsViewModel(completed, status, analysis, { 
     completedAt: completed.completedAt,
     totalQuestions: progress.totalQuestions,
     answeredQuestions: progress.answeredQuestions,
+    progressPercentage: progress.percentage,
     responseDistribution: getAssessmentResponseDistribution(session, answers),
     profileSummary: sections?.careerPersonality?.summary ?? null,
     careerRecommendations: sections?.careerRecommendations?.map(item => {
@@ -51,7 +53,8 @@ export function createAssessmentResultsViewModel(completed, status, analysis, { 
       frameworkVersion: session.frameworkVersion,
       questionSetVersion: session.questionSetVersion
     },
-    actions: { download: !demonstration, retake: !demonstration },
+    actions: { download: true, retake: !demonstration },
+    synthetic: demonstration || hasPreviewAssessmentVersions(session),
     demonstration
   }
 }

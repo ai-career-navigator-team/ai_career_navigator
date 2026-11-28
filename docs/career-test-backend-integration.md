@@ -82,7 +82,7 @@ The architecture retains distinct internal outcomes for missing records, incompa
 
 The development-only route `/career-test/assessment/results-preview/:scenario?` lazily loads labeled synthetic scenarios. Its adapter validates an in-memory snapshot and analysis through the same Results boundary. It never reads or writes genuine IndexedDB records, and the route and fixtures are excluded from production. The authoritative Results route continues to use the local unavailable adapter until backend integration.
 
-The future report should select completion date, summary counts, distribution, available analysis, and methodology from the view model. Omit raw responses and record IDs from the print export. Retake should use the existing generation and draft recovery boundaries, with explicit confirmation before replacing an active draft. Career Match navigation requires an agreed career ID namespace and a registered details route; Phase 03 architecture exposes the stable ID and adds no navigation target.
+The print report uses the verified completion date and progress, response distribution, and available validated analysis from the Results view model. Verified assessments with unavailable analysis can export a partial report. The report omits raw responses and record IDs. Development fixtures and assessments using the synthetic question set are labeled as synthetic. Retake should use the existing generation and draft recovery boundaries, with explicit confirmation before replacing an active draft. Career Match navigation requires an agreed career ID namespace and a registered details route; Phase 03 architecture exposes the stable ID and adds no navigation target.
 
 ## Service and ownership
 

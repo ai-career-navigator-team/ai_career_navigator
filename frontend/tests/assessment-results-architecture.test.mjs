@@ -282,7 +282,7 @@ for (const scenario of fixture.resultsPreviewScenarios) {
     const response = await demoService.retrieve(workspaceId, sessionId)
     assert.equal(response.status, 'ready')
     assert.equal(response.viewModel.demonstration, true)
-    assert.deepEqual(response.viewModel.actions, { download: false, retake: false })
+    assert.deepEqual(response.viewModel.actions, { download: true, retake: false })
     assert.equal((await demoService.retrieve(owner, sessionId)).reason, 'workspace-unavailable')
     assert.equal((await demoService.retrieve(workspaceId, 'genuine-record')).reason, 'missing-record')
     if (scenario === 'missing-profile') assert.equal(response.viewModel.profileSummary, null)
@@ -545,4 +545,87 @@ test('malformed insight content follows the existing invalid-analysis path', asy
     assert.equal(response.reason, 'invalid-analysis')
     assert.equal(response.viewModel, undefined)
   }
+})
+
+test('report eligibility is bound to the verified result, active workspace and current request', async () => {
+  let active = true
+  const controller = new AbortController()
+  const request = service({ isWorkspaceActive: () => active })
+  const response = await request.retrieve(owner, 'session-a', controller.signal)
+  assert.equal(response.canExport(), true)
+  active = false
+  assert.equal(response.canExport(), false)
+  active = true
+  controller.abort()
+  assert.equal(response.canExport(), false)
+  assert.equal((await request.retrieve(owner, 'other-session')).canExport, undefined)
+  assert.equal((await service({ readCompleted: async () => undefined }).retrieve(owner, 'session-a')).canExport, undefined)
+  assert.equal((await service({ getResults: async () => results({}, { resultId: 'invalid' }) })
+    .retrieve(owner, 'session-a')).canExport, undefined)
+  const badDate = await service({ readCompleted: async () => ({ ...snapshot(), completedAt: '2026-02-30T10:00:00Z' }) })
+    .retrieve(owner, 'session-a')
+  assert.equal(badDate.canExport(), false)
+})
+
+test('the print report renders validated aggregate content and all careers without raw responses or identifiers', async () => {
+  const { default: Report } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsReport.jsx'
+  )
+  const record = snapshot()
+  const original = structuredClone(record)
+  const careerRecommendations = [
+    {
+      careerId: 'internal-first', title: 'First <script> مهنة', shortDescription: 'Professional overview',
+      explanations: ['Personalized explanation one', 'Personalized explanation two'],
+      relevantSkills: ['Professional skill'], developmentAreas: ['Development opportunity'],
+      compatibility: { value: 0, unit: 'percent', interpretation: 'Raw score interpretation' }
+    },
+    { careerId: 'internal-last', title: 'Second career' }
+  ]
+  const model = view.createAssessmentResultsViewModel(record, 'ready', results({
+    careerPersonality: { summary: 'Profile summary' },
+    careerRecommendations,
+    aiInsights: { summary: 'Career insight' }
+  }), { demonstration: true })
+  const markup = renderToStaticMarkup(createElement(Report, { viewModel: model }))
+  for (const expected of ['AI Career', 'DEMONSTRATION REPORT — SYNTHETIC DATA', 'January 1, 2026',
+    '20 of 20 questions answered (100%)', 'Your Profile', 'Profile summary', 'Your Responses',
+    'Based on 5 valid rating-scale responses.', '20%', 'AI Career Recommendations', 'Professional overview',
+    'Why This Career Matches You', 'Relevant Skills', 'Professional skill', 'Development Areas',
+    'Development opportunity', '0% Match', 'Second career', 'AI Insight', 'Career insight']) {
+    assert.ok(markup.includes(expected), expected)
+  }
+  assert.match(markup, /First &lt;script&gt; مهنة[\s\S]*Personalized explanation one[\s\S]*Personalized explanation two[\s\S]*Second career/)
+  assert.doesNotMatch(markup, /<script\b|<button\b|<nav\b|internal-|session-a|result-a|test-workspace|RAW_WRITTEN_RESPONSE_SENTINEL|Raw score interpretation/)
+  assert.deepEqual(record, original)
+})
+
+test('verified partial reports preserve progress and counts without inventing percentages or analysis', async () => {
+  const { default: Report } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsReport.jsx'
+  )
+  const demo = fixture.createResultsPreview('no-likert-answers')
+  const { viewModel } = await demo.service.retrieve(demo.workspaceId, demo.sessionId)
+  const noRatings = renderToStaticMarkup(createElement(Report, { viewModel }))
+  assert.match(noRatings, /15 of 20 questions answered \(75%\)/)
+  assert.match(noRatings, /No rating-scale responses are available\./)
+  assert.equal((noRatings.match(/<td>0<\/td>/g) ?? []).length, 5)
+  assert.doesNotMatch(noRatings, /<td>[^<]*%|NaN|Infinity/)
+
+  const record = snapshot()
+  const unavailable = await service({ getStatus: async () => ({
+    sessionId: record.session.id, frameworkVersion: record.session.frameworkVersion,
+    questionSetVersion: record.session.questionSetVersion, schemaVersion: '1', status: 'unavailable'
+  }) }).retrieve(owner, record.session.id)
+  assert.equal(unavailable.canExport(), true)
+  const partial = renderToStaticMarkup(createElement(Report, { viewModel: unavailable.viewModel }))
+  for (const expected of ['Analysis is unavailable.', 'Your profile summary is not available yet.',
+    'Career recommendations are not available yet.', 'Your AI insight is not available yet.',
+    'DEMONSTRATION REPORT — SYNTHETIC DATA', '20%', '20 of 20 questions answered (100%)']) {
+    assert.ok(partial.includes(expected), expected)
+  }
+
+  const productionSession = { ...record.session, schemaVersion: '2', frameworkVersion: 'real', questionSetVersion: 'real' }
+  const productionModel = view.createAssessmentResultsViewModel({ ...record, session: productionSession }, 'unavailable')
+  assert.doesNotMatch(renderToStaticMarkup(createElement(Report, { viewModel: productionModel })), /DEMONSTRATION REPORT/)
 })

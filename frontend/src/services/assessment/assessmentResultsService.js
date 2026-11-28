@@ -1,4 +1,5 @@
 import { isCVWorkspaceActive } from '../cvWorkspace'
+import { isAssessmentTimestamp } from './assessmentData'
 import { assessmentRepository, IncompatibleAssessmentCompletionError } from './assessmentRepository'
 import { resultsSchemaVersion, validateResultsStatus } from './assessmentResultsData'
 import { createAssessmentResultsViewModel } from './assessmentResultsViewModel'
@@ -40,6 +41,16 @@ export function createAssessmentResultsService(adapter, {
       if (session.id !== sessionId) return failed('incompatible-record')
       const versions = { frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion }
 
+      function withViewModel(status, analysis) {
+        const viewModel = createAssessmentResultsViewModel(completed, status, analysis, { demonstration })
+        return {
+          status,
+          viewModel,
+          canExport: () => !signal?.aborted && viewModel.actions.download &&
+            isAssessmentTimestamp(viewModel.completedAt) && isWorkspaceActive(workspaceId)
+        }
+      }
+
       let reading = true
       try {
         const statusPayload = await adapter.getStatus(sessionId, versions, signal)
@@ -48,9 +59,8 @@ export function createAssessmentResultsService(adapter, {
         const status = validateResultsStatus(statusPayload, session)
         if (status.status !== 'ready') {
           return {
-            status: status.status,
-            retryable: status.retryable === true,
-            viewModel: createAssessmentResultsViewModel(completed, status.status, undefined, { demonstration })
+            ...withViewModel(status.status),
+            retryable: status.retryable === true
           }
         }
 
@@ -61,7 +71,7 @@ export function createAssessmentResultsService(adapter, {
         if (!results || results.resultId !== status.resultId || results.methodologyVersion !== status.methodologyVersion) {
           return failed('invalid-analysis')
         }
-        return { status: 'ready', viewModel: createAssessmentResultsViewModel(completed, 'ready', results, { demonstration }) }
+        return withViewModel('ready', results)
       } catch {
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
         return failed(reading ? 'analysis-read-failure' : 'invalid-analysis')

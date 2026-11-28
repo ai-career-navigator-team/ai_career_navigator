@@ -54,13 +54,15 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
   }
 
   if (response?.status === 'ready') {
-    return <AssessmentResultsDashboard viewModel={response.viewModel} headingRef={heading} />
+    return <AssessmentResultsDashboard viewModel={response.viewModel} headingRef={heading} canExport={response.canExport} />
   }
 
   return (
     <AssessmentResultsStatus
       status={response?.status ?? 'loading'}
       headingRef={heading}
+      viewModel={response?.viewModel}
+      canExport={response?.canExport}
       onRetry={response?.retryable ? retry : undefined}
     />
   )

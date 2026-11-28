@@ -1,5 +1,6 @@
 import { CircleAlert, ClipboardList, Clock3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import AssessmentResultsDownload from './AssessmentResultsDownload'
 
 const messages = {
   loading: { title: 'Loading Results', description: 'Retrieving your assessment results...' },
@@ -9,7 +10,7 @@ const messages = {
   failed: { title: 'Unable to Load Results', description: 'Please try again.', icon: CircleAlert }
 }
 
-export default function AssessmentResultsStatus({ status, headingRef, onRetry }) {
+export default function AssessmentResultsStatus({ status, headingRef, onRetry, viewModel, canExport }) {
   const { title, description, icon: Icon } = messages[status]
   return (
     <section className="career-test-completion-panel career-test-results-panel" aria-labelledby="assessment-results-title">
@@ -23,6 +24,7 @@ export default function AssessmentResultsStatus({ status, headingRef, onRetry })
       {status !== 'loading' && (
         <div className="career-test-results-actions">
           {onRetry && <button className="career-test-completion-button" type="button" onClick={onRetry}>Retry</button>}
+          {canExport && <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />}
           <Link className="career-test-completion-button" to="/career-test/assessment">Back to Assessment</Link>
         </div>
       )}

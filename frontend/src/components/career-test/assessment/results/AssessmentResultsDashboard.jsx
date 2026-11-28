@@ -1,15 +1,9 @@
 import { useState } from 'react'
-import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, Download, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, RotateCcw, Sparkles, UserRound } from 'lucide-react'
 
+import { assessmentResponseLabels } from '../../../../services/assessment/assessmentResponseDistribution'
+import AssessmentResultsDownload from './AssessmentResultsDownload'
 import CareerRecommendationDetails, { CareerMatchBadge } from './CareerRecommendationDetails'
-
-const responseLabels = {
-  agree: 'Agree',
-  neutral: 'Neutral',
-  disagree: 'Disagree',
-  stronglyAgree: 'Strongly Agree',
-  stronglyDisagree: 'Strongly Disagree'
-}
 
 function ResultsSection({ id, title, icon: Icon, children }) {
   return (
@@ -20,7 +14,7 @@ function ResultsSection({ id, title, icon: Icon, children }) {
   )
 }
 
-export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
+export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport }) {
   const { profileSummary, responseDistribution, careerRecommendations, aiInsight } = viewModel
   const [selection, setSelection] = useState(null)
   if (selection && selection.model !== viewModel) setSelection(null)
@@ -50,7 +44,7 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
             <dl className="career-test-results-distribution">
               {categories.map(({ category, count, percentage, displayPercentage }) => (
                 <div key={category} data-category={category}>
-                  <dt>{responseLabels[category]}</dt>
+                  <dt>{assessmentResponseLabels[category]}</dt>
                   <dd>
                     {count} {count === 1 ? 'response' : 'responses'}
                     {displayPercentage !== null && ` · ${displayPercentage}%`}
@@ -106,9 +100,7 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
         </div>
       </div>
       <div className="career-test-results-footer">
-        <button className="career-test-completion-button" type="button" disabled>
-          <Download size={16} aria-hidden="true" /> Download Results
-        </button>
+        <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />
         <button className="career-test-completion-button" type="button" disabled>
           <RotateCcw size={16} aria-hidden="true" /> Retake Assessment
         </button>

@@ -1,7 +1,15 @@
 import { isValidAnswer } from './assessmentAnswers'
 import { dimensions, previewAssessmentVersion } from './assessmentData'
 
-const categories = ['agree', 'neutral', 'disagree', 'stronglyAgree', 'stronglyDisagree']
+export const assessmentResponseLabels = {
+  agree: 'Agree',
+  neutral: 'Neutral',
+  disagree: 'Disagree',
+  stronglyAgree: 'Strongly Agree',
+  stronglyDisagree: 'Strongly Disagree'
+}
+
+const categories = Object.keys(assessmentResponseLabels)
 
 // The preview question set assigns these IDs independently of labels and display order.
 const previewQuestions = new Set(dimensions.map(dimension => `preview-${dimension}-1`))
