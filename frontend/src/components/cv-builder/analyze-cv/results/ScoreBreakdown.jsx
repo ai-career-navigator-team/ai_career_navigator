@@ -11,7 +11,7 @@ const explanations = {
   pending: 'This category has yet to be evaluated.'
 }
 
-function CategoryDetails({ category, result, onClose }) {
+function CategoryDetails({ category, result, onClose, onOpenFeedback }) {
   return (
     <CVDialog label={category.label} className="analysis-category-dialog" onClose={onClose}>
       <h2>{category.label}</h2>
@@ -26,14 +26,19 @@ function CategoryDetails({ category, result, onClose }) {
             <span>{award ? award.points + ' / ' + criterion.max + ' points' : 'Max ' + criterion.max + ' points'}</span></li>
         })}
       </ul>
-      <button type="button" autoFocus className="analyze-cv-button" onClick={onClose}>Close details</button>
+      <div className="analysis-result-heading">
+        <button type="button" autoFocus className="analyze-cv-button" onClick={onClose}>Close details</button>
+        {onOpenFeedback && <button type="button" className="analyze-cv-button" onClick={onOpenFeedback}>View category feedback</button>}
+      </div>
     </CVDialog>
   )
 }
 
-export default function ScoreBreakdown({ categories }) {
+export default function ScoreBreakdown({ categories, findings, activeFeedback, onOpenFeedback }) {
   const [details, setDetails] = useState(null)
   const trigger = useRef(null)
+  const related = details ? findings.filter(item => item.categoryId === details.category.id) : []
+  const finding = related.find(item => item.type === activeFeedback) ?? related[0]
   return (
     <section>
       <h2>Score Breakdown</h2>
@@ -58,7 +63,10 @@ export default function ScoreBreakdown({ categories }) {
           )
         })}
       </div>
-      {details && <CategoryDetails {...details} onClose={() => {
+      {details && <CategoryDetails {...details} onOpenFeedback={finding ? () => {
+        setDetails(null)
+        onOpenFeedback(finding.type, finding.id)
+      } : undefined} onClose={() => {
         setDetails(null)
         requestAnimationFrame(() => trigger.current?.focus())
       }} />}

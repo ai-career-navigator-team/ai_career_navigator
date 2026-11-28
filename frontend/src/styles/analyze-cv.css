@@ -854,3 +854,92 @@
 @media (max-width: 620px) {
   .analysis-category-grid, .analysis-findings-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.analysis-findings-card { position: relative; }
+.analysis-findings-jump {
+  padding: 0;
+  color: #071b60;
+  text-align: start;
+  cursor: pointer;
+}
+.analysis-findings-jump::after { position: absolute; inset: 0; content: ''; border-radius: 12px; }
+.analysis-findings-jump:hover { text-decoration: underline; }
+.analysis-findings-jump:focus-visible::after { outline: 2px solid #1767c1; outline-offset: 2px; }
+
+.analysis-feedback { display: grid; gap: 8px; min-width: 0; }
+.analysis-feedback-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 460px);
+  margin-block: 4px;
+  padding: 4px;
+  background: #edf6ff;
+  border: 1px solid #cbdff3;
+  border-radius: 12px;
+}
+.analysis-feedback-tabs button {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #071b60;
+  cursor: pointer;
+}
+.analysis-feedback-tabs button:hover { background: #d9f1ff; }
+.analysis-feedback-tabs [aria-selected='true'] { background: white; border-color: #2987f5; }
+.analysis-feedback-tabs button span { border-radius: 12px; background: #d9edff; padding: 2px 6px; }
+.analysis-feedback [role='tabpanel']:not([hidden]) { display: grid; gap: 8px; }
+.analysis-feedback-card, .analysis-feedback-message {
+  background: #fff;
+  border: 1px solid #cbdff3;
+  border-radius: 12px;
+}
+.analysis-feedback-message { padding: 14px; }
+.analysis-feedback-trigger {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.analysis-feedback-trigger:hover { background: #f5faff; }
+.analysis-feedback-label { display: grid; gap: 3px; }
+.analysis-feedback-label small { color: #42547e; font-size: .8125rem; font-weight: 600; }
+.analysis-feedback-icon { color: #17643d; }
+.analysis-feedback-card[data-kind='improvement'] .analysis-feedback-icon { color: #775007; }
+.analysis-feedback-card[data-kind='critical'] .analysis-feedback-icon { color: #9d302d; }
+.analysis-feedback-trigger[aria-expanded='true'] .analysis-feedback-chevron { transform: rotate(180deg); }
+.analysis-feedback-priority { padding: 3px 7px; border-radius: 8px; background: #e5f2ff; color: #175bb0; font-size: .75rem; }
+.analysis-feedback-priority[data-priority='medium'] { background: #fff5d9; color: #775007; }
+.analysis-feedback-priority[data-priority='high'] { background: #fcebea; color: #9d302d; }
+.analysis-feedback-body:not([hidden]) { display: grid; gap: 12px; padding: 12px 14px 14px; border-top: 1px solid #e1edf8; }
+.analysis-feedback-body h4 { margin: 0 0 4px; color: #071b60; font-size: .875rem; font-weight: 750; }
+.analysis-feedback-body p, .analysis-feedback-evidence blockquote { white-space: pre-wrap; }
+.analysis-feedback-evidence { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.analysis-feedback-evidence li, .analysis-feedback-recommendation { background: #edf6ff; border-radius: 8px; padding: 10px; }
+.analysis-feedback-evidence blockquote { margin: 0; padding-inline-start: 8px; border-inline-start: 2px solid #60b1ff; }
+.analysis-feedback-references { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8125rem; }
+.analysis-feedback-references div { display: flex; gap: 4px; min-width: 0; }
+.analysis-feedback-references dt { font-weight: 700; }
+.analysis-feedback-references dd { margin: 0; min-width: 0; }
+
+@media (max-width: 480px) {
+  .analysis-feedback-trigger { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .analysis-feedback-priority { grid-column: 2; justify-self: start; }
+  .analysis-feedback-chevron { grid-column: 3; grid-row: 1; }
+}

@@ -28,12 +28,20 @@ const demoScenarios = import.meta.env.DEV ? [
   ['late', 'Late response after cancellation or workspace revocation']
 ] : []
 
+const feedbackTestScenarios = import.meta.env.DEV ? [
+  ['feedback-empty', 'Empty feedback fixture'],
+  ['feedback-no-critical', 'No critical issues fixture'],
+  ['feedback-unavailable', 'Unavailable feedback fixture'],
+  ['feedback-malformed', 'Malformed findings fixture']
+] : []
+
 export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const heading = useRef(null)
   const demoButton = useRef(null)
   const sourceActions = useRef(null)
   const { cvWorkspace: workspaceId } = useUser()
   const { search } = useLocation()
+  const showFeedbackFixtures = import.meta.env.DEV && new URLSearchParams(search).get('feedbackFixtures') === '1'
   const demoEnabled = import.meta.env.DEV && new URLSearchParams(search).get('analysisDemo') === '1'
   const [scenario, setScenario] = useState('success')
   const [selection, setSelection] = useState(null)
@@ -122,7 +130,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
             <label className="analyze-cv-field">
               <span>Demo scenario</span>
               <select value={scenario} onChange={event => setScenario(event.target.value)}>
-                {demoScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                {(showFeedbackFixtures ? [...demoScenarios, ...feedbackTestScenarios] : demoScenarios).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
             <button ref={demoButton} type="button" className="analyze-cv-button" onClick={start}
@@ -131,7 +139,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
           </div>
         )}
       </div>
-      {result && <AnalysisResults result={result} workspaceId={workspaceId} onAgain={returnToSetup} />}
+      {result && <AnalysisResults key={result.operationId} result={result} workspaceId={workspaceId} onAgain={returnToSetup} />}
       {demoEnabled && !setupVisible && !result && (
         <AnalysisProgress state={state} selection={selection} onCancel={() => {
           cancel()

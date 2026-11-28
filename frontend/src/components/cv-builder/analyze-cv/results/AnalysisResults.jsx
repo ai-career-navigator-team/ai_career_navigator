@@ -1,15 +1,28 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, TrendingUp } from 'lucide-react'
 import { findingTypes } from '../analysisScoreCatalog'
 import { getFindingCounts } from '../analysisResultValidation'
 import AnalysisDocumentSummary from './AnalysisDocumentSummary'
 import ScoreBreakdown from './ScoreBreakdown'
 import ScoreOverview from './ScoreOverview'
+import DetailedFeedback from './feedback/DetailedFeedback'
 
 const findingIcons = [CircleCheck, TrendingUp, CircleAlert]
 
 export default function AnalysisResults({ result, workspaceId, onAgain }) {
   const heading = useRef(null)
+  const tabRefs = useRef({})
+  const findingRefs = useRef(new Map())
+  const [activeFeedback, setActiveFeedback] = useState('strength')
+
+  function openFeedback(type, findingId) {
+    setActiveFeedback(type)
+    requestAnimationFrame(() => {
+      const target = findingRefs.current.get(findingId) ?? tabRefs.current[type]
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    })
+  }
   useEffect(() => {
     window.scrollTo(0, 0)
     heading.current?.focus({ preventScroll: true })
@@ -44,13 +57,20 @@ export default function AnalysisResults({ result, workspaceId, onAgain }) {
             return (
               <article key={id} className="analysis-findings-card" data-kind={id}>
                 <Icon size={20} aria-hidden="true" />
-                <div><h3>{label}</h3><p>{counts?.[id] ?? 'Count unavailable'}</p></div>
+                <div>
+                  <h3><button type="button" className="analysis-findings-jump" onClick={() => openFeedback(id)}
+                    aria-label={'View ' + label + ' in Detailed Feedback'}>{label}</button></h3>
+                  <p>{counts?.[id] ?? 'Count unavailable'}</p>
+                </div>
               </article>
             )
           })}
         </div>
       </section>
-      <ScoreBreakdown categories={result.categories} />
+      <ScoreBreakdown categories={result.categories} findings={result.findings?.records ?? []}
+        activeFeedback={activeFeedback} onOpenFeedback={openFeedback} />
+      <DetailedFeedback findings={result.findings} counts={counts} active={activeFeedback}
+        onChange={setActiveFeedback} tabRefs={tabRefs} findingRefs={findingRefs} />
       <section className="analyze-cv-card analysis-results-summary">
         <h2>AI Summary</h2>
         <p dir="auto">{result.summary ?? 'Summary unavailable.'}</p>

@@ -23,12 +23,35 @@ function validCategory(result) {
     }) && unique(result.criteria)
 }
 
+export const findingPriorities = { high: 'High', medium: 'Medium', low: 'Low' }
+
+const optionalText = value => value == null || text(value)
+const identifier = value => text(value) && !/\s/u.test(value)
+const validSection = item => (item.sectionId == null || identifier(item.sectionId)) && optionalText(item.sectionLabel)
+const validCriterion = (id, category) => id == null || category.criteria.some(criterion => criterion.id === id)
+
+function validEvidence(item, category) {
+  return object(item) && validSection(item) && validCriterion(item.criterionId, category) &&
+    optionalText(item.excerpt) && optionalText(item.explanation) &&
+    (item.page == null || (Number.isSafeInteger(item.page) && item.page > 0)) &&
+    [item.excerpt, item.explanation, item.sectionId, item.sectionLabel, item.page, item.criterionId].some(value => value != null)
+}
+
+function validFinding(item) {
+  if (!object(item) || !identifier(item.id) || !findingTypes.some(type => type.id === item.type) ||
+      !text(item.title) || !text(item.description) || !validSection(item) || !optionalText(item.recommendation) ||
+      (item.priority != null && (typeof item.priority !== 'string' || !Object.hasOwn(findingPriorities, item.priority)))) return false
+  const category = scoreCategories.find(category => category.id === item.categoryId)
+  return Boolean(category && validCriterion(item.criterionId, category) &&
+    (item.evidence == null || (Array.isArray(item.evidence) && Array.from(item.evidence).every(entry => validEvidence(entry, category)))))
+}
+
 function validFindings(findings) {
   return findings == null || (object(findings) &&
     ['complete', 'incomplete', 'unavailable'].includes(findings.status) &&
     (findings.records == null ? findings.status !== 'complete' :
       findings.status !== 'unavailable' && Array.isArray(findings.records) &&
-      findings.records.every(item => object(item) && text(item.id) && findingTypes.some(type => type.id === item.type)) &&
+      Array.from(findings.records).every(validFinding) &&
       unique(findings.records)))
 }
 
