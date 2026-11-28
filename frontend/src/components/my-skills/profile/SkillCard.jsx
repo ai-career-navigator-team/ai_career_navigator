@@ -1,4 +1,5 @@
-import { getSkillProficiency, SKILL_PROFICIENCY_LEVELS } from './skillModel.js'
+import SkillProficiencyMeter from './SkillProficiencyMeter'
+import { getSkillProficiency } from './skillModel.js'
 
 const assessmentLabels = {
   'in-progress': 'Assessment in progress',
@@ -8,8 +9,6 @@ const assessmentLabels = {
 /** @param {{ skill: import('./skillModel.js').Skill }} props */
 export default function SkillCard({ skill }) {
   const { level, source } = getSkillProficiency(skill)
-  const score = level ? SKILL_PROFICIENCY_LEVELS.indexOf(level) + 1 : 0
-  const levelCount = SKILL_PROFICIENCY_LEVELS.length
   const assessmentStatus = assessmentLabels[skill.assessment?.status] ?? 'Not assessed'
 
   return (
@@ -17,6 +16,7 @@ export default function SkillCard({ skill }) {
       <div>
         <h3>{skill.name}</h3>
         <p className="skill-profile__skill-detail">{skill.category}</p>
+        {skill.description && <p className="skill-profile__skill-detail">{skill.description}</p>}
       </div>
 
       <div className="skill-profile__proficiency">
@@ -24,21 +24,7 @@ export default function SkillCard({ skill }) {
           <strong>{level ?? 'Proficiency not set'}</strong>
           {source && <span className="skill-profile__skill-detail">{source}</span>}
         </p>
-        {level && (
-          <div
-            className="skill-profile__segments"
-            role="meter"
-            aria-label="Proficiency"
-            aria-valuemin={1}
-            aria-valuemax={levelCount}
-            aria-valuenow={score}
-            aria-valuetext={`${level}, level ${score} of ${levelCount}`}
-          >
-            {SKILL_PROFICIENCY_LEVELS.map((proficiency, index) => (
-              <span key={proficiency} aria-hidden="true" data-filled={index < score} />
-            ))}
-          </div>
-        )}
+        {level && <SkillProficiencyMeter level={level} />}
       </div>
 
       <p className="skill-profile__assessment-status">{assessmentStatus}</p>

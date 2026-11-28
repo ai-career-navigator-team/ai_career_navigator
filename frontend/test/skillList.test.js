@@ -25,11 +25,11 @@ function skill(proficiency, assessment = null) {
   return { id: 'test-skill', name: 'Test skill', category: 'Test category', proficiency, assessment }
 }
 
-test('an empty collection preserves the empty state and disabled controls', () => {
+test('an empty collection preserves the empty state and enables only Add Skill', () => {
   const page = renderList([])
   assert.match(page, /No skills added yet/)
   assert.match(page, /Your skills and proficiency levels will appear here./)
-  assert.match(page, /<button[^>]* disabled="">.*Add Skill/)
+  assert.match(page, /<button[^>]* aria-haspopup="dialog">.*Add Skill/)
   assert.match(page, /<input[^>]*type="search"[^>]* disabled=""/)
   assert.match(page, /<select disabled="">/)
   assert.doesNotMatch(page, /skill-profile__skill-card/)

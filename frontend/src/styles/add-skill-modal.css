@@ -1,0 +1,141 @@
+.add-skill-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(560px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e4d7f1;
+  border-radius: 18px;
+  background: #faf7ff;
+  color: #10132f;
+  box-shadow: 0 18px 56px #26113c4d;
+}
+
+.add-skill-dialog::backdrop {
+  background: #20103180;
+}
+
+.add-skill-dialog h2 {
+  margin-bottom: 16px;
+  font-size: 1.4rem;
+}
+
+.add-skill-dialog form {
+  display: grid;
+  gap: 14px;
+}
+
+.add-skill-dialog__field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  font-size: .875rem;
+}
+
+.add-skill-dialog__field label,
+.add-skill-dialog__suggestions > p:first-child {
+  font-weight: 700;
+}
+
+.add-skill-dialog__field label span,
+.add-skill-dialog__suggestions [role='status'] {
+  color: #493c61;
+  font-weight: 400;
+}
+
+.add-skill-dialog__field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #a794bd;
+  border-radius: 8px;
+  background: #fff;
+  color: #10132f;
+  font-size: 1rem;
+}
+
+.add-skill-dialog__field textarea {
+  resize: vertical;
+}
+
+.add-skill-dialog__field input::placeholder {
+  color: #605571;
+  opacity: 1;
+}
+
+.add-skill-dialog__field [aria-invalid='true'] {
+  border-color: #a01947;
+}
+
+.add-skill-dialog__error {
+  color: #95153f;
+  font-weight: 650;
+}
+
+.add-skill-dialog__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.add-skill-dialog__suggestions {
+  display: grid;
+  gap: 5px;
+  font-size: .875rem;
+}
+
+.add-skill-dialog__suggestions ul,
+.add-skill-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-skill-dialog button {
+  border: 1px solid #bfa8d7;
+  border-radius: 8px;
+  background: #f0e5fb;
+  color: #421177;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.add-skill-dialog__suggestions button {
+  min-height: 34px;
+  padding: 4px 10px;
+}
+
+.add-skill-dialog__actions {
+  justify-content: flex-end;
+}
+
+.add-skill-dialog__actions button {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+
+.add-skill-dialog__actions button[type='submit'] {
+  border-color: #5a1a9d;
+  background: #5a1a9d;
+  color: #fff;
+}
+
+.add-skill-dialog button:hover {
+  filter: brightness(.94);
+}
+
+.add-skill-dialog :is(input, textarea, select, button):focus-visible {
+  outline: 2px solid #5a1a9d;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .add-skill-dialog__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

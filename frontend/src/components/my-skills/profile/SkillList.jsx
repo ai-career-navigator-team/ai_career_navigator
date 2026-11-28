@@ -2,15 +2,15 @@ import { ListChecks, Plus, Search } from 'lucide-react'
 import { useId } from 'react'
 import SkillCard from './SkillCard'
 
-/** @param {{ skills: readonly import('./skillModel.js').Skill[] }} props */
-export default function SkillList({ skills }) {
+/** @param {{ skills: readonly import('./skillModel.js').Skill[], onAddSkill: import('react').MouseEventHandler<HTMLButtonElement> }} props */
+export default function SkillList({ skills, onAddSkill }) {
   const titleId = useId()
 
   return (
     <section className="skill-profile__panel" aria-labelledby={titleId}>
       <div className="skill-profile__list-heading">
         <h2 id={titleId}>My Skills</h2>
-        <button className="skill-profile__add" type="button" disabled>
+        <button className="skill-profile__add" type="button" aria-haspopup="dialog" onClick={onAddSkill}>
           <Plus size={17} aria-hidden="true" />
           Add Skill
         </button>

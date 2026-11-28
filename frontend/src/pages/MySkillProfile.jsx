@@ -1,9 +1,11 @@
 import { ArrowLeft, ClipboardCheck, Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
 import SkillOverview from '../components/my-skills/profile/SkillOverview'
 import SkillList from '../components/my-skills/profile/SkillList'
+import AddSkillModal from '../components/my-skills/profile/AddSkillModal'
+import { createSelfReportedSkill, hasSkillName } from '../components/my-skills/profile/skillModel.js'
 import '../styles/my-skills.css'
 import '../styles/my-skill-profile.css'
 
@@ -24,7 +26,24 @@ function SkillProfilePanel({ icon: Icon, title, children }) {
 export default function MySkillProfile() {
   /** @type {import('../components/my-skills/profile/skillModel.js').Skill[]} */
   const initialSkills = []
-  const [skills] = useState(initialSkills)
+  const [skills, setSkills] = useState(initialSkills)
+  const [isAddSkillOpen, setIsAddSkillOpen] = useState(false)
+  const addSkillTrigger = useRef(null)
+
+  function openAddSkill(event) {
+    addSkillTrigger.current = event.currentTarget
+    setIsAddSkillOpen(true)
+  }
+
+  function closeAddSkill() {
+    setIsAddSkillOpen(false)
+    addSkillTrigger.current?.focus()
+  }
+
+  function addSkill(fields) {
+    const skill = createSelfReportedSkill(fields)
+    setSkills(current => hasSkillName(current, skill.name) ? current : [...current, skill])
+  }
 
   return (
     <div className="my-skills">
@@ -40,7 +59,8 @@ export default function MySkillProfile() {
           </div>
 
           <SkillOverview skills={skills} />
-          <SkillList skills={skills} />
+          <SkillList skills={skills} onAddSkill={openAddSkill} />
+          {isAddSkillOpen && <AddSkillModal skills={skills} onAdd={addSkill} onDismiss={closeAddSkill} />}
 
           <div className="skill-profile__features">
             <SkillProfilePanel icon={ClipboardCheck} title="Skill Assessment">
