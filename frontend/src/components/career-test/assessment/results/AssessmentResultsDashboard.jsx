@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, Download, Lightbulb, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+import { BriefcaseBusiness, ChartNoAxesColumn, Download, Lightbulb, RotateCcw, Sparkles, UserRound } from 'lucide-react'
 
 const responseLabels = {
   agree: 'Agree',
@@ -59,20 +59,26 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
         </div>
         <div className="career-test-results-column">
           <ResultsSection id="assessment-results-recommendations" title="AI Career Recommendations" icon={Sparkles}>
+            <p className="career-test-results-caption">Careers that match your interests, skills, and work preferences.</p>
             {careerRecommendations?.length ? (
-              <ul className="career-test-results-recommendations">
+              <ul className="career-test-results-recommendations" role="list">
                 {careerRecommendations.map(({ careerId, title, shortDescription, matchPercentage }) => (
                   <li key={careerId}>
-                    <div>
-                      <h3>{title}</h3>
-                      {matchPercentage !== undefined && <span>{matchPercentage}% match</span>}
+                    <BriefcaseBusiness size={18} aria-hidden="true" />
+                    <div className="career-test-results-career">
+                      <div className="career-test-results-career-heading">
+                        <h3 dir="auto">{title}</h3>
+                        {matchPercentage !== undefined && <span>{matchPercentage}% Match</span>}
+                      </div>
+                      {shortDescription && <p dir="auto">{shortDescription}</p>}
                     </div>
-                    {shortDescription && <p>{shortDescription}</p>}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>{careerRecommendations ? 'No career recommendations were provided.' : 'Career recommendations are unavailable.'}</p>
+              <p>{careerRecommendations
+                ? 'No career recommendations are available for this assessment.'
+                : 'Career recommendations are not available yet.'}</p>
             )}
           </ResultsSection>
           <ResultsSection id="assessment-results-insight" title="AI Insight" icon={Lightbulb}>

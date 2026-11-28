@@ -71,10 +71,12 @@ The frontend validator recognizes these **optional provisional additions** to Re
 | --- | --- |
 | `careerPersonality.summary` | Concise professional profile supplied as plain text by the backend. Existing personality fields retain their original meaning. |
 | `aiInsights.summary` | Concise plain-text insight. Older results may use the first validated `interpretations` entry. |
-| Recommendation `shortDescription` and `relevantSkills` | Optional plain text and a list of relevant skills. `developmentAreas` continues to identify development areas. |
+| Recommendation `shortDescription` and `relevantSkills` | Optional plain-text description of the profession and an optional list of relevant skills. Use `explanations` for why a career was recommended and `developmentAreas` for development areas. |
 | Recommendation `compatibility.unit` and `compatibility.scale` | Optional unit `percent` or `score` and an optional finite ordered `{ min, max }` scale. Existing `value` and `interpretation` retain their meanings. Scores without these additions remain valid. |
 
 The model exposes a match percentage only for a recognized methodology and a finite percentage on the 0–100 scale. An explicit scale must agree with that range. No production methodology has been agreed, so real payloads currently expose no match percentage. The isolated synthetic preview uses its own development-only methodology. These schema additions are implemented in the frontend validator. Backend adoption, methodology recognition, and any other conversion require agreement.
+
+Send recommendations in display order with stable `careerId` values unique within the collection. Results displays the entire collection in that order. Omit unavailable optional fields. An empty list indicates that the analysis returned no careers, while omission indicates that the recommendation section is unavailable. A valid career can be displayed with optional description and percentage fields absent. A supported 0% score is displayed when available.
 
 The architecture retains distinct internal outcomes for missing records, incompatible snapshots, storage failures, invalid analysis, and revoked workspace access. The missing outcome is identical for records outside the active workspace. Preserve the existing generic recovery UI until the dedicated recovery step.
 

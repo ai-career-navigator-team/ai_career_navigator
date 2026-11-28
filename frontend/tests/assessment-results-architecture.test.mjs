@@ -403,3 +403,56 @@ test('the Results dashboard shows five counts and rounded labels with unrounded 
   assert.equal((unavailable.match(/<dd>0 responses<\/dd>/g) ?? []).length, 5)
   assert.doesNotMatch(unavailable, /career-test-results-bar/)
 })
+
+test('the Results dashboard renders every recommendation in backend order, including literal multilingual text', async () => {
+  const { default: Dashboard } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsDashboard.jsx'
+  )
+  const recommendations = [
+    { careerId: 'internal-zero', title: 'Zero', compatibility: { value: 0, unit: 'percent', interpretation: 'Synthetic' } },
+    { careerId: 'internal-multilingual', title: 'مهندس · 设计师 <script>', shortDescription: '<img src=x> ' + '分析'.repeat(120) },
+    { careerId: 'internal-full', title: 'Full', compatibility: { value: 100, unit: 'percent', interpretation: 'Synthetic' } },
+    { careerId: 'internal-fractional', title: 'Fractional', compatibility: { value: 96.5, unit: 'percent', interpretation: 'Synthetic' } }
+  ]
+  const render = (careerRecommendations, methodologyVersion = 'results-demo-v1') => renderToStaticMarkup(createElement(Dashboard, {
+    viewModel: view.createAssessmentResultsViewModel(snapshot(), 'ready',
+      results({ careerRecommendations }, { methodologyVersion }), { demonstration: true })
+  }))
+  for (const count of [1, 3, 4]) {
+    assert.equal((render(recommendations.slice(0, count)).match(/<li>/g) ?? []).length, count)
+  }
+  const markup = render(recommendations)
+  assert.match(markup, /<ul[^>]*role="list"/)
+  assert.deepEqual([...markup.matchAll(/<h3 dir="auto">(.*?)<\/h3>/g)].map(match => match[1]),
+    ['Zero', 'مهندس · 设计师 &lt;script&gt;', 'Full', 'Fractional'])
+  assert.match(markup, /Zero<\/h3><span>0% Match<\/span><\/div><\/div><\/li>/)
+  assert.ok(markup.includes('<p dir="auto">&lt;img src=x&gt; ' + '分析'.repeat(120) + '</p>'))
+  assert.deepEqual([...markup.matchAll(/<span>([\d.]+% Match)<\/span>/g)].map(match => match[1]),
+    ['0% Match', '100% Match', '96.5% Match'])
+  assert.doesNotMatch(markup, /<script\b|<img\b|internal-|<a\b/)
+  assert.doesNotMatch(render(recommendations, 'unrecognized'), /% Match/)
+})
+
+test('empty, omitted and unavailable recommendations preserve other available Results content', async () => {
+  const { default: Dashboard } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsDashboard.jsx'
+  )
+  const record = snapshot()
+  const likertIds = new Set(record.session.questions.filter(q => q.type === 'likert-5').map(q => q.id))
+  record.answers = record.answers.filter(([id]) => !likertIds.has(id))
+
+  for (const [status, analysis, message] of [
+    ['ready', results({ careerRecommendations: [], careerPersonality: { summary: 'Profile preserved.' } }),
+      'No career recommendations are available for this assessment.'],
+    ['ready', results({ aiInsights: { summary: 'Insight preserved.' } }), 'Career recommendations are not available yet.'],
+    ['unavailable', undefined, 'Career recommendations are not available yet.']
+  ]) {
+    const model = view.createAssessmentResultsViewModel(record, status, analysis)
+    const markup = renderToStaticMarkup(createElement(Dashboard, { viewModel: model }))
+    assert.ok(markup.includes(message))
+    assert.match(markup, /No rating-scale responses are available\./)
+    assert.doesNotMatch(markup, /career-test-results-bar|<li>|NaN|Infinity/)
+    if (model.profileSummary) assert.ok(markup.includes(model.profileSummary))
+    if (model.aiInsight) assert.ok(markup.includes(model.aiInsight))
+  }
+})

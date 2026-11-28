@@ -62,12 +62,21 @@ export function createResultsPreview(scenario) {
         developmentAreas: ['Technical documentation'],
         compatibility: scenario === 'no-match-percentages'
           ? { value: 0.86, interpretation: 'Synthetic score without a percentage unit.' }
-          : { value: 86, unit: 'percent', interpretation: 'Synthetic demonstration score.' }
+          : { value: 96, unit: 'percent', interpretation: 'Synthetic demonstration score.' }
       }, {
         careerId: 'demo-career-product-specialist',
         title: 'Product Specialist',
         shortDescription: 'Helps teams understand product needs and improve how customers use a product.'
-      }]
+      }, ...(['complete', 'long-content'].includes(scenario) ? [{
+        careerId: 'demo-career-researcher',
+        title: 'باحث تجربة المستخدم · ユーザーリサーチャー',
+        shortDescription: 'يدرس احتياجات المستخدمين من خلال المقابلات والملاحظة.',
+        compatibility: { value: 100, unit: 'percent', scale: { min: 0, max: 100 }, interpretation: 'Synthetic upper boundary.' }
+      }] : []), ...(long ? [{
+        careerId: 'demo-career-coordinator',
+        title: 'InternationalAccessibilityAndServiceDesignResearchCoordinator',
+        compatibility: { value: 0, unit: 'percent', interpretation: 'Synthetic lower boundary.' }
+      }] : [])]
     })
   }
 
