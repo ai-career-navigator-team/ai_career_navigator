@@ -61,15 +61,12 @@ function CompletionRecord({ workspaceId, sessionId }) {
         <div><dt>Questions answered</dt><dd>{answeredQuestions}/{totalQuestions}</dd></div>
         <div><dt>Progress</dt><dd>{percentage}%</dd></div>
       </dl>
-      <ViewResultsButton sessionId={record.session.id} />
+      <Link
+        className="career-test-completion-button"
+        to={`/career-test/assessment/results/${encodeURIComponent(record.session.id)}`}
+      >
+        View Results <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </section>
-  )
-}
-
-function ViewResultsButton({ sessionId }) {
-  return (
-    <button className="career-test-completion-button" type="button" disabled data-session-id={sessionId}>
-      View Results <ArrowRight size={16} aria-hidden="true" />
-    </button>
   )
 }

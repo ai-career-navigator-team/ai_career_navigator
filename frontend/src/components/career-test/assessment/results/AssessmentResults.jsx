@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useUser } from '../../../../context/UserContext'
+import { assessmentResultsService } from '../../../../services/assessment/assessmentResultsService'
+import AssessmentResultsStatus from './AssessmentResultsStatus'
+
+export default function AssessmentResults() {
+  const { cvWorkspace: workspaceId } = useUser()
+  const { sessionId } = useParams()
+  return <ResultsRequest key={JSON.stringify([workspaceId, sessionId])} workspaceId={workspaceId} sessionId={sessionId} />
+}
+
+function ResultsRequest({ workspaceId, sessionId }) {
+  const [attempt, setAttempt] = useState(0)
+  const [response, setResponse] = useState(null)
+  const request = useRef(null)
+  const heading = useRef(null)
+
+  useEffect(() => {
+    let active = true
+    // Reuse the promise if React replays the effect for the same attempt.
+    if (!request.current) {
+      const controller = new AbortController()
+      request.current = {
+        controller,
+        promise: assessmentResultsService.retrieve(workspaceId, sessionId, controller.signal)
+      }
+    }
+    const current = request.current
+    current.active = true
+    current.promise.then(
+      result => { if (active) setResponse(result) },
+      () => { if (active) setResponse({ status: 'failed', retryable: Boolean(workspaceId) }) }
+    )
+    return () => {
+      active = false
+      current.active = false
+      // Give a replayed effect a chance to reuse the in-flight request.
+      queueMicrotask(() => {
+        if (!current.active) current.controller.abort()
+      })
+    }
+  }, [workspaceId, sessionId, attempt])
+
+  useEffect(() => {
+    if (response) heading.current?.focus()
+  }, [response])
+
+  function retry() {
+    request.current = null
+    setResponse(null)
+    setAttempt(previous => previous + 1)
+  }
+
+  // The future dashboard can consume response.results after validation.
+  return (
+    <AssessmentResultsStatus
+      status={response?.status ?? 'loading'}
+      headingRef={heading}
+      onRetry={response?.retryable ? retry : undefined}
+    />
+  )
+}

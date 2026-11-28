@@ -61,6 +61,11 @@ const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import('./components/career-test/assessment/AssessmentCompletion')).default })
           },
           {
+            path: 'results/:sessionId',
+            handle: { assessmentBreadcrumb: 'Results' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/results/AssessmentResults')).default })
+          },
+          {
             path: 'session',
             handle: { assessmentBreadcrumb: 'Session' },
             lazy: async () => ({ Component: (await import('./components/career-test/assessment/session/AssessmentSession')).default })

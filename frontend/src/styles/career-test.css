@@ -1014,13 +1014,53 @@
   white-space: nowrap;
 }
 
-.career-test .career-test-completion-button:disabled {
-  background: var(--ct-completion-summary);
-  color: #555e8e;
-  cursor: not-allowed;
+.career-test a.career-test-completion-button {
+  text-decoration: none;
+}
+
+.career-test .career-test-completion-button:hover {
+  border-color: var(--ct-text);
+  background: var(--ct-accent);
+  color: var(--ct-text);
 }
 
 .career-test .career-test-completion-button:focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+
+.career-test .career-test-results-message,
+.career-test .career-test-results-icon {
+  display: grid;
+  justify-items: center;
+}
+
+.career-test .career-test-results-message {
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-test-results-icon {
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--ct-completion-summary);
+}
+
+.career-test .career-test-results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-test-results-actions button:not(:hover) {
+  background: var(--ct-completion-summary);
+  color: var(--ct-text);
+}
+
+.career-test .career-test-results-panel h1:focus-visible {
   outline: var(--ct-focus-ring);
   outline-offset: var(--ct-focus-offset);
 }
