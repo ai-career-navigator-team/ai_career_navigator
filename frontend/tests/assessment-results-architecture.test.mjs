@@ -425,9 +425,9 @@ test('the Results dashboard renders every recommendation in backend order, inclu
   assert.match(markup, /<ul[^>]*role="list"/)
   assert.deepEqual([...markup.matchAll(/<h3 dir="auto">(.*?)<\/h3>/g)].map(match => match[1]),
     ['Zero', 'مهندس · 设计师 &lt;script&gt;', 'Full', 'Fractional'])
-  assert.match(markup, /Zero<\/h3><span>0% Match<\/span><\/div><\/div><\/li>/)
+  assert.match(markup, /Zero<\/h3><span[^>]*>0% Match<\/span><\/div><\/div><button[^>]*aria-label="Zero" aria-haspopup="dialog"/)
   assert.ok(markup.includes('<p dir="auto">&lt;img src=x&gt; ' + '分析'.repeat(120) + '</p>'))
-  assert.deepEqual([...markup.matchAll(/<span>([\d.]+% Match)<\/span>/g)].map(match => match[1]),
+  assert.deepEqual([...markup.matchAll(/<span[^>]*>([\d.]+% Match)<\/span>/g)].map(match => match[1]),
     ['0% Match', '100% Match', '96.5% Match'])
   assert.doesNotMatch(markup, /<script\b|<img\b|internal-|<a\b/)
   assert.doesNotMatch(render(recommendations, 'unrecognized'), /% Match/)
@@ -454,5 +454,63 @@ test('empty, omitted and unavailable recommendations preserve other available Re
     assert.doesNotMatch(markup, /career-test-results-bar|<li>|NaN|Infinity/)
     if (model.profileSummary) assert.ok(markup.includes(model.profileSummary))
     if (model.aiInsight) assert.ok(markup.includes(model.aiInsight))
+  }
+})
+
+test('details preserve career-specific ordered content and safely render international and markup-like text', async () => {
+  const { default: Details } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/CareerRecommendationDetails.jsx'
+  )
+  const record = snapshot()
+  const original = structuredClone(record)
+  const analysis = results({
+    careerRecommendations: [
+      { careerId: 'internal-other', title: 'Shared title', explanations: ['Different recommendation explanation'] },
+      {
+        careerId: 'internal-selected', title: 'Shared title', shortDescription: '操作流程 · مهام المهنة',
+        explanations: ['First <img src=x onerror=alert(1)>', 'Second personalized explanation'],
+        relevantSkills: ['تحليل العمليات', '調査'.repeat(60)], developmentAreas: ['<script>development</script>'],
+        compatibility: { value: 100, unit: 'percent', interpretation: 'Interpretation is separate' }
+      }
+    ]
+  })
+  const model = view.createAssessmentResultsViewModel(record, 'ready', analysis, { demonstration: true })
+  const markup = renderToStaticMarkup(createElement(Details, {
+    recommendation: model.careerRecommendations.find(career => career.careerId === 'internal-selected')
+  }))
+
+  assert.match(markup, /<dialog[^>]*aria-labelledby="([^"]+)"[\s\S]*<h2 id="\1">Career Recommendation Details<\/h2>/)
+  assert.match(markup, /Career Overview<\/h4><p dir="auto">操作流程 · مهام المهنة<\/p>/)
+  assert.match(markup, /First &lt;img src=x onerror=alert\(1\)&gt;<\/li><li dir="auto">Second personalized explanation/)
+  assert.match(markup, /Relevant Skills[\s\S]*تحليل العمليات[\s\S]*Development Areas[\s\S]*&lt;script&gt;development&lt;\/script&gt;/)
+  assert.ok(markup.includes('調査'.repeat(60)))
+  assert.match(markup, /100% Match/)
+  assert.doesNotMatch(markup, /<script\b|<img\b|internal-|Different recommendation explanation|Interpretation is separate/)
+  assert.deepEqual(record, original)
+})
+
+test('title-only and empty optional details show unavailable messages and only a supported match', async () => {
+  const { default: Details } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/CareerRecommendationDetails.jsx'
+  )
+  const titleOnly = { careerId: 'title-only', title: 'Analyst' }
+  const emptyLists = {
+    ...titleOnly, explanations: [], relevantSkills: [], developmentAreas: [],
+    compatibility: { value: 0, unit: 'percent', interpretation: 'Preview score' }
+  }
+  for (const [career, demonstration, methodologyVersion, showMatch] of [
+    [titleOnly, true, 'results-demo-v1', false],
+    [emptyLists, true, 'results-demo-v1', true],
+    [emptyLists, true, 'unsupported-methodology', false],
+    [emptyLists, false, 'results-demo-v1', false]
+  ]) {
+    const model = view.createAssessmentResultsViewModel(snapshot(), 'ready',
+      results({ careerRecommendations: [career] }, { methodologyVersion }), { demonstration })
+    const markup = renderToStaticMarkup(createElement(Details, { recommendation: model.careerRecommendations[0] }))
+    for (const message of [
+      'A career overview is not available yet.', 'A personalized explanation is not available yet.',
+      'Relevant skills are not available yet.', 'Development areas are not available yet.'
+    ]) assert.ok(markup.includes(message))
+    assert.equal(markup.includes('0% Match'), showMatch)
   }
 })

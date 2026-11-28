@@ -1,4 +1,7 @@
-import { BriefcaseBusiness, ChartNoAxesColumn, Download, Lightbulb, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+import { useState } from 'react'
+import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, Download, Lightbulb, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+
+import CareerRecommendationDetails, { CareerMatchBadge } from './CareerRecommendationDetails'
 
 const responseLabels = {
   agree: 'Agree',
@@ -19,6 +22,11 @@ function ResultsSection({ id, title, icon: Icon, children }) {
 
 export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
   const { profileSummary, responseDistribution, careerRecommendations, aiInsight } = viewModel
+  const [selection, setSelection] = useState(null)
+  if (selection && selection.model !== viewModel) setSelection(null)
+  const selectedCareer = selection?.model === viewModel
+    ? careerRecommendations?.find(career => career.careerId === selection.careerId)
+    : undefined
   const { available, answeredLikertQuestions, categories } = responseDistribution
 
   return (
@@ -68,10 +76,19 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
                     <div className="career-test-results-career">
                       <div className="career-test-results-career-heading">
                         <h3 dir="auto">{title}</h3>
-                        {matchPercentage !== undefined && <span>{matchPercentage}% Match</span>}
+                        <CareerMatchBadge percentage={matchPercentage} />
                       </div>
                       {shortDescription && <p dir="auto">{shortDescription}</p>}
                     </div>
+                    <button
+                      className="career-test-results-career-trigger"
+                      type="button"
+                      aria-label={title}
+                      aria-haspopup="dialog"
+                      onClick={event => setSelection({ careerId, model: viewModel, trigger: event.currentTarget })}
+                    >
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -94,6 +111,13 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
           <RotateCcw size={16} aria-hidden="true" /> Retake Assessment
         </button>
       </div>
+      {selectedCareer && (
+        <CareerRecommendationDetails
+          recommendation={selectedCareer}
+          trigger={selection.trigger}
+          onDismiss={() => setSelection(null)}
+        />
+      )}
     </section>
   )
 }

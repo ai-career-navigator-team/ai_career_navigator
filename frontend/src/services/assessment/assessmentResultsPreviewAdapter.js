@@ -57,8 +57,12 @@ export function createResultsPreview(scenario) {
         title: long ? 'Demonstration systems and service improvement analyst' : 'Systems Analyst',
         shortDescription: long ? 'Synthetic career description for layout testing. '.repeat(12).trim()
           : 'Reviews how teams use systems and proposes improvements.',
-        explanations: ['Example explanation supplied by the synthetic analysis.'],
-        relevantSkills: ['Process analysis'],
+        explanations: long
+          ? ['Synthetic rationale for a preference for structured analysis. '.repeat(14).trim(), 'التعاون مع الفرق يساعد في فهم احتياجاتها.']
+          : ['The synthetic profile shows an interest in structured problem-solving.', 'This example connects collaboration preferences to working with several teams.'],
+        relevantSkills: long
+          ? ['CrossFunctionalSystemsAccessibilityAndServiceImprovementAnalysis', 'تحليل العمليات', 'プロセスの可視化']
+          : ['Process analysis', 'Requirements gathering'],
         developmentAreas: ['Technical documentation'],
         compatibility: scenario === 'no-match-percentages'
           ? { value: 0.86, interpretation: 'Synthetic score without a percentage unit.' }
@@ -71,6 +75,9 @@ export function createResultsPreview(scenario) {
         careerId: 'demo-career-researcher',
         title: 'باحث تجربة المستخدم · ユーザーリサーチャー',
         shortDescription: 'يدرس احتياجات المستخدمين من خلال المقابلات والملاحظة.',
+        explanations: ['يفضّل الملف التجريبي العمل التعاوني مع المستخدمين.'],
+        relevantSkills: ['ユーザーインタビュー'],
+        developmentAreas: [],
         compatibility: { value: 100, unit: 'percent', scale: { min: 0, max: 100 }, interpretation: 'Synthetic upper boundary.' }
       }] : []), ...(long ? [{
         careerId: 'demo-career-coordinator',

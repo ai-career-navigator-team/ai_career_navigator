@@ -1184,6 +1184,7 @@
 }
 
 .career-test .career-test-results-recommendations li {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -1192,6 +1193,28 @@
   border: 1px solid var(--ct-border);
   border-radius: var(--ct-radius-card);
   background: var(--ct-surface);
+  padding-inline-end: calc(var(--ct-space-md) + 1.25rem);
+}
+
+.career-test .career-test-results-career-trigger {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  width: 100%;
+  padding-inline-end: var(--ct-space-md);
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.career-test .career-test-results-recommendations li:has(.career-test-results-career-trigger:hover) {
+  background: #f5f7ff;
+}
+
+.career-test .career-test-results-career-trigger:focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
 }
 
 .career-test #assessment-results-recommendations,
@@ -1221,7 +1244,7 @@
   font: var(--ct-type-caption);
 }
 
-.career-test .career-test-results-career-heading span {
+.career-test .career-test-results-match-badge {
   padding: 0.125rem 0.5rem;
   border-radius: 1rem;
   background: var(--ct-assessment-tint);
@@ -1254,4 +1277,137 @@
   .career-test .career-test-results-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+html:has(.career-test-recommendation-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.career-test .career-test-recommendation-dialog {
+  width: min(calc(100% - 1.5rem), 37.5rem);
+  max-height: calc(100% - 1.5rem);
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  color: var(--ct-text);
+}
+
+.career-test .career-test-recommendation-dialog::backdrop {
+  background: rgb(7 27 96 / 35%);
+}
+
+.career-test .career-test-recommendation-dialog-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 1.5rem - 2px);
+}
+
+.career-test .career-test-recommendation-dialog :is(header, footer, .career-test-recommendation-dialog-content) {
+  padding-inline: clamp(0.875rem, 4vw, 1.5rem);
+}
+
+.career-test .career-test-recommendation-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ct-space-sm);
+  padding-block: var(--ct-space-sm);
+  border-bottom: 1px solid var(--ct-border);
+}
+
+.career-test .career-test-recommendation-dialog h2 {
+  font: var(--ct-type-card);
+}
+
+.career-test .career-test-recommendation-dialog header button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.career-test .career-test-recommendation-dialog header button:hover {
+  background: #f5f7ff;
+}
+
+.career-test .career-test-recommendation-dialog-content {
+  display: grid;
+  align-content: start;
+  gap: var(--ct-space-md);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding-block: var(--ct-space-md);
+}
+
+.career-test .career-test-recommendation-dialog :is(header button, .career-test-recommendation-dialog-content):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: -3px;
+}
+
+.career-test .career-test-recommendation-dialog-career {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-test-recommendation-dialog-career h3 {
+  font: var(--ct-type-card);
+}
+
+.career-test .career-test-recommendation-dialog-content section,
+.career-test .career-test-recommendation-dialog-content ul {
+  display: grid;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-test-recommendation-dialog-content h4 {
+  font: var(--ct-type-label);
+}
+
+.career-test .career-test-recommendation-explanations {
+  padding: var(--ct-space-md);
+  border-radius: var(--ct-radius-card);
+  background: #f1edff;
+}
+
+.career-test .career-test-recommendation-explanations h4,
+.career-test .career-test-recommendation-development li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-test-recommendation-explanations ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+
+.career-test .career-test-recommendation-dialog-content .career-test-recommendation-skills {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.career-test .career-test-recommendation-skills li {
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.75rem;
+  background: #f1edff;
+  font: var(--ct-type-label);
+}
+
+.career-test .career-test-recommendation-dialog svg {
+  flex: none;
+}
+
+.career-test .career-test-recommendation-dialog footer {
+  padding-block: var(--ct-space-sm);
+  border-top: 1px solid var(--ct-border);
 }
