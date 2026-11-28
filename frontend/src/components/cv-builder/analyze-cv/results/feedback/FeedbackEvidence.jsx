@@ -1,3 +1,5 @@
+import { scoreCategories } from '../../analysisScoreCatalog'
+
 export default function FeedbackEvidence({ evidence, category }) {
   if (!evidence?.length) return null
   return (
@@ -5,7 +7,8 @@ export default function FeedbackEvidence({ evidence, category }) {
       <h4>Evidence</h4>
       <ul className="analysis-feedback-evidence">
         {evidence.map((entry, index) => {
-          const criterion = category.criteria.find(item => item.id === entry.criterionId)
+          const criteria = category ? [category] : scoreCategories
+          const criterion = entry.criterionId && criteria.flatMap(group => group.criteria).find(item => item.id === entry.criterionId)
           return (
             <li key={index}>
               {entry.excerpt && <blockquote dir="auto">{entry.excerpt}</blockquote>}

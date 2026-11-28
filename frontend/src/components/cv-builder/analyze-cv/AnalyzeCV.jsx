@@ -28,6 +28,18 @@ const demoScenarios = import.meta.env.DEV ? [
   ['late', 'Late response after cancellation or workspace revocation']
 ] : []
 
+const sectionTestScenarios = import.meta.env.DEV ? [
+  ['sections-optional', 'Missing and not applicable sections fixture'],
+  ['sections-partial', 'Partial section coverage fixture'],
+  ['sections-unavailable', 'Unavailable section analysis fixture'],
+  ['sections-empty', 'Empty section analysis fixture'],
+  ['sections-custom', 'Custom and multilingual sections fixture'],
+  ['sections-invalid-score', 'Invalid section score fixture'],
+  ['sections-duplicate', 'Duplicate section identifiers fixture'],
+  ['sections-invalid-reference', 'Invalid section finding reference fixture'],
+  ['sections-contradictory', 'Contradictory section states fixture']
+] : []
+
 const feedbackTestScenarios = import.meta.env.DEV ? [
   ['feedback-empty', 'Empty feedback fixture'],
   ['feedback-no-critical', 'No critical issues fixture'],
@@ -43,6 +55,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const { search } = useLocation()
   const showFeedbackFixtures = import.meta.env.DEV && new URLSearchParams(search).get('feedbackFixtures') === '1'
   const demoEnabled = import.meta.env.DEV && new URLSearchParams(search).get('analysisDemo') === '1'
+  const showSectionFixtures = import.meta.env.DEV && new URLSearchParams(search).get('sectionFixtures') === '1'
   const [scenario, setScenario] = useState('success')
   const [selection, setSelection] = useState(null)
   const [documentStatus, setDocumentStatus] = useState(savedCVId ? 'pending' : 'missing')
@@ -130,7 +143,8 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
             <label className="analyze-cv-field">
               <span>Demo scenario</span>
               <select value={scenario} onChange={event => setScenario(event.target.value)}>
-                {(showFeedbackFixtures ? [...demoScenarios, ...feedbackTestScenarios] : demoScenarios).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                {[...demoScenarios, ...(showFeedbackFixtures ? feedbackTestScenarios : []),
+                  ...(showSectionFixtures ? sectionTestScenarios : [])].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
             <button ref={demoButton} type="button" className="analyze-cv-button" onClick={start}

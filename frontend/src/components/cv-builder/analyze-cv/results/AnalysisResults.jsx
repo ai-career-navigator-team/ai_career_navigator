@@ -6,6 +6,7 @@ import AnalysisDocumentSummary from './AnalysisDocumentSummary'
 import ScoreBreakdown from './ScoreBreakdown'
 import ScoreOverview from './ScoreOverview'
 import DetailedFeedback from './feedback/DetailedFeedback'
+import SectionAnalysis from './sections/SectionAnalysis'
 
 const findingIcons = [CircleCheck, TrendingUp, CircleAlert]
 
@@ -15,7 +16,19 @@ export default function AnalysisResults({ result, workspaceId, onAgain }) {
   const findingRefs = useRef(new Map())
   const [activeFeedback, setActiveFeedback] = useState('strength')
 
-  function openFeedback(type, findingId) {
+  const [expandedFeedback, setExpandedFeedback] = useState(() => new Set())
+
+  function toggleFeedback(findingId) {
+    setExpandedFeedback(previous => {
+      const next = new Set(previous)
+      if (next.has(findingId)) next.delete(findingId)
+      else next.add(findingId)
+      return next
+    })
+  }
+
+  function openFeedback(type, findingId, reveal = false) {
+    if (reveal) setExpandedFeedback(previous => new Set(previous).add(findingId))
     setActiveFeedback(type)
     requestAnimationFrame(() => {
       const target = findingRefs.current.get(findingId) ?? tabRefs.current[type]
@@ -70,7 +83,10 @@ export default function AnalysisResults({ result, workspaceId, onAgain }) {
       <ScoreBreakdown categories={result.categories} findings={result.findings?.records ?? []}
         activeFeedback={activeFeedback} onOpenFeedback={openFeedback} />
       <DetailedFeedback findings={result.findings} counts={counts} active={activeFeedback}
-        onChange={setActiveFeedback} tabRefs={tabRefs} findingRefs={findingRefs} />
+        onChange={setActiveFeedback} tabRefs={tabRefs} findingRefs={findingRefs}
+        expanded={expandedFeedback} onToggle={toggleFeedback} />
+      <SectionAnalysis sections={result.sections} findings={result.findings}
+        onOpenFeedback={(type, id) => openFeedback(type, id, true)} />
       <section className="analyze-cv-card analysis-results-summary">
         <h2>AI Summary</h2>
         <p dir="auto">{result.summary ?? 'Summary unavailable.'}</p>

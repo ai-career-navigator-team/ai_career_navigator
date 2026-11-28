@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { findingTypes } from '../../analysisScoreCatalog'
 import FeedbackCard from './FeedbackCard'
 
@@ -14,9 +14,8 @@ function FeedbackMessage({ message }) {
   return <div className="analysis-feedback-message"><h3>{message[0]}</h3><p>{message[1]}</p></div>
 }
 
-export default function DetailedFeedback({ findings, counts, active, onChange, tabRefs, findingRefs }) {
+export default function DetailedFeedback({ findings, counts, active, onChange, tabRefs, findingRefs, expanded, onToggle }) {
   const id = useId()
-  const [expanded, setExpanded] = useState(() => new Set())
   const records = findings?.records ?? []
   const partial = findings?.status === 'incomplete' && records.length > 0
 
@@ -33,15 +32,6 @@ export default function DetailedFeedback({ findings, counts, active, onChange, t
     const tab = findingTypes[next].id
     onChange(tab)
     tabRefs.current[tab]?.focus()
-  }
-
-  function toggle(findingId) {
-    setExpanded(previous => {
-      const next = new Set(previous)
-      if (next.has(findingId)) next.delete(findingId)
-      else next.add(findingId)
-      return next
-    })
   }
 
   return (
@@ -66,7 +56,7 @@ export default function DetailedFeedback({ findings, counts, active, onChange, t
             {active === type && <>
               {partial && <FeedbackMessage message={partialMessage} />}
               {visible.length ? visible.map(item => <FeedbackCard key={item.id} finding={item}
-                expanded={expanded.has(item.id)} onToggle={() => toggle(item.id)}
+                expanded={expanded.has(item.id)} onToggle={() => onToggle(item.id)}
                 triggerRef={element => {
                   if (element) findingRefs.current.set(item.id, element)
                   else findingRefs.current.delete(item.id)
