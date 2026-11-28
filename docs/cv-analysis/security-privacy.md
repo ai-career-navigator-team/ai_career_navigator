@@ -1,0 +1,25 @@
+# Security and privacy
+
+## Existing frontend safeguards
+
+- Production analysis is disabled. The development lifecycle uses local fixtures and does not upload or evaluate the user's CV. Synthetic action saves use an isolated in-memory adapter. The real saved-analysis adapter rejects demo provenance. Provenance strings and workspace tokens are client controls, not server security credentials.
+- One PDF or DOCX is accepted for local validation, up to **20,000,000 bytes**. The frontend checks extension, MIME compatibility, PDF signature or DOCX ZIP headers and required package parts. It inspects ZIP directory and local headers without extracting text or enforcing decompression quotas. PDF preview uses a temporary object URL. No raw upload is retained in saved analysis records.
+- Browser CV ownership is checked against the active workspace. The workspace ID is session-scoped, with a revocation marker in local storage. Sensitive analysis records are stored in scoped IndexedDB stores and revalidated on read. The implementation does not offer account or cross-device synchronization. Sign-out or revocation removes access; residual browser data may remain inaccessible until storage is cleared.
+- In-flight callbacks are gated by operation identity, local abort and workspace access. Preview and copy flows recheck authorized revisions. Copy writes are separate from the original CV ID. Results and evidence are displayed as plain text. Sensitive payloads should never be logged or transmitted by the current feature.
+- The reduced snapshot omits hidden sections and the design photo. Report persistence removes the source snapshot, document bytes, working copy and synthetic application context. Excerpts, suggestions, names and exposed contact fields can still contain personal information and require protection.
+
+## Required backend controls before integration
+
+| Area | Requirement |
+| --- | --- |
+| Identity and ownership | Authenticate server-side and check workspace membership, object ownership and permissions at every access. Prevent enumeration and cross-workspace reuse of upload receipts, attempts, results, suggestions and cursors. Bind references to an authorized source revision. |
+| Upload intake | Independently validate file size, allowed type, actual structure and safe parseability. Enforce request limits at each ingress. Start with a 20,000,000-byte maximum or agree on a compatible policy. Do not trust extensions, browser MIME or archive metadata. Define rejection for encrypted, corrupt, unsupported and unreadable input. |
+| Safe extraction | Isolate parsers and enforce wall-clock, memory, CPU, file count, nesting, compression ratio and total uncompressed size limits. Prevent archive traversal and XML external resource resolution. Disable active document content and external fetches. Agree on quarantine, scanning, sandboxing and extraction failure policies. |
+| Untrusted content | Treat extracted document text, links, metadata and embedded instructions as data. Keep model instructions separate, disallow document-triggered tool access or writes, and validate output against the rubric/schema and evidence policy. Review prompt-injection and malicious-document fixtures. |
+| Rendering and validation | Return plain text and stable references. Validate inputs and outputs on the server independently of frontend validation. Enforce shape, lengths, collection bounds, rubric, identity, ownership, revision, provenance and target allowlist. Keep invalid scores or references out of saved reports. |
+| Logging and storage | Exclude CV text, files, evidence, suggestions, tokens, raw exception messages and personal identifiers from diagnostics and telemetry. Restrict operator and model-provider access; agree on transport, encryption at rest, processor boundaries and access auditing. Use safe codes and opaque correlation IDs. |
+| Retention and deletion | Set explicit retention periods for temporary uploads, extracted content, attempt state, saved reports, suggestions and backups. Specify account/workspace deletion, revocation, user-initiated deletion, storage location and restore behavior. A saved report delete has no CV or suggestion cascade. Confirm obligations before publishing any retention guarantee. |
+| Async and replay | Stop supplying results after authorization loss. Make cancel/complete terminal transitions atomic, scope idempotency to principal/workspace/operation, limit retries, and prevent stale requests from updating newer attempts. Protect saved records against concurrent duplicate writes and mismatched payload replay. |
+| Document changes | Treat analysis and saving an analysis as read-only with respect to the CV. Explicit review, exact revision and a bounded edit target are required. Create a separate document identity for a copy. Never let scoring, extraction or model output modify the original document. |
+
+See [API contract](api-contract.md) for proposed errors and [Backend handoff](backend-handoff.md) for release gates.
