@@ -978,6 +978,26 @@
   text-align: center;
 }
 
+.career-test .dashboard-main:has(> .career-test-content > .career-test-assessment-completion) {
+  display: flex;
+}
+
+.career-test .career-test-content:has(> .career-test-assessment-completion) {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+}
+
+.career-test .career-test-completion-panel.career-test-assessment-completion {
+  align-self: safe center;
+  width: min(100%, 29.5rem);
+  padding: clamp(1rem, 4vw, 1.75rem);
+}
+
+.career-test .career-test-assessment-completion h1 {
+  font-size: clamp(1.5rem, 1.35rem + 0.75vw, 1.75rem);
+}
+
 .career-test .career-test-completion-panel .career-test-completion-icon {
   background: #e8f7ee;
   color: #187647;

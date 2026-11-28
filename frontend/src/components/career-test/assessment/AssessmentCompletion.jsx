@@ -53,7 +53,7 @@ function CompletionRecord({ workspaceId, sessionId }) {
 
   const { answeredQuestions, totalQuestions, percentage } = record.progress
   return (
-    <section className="career-test-completion-panel" aria-labelledby="assessment-completion-title">
+    <section className="career-test-completion-panel career-test-assessment-completion" aria-labelledby="assessment-completion-title">
       <span className="career-test-completion-icon"><CircleCheck size={28} aria-hidden="true" /></span>
       <h1 id="assessment-completion-title" ref={heading} tabIndex={-1}>Assessment Completed!</h1>
       <p>You've successfully completed your career assessment.</p>
