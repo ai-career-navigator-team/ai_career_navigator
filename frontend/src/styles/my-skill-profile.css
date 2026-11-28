@@ -1,0 +1,246 @@
+.skill-profile {
+  display: grid;
+  gap: 18px;
+  max-width: 1140px;
+  color: #10132f;
+}
+
+.skill-profile__intro {
+  padding-block: 12px 2px;
+}
+
+.skill-profile__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  background: #f7f0ff;
+  color: #491089;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.skill-profile__back:hover {
+  text-decoration: underline;
+}
+
+.skill-profile .skill-profile__intro h1 {
+  margin-block: 10px 6px;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+}
+
+.skill-profile__intro p {
+  color: #10132f;
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  font-weight: 600;
+}
+
+.skill-profile__panel {
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid #fff;
+  border-radius: 18px;
+  background: #faf7ff;
+  box-shadow: 0 5px 18px #48217324;
+}
+
+.skill-profile h2 {
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 750;
+}
+
+.skill-profile__metrics,
+.skill-profile__features {
+  display: grid;
+  gap: 12px;
+}
+
+.skill-profile__metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.skill-profile__metric {
+  position: relative;
+  min-width: 0;
+  padding: 12px 12px 12px 62px;
+  border: 1px solid #e4d7f1;
+  border-radius: 12px;
+  background: #f3ebfc;
+}
+
+.skill-profile__metric dt {
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.skill-profile__metric dd {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.skill-profile__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #e9daf9;
+  color: #52139c;
+}
+
+.skill-profile__metric .skill-profile__icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 12px;
+  transform: translateY(-50%);
+}
+
+.skill-profile__list-heading,
+.skill-profile__add,
+.skill-profile__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skill-profile__list-heading {
+  justify-content: space-between;
+}
+
+.skill-profile__add {
+  min-height: 42px;
+  padding-inline: 12px;
+  border: 1px solid #d9c4f2;
+  border-radius: 8px;
+  background: #eadcf9;
+  color: #4a167c;
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+.skill-profile__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(165px, 28%);
+  gap: 12px;
+  margin-block: 14px 16px;
+}
+
+.skill-profile__field {
+  display: grid;
+  gap: 4px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.skill-profile__search,
+.skill-profile__field select {
+  min-height: 42px;
+  min-width: 0;
+  padding-inline: 10px;
+  border: 1px solid #cdbcdf;
+  border-radius: 8px;
+  background: #fff;
+  color: #493c61;
+  font-weight: 500;
+}
+
+.skill-profile__search svg {
+  flex: none;
+}
+
+.skill-profile__search input {
+  width: 100%;
+  min-width: 0;
+}
+
+.skill-profile__search input::placeholder {
+  color: #55496a;
+  opacity: 1;
+}
+
+.skill-profile :is(button, input, select):disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.skill-profile__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #e4d7f1;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: .875rem;
+  text-align: start;
+}
+
+.skill-profile__table :is(th, td) {
+  padding: 10px clamp(8px, 1.5vw, 16px);
+  text-align: start;
+}
+
+.skill-profile__table thead {
+  background: #f0e7fb;
+}
+
+.skill-profile__table tbody :is(th, td) {
+  border-top: 1px solid #e4d7f1;
+}
+
+.skill-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-profile__actions button {
+  padding: 3px 8px;
+  border: 1px solid #cdbcdf;
+  border-radius: 6px;
+  color: #493c61;
+}
+
+.skill-profile__empty {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 12px 4px;
+  text-align: center;
+}
+
+.skill-profile__empty h3 {
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.skill-profile__empty p,
+.skill-profile__feature p {
+  color: #382e58;
+}
+
+.skill-profile__features {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.skill-profile__feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .skill-profile__metrics,
+  .skill-profile__features,
+  .skill-profile__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skill-profile__metric {
+    padding-block: 8px;
+  }
+}

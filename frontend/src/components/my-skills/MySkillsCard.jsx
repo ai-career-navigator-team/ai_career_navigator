@@ -11,11 +11,11 @@ export default function MySkillsCard({ section }) {
         <h2>{title}</h2>
         <p>{description}</p>
       </div>
-      <div className="my-skills__illustration" aria-hidden="true">
-        {illustration
-          ? <img src={illustration} alt="" />
-          : <span className="my-skills__illustration-placeholder" />}
-      </div>
+      {illustration && (
+        <div className="my-skills__illustration" aria-hidden="true">
+          <img src={illustration} alt="" />
+        </div>
+      )}
       <span className="my-skills__arrow" aria-hidden="true"><ArrowRight /></span>
     </Link>
   )

@@ -14,6 +14,7 @@ import { UserProvider } from './context/UserContext'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import MySkills from './pages/MySkills'
+import MySkillProfile from './pages/MySkillProfile'
 import { mySkillsSections } from './components/my-skills/mySkillsSections'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
@@ -31,7 +32,9 @@ const router = createBrowserRouter([
   { path: '/my-skills', element: <MySkills /> },
   ...mySkillsSections.map(section => ({
     path: section.path,
-    element: <MySkills section={section} />,
+    element: section.path === '/my-skills/profile'
+      ? <MySkillProfile />
+      : <MySkills section={section} />,
   })),
   { path: '/profile', element: <MyProfile /> },
   { path: '/about', element: <About /> },

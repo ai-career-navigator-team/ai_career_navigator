@@ -125,7 +125,7 @@
 
 .my-skills__card {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 29%) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(10px, 1.6vw, 30px);
   min-height: clamp(96px, 8.4vw, 160px);
@@ -135,6 +135,10 @@
   background: linear-gradient(120deg, #faf7ff, #f0e8fb);
   box-shadow: 0 5px 14px #6841b22b;
   transition: background-color .15s ease, box-shadow .15s ease;
+}
+
+.my-skills__card:has(.my-skills__illustration) {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 29%) auto;
 }
 
 .my-skills__card:hover,
@@ -186,14 +190,6 @@
   object-fit: contain;
 }
 
-.my-skills__illustration-placeholder {
-  width: 82%;
-  height: 75%;
-  border: 1px dashed #bba2df;
-  border-radius: 14px;
-  background: #e3d3f550;
-}
-
 .my-skills__arrow {
   width: clamp(32px, 3.4vw, 64px);
   aspect-ratio: 1;
@@ -223,9 +219,12 @@
   }
 
   .my-skills__card {
-    grid-template-columns: auto minmax(0, 1fr) minmax(20px, 10%) auto;
     gap: 7px;
     padding-inline: 8px;
+  }
+
+  .my-skills__card:has(.my-skills__illustration) {
+    grid-template-columns: auto minmax(0, 1fr) minmax(20px, 10%) auto;
   }
 
   .my-skills__card-copy {
