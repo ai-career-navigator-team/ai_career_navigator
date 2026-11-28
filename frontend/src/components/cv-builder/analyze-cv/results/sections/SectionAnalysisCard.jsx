@@ -35,7 +35,7 @@ function SectionInsights({ heading, kind, items }) {
   )
 }
 
-export default function SectionAnalysisCard({ record, relatedFindings, onOpenFeedback }) {
+export default function SectionAnalysisCard({ record, relatedFindings, onOpenFeedback, onOpenRecommendations }) {
   const id = useId()
   const [expanded, setExpanded] = useState(false)
   const Icon = Object.hasOwn(standardSections, record.sectionType) ? sectionIcons[record.sectionType] ?? FileText : FileText
@@ -85,10 +85,11 @@ export default function SectionAnalysisCard({ record, relatedFindings, onOpenFee
           <h4>Recommendation</h4><p dir="auto">{record.recommendation}</p>
         </div>}
         <div className="analysis-section-recommendations">
-          <button type="button" className="analyze-cv-button" aria-describedby={id + '-recommendations'} disabled>
+          <button type="button" className="analyze-cv-button" aria-describedby={onOpenRecommendations ? undefined : id + '-recommendations'}
+            disabled={!onOpenRecommendations} onClick={onOpenRecommendations}>
             View AI Recommendations
           </button>
-          <p id={id + '-recommendations'}>Detailed recommendations are not connected yet.</p>
+          {!onOpenRecommendations && <p id={id + '-recommendations'}>No detailed recommendations are available for this section.</p>}
         </div>
       </div>
     </article>

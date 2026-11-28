@@ -8,12 +8,13 @@ const metrics = [
   ['needImprovement', 'Need Improvement']
 ]
 
-export default function SectionAnalysis({ sections, findings, onOpenFeedback }) {
+export default function SectionAnalysis({ sections, findings, onOpenFeedback, recommendations, onOpenRecommendations }) {
   const headingId = useId()
   const records = sections?.records ?? []
   const counts = getSectionCounts(sections)
   const incomplete = sections?.coverage === 'incomplete'
   const unavailable = !sections || sections.coverage === 'unavailable'
+  const recommendedSections = new Set(recommendations?.flatMap(record => record.sectionIds ?? []))
   const findingById = new Map(findings?.records?.map(finding => [finding.id, finding]))
 
   return (
@@ -42,6 +43,8 @@ export default function SectionAnalysis({ sections, findings, onOpenFeedback }) 
       </div>}
       {records.map(record => (
         <SectionAnalysisCard key={record.id} record={record} onOpenFeedback={onOpenFeedback}
+          onOpenRecommendations={recommendedSections.has(record.sectionId ?? record.id)
+            ? () => onOpenRecommendations(record.sectionId ?? record.id) : undefined}
           relatedFindings={(record.findingIds ?? []).map(id => findingById.get(id))} />
       ))}
     </section>

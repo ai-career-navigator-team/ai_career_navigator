@@ -899,13 +899,13 @@
 .analysis-feedback-tabs [aria-selected='true'] { background: white; border-color: #2987f5; }
 .analysis-feedback-tabs button span { border-radius: 12px; background: #d9edff; padding: 2px 6px; }
 .analysis-feedback [role='tabpanel']:not([hidden]) { display: grid; gap: 8px; }
-.analysis-feedback-card, .analysis-feedback-message, .analysis-section-card {
+.analysis-feedback-card, .analysis-feedback-message, .analysis-section-card, .analysis-recommendation-card {
   background: #fff;
   border: 1px solid #cbdff3;
   border-radius: 12px;
 }
 .analysis-feedback-message { padding: 14px; }
-:is(.analysis-feedback-trigger, .analysis-section-trigger) {
+:is(.analysis-feedback-trigger, .analysis-section-trigger, .analysis-recommendation-trigger) {
   display: grid;
   width: 100%;
   min-height: 52px;
@@ -917,19 +917,19 @@
   text-align: start;
   cursor: pointer;
 }
-:is(.analysis-feedback-trigger, .analysis-section-trigger):hover { background: #f5faff; }
+:is(.analysis-feedback-trigger, .analysis-section-trigger, .analysis-recommendation-trigger):hover { background: #f5faff; }
 .analysis-feedback-label { display: grid; gap: 3px; }
 .analysis-feedback-label small { color: #42547e; font-size: .8125rem; font-weight: 600; }
 .analysis-feedback-icon { color: #17643d; }
 .analysis-feedback-card[data-kind='improvement'] .analysis-feedback-icon { color: #775007; }
 .analysis-feedback-card[data-kind='critical'] .analysis-feedback-icon { color: #9d302d; }
-:is(.analysis-feedback-trigger, .analysis-section-trigger)[aria-expanded='true'] .analysis-feedback-chevron { transform: rotate(180deg); }
+:is(.analysis-feedback-trigger, .analysis-section-trigger, .analysis-recommendation-trigger)[aria-expanded='true'] .analysis-feedback-chevron { transform: rotate(180deg); }
 .analysis-feedback-priority { padding: 3px 7px; border-radius: 8px; background: #e5f2ff; color: #175bb0; font-size: .75rem; }
 .analysis-feedback-priority[data-priority='medium'] { background: #fff5d9; color: #775007; }
 .analysis-feedback-priority[data-priority='high'] { background: #fcebea; color: #9d302d; }
-:is(.analysis-feedback-body, .analysis-section-body):not([hidden]) { display: grid; gap: 12px; padding: 12px 14px 14px; border-top: 1px solid #e1edf8; }
-:is(.analysis-feedback-body, .analysis-section-body) h4 { margin: 0 0 4px; color: #071b60; font-size: .875rem; font-weight: 750; }
-:is(.analysis-feedback-body, .analysis-section-body) p, .analysis-feedback-evidence blockquote { white-space: pre-wrap; }
+:is(.analysis-feedback-body, .analysis-section-body, .analysis-recommendation-body):not([hidden]) { display: grid; gap: 12px; padding: 12px 14px 14px; border-top: 1px solid #e1edf8; }
+:is(.analysis-feedback-body, .analysis-section-body, .analysis-recommendation-body) h4 { margin: 0 0 4px; color: #071b60; font-size: .875rem; font-weight: 750; }
+:is(.analysis-feedback-body, .analysis-section-body, .analysis-recommendation-body) p, .analysis-feedback-evidence blockquote { white-space: pre-wrap; }
 .analysis-feedback-evidence { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
 .analysis-feedback-evidence li, .analysis-feedback-recommendation { background: #edf6ff; border-radius: 8px; padding: 10px; }
 .analysis-feedback-evidence blockquote { margin: 0; padding-inline-start: 8px; border-inline-start: 2px solid #60b1ff; }
@@ -939,7 +939,7 @@
 .analysis-feedback-references dd { margin: 0; min-width: 0; }
 
 @media (max-width: 480px) {
-  :is(.analysis-feedback-trigger, .analysis-section-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  :is(.analysis-feedback-trigger, .analysis-section-trigger, .analysis-recommendation-trigger) { grid-template-columns: auto minmax(0, 1fr) auto; }
   .analysis-feedback-priority { grid-column: 2; justify-self: start; }
   .analysis-feedback-chevron { grid-column: 3; grid-row: 1; }
 }
@@ -986,4 +986,67 @@
 @media (max-width: 480px) {
   .analysis-section-score { grid-column: 2; text-align: start; }
   .analysis-section-trigger .analysis-feedback-chevron { grid-column: 3; }
+}
+
+.analysis-recommendations { display: grid; gap: 8px; min-width: 0; }
+.analysis-recommendation-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.analysis-recommendation-comparison > :only-child { grid-column: 1 / -1; }
+.analysis-recommendation-before, .analysis-recommendation-after {
+  min-width: 0;
+  padding: 10px;
+  background: #f2f4f7;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.analysis-recommendation-after { background: #e7f4ff; }
+.analysis-recommendation-actions, .analysis-recommendation-filters, .analysis-recommendation-filters > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.analysis-recommendation-filters label { min-width: 0; max-width: 100%; }
+.analysis-recommendation-filters select {
+  max-width: 100%;
+  padding: 7px;
+  border: 1px solid #cbdff3;
+  border-radius: 8px;
+  background: white;
+}
+.analysis-recommendation-filters [aria-pressed='true'] { background: #d9f1ff; border-color: #1767c1; font-weight: 750; }
+.analysis-use-suggestion { background: #ffd12e; color: #071b60; }
+.analysis-recommendation-status:empty { display: none; }
+.analysis-review-dialog {
+  width: min(660px, calc(100% - 24px));
+  max-height: 90dvh;
+  padding: clamp(12px, 3vw, 24px);
+  overflow: auto;
+  background: white;
+  color: #071b60;
+  overflow-wrap: anywhere;
+}
+.analysis-review-dialog > div { display: grid; gap: 8px; }
+.analysis-review-dialog :is(h2, h3, h4, p) { margin: 0; }
+.analysis-review-dialog h2 { font-size: 1.3rem; font-weight: 750; }
+.analysis-review-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  resize: vertical;
+  border: 1px solid #607ba6;
+  border-radius: 6px;
+}
+.analysis-review-dialog :focus-visible, .analysis-recommendation-filters select:focus-visible {
+  outline: 2px solid #1767c1;
+  outline-offset: 2px;
+}
+.analysis-review-confirmation { display: flex; align-items: start; gap: 8px; }
+@media (max-width: 600px) {
+  .analysis-recommendation-comparison { grid-template-columns: minmax(0, 1fr); }
 }

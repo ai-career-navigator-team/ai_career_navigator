@@ -82,8 +82,10 @@ test('coverage, completed empty results and unscored records are distinct', () =
   assert.equal(getSectionCounts(unavailable.sections), null)
   const oldResult = fixture()
   delete oldResult.sections
+  delete oldResult.recommendations
   assert.equal(validate(oldResult), oldResult)
   assert.equal(getSectionCounts(oldResult.sections), null)
+  delete partial.recommendations
   partial.sections.records = partial.sections.records.slice(2)
   assert.equal(validate(partial), partial)
   assert.equal(getSectionCounts(partial.sections), null)

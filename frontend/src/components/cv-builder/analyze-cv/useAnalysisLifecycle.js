@@ -4,6 +4,7 @@ import { analysisReducer, initialAnalysis, isAnalysisActive } from './analysisRe
 import { normalizeAnalysisSettings } from './utils/analysisSettingsValidation'
 import { validateAnalysisSource } from './utils/validateAnalysisSource'
 import { validateAnalysisResult } from './analysisResultValidation'
+import { freezeRecommendationData } from './recommendations/recommendationValidation'
 
 export default function useAnalysisLifecycle({ workspaceId, enabled, readiness, selection, settings, scenario, onDocumentRejected }) {
   const [state, dispatch] = useReducer(analysisReducer, initialAnalysis)
@@ -40,7 +41,13 @@ export default function useAnalysisLifecycle({ workspaceId, enabled, readiness, 
           dispatch({ type: 'failed', id: run.id, error: 'invalid-result' })
           return
         }
-        dispatch({ type: event.type, id: run.id, result: { ...result, context } })
+        dispatch({
+          type: event.type, id: run.id,
+          result: {
+            ...result, recommendations: freezeRecommendationData(result.recommendations),
+            context: Object.freeze({ ...context, syntheticApplication: run.syntheticApplication })
+          }
+        })
         return
       }
       if (event.type === 'failed') current.current = null
@@ -57,6 +64,11 @@ export default function useAnalysisLifecycle({ workspaceId, enabled, readiness, 
       }
 
       const { runMockAnalysis } = await import('./development/mockAnalysisService')
+      if (scenario === 'recommendations-application') {
+        const { createSyntheticApplication } = await import('./development/syntheticApplication')
+        if (!isCurrent()) return
+        run.syntheticApplication = createSyntheticApplication(workspaceId)
+      }
       if (!isCurrent()) return
       await runMockAnalysis({ scenario, operationId: run.id, signal: run.controller.signal, emit })
     } catch {

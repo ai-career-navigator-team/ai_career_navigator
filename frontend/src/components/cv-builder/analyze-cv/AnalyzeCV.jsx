@@ -47,6 +47,18 @@ const feedbackTestScenarios = import.meta.env.DEV ? [
   ['feedback-malformed', 'Malformed findings fixture']
 ] : []
 
+const recommendationScenarios = import.meta.env.DEV ? [
+  ['recommendations-application', 'Isolated synthetic suggestion application'],
+  ['recommendations-custom', 'Multilingual recommendations fixture'],
+  ['recommendations-empty', 'Empty recommendations fixture'],
+  ['recommendations-unavailable', 'Unavailable recommendations fixture'],
+  ['recommendations-partial', 'Partial recommendations fixture'],
+  ['recommendations-malformed', 'Malformed recommendations fixture'],
+  ['recommendations-duplicate', 'Duplicate recommendations fixture'],
+  ['recommendations-invalid-reference', 'Invalid recommendation reference fixture'],
+  ['recommendations-invalid-priority', 'Invalid recommendation priority fixture']
+] : []
+
 export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const heading = useRef(null)
   const demoButton = useRef(null)
@@ -56,6 +68,8 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   const showFeedbackFixtures = import.meta.env.DEV && new URLSearchParams(search).get('feedbackFixtures') === '1'
   const demoEnabled = import.meta.env.DEV && new URLSearchParams(search).get('analysisDemo') === '1'
   const showSectionFixtures = import.meta.env.DEV && new URLSearchParams(search).get('sectionFixtures') === '1'
+  const showRecommendationFixtures = import.meta.env.DEV && new URLSearchParams(search).get('recommendationFixtures') === '1'
+  const [recommendationDirty, setRecommendationDirty] = useState(false)
   const [scenario, setScenario] = useState('success')
   const [selection, setSelection] = useState(null)
   const [documentStatus, setDocumentStatus] = useState(savedCVId ? 'pending' : 'missing')
@@ -72,8 +86,9 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   })
   const result = demoEnabled ? state.result : null
   const setupVisible = state.status === 'setup' || state.status === 'cancelled'
-  const canLeave = useCVExitProtection(isAnalysisActive(state.status), false,
-    'Leave this analysis demonstration? Your progress will be lost.')
+  const canLeave = useCVExitProtection(isAnalysisActive(state.status) || recommendationDirty, false,
+    recommendationDirty ? 'Leave this analysis and discard your temporary suggestion changes?' :
+      'Leave this analysis demonstration? Your progress will be lost.')
 
   function goHome() {
     if (canLeave()) onHome()
@@ -87,6 +102,8 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
   }
 
   function returnToSetup() {
+    if (result && !canLeave()) return
+    setRecommendationDirty(false)
     reset()
     restoreSetupFocus()
   }
@@ -144,7 +161,8 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
               <span>Demo scenario</span>
               <select value={scenario} onChange={event => setScenario(event.target.value)}>
                 {[...demoScenarios, ...(showFeedbackFixtures ? feedbackTestScenarios : []),
-                  ...(showSectionFixtures ? sectionTestScenarios : [])].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  ...(showSectionFixtures ? sectionTestScenarios : []),
+                  ...(showRecommendationFixtures ? recommendationScenarios : [])].map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
             <button ref={demoButton} type="button" className="analyze-cv-button" onClick={start}
@@ -153,7 +171,8 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate }) {
           </div>
         )}
       </div>
-      {result && <AnalysisResults key={result.operationId} result={result} workspaceId={workspaceId} onAgain={returnToSetup} />}
+      {result && <AnalysisResults key={result.operationId} result={result} workspaceId={workspaceId} onAgain={returnToSetup}
+        onRecommendationDirty={setRecommendationDirty} />}
       {demoEnabled && !setupVisible && !result && (
         <AnalysisProgress state={state} selection={selection} onCancel={() => {
           cancel()

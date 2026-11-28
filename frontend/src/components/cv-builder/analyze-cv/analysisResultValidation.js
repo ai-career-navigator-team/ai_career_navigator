@@ -1,3 +1,4 @@
+import { validateRecommendations } from './recommendations/recommendationValidation.js'
 import { availabilityLabels, findingTypes, rubricVersion, scoreCategories, scoreClassification } from './analysisScoreCatalog.js'
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -145,6 +146,7 @@ export function validateAnalysisResult(result, operationId, status, visibleSecti
       !result.categories.every(validCategory) || !unique(result.categories) ||
       !validFindings(result.findings) ||
       !validSectionCoverage(result.sections, result.findings, visibleSectionIds) ||
+      !validateRecommendations(result, validEvidenceList, findingPriorities) ||
       [result.summary, result.overall.summary].some(value => value != null && !text(value))) return null
 
   const completeCategories = result.categories.every(({ availability }) => ['available', 'not_applicable'].includes(availability))

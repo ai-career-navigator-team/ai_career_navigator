@@ -6,16 +6,20 @@ import AnalysisDocumentSummary from './AnalysisDocumentSummary'
 import ScoreBreakdown from './ScoreBreakdown'
 import ScoreOverview from './ScoreOverview'
 import DetailedFeedback from './feedback/DetailedFeedback'
+import AIRecommendations from './recommendations/AIRecommendations'
 import SectionAnalysis from './sections/SectionAnalysis'
 
 const findingIcons = [CircleCheck, TrendingUp, CircleAlert]
 
-export default function AnalysisResults({ result, workspaceId, onAgain }) {
+export default function AnalysisResults({ result, workspaceId, onAgain, onRecommendationDirty }) {
   const heading = useRef(null)
   const tabRefs = useRef({})
   const findingRefs = useRef(new Map())
   const [activeFeedback, setActiveFeedback] = useState('strength')
 
+  const [recommendationPriority, setRecommendationPriority] = useState('all')
+  const [recommendationSection, setRecommendationSection] = useState('')
+  const [sectionJump, setSectionJump] = useState(null)
   const [expandedFeedback, setExpandedFeedback] = useState(() => new Set())
 
   function toggleFeedback(findingId) {
@@ -86,7 +90,17 @@ export default function AnalysisResults({ result, workspaceId, onAgain }) {
         onChange={setActiveFeedback} tabRefs={tabRefs} findingRefs={findingRefs}
         expanded={expandedFeedback} onToggle={toggleFeedback} />
       <SectionAnalysis sections={result.sections} findings={result.findings}
-        onOpenFeedback={(type, id) => openFeedback(type, id, true)} />
+        onOpenFeedback={(type, id) => openFeedback(type, id, true)}
+        recommendations={result.recommendations?.records}
+        onOpenRecommendations={id => {
+          setRecommendationSection(id)
+          setRecommendationPriority('all')
+          setSectionJump({ id })
+        }} />
+      <AIRecommendations result={result} workspaceId={workspaceId} sectionJump={sectionJump}
+        priority={recommendationPriority} setPriority={setRecommendationPriority}
+        section={recommendationSection} setSection={setRecommendationSection}
+        openFeedback={openFeedback} onDirty={onRecommendationDirty} />
       <section className="analyze-cv-card analysis-results-summary">
         <h2>AI Summary</h2>
         <p dir="auto">{result.summary ?? 'Summary unavailable.'}</p>

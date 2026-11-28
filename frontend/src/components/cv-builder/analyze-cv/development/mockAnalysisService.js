@@ -51,7 +51,8 @@ export async function runMockAnalysis({ scenario, operationId, signal, emit, del
   }
   const findingsVariant = scenario.startsWith('feedback-') ? scenario.slice('feedback-'.length) : undefined
   const sectionsVariant = scenario.startsWith('sections-') ? scenario.slice('sections-'.length) : undefined
-  const result = createMockResult(operationId, 'completed', findingsVariant, sectionsVariant)
+  const recommendationVariant = scenario.startsWith('recommendations-') ? scenario.slice('recommendations-'.length) : undefined
+  const result = createMockResult(operationId, 'completed', findingsVariant, sectionsVariant ?? (recommendationVariant === 'custom' ? 'custom' : undefined), recommendationVariant)
   if (scenario === 'malformed') result.overall.score = 101
   emit({ type: 'completed', result })
 }
