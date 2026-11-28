@@ -370,3 +370,36 @@ test('the Results dashboard renders profile text safely and shows the approved f
   assert.match(render({ aiInsights: { summary: 'Insight remains visible.' } }),
     /Your profile summary is not available yet\.[\s\S]*Insight remains visible\./)
 })
+
+test('the Results dashboard shows five counts and rounded labels with unrounded bar widths', async () => {
+  const { default: Dashboard } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsDashboard.jsx'
+  )
+  const record = snapshot()
+  const likert = record.session.questions.filter(q => q.type === 'likert-5')
+  const likertIds = new Set(likert.map(q => q.id))
+  record.answers = record.answers.filter(([id]) => !likertIds.has(id))
+  record.answers.push(
+    [likert[0].id, ['option-4']], [likert[1].id, ['option-4']], [likert[2].id, ['option-5']],
+    [likert[3].id, ['option-3', 'option-3']]
+  )
+  const render = () => renderToStaticMarkup(createElement(Dashboard, {
+    viewModel: view.createAssessmentResultsViewModel(record, 'ready', results())
+  }))
+  const markup = render()
+
+  assert.match(markup, /18 of 20 questions answered/)
+  assert.match(markup, /Based on 3 valid rating-scale responses/)
+  assert.match(markup, /<dt>Agree<\/dt><dd>2 responses · 67%<\/dd><dd[^>]+aria-hidden="true"><span style="width:66\.66666666666666%"/)
+  assert.match(markup, /<dt>Strongly Agree<\/dt><dd>1 response · 33%<\/dd>/)
+  for (const label of ['Neutral', 'Disagree', 'Strongly Disagree']) {
+    assert.ok(markup.includes(`<dt>${label}</dt><dd>0 responses · 0%</dd>`))
+  }
+
+  record.answers = record.answers.filter(([id]) => !likertIds.has(id))
+  const unavailable = render()
+  assert.match(unavailable, /15 of 20 questions answered/)
+  assert.match(unavailable, /No rating-scale responses are available/)
+  assert.equal((unavailable.match(/<dd>0 responses<\/dd>/g) ?? []).length, 5)
+  assert.doesNotMatch(unavailable, /career-test-results-bar/)
+})

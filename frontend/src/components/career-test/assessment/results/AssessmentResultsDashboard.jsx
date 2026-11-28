@@ -19,6 +19,7 @@ function ResultsSection({ id, title, icon: Icon, children }) {
 
 export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
   const { profileSummary, responseDistribution, careerRecommendations, aiInsight } = viewModel
+  const { available, answeredLikertQuestions, categories } = responseDistribution
 
   return (
     <section className="career-test-results-dashboard career-test-results-panel" aria-labelledby="assessment-results-title">
@@ -34,21 +35,23 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef }) {
           <ResultsSection id="assessment-results-responses" title="Your Responses" icon={ChartNoAxesColumn}>
             <p>{viewModel.answeredQuestions} of {viewModel.totalQuestions} questions answered</p>
             <p className="career-test-results-caption">
-              {responseDistribution.available
-                ? `Based on ${responseDistribution.answeredLikertQuestions} answered rating questions.`
+              {available
+                ? `Based on ${answeredLikertQuestions} valid rating-scale ${answeredLikertQuestions === 1 ? 'response' : 'responses'}.`
                 : 'No rating-scale responses are available.'}
             </p>
             <dl className="career-test-results-distribution">
-              {responseDistribution.categories.map(({ category, count, percentage, displayPercentage }) => (
+              {categories.map(({ category, count, percentage, displayPercentage }) => (
                 <div key={category} data-category={category}>
                   <dt>{responseLabels[category]}</dt>
                   <dd>
-                    {displayPercentage === null ? <span aria-label="Unavailable">—</span> : `${displayPercentage}%`}
-                    <span className="sr-only"> ({count} responses)</span>
+                    {count} {count === 1 ? 'response' : 'responses'}
+                    {displayPercentage !== null && ` · ${displayPercentage}%`}
                   </dd>
-                  <dd className="career-test-results-bar" aria-hidden="true">
-                    <span style={{ width: `${percentage ?? 0}%` }} />
-                  </dd>
+                  {percentage !== null && (
+                    <dd className="career-test-results-bar" aria-hidden="true">
+                      <span style={{ width: `${percentage}%` }} />
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>

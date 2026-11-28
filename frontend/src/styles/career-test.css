@@ -1160,9 +1160,13 @@
 
 .career-test .career-test-results-distribution > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
   gap: 0.25rem var(--ct-space-sm);
   font: var(--ct-type-label);
+}
+
+.career-test .career-test-results-distribution > div > dd:first-of-type {
+  text-align: end;
 }
 
 .career-test .career-test-results-bar {
