@@ -35,3 +35,15 @@ export function httpsUrl(value, field = 'url') {
   }
   return url.href;
 }
+
+export function calendarDate(value, field) {
+  if (value === null) return null;
+  if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) {
+    throw skillsError(400, field + ' must be a calendar date in YYYY-MM-DD format');
+  }
+  const date = new Date(value + 'T00:00:00Z');
+  if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== value) {
+    throw skillsError(400, 'Invalid ' + field + ' date');
+  }
+  return value;
+}

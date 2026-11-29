@@ -15,14 +15,18 @@ import healthRouter from './routes/health.js';
 import interviewsRouter from './routes/interviews.js';
 import jobsRouter from './routes/jobs.js';
 import learningRouter from './routes/learning.js';
+import learningLibraryRouter from './routes/learning-library.js';
+import savedCareersRouter from './routes/saved-careers.js';
 import profileRouter from './routes/profile.js';
 import resumesRouter from './routes/resumes.js';
 import roadmapsRouter from './routes/roadmaps.js';
 import settingsRouter from './routes/settings.js';
 import skillsRouter from './routes/skills.js';
+import { configuredOrganizationProvider, configuredVacancyProvider } from './services/opportunity-providers.js';
 import supportRouter from './routes/support.js';
 
-export function createApp(database = pool, { getAccountMailer, vacancyProvider } = {}) {
+export function createApp(database = pool, { getAccountMailer, vacancyProvider = configuredVacancyProvider(),
+  organizationProvider = configuredOrganizationProvider() } = {}) {
   const app = express();
 
   app.use(cors());
@@ -41,13 +45,13 @@ export function createApp(database = pool, { getAccountMailer, vacancyProvider }
   app.use('/api/skills', skillsRouter(database));
   app.use('/api/challenges', challengesRouter(database));
   app.use('/api/interviews', interviewsRouter(database));
-  app.use('/api/careers', careersRouter(database));
+  app.use('/api/careers', savedCareersRouter(database), careersRouter(database));
   app.use('/api/career-assistant', careerAssistantRouter(database));
   app.use('/api/career-match', careerMatchRouter(database));
   app.use('/api/roadmaps', roadmapsRouter(database));
   app.use('/api/dashboard', dashboardRouter(database));
-  app.use('/api/learning', learningRouter(database));
-  app.use('/api/jobs', jobsRouter(database, vacancyProvider));
+  app.use('/api/learning', learningLibraryRouter(database), learningRouter(database));
+  app.use('/api/jobs', jobsRouter(database, vacancyProvider, organizationProvider));
   app.use('/api/support', supportRouter(database));
   app.use('/api/assessment', assessmentRouter(database));
   app.use('/api/quiz', assessmentRouter(database));

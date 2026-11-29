@@ -1,7 +1,18 @@
+import { academicDirections } from '../services/academic-directions.js';
+import { catalogLanguage } from '../services/challenge-catalog.js';
 import { Router } from 'express';
 
 export default function createCareersRouter(database) {
   const router = Router();
+
+  router.get('/academic-directions', async (request, response, next) => {
+    try {
+      const language = catalogLanguage(request.query.language);
+      response.json({ language, academic_directions: await academicDirections(database, language, { q: request.query.q, profession_slug: request.query.profession_slug }) });
+    } catch (error) {
+      next(error);
+    }
+  });
 
   router.get('/', async (request, response, next) => {
     const {

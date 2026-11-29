@@ -277,7 +277,8 @@ export const schemas = {
   },
   NotificationList: object({
     notifications: array(object({
-      id, kind: choices('career_recommendations', 'roadmap_created', 'roadmap_completed', 'cv_analysis_completed'),
+      id, kind: choices('career_recommendations', 'roadmap_created', 'roadmap_completed', 'cv_analysis_completed', 'support_update',
+        'job_status_changed', 'learning_reminder', 'platform_update'),
       message: string, related_id: string, created_at: dateTime, read_at: { ...dateTime, nullable: true },
     }), { maxItems: 20 }),
     next_before: { ...id, nullable: true },
@@ -561,6 +562,7 @@ export const schemas = {
     language,
     trait_scores: result.trait_scores,
     directions: result.directions,
+    academic_directions: array(ref('AcademicDirection')),
     specializations: result.specializations,
     professions: { ...result.professions, minItems: 0 },
     personalization: result.personalization,
@@ -572,7 +574,7 @@ export const schemas = {
     }),
     ...resumeGuidance,
   }, ['assessment_session_id', 'completed_at', 'refreshed_at', 'language', 'trait_scores', 'directions',
-    'specializations', 'professions', 'personalization', 'skill_gaps', 'skills', 'challenge_practice']),
+    'specializations', 'professions', 'personalization', 'skill_gaps', 'skills', 'challenge_practice', 'academic_directions']),
   RoadmapCreate: {
     ...object({
       profession_slug: { ...string, maxLength: 100, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' },
