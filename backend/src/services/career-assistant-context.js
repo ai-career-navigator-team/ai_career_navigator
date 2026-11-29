@@ -1,8 +1,11 @@
 import { challengeProgress } from './practical-challenges.js';
+import { resumeEvidence } from './resume-ai.js';
+import { latestRoadmap } from './roadmaps.js';
 import { latestCompletedAssessment } from './user-context.js';
 import { listUserSkills } from './user-skills.js';
 
 export const contextSources = ['profile', 'assessment', 'career_match', 'skills', 'roadmap', 'practice'];
+export const recordedContextSources = [...contextSources, 'resume'];
 
 function shortText(value) {
   return typeof value === 'string' ? value.slice(0, 240) : null;
@@ -32,7 +35,18 @@ function matchContext(assessment) {
   }));
 }
 
-function roadmapContext(assessment) {
+async function roadmapContext(database, userId, assessment) {
+  const roadmap = await latestRoadmap(database, userId);
+  if (roadmap) {
+    return {
+      profession: { slug: roadmap.profession.slug, title: shortText(roadmap.profession.title) },
+      weekly_study_minutes: roadmap.weekly_study_minutes,
+      progress: roadmap.progress,
+      milestones: roadmap.milestones.map(({ title, action, outcome, estimated_minutes, completed_at }) => ({
+        title, action: shortText(action), outcome, estimated_minutes, completed: completed_at !== null,
+      })),
+    };
+  }
   const steps = assessment?.career_match?.personalization?.roadmap;
   if (!steps?.length) return undefined;
   return steps.slice(0, 5).map(({ phase, action, outcome }) => ({
@@ -53,7 +67,7 @@ async function skillsContext(database, userId) {
 async function practiceContext(database, userId) {
   const challenges = await challengeProgress(database, userId);
   const { rows: interviews } = await database.query(
-    `SELECT profession->>'title' AS profession, difficulty, evaluation IS NOT NULL AS feedback_available
+    `SELECT profession->>'title' AS profession, difficulty, COALESCE(evaluation->>'status' = 'ai', false) AS feedback_available
      FROM interview_sessions WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 5`,
     [userId],
   );
@@ -66,7 +80,7 @@ async function practiceContext(database, userId) {
   };
 }
 
-export async function assistantContext(database, userId, sources) {
+export async function assistantContext(database, userId, sources, resume) {
   const assessment = sources.some((source) => ['assessment', 'career_match', 'roadmap'].includes(source))
     ? await latestCompletedAssessment(database, userId)
     : null;
@@ -75,9 +89,13 @@ export async function assistantContext(database, userId, sources) {
     assessment: () => assessment ? { traits: assessment.trait_scores } : undefined,
     career_match: () => matchContext(assessment),
     skills: () => skillsContext(database, userId),
-    roadmap: () => roadmapContext(assessment),
+    roadmap: () => roadmapContext(database, userId, assessment),
     practice: () => practiceContext(database, userId),
   };
   const entries = await Promise.all(sources.map(async (source) => [source, await loaders[source]()]));
+  if (resume) {
+    const evidence = resumeEvidence(resume).slice(0, 10).map(({ section, text }) => ({ section, text }));
+    if (evidence.length) entries.push(['resume', { self_reported_evidence: evidence }]);
+  }
   return Object.fromEntries(entries.filter(([, value]) => value !== undefined));
 }

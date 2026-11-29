@@ -3,7 +3,8 @@ import { evaluateAnswers, loadActiveCareers } from './assessment.js';
 import { catalogLanguage, challengePracticeDetails } from './challenge-catalog.js';
 import { addEnrichment, enrichRecommendations } from './gemini.js';
 import { challengeProgress } from './practical-challenges.js';
-import { resumeAdvice } from './resume-ai.js';
+import { resumeAdvice, resumeEvidence } from './resume-ai.js';
+import { addCareerEvidence, careerEvidence } from './career-match-evidence.js';
 import { consentedResume } from './resumes.js';
 import { compareSkillsToCareers } from './skill-comparison.js';
 import { buildUserContext, latestCompletedAssessment } from './user-context.js';
@@ -46,10 +47,9 @@ function legacySnapshot(assessment) {
   };
 }
 
-export async function getCareerMatch(database, userId) {
-  const assessment = requireAssessment(await latestCompletedAssessment(database, userId));
-  const skills = await listUserSkills(database, userId);
-  const history = await challengeProgress(database, userId);
+export async function getSavedCareerMatch(database, userId) {
+  const assessment = await latestCompletedAssessment(database, userId);
+  if (!assessment) return null;
   const stored = assessment.career_match ?? legacySnapshot(assessment);
   const snapshot = localizeRecommendations(stored, stored.language);
   return {
@@ -57,8 +57,14 @@ export async function getCareerMatch(database, userId) {
     completed_at: assessment.completed_at,
     ...snapshot,
     refreshed_at: snapshot.refreshed_at ?? null,
-    ...matchDetails(snapshot.professions, skills, history, snapshot.language),
   };
+}
+
+export async function getCareerMatch(database, userId) {
+  const match = requireAssessment(await getSavedCareerMatch(database, userId));
+  const skills = await listUserSkills(database, userId);
+  const history = await challengeProgress(database, userId);
+  return { ...match, ...matchDetails(match.professions, skills, history, match.language) };
 }
 
 function enrichmentEvidence({ skills, skill_gaps: skillGaps, challenge_practice: practice }) {
@@ -86,32 +92,48 @@ export async function refreshCareerMatch(database, userId, raw) {
   const selectedLanguage = language ?? context.profile?.preferred_language ?? 'en';
   const roles = await loadActiveCareers(database);
   const evaluation = evaluateAnswers(assessment.answers, roles, selectedLanguage);
-  const recommendations = localizeRecommendations(evaluation.recommendations, selectedLanguage);
+  const evidence = careerEvidence(assessment.answers, skills, selectedLanguage);
+  const cvEvidence = resume ? resumeEvidence(resume).slice(0, 8).map(({ id, section, text }) => ({
+    id: 'cv:' + id, source: 'resume', kind: 'resume_claim', section, text,
+  })) : [];
+  const recommendations = addCareerEvidence(localizeRecommendations(evaluation.recommendations, selectedLanguage),
+    evidence, skills, selectedLanguage, roles);
   const details = matchDetails(recommendations.professions, skills, history, selectedLanguage);
   const enrichment = await enrichRecommendations({
     userId, answers: assessment.answers, traitScores: evaluation.trait_scores, recommendations,
     userContext: context, language: selectedLanguage, matchEvidence: enrichmentEvidence(details),
+    careerEvidence: [...evidence, ...cvEvidence],
+    privateEvidence: cvEvidence.length > 0,
     beforeRequest: () => reserveDailyAiRequest(database, userId), maxAttempts: 2, waitForSlot: true,
   });
   const snapshot = {
     language: selectedLanguage,
     trait_scores: evaluation.trait_scores,
-    ...addEnrichment(recommendations, enrichment, selectedLanguage),
+    ...addEnrichment(recommendations, cvEvidence.length ? { reason: 'not_saved' } : enrichment, selectedLanguage),
   };
   const { rows: [saved] } = await database.query(
     `UPDATE quiz_sessions AS session
-     SET career_match = $4::jsonb || jsonb_build_object('refreshed_at', clock_timestamp())
+     SET career_match = CASE WHEN $5 AND career_match IS NOT NULL THEN career_match
+                             ELSE $4::jsonb || jsonb_build_object('refreshed_at', clock_timestamp()) END
      WHERE session.user_id = $1 AND session.id = $2 AND session.career_match IS NOT DISTINCT FROM $3::jsonb
        AND session.id = (SELECT id FROM quiz_sessions WHERE user_id = $1 ORDER BY completed_at DESC, id DESC LIMIT 1)
      RETURNING career_match`,
-    [userId, assessment.id, assessment.career_match && JSON.stringify(assessment.career_match), JSON.stringify(snapshot)],
+    [userId, assessment.id, assessment.career_match && JSON.stringify(assessment.career_match),
+      JSON.stringify(snapshot), cvEvidence.length > 0],
   );
   if (!saved) throw skillsError(409, 'The saved assessment or career recommendations changed. Reload and retry');
   const result = { assessment_session_id: assessment.id, completed_at: assessment.completed_at, ...saved.career_match, ...details };
   if (resume) {
+    if (cvEvidence.length) {
+      Object.assign(result, {
+        language: selectedLanguage, trait_scores: evaluation.trait_scores,
+        ...addEnrichment(recommendations, enrichment, selectedLanguage),
+        refreshed_at: new Date().toISOString(),
+      });
+    }
     result.resume_guidance = await resumeAdvice(database, userId, resume, 'career_match', {
       professions: result.professions.map(({ title }) => title),
-    }, selectedLanguage);
+    }, selectedLanguage, false);
   }
   return result;
 }

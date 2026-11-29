@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import questionBank from '../../database/assessment-question-bank.json' with { type: 'json' };
+import {
+  adaptiveQuestions, ADAPTIVE_TARGET, ADAPTIVE_VERSION, progressiveQuestions, PROGRESSIVE_QUESTION_SET, selectAdaptiveQuestion,
+  structuredQuestions, STRUCTURED_QUESTION_SET,
+} from './adaptive-assessment.js';
+import { selectProgressiveQuestion, selectStructuredQuestion } from './assessment-progression.js';
 
 export const GENERAL_QUESTION_IDS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q19'];
 export const CLARIFICATION_START = GENERAL_QUESTION_IDS.length + 8;
@@ -268,7 +273,24 @@ const LEGACY_QUESTIONS = [
 
 const ADAPTIVE_QUESTIONS = questionBank.questions;
 const QUESTIONS = [...LEGACY_QUESTIONS, ...ADAPTIVE_QUESTIONS];
-const QUESTIONS_BY_ID = new Map(QUESTIONS.map((question) => [question.id, question]));
+const QUESTIONS_BY_ID = new Map(
+  [...QUESTIONS, ...adaptiveQuestions, ...progressiveQuestions, ...structuredQuestions]
+    .map((question) => [question.id, question]),
+);
+
+export function assessmentTarget(state) {
+  return Number(state.version) === ADAPTIVE_VERSION ? ADAPTIVE_TARGET : MAX_QUESTIONS;
+}
+
+export function nextAdaptiveQuestion(state) {
+  if (state.questionSet === STRUCTURED_QUESTION_SET) {
+    return selectStructuredQuestion(state, progressiveQuestions, structuredQuestions, getQuestion, scoringKeywords);
+  }
+  const signals = collectSignals(state.answers);
+  return state.questionSet === PROGRESSIVE_QUESTION_SET
+    ? selectProgressiveQuestion(state, progressiveQuestions, getQuestion, signals, scoringKeywords)
+    : selectAdaptiveQuestion(state.answers, getQuestion, signals, state.lifeStage);
+}
 
 function cleanOption(option) {
   return { id: option.id, label: option.label };
@@ -279,6 +301,8 @@ export function publicQuestion(question) {
     id: question.id,
     dimension: question.dimension,
     text: question.text,
+    ...(question.type && { type: question.type, allows_custom_answer: question.allows_custom_answer }),
+    ...(question.max_selections && { max_selections: question.max_selections }),
     options: question.options.map(cleanOption),
   };
 }
@@ -302,13 +326,23 @@ export function collectSignals(answers) {
 
   for (const answer of answers) {
     const question = getQuestion(answer.question_id);
-    const option = question?.options.find((candidate) => candidate.id === answer.option_id);
     if (!question) continue;
-    for (const tag of scoringKeywords(answer)) addScores(signals.tags, { [tag]: 1 });
-    if (!option) continue;
-    addScores(signals.tags, option.weights);
-    addScores(signals.fields, option.fieldWeights);
-    if (question.category) continue;
+    const selected = answer.option_ids ?? [answer.option_id];
+    const options = question.options.filter(({ id }) => selected.includes(id));
+    const keywords = scoringKeywords(answer);
+    for (const tag of keywords) {
+      const weight = question.everyday ? 0.7 / keywords.length : question.type ? 0.7 : 1;
+      addScores(signals.tags, { [tag]: weight });
+    }
+    for (const option of options) {
+      for (const [tag, weight] of Object.entries(option.weights || {})) {
+        addScores(signals.tags, { [tag]: weight / options.length });
+      }
+      for (const [field, weight] of Object.entries(option.fieldWeights || {})) {
+        addScores(signals.fields, { [field]: weight / options.length });
+      }
+    }
+    if (!options.length || question.category || question.type) continue;
     for (const match of answer.note?.toLowerCase().matchAll(/[a-z]+/g) || []) {
       if (Object.hasOwn(NOTE_SIGNALS, match[0])) {
         addScores(signals.tags, Object.fromEntries(NOTE_SIGNALS[match[0]].map((tag) => [tag, 1])));
@@ -343,7 +377,31 @@ export function customKeywordMatches(text) {
 
 export function scoringKeywords({ question_id, custom_answer }) {
   const question = getQuestion(question_id);
-  return custom_answer && question && !question.category ? customKeywordMatches(custom_answer) : [];
+  if (custom_answer && question?.everyday) return reflectionKeywords(custom_answer);
+  return custom_answer && question && (!question.category || question.type) ? customKeywordMatches(custom_answer) : [];
+}
+
+export function reflectionKeywords(text) {
+  const tags = new Set();
+  const topics = [
+    [/\b(?:spreadsheets?|bus routes?|maps?|data|statistic\w*)\b|表格|公交路线|地图|数据|统计/u, 'analytics'],
+    [/\b(?:photos?|photography|sketch(?:es|ing)?|drawing|drew|illustrat\w+)\b|摄影|拍照|画画|插画/u, 'visual-design'],
+    [/\b(?:repair\w*|fix(?:ed|ing)?|tools?|crafts?)\b|修理|修好|手工/u, 'hands-on'],
+    [/\b(?:stor(?:y|ies)|writing|wrote|music|podcasts?)\b|故事|写作|音乐|播客/u, 'storytelling'],
+    [/\b(?:teach\w*|taught|explain\w*|tutor\w*)\b|教学|辅导|讲解|解释/u, 'education'],
+    [/\b(?:volunteer\w*|community|accessibility)\b|志愿|社区|无障碍/u, 'public-service'],
+    [/\b(?:organis\w*|organiz\w*|checklists?|sorted)\b|组织|归类|清单/u, 'organization'],
+    [/\b(?:research\w*|looked up|investigat\w*)\b|研究|查资料|调查/u, 'research'],
+    [/\b(?:code|coding|programming)\b|编程|写代码/u, 'coding'],
+  ];
+  for (const clause of text.toLowerCase().split(/[.!?;。！？；\n]|\b(?:but|however)\b|但是|不过/u)) {
+    const content = clause.replace(/\b(?:no (?:time|budget|money|experience)|without (?:a )?(?:budget|experience))\b|没有(?:预算|经验|时间)/gu, '');
+    if (/\b(?:no|not|never|without|avoid|dislike|don['’]t|cannot|can['’]t|unsure)\b|不喜欢|不想|不愿|不擅长|不会|不确定|不太|没有|从不|无意/iu.test(content)) continue;
+    for (const [pattern, tag] of topics) {
+      if (pattern.test(content)) tags.add(tag);
+    }
+  }
+  return [...tags].slice(0, 3);
 }
 
 export function hasExplicitNegation(text) {
@@ -410,7 +468,7 @@ function roleField(role) {
   return role.market_pulse?.career_field || role.market_pulse?.careerField || 'Other';
 }
 
-function roleScore(role, signals) {
+function roleScore(role, signals, adaptive) {
   const tags = roleTags(role);
   const tagScore = tags.reduce((total, tag) => total + (signals.tags[tag] || 0), 0);
   const field = roleField(role);
@@ -419,7 +477,8 @@ function roleScore(role, signals) {
     return total + (matches ? weight : 0);
   }, 0);
   // Explicit field choices guide ranking while tag overlap keeps adjacent roles viable.
-  return 1 + tagScore + (fieldScore * 8);
+  if (!adaptive) return 1 + tagScore + fieldScore * 8;
+  return 1 + tagScore / Math.sqrt(Math.max(1, tags.length)) + Math.sqrt(fieldScore) * 2;
 }
 
 function reasonForRole(role, signals, language) {
@@ -443,9 +502,9 @@ function percent(score, scores) {
   return Math.max(1, Math.round((score / max) * 100));
 }
 
-function recommendations(roles, signals, language) {
+function recommendations(roles, signals, language, adaptive) {
   const scored = roles
-    .map((role) => ({ role, score: roleScore(role, signals) }))
+    .map((role) => ({ role, score: roleScore(role, signals, adaptive) }))
     .sort((left, right) => right.score - left.score || left.role.id - right.role.id);
   const scores = scored.map(({ score }) => score);
 
@@ -459,18 +518,18 @@ function recommendations(roles, signals, language) {
   }
   const directions = [...directionMap.entries()]
     .map(([name, value]) => {
-      const score = value.scores.reduce((total, item) => total + item, 0) / value.scores.length;
+      const scoresForDirection = adaptive ? value.scores.slice(0, 3) : value.scores;
+      const score = scoresForDirection.reduce((total, item) => total + item, 0) / scoresForDirection.length;
       return {
       name,
       score,
-      match_percent: percent(score, [...directionMap.values()].map(({ scores }) => scores.reduce((total, item) => total + item, 0) / scores.length)),
       score_basis: 'relative_to_top_direction',
       reason: directionReason(name, value.roles, signals, language),
       };
     })
     .sort((left, right) => right.score - left.score)
     .slice(0, 3)
-    .map(({ score, ...direction }) => direction);
+    .map(({ score, ...direction }, index, ranked) => ({ ...direction, match_percent: percent(score, [ranked[0].score]) }));
 
   const specializationMap = new Map();
   for (const { role, score } of scored) {
@@ -492,7 +551,13 @@ function recommendations(roles, signals, language) {
     .sort((left, right) => right.match_percent - left.match_percent || left.name.localeCompare(right.name))
     .slice(0, 5);
 
-  const professions = scored.slice(0, 5).map(({ role, score }) => ({
+  const shortlist = scored.slice(0, 5);
+  if (adaptive && shortlist.length === 5 && new Set(shortlist.map(({ role }) => roleField(role))).size < 2) {
+    const adjacent = scored.find(({ role, score }) => roleField(role) !== roleField(shortlist[0].role) &&
+      score > 1 && score >= shortlist[0].score * 0.75);
+    if (adjacent) shortlist[shortlist.length - 1] = adjacent;
+  }
+  const professions = shortlist.map(({ role, score }) => ({
     id: role.id,
     slug: role.slug,
     title: role.title,
@@ -529,9 +594,10 @@ function directionReason(field, roles, signals, language) {
 
 export function evaluateAnswers(answers, roles, language = 'en') {
   const signals = collectSignals(answers);
+  const adaptive = answers.some(({ question_id }) => getQuestion(question_id)?.type);
   return {
     trait_scores: traitScores(signals),
-    recommendations: recommendations(roles, signals, language),
+    recommendations: recommendations(roles, signals, language, adaptive),
   };
 }
 
@@ -552,26 +618,39 @@ function validateAnswersInternal(rawAnswers, { minimum = 1, maximum = MAX_QUESTI
     if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
       throw new Error('Each answer must be an object');
     }
-    const { question_id: questionId, option_id: optionId, custom_answer: customAnswer, note } = answer;
+    const { question_id: questionId, option_id: optionId, option_ids: optionIds, custom_answer: customAnswer, note } = answer;
     const question = questionFor(questionId);
     if (!question) throw new Error(`Unknown question_id: ${questionId}`);
     if (seen.has(questionId)) throw new Error(`Question answered more than once: ${questionId}`);
     seen.add(questionId);
-    if (customAnswer !== undefined && (typeof customAnswer !== 'string' || !customAnswer.trim() || customAnswer.length > 1000)) {
+    if (customAnswer !== undefined && (typeof customAnswer !== 'string' || !customAnswer.trim() ||
+        customAnswer.length > 1000 || customAnswer.includes('\0') || !customAnswer.isWellFormed())) {
       throw new Error('custom_answer must be a non-empty string with at most 1000 characters');
     }
-    if (customAnswer !== undefined && optionId !== undefined) {
+    if (customAnswer !== undefined && (optionId !== undefined || optionIds !== undefined)) {
       throw new Error('Provide either option_id or custom_answer');
     }
-    if (customAnswer === undefined && !question.options.some((option) => option.id === optionId)) {
+    if (customAnswer !== undefined && question.allows_custom_answer === false) {
+      throw new Error('This question does not accept custom text');
+    }
+    if (optionIds !== undefined) {
+      if (optionId !== undefined || !question.max_selections || !Array.isArray(optionIds) ||
+          !optionIds.length || optionIds.length > question.max_selections ||
+          new Set(optionIds).size !== optionIds.length ||
+          !optionIds.every((id) => question.options.some((option) => option.id === id))) {
+        throw new Error('Provide distinct valid option_ids for a multiple-choice question');
+      }
+    } else if (customAnswer === undefined && !question.options.some((option) => option.id === optionId)) {
       throw new Error(`Invalid option_id for ${questionId}`);
     }
-    if (note !== undefined && (typeof note !== 'string' || note.length > 1000)) {
+    if (note !== undefined && (typeof note !== 'string' || note.length > 1000 ||
+        note.includes('\0') || !note.isWellFormed())) {
       throw new Error('note must be a string with at most 1000 characters');
     }
     return {
       question_id: questionId,
-      ...(customAnswer !== undefined ? { custom_answer: customAnswer.trim() } : { option_id: optionId }),
+      ...(customAnswer !== undefined ? { custom_answer: customAnswer.trim() }
+        : optionIds !== undefined ? { option_ids: optionIds } : { option_id: optionId }),
       ...(note ? { note: note.trim() } : {}),
     };
   });

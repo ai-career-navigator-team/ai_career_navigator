@@ -1,4 +1,4 @@
--- Career Assistant uses the assessment, skills, and practice records already in this database.
+-- frontend-integration previously created the same tables in 010_career_assistant.sql.
 CREATE TABLE IF NOT EXISTS career_assistant_conversations (
   id uuid PRIMARY KEY,
   user_id integer NOT NULL REFERENCES users (id) ON DELETE CASCADE,

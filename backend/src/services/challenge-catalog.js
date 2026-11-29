@@ -3,6 +3,7 @@ import learningHub from '../../database/learning-hub-resources.json' with { type
 import { skillKey, skillsError } from './user-skills.js';
 
 const challenges = new Map(catalog.challenges.map((challenge) => [challenge.id, challenge]));
+const resourcesById = new Map(learningHub.resources.map((resource) => [resource.id, resource]));
 export const challengeSkillKey = (name) => skillKey(name.replace(/-/g, ' '));
 
 export function catalogLanguage(language) {
@@ -52,7 +53,7 @@ function filterText(value, field) {
   return value?.trim();
 }
 
-export function discoverChallenges(query) {
+export function discoverChallenges(query, career) {
   const language = catalogLanguage(query.language);
   const profession = filterText(query.profession_slug, 'profession_slug');
   const field = filterText(query.career_field, 'career_field');
@@ -63,11 +64,27 @@ export function discoverChallenges(query) {
   }
   const key = skill && challengeSkillKey(skill);
   const matches = catalog.challenges.filter((challenge) =>
-    (!profession || challenge.professionSlugs.includes(profession)) &&
     (!field || challenge.careerField === field) &&
     (!key || challenge.skills.some((name) => challengeSkillKey(name) === key)) &&
     (!difficulty || challenge.difficulty === difficulty));
-  return { language, challenges: matches.map((challenge) => localizedChallenge(challenge, language)) };
+  const direct = matches.filter((challenge) => !profession || challenge.professionSlugs.includes(profession));
+  if (!career || direct.length) {
+    return { language, challenges: direct.map((challenge) => localizedChallenge(challenge, language)) };
+  }
+
+  const { career_field: roleField, key_skills: roleSkills } = career.market_pulse;
+  const sameField = matches.filter((challenge) => challenge.careerField === roleField);
+  const skills = new Set(Array.isArray(roleSkills) ? roleSkills.map(challengeSkillKey) : []);
+  const sharedSkills = sameField.filter((challenge) =>
+    challenge.skills.some((name) => skills.has(challengeSkillKey(name))));
+  const related = sharedSkills.length ? sharedSkills : sameField;
+  return {
+    language,
+    challenges: related.map((challenge) => ({
+      ...localizedChallenge(challenge, language),
+      match_basis: sharedSkills.length ? 'shared_skill' : 'career_field',
+    })),
+  };
 }
 
 export function challengeDetail(id, language) {
@@ -79,7 +96,16 @@ export function challengeDetail(id, language) {
   };
 }
 
-export function discoverResources(query) {
+function localizedResource(resource, language) {
+  return { ...resource, title: resource.title[language], description: resource.description[language] };
+}
+
+export function learningResource(id, language) {
+  const resource = resourcesById.get(id);
+  return resource && localizedResource(resource, language);
+}
+
+export function discoverResources(query, suggestedSkills = []) {
   const language = catalogLanguage(query.language);
   const field = filterText(query.career_field, 'career_field');
   const skill = filterText(query.skill, 'skill');
@@ -87,12 +113,14 @@ export function discoverResources(query) {
   const resources = learningHub.resources.filter((resource) =>
     (!field || resource.careerFields.includes(field)) &&
     (!key || [...resource.skills, ...resource.catalogSkillMatches].some((name) => challengeSkillKey(name) === key)));
+  if (Array.isArray(suggestedSkills) && suggestedSkills.length) {
+    const preferences = new Set(suggestedSkills.map(challengeSkillKey));
+    const coverage = (resource) => new Set([...resource.skills, ...resource.catalogSkillMatches]
+      .map(challengeSkillKey).filter((tag) => preferences.has(tag))).size;
+    resources.sort((left, right) => coverage(right) - coverage(left));
+  }
   return {
     language,
-    resources: resources.map((resource) => ({
-      ...resource,
-      title: resource.title[language],
-      description: resource.description[language],
-    })),
+    resources: resources.map((resource) => localizedResource(resource, language)),
   };
 }

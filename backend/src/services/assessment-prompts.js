@@ -11,7 +11,7 @@ export const ASSESSMENT_SYSTEM_PROMPT = [
 
 export const CUSTOM_EVIDENCE_SCHEMA = {
   type: 'array',
-  maxItems: 18,
+  maxItems: 25,
   items: {
     type: 'object',
     properties: {

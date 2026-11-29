@@ -83,9 +83,9 @@ const matchFields = {
   match_percent: { ...score, minimum: 1, description: 'Relative score normalized to the top result. Interpret it as a ranking score.' },
   reason: string,
 };
-const provider = choices('gemini', 'ollama');
+const provider = choices('gemini', 'ollama', 'openai-compatible', 'ark', 'openrouter');
 const fallbackReason = choices(
-  'not_configured', 'daily_limit', 'session_limit', 'daily_limit_unavailable',
+  'not_configured', 'daily_limit', 'session_limit', 'daily_limit_unavailable', 'spending_limit', 'spending_limit_unavailable', 'provider_daily_limit',
   'rate_limited', 'quota_exceeded', 'timeout', 'service_unavailable', 'network_error',
   'invalid_response', 'unavailable',
 );
@@ -101,7 +101,9 @@ const progress = {
   language,
   stage: choices('general', 'adaptive', 'clarification'),
   question: ref('Question'),
-  progress: object({ answered: { ...integer, minimum: 0, maximum: 17 }, target: { ...integer, enum: [18] } }),
+  progress: object({ answered: { ...integer, minimum: 0, maximum: 24 }, target: { ...integer, enum: [18, 25] } }),
+  assessment_version: { ...integer, enum: [2] },
+  question_phase: choices('getting_to_know_you', 'thinking', 'strengths', 'values', 'next_steps'),
 };
 const result = {
   assessment_id: uuid,
@@ -115,15 +117,20 @@ const result = {
   professions: array(ref('RecommendedProfession'), { minItems: 1, maxItems: 5 }),
   custom_analysis: array(ref('CustomAnswerAnalysis')),
   personalization: { oneOf: [ref('AiPersonalization'), ref('FallbackPersonalization')] },
+  assessment_version: { ...integer, enum: [2] },
 };
+const requiredProgress = Object.keys(progress).filter((key) => !['assessment_version', 'question_phase'].includes(key));
+const requiredResult = Object.keys(result).filter((key) => key !== 'assessment_version');
 const answerFields = {
   question_id: untrimmed,
   option_id: untrimmed,
+  option_ids: { ...array(untrimmed, { minItems: 1, maxItems: 3 }), uniqueItems: true },
   custom_answer: { ...untrimmed, maxLength: 1000 },
   note: { ...string, maxLength: 1000 },
 };
 const answerChoice = [
   { required: ['option_id'] },
+  { required: ['option_ids'] },
   { required: ['custom_answer'] },
 ];
 const skillLevel = {
@@ -165,14 +172,24 @@ const milestoneFields = {
 };
 const interviewEvaluationStatus = choices('pending', 'ai', 'unavailable');
 const interviewScore = { points: integer, max_points: integer };
+const interviewMode = choices('mixed', 'technical', 'behavioral', 'custom');
+const interviewAnalyticsCounts = object({
+  sessions: integer, in_progress: integer, paused: integer, completed: integer,
+  ended_early: integer, answered: integer, skipped: integer, scored: integer,
+  average_percent: { type: 'number', minimum: 0, maximum: 100, nullable: true },
+});
 const interviewSessionSummary = {
   id: uuid,
   profession: object({ id, slug: string, title: string, career_field: string }),
   difficulty: challengeDifficulty,
   language,
-  status: choices('in_progress', 'completed'),
+  mode: interviewMode,
+  status: choices('in_progress', 'paused', 'completed'),
   processing: bool,
-  progress: object({ answered: { ...integer, minimum: 0, maximum: 6 }, total: { ...integer, enum: [6] } }),
+  progress: object({ answered: { ...integer, minimum: 0, maximum: 6 }, total: { ...integer, enum: [2, 4, 6] } }),
+  skipped: { ...integer, minimum: 0, maximum: 6 },
+  paused_at: { ...dateTime, nullable: true },
+  ended_early_at: { ...dateTime, nullable: true },
   evaluation_status: interviewEvaluationStatus,
   score: { ...object(interviewScore), nullable: true },
   created_at: dateTime,
@@ -180,12 +197,12 @@ const interviewSessionSummary = {
 };
 const interviewQuestion = object({
   id: string,
-  type: choices('behavioral', 'situational', 'technical', 'problem-solving', 'follow_up'),
+  type: choices('behavioral', 'situational', 'technical', 'problem-solving', 'custom', 'follow_up'),
   text: string,
-  source: choices('bank', 'ai', 'fallback'),
-  relevance: choices('profession', 'career_field'),
+  source: choices('bank', 'ai', 'fallback', 'custom'),
+  relevance: choices('profession', 'career_field', 'general', 'custom'),
   provider,
-  reason: fallbackReason,
+  reason: choices(...fallbackReason.enum, 'interview_feedback_reserved'),
 }, ['id', 'type', 'text', 'source', 'relevance']);
 const submissionStatus = choices('submitted', 'evaluating', 'evaluated', 'unavailable');
 const practiceCounts = {
@@ -219,12 +236,28 @@ const resumeEntry = object({
 const resumeSectionNames = ['skills', 'education', 'work_experience', 'projects', 'certifications'];
 const resumeSections = Object.fromEntries(resumeSectionNames.map((section) => [section, array(ref('ResumeEntry'), { maxItems: 25 })]));
 const resumeTitle = { ...untrimmed, maxLength: 120 };
+const resumeEditor = {
+  contact: object({ full_name: nullableText, email: nullableText, phone: nullableText, location: nullableText, website: nullableText }, []),
+  styling: object({
+    template: nullableText, font_family: nullableText,
+    accent_color: { ...nullableText, pattern: '^#[0-9a-fA-F]{6}$' },
+    font_size: { ...integer, minimum: 8, maximum: 24, nullable: true },
+  }, []),
+  custom_sections: array(object({
+    title: { ...string, maxLength: 120 }, content: { ...string, maxLength: 4000 },
+  }), { maxItems: 10 }),
+  draft_progress: object({
+    current_step: { ...nullableText, maxLength: 80 },
+    completed_steps: array({ ...string, maxLength: 80 }, { maxItems: 20, uniqueItems: true }),
+  }, []),
+};
 const resumeSummary = {
   id: uuid, title: resumeTitle, language,
   file_media_type: { ...choices('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null), nullable: true },
   created_at: dateTime, updated_at: dateTime,
+  draft_progress: resumeEditor.draft_progress,
 };
-const resumeUpdate = { title: resumeTitle, language, sections: ref('ResumeSectionUpdate') };
+const resumeUpdate = { title: resumeTitle, language, sections: ref('ResumeSectionUpdate'), ...resumeEditor };
 const resumeContext = { resume_context: ref('ResumeContext') };
 const resumeGuidance = { resume_guidance: ref('ResumeGuidance') };
 const resumeConsent = { ...bool, enum: [true] };
@@ -244,7 +277,7 @@ export const schemas = {
   },
   NotificationList: object({
     notifications: array(object({
-      id, kind: choices('career_recommendations', 'roadmap_created', 'roadmap_completed'),
+      id, kind: choices('career_recommendations', 'roadmap_created', 'roadmap_completed', 'cv_analysis_completed'),
       message: string, related_id: string, created_at: dateTime, read_at: { ...dateTime, nullable: true },
     }), { maxItems: 20 }),
     next_before: { ...id, nullable: true },
@@ -265,8 +298,11 @@ export const schemas = {
   ResumeSectionUpdate: { ...object(resumeSections, []), additionalProperties: false },
   ResumeCreate: { ...object(resumeUpdate, ['title']), additionalProperties: false },
   ResumeUpdate: { ...object(resumeUpdate, []), minProperties: 1, additionalProperties: false },
-  Resume: object({ ...resumeSummary, sections: object(resumeSections), extracted_text: { ...nullableText, maxLength: 40000 } }),
+  Resume: object({ ...resumeSummary, ...resumeEditor, sections: object(resumeSections), extracted_text: { ...nullableText, maxLength: 40000 } }),
   ResumeResponse: object({ resume: ref('Resume') }),
+  ResumeExtraction: object({ contact: resumeEditor.contact, sections: ref('ResumeSectionUpdate'), requires_review: { ...bool, enum: [true] } }),
+  ResumeExtractionResponse: object({ extraction: ref('ResumeExtraction') }),
+  ResumeUploadResponse: object({ resume: ref('Resume'), extraction: ref('ResumeExtraction') }),
   ResumeList: object({ resumes: array(object(resumeSummary), { maxItems: 20 }), next_offset: { ...integer, nullable: true } }),
   ResumeAnalyze: {
     ...object({ consent: resumeConsent, target_role: { ...untrimmed, maxLength: 120 } }, ['consent']),
@@ -282,7 +318,7 @@ export const schemas = {
         'tailor_to_role', 'practice_skill', 'prepare_example', 'check_dates'),
       action: string,
       evidence: {
-        ...object({ section: choices(...resumeSectionNames, 'document'), quote: string, source: choices('resume_claim') }),
+        ...object({ section: choices(...resumeSectionNames, 'custom', 'document'), quote: string, source: choices('resume_claim') }),
         nullable: true,
       },
     }), { minItems: 1, maxItems: 4 }),
@@ -293,7 +329,12 @@ export const schemas = {
     ...object({
       profession_slug: { ...string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 100 },
       difficulty: challengeDifficulty,
-      language: { ...language, default: 'en' },
+      language: { ...language, description: 'Defaults to the account language.' },
+      mode: { ...interviewMode, default: 'mixed' },
+      custom_questions: {
+        ...array({ ...untrimmed, maxLength: 500 }, { minItems: 1, maxItems: 3 }),
+        description: 'Required for custom mode and accepted only in that mode. Submit prompts in the selected language.',
+      },
     }, ['profession_slug', 'difficulty']),
     additionalProperties: false,
   },
@@ -301,6 +342,22 @@ export const schemas = {
     ...object({ question_id: untrimmed, answer: { ...untrimmed, maxLength: 1500 } }),
     additionalProperties: false,
   },
+  InterviewSkip: {
+    ...object({ question_id: untrimmed }),
+    additionalProperties: false,
+  },
+  InterviewAnalytics: object({
+    totals: interviewAnalyticsCounts,
+    by_mode: object({
+      mixed: interviewAnalyticsCounts, technical: interviewAnalyticsCounts,
+      behavioral: interviewAnalyticsCounts, custom: interviewAnalyticsCounts,
+    }, []),
+    recent_scores: array(object({
+      id: uuid, mode: interviewMode, updated_at: dateTime, ended_early: bool,
+      answered: integer, planned: integer, ...interviewScore,
+      percent: { type: 'number', minimum: 0, maximum: 100 },
+    }), { maxItems: 20 }),
+  }),
   InterviewHistory: object({
     sessions: array(object(interviewSessionSummary), { maxItems: 20 }),
     next_offset: { ...integer, nullable: true },
@@ -314,16 +371,21 @@ export const schemas = {
         ...object({
           status: choices('ai', 'unavailable'),
           scope: choices('practice_interview'),
-          provider, cached: bool, reason: fallbackReason,
+          provider, cached: bool, reason: choices(...fallbackReason.enum, 'no_answers'),
+          retry_at: { ...dateTime, description: 'Earliest daily account allowance reset when the limit is enabled.' },
           ...interviewScore,
-          strengths: strings, mistakes: strings, suggestions: strings,
+          strengths: strings, mistakes: strings, suggestions: strings, missing_knowledge: strings,
+          improved_answers: array(object({
+            question_id: string, example: { ...string, maxLength: 480 },
+          }), { maxItems: 3 }),
           criteria: array(object({
             question_id: string, criterion_id: string,
             ...interviewScore,
             evidence: { ...nullableText, maxLength: 180 },
             feedback: { ...string, maxLength: 240 },
             suggestion: { ...nullableText, maxLength: 240 },
-          })),
+            missing_knowledge: { ...nullableText, maxLength: 240 },
+          }, ['question_id', 'criterion_id', 'points', 'max_points', 'evidence', 'feedback', 'suggestion'])),
         }, ['status', 'scope']),
         nullable: true,
       },
@@ -348,6 +410,9 @@ export const schemas = {
     anyOf: Object.keys(patchProperties).map((field) => ({ required: [field] })),
   },
   ProfileResponse: object({ profile: ref('UserProfile') }),
+  CareerPickerOption: object({
+    id, slug: string, title: string, category: nullableText, title_zh: nullableText, category_zh: nullableText,
+  }),
   Career: object({ ...career, tags: strings, is_active: { ...bool, enum: [true] } }),
   MarketPulse: {
     ...object({
@@ -368,31 +433,40 @@ export const schemas = {
     }, []),
     description: 'Catalog metadata stored as JSON. Fields vary by role and additional metadata may appear.',
   },
-  AssessmentStart: object({ language }, []),
-  AssessmentStarted: object({ ...progress, user_id: id, ...token }, [...Object.keys(progress), 'user_id']),
+  AssessmentStart: object({
+    language, assessment_version: { ...integer, enum: [1, 2], default: 2 },
+    life_stage: choices('school', 'university', 'graduate', 'working', 'career_changer'),
+  }, []),
+  AssessmentStarted: object({ ...progress, user_id: id, ...token }, [...requiredProgress, 'user_id']),
   Question: object({
     id: string,
     dimension: string,
     text: string,
     source: choices('bank', 'ai', 'fallback'),
-    allows_custom_answer: { ...bool, enum: [true] },
+    allows_custom_answer: bool,
+    type: choices('scenario', 'multiple_choice', 'yes_no_unsure', 'preference_scale', 'open_ended'),
+    max_selections: { ...integer, enum: [3] },
     options: array(object({ id: string, label: string })),
-  }),
+  }, ['id', 'dimension', 'text', 'source', 'allows_custom_answer', 'options']),
   BankAnswer: { ...object(answerFields, ['question_id']), oneOf: answerChoice },
   AssessmentAnswer: { ...object({ assessment_id: uuid, ...answerFields }, ['assessment_id', 'question_id']), oneOf: answerChoice },
   AssessmentInProgress: object(
     { ...progress, complete: { ...bool, enum: [false] }, clarifications: ref('ClarificationSummary') },
-    [...Object.keys(progress), 'complete'],
+    [...requiredProgress, 'complete'],
   ),
   AssessmentCompleted: object({
     complete: { ...bool, enum: [true] },
-    result: object({ ...result, clarifications: ref('ClarificationSummary') }),
+    result: object({ ...result, clarifications: ref('ClarificationSummary') }, requiredResult),
   }),
   AssessmentEvaluation: object(
     { answers: array(ref('BankAnswer'), { minItems: 15, maxItems: 18 }), language },
     ['answers'],
   ),
-  AssessmentEvaluated: object({ ...result, ...token }, Object.keys(result)),
+  AssessmentEvaluated: object({ ...result, ...token }, requiredResult),
+  AssessmentEvaluatedEnvelope: object({
+    complete: { ...bool, enum: [true] },
+    result: object({ ...result, clarifications: ref('ClarificationSummary') }, requiredResult),
+  }),
   ClarificationSummary: object({
     status: choices('ai', 'mixed', 'fallback'),
     ai_questions: { ...integer, minimum: 0, maximum: 4 },
@@ -409,7 +483,21 @@ export const schemas = {
   Specialization: object({ name: string, ...matchFields, score_basis: choices('relative_to_top_profession') }),
   RecommendedProfession: object({
     ...career, ...matchFields, score_basis: choices('relative_to_top_profession'), ai_explanation: string,
+    analysis: object({
+      evidence: array(ref('CareerEvidence'), { maxItems: 3 }),
+      skill_gaps: array(object({ key: string, name: string, status: choices('missing', 'unrated', 'below_target') }), { maxItems: 3 }),
+      difficulty: string, next_step: string, catalog_education: string,
+    }, ['evidence', 'skill_gaps', 'difficulty', 'next_step']),
+    ai_analysis: object({
+      evidence: array(ref('CareerEvidence'), { maxItems: 3 }),
+      difficulty: string, next_step: string,
+    }),
   }, [...Object.keys(career), ...Object.keys(matchFields), 'score_basis']),
+  CareerEvidence: object({
+    id: string, source: choices('assessment', 'skills', 'resume'),
+    kind: choices('self_reported_ability', 'interest', 'preference', 'reflection', 'recorded_practice', 'self_reported_skill', 'resume_claim'),
+    text: string, prompt: string, level: skillLevel, section: string,
+  }, ['id', 'source', 'kind', 'text']),
   RoadmapStep: object({ phase: string, action: string, outcome: string }),
   AiPersonalization: object({
     status: choices('ai'),
@@ -533,6 +621,7 @@ export const schemas = {
     study_plan: object({ estimated_minutes: integer, estimated_weeks: integer }),
     progress: object({ completed_milestones: integer, total_milestones: integer, completed_estimated_minutes: integer }),
     created_at: dateTime,
+    archived_at: { ...dateTime, nullable: true },
     ...resumeGuidance,
   }, ['id', 'assessment_session_id', 'language', 'profession', 'weekly_study_minutes', 'prioritized_skills',
     'personalization', 'milestones', 'study_plan', 'progress', 'created_at']),
@@ -543,8 +632,9 @@ export const schemas = {
   Challenge: object({
     id: string, career_field: string, profession_slugs: strings, skills: strings, difficulty: challengeDifficulty,
     estimated_minutes: integer, title: string, description: string, instructions: string, expected_deliverable: string,
+    match_basis: choices('shared_skill', 'career_field'),
     rubric: object({ max_points: integer, criteria: array(object({ ...criterion, full_credit_when: string })) }),
-  }),
+  }, ['id', 'career_field', 'profession_slugs', 'skills', 'difficulty', 'estimated_minutes', 'title', 'description', 'instructions', 'expected_deliverable', 'rubric']),
   ChallengeList: object({ language, challenges: array(ref('Challenge')) }),
   ChallengeDetail: object({
     language, challenge: ref('Challenge'), execution_guidance: string, rubric_interpretation: string,

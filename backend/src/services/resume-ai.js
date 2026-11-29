@@ -48,16 +48,24 @@ function withoutContact(value) {
   return value.replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|(?:https?:\/\/|www\.)\S+|(?:\+?\d[\s().-]*){8,}/giu, '[…]');
 }
 
-function resumeEvidence(resume) {
+export function resumeEvidence(resume) {
+  const contact = Object.values(resume.contact ?? {}).filter((value) => typeof value === 'string' && value.length >= 2);
+  function redact(text) {
+    return withoutContact(contact.reduce((value, field) => value.replaceAll(field, '[…]'), text));
+  }
   const entries = Object.entries(resume.sections).flatMap(([section, items]) => items.slice(0, 5).map((entry) => ({
     section,
-    text: [entry.name, entry.organization, entry.dates, entry.details].filter(Boolean).join(' — ').slice(0, 400),
+    text: redact([entry.name, entry.organization, entry.dates, entry.details].filter(Boolean).join(' — ')).slice(0, 400),
+  })));
+  entries.push(...(resume.custom_sections ?? []).slice(0, 5).map(({ title, content }) => ({
+    section: 'custom', text: redact(title + ' — ' + content).slice(0, 400),
   })));
   if (resume.extracted_text) {
     entries.push(...resume.extracted_text.split(/\n+/u).map((text) => text.trim())
-      .filter((text) => text.length >= 12).slice(0, 30).map((text) => ({ section: 'document', text: text.slice(0, 300) })));
+      .filter((text) => text.length >= 12 && !/^(?:name|姓名|location|地址|住址|phone|tel|电话|手机|email|邮箱)[：:]/iu.test(text))
+      .slice(0, 30).map((text) => ({ section: 'document', text: redact(text).slice(0, 300) })));
   }
-  return entries.map(({ section, text }, index) => ({ id: index + 1, section, text: withoutContact(text) }));
+  return entries.map(({ section, text }, index) => ({ id: index + 1, section, text }));
 }
 
 function outputSchema(ids, actions) {
@@ -77,7 +85,7 @@ function outputSchema(ids, actions) {
   };
 }
 
-export async function resumeAdvice(database, userId, resume, use, context = {}, language = resume.language) {
+export async function resumeAdvice(database, userId, resume, use, context = {}, language = resume.language, useAi = true) {
   const evidence = resumeEvidence(resume);
   const actions = adviceByUse[use];
   const ids = [0, ...evidence.map(({ id }) => id)];
@@ -92,7 +100,7 @@ export async function resumeAdvice(database, userId, resume, use, context = {}, 
   if (!evidence.length) {
     return { status: 'fallback', reason: 'no_resume_content', suggestions: suggestions([{ action_id: actions[0], evidence_id: 0 }]) };
   }
-  const result = await generateAssessmentJson({
+  const result = useAi ? await generateAssessmentJson({
     userId, schema: outputSchema(ids, actions), maxOutputTokens: 240, maxAttempts: 2, waitForSlot: true,
     cacheResult: false,
     beforeRequest: () => reserveDailyAiRequest(database, userId),
@@ -108,12 +116,12 @@ export async function resumeAdvice(database, userId, resume, use, context = {}, 
       if (new Set(items.map(({ action_id }) => action_id)).size !== items.length) return undefined;
       return { selected: items.map(({ action_id, evidence_id }) => ({ action_id, evidence_id })) };
     },
-  });
+  }) : { status: 'fallback' };
   if (result.status === 'ai') {
     return { status: 'ai', provider: result.provider, suggestions: suggestions(result.selected) };
   }
   const relevantId = evidence.find(({ section }) => section === 'work_experience' || section === 'projects')?.id ?? evidence[0].id;
-  return { status: 'fallback', reason: result.reason, suggestions: suggestions([
+  return { status: 'fallback', ...(result.reason && { reason: result.reason }), suggestions: suggestions([
     { action_id: actions[0], evidence_id: relevantId },
     { action_id: actions[1], evidence_id: 0 },
   ]) };

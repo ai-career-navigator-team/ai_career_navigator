@@ -1,9 +1,9 @@
 export function careerText(career, locale) {
   const translation = career.market_pulse?.translations?.[locale]
   return {
-    title: translation?.title || career.title,
+    title: translation?.title || (locale === 'zh-CN' && career.title_zh) || career.title,
     summary: translation?.summary || career.summary,
-    field: translation?.career_field || career.market_pulse?.career_field || career.cluster
+    field: translation?.career_field || (locale === 'zh-CN' && career.category_zh) || career.category || career.market_pulse?.career_field || career.cluster
   }
 }
 

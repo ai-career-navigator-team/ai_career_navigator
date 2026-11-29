@@ -102,6 +102,7 @@ export async function verifyPassword(password, encoded) {
 export function optionalAuthentication(database) {
   return async (request, response, next) => {
     const header = request.get('authorization');
+    if (header && !response.get('Cache-Control')) response.set('Cache-Control', 'private, no-store');
     if (!header) return next();
     const match = /^Bearer ([^\s]+)$/i.exec(header);
     if (!match) return next(authError('Authorization must use a bearer token'));

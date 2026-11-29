@@ -3,9 +3,10 @@ import { optionalAuthentication, requireAuthentication } from '../services/auth.
 import { resumeAdvice } from '../services/resume-ai.js';
 import { consentedResume } from '../services/resumes.js';
 import {
-  answerInterview, createInterview, interviewHistory, readInterview, requestInterviewEvaluation,
+  answerInterview, controlInterview, createInterview, deleteInterview, interviewAnalytics, interviewHistory,
+  readInterview, requestInterviewEvaluation, skipInterviewQuestion,
 } from '../services/interviews.js';
-import { skillsError } from '../services/user-skills.js';
+import { skillsBody, skillsError } from '../services/user-skills.js';
 
 export default function createInterviewsRouter(database) {
   const router = Router();
@@ -39,6 +40,14 @@ export default function createInterviewsRouter(database) {
     }
   });
 
+  router.get('/analytics', async (request, response, next) => {
+    try {
+      return response.json(await interviewAnalytics(database, request.auth.userId));
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   router.get('/:id', async (request, response, next) => {
     try {
       const session = await readInterview(database, request.auth.userId, request.params.id);
@@ -57,12 +66,42 @@ export default function createInterviewsRouter(database) {
     }
   });
 
+  for (const action of ['pause', 'resume', 'complete']) {
+    router.post(`/:id/${action}`, async (request, response, next) => {
+      try {
+        const session = await controlInterview(database, request.auth.userId, request.params.id, action);
+        return response.json({ session });
+      } catch (error) {
+        return next(error);
+      }
+    });
+  }
+
+  router.post('/:id/skip', async (request, response, next) => {
+    try {
+      const session = await skipInterviewQuestion(database, request.auth.userId, request.params.id, request.body);
+      return response.json({ session });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.delete('/:id', async (request, response, next) => {
+    try {
+      await deleteInterview(database, request.auth.userId, request.params.id);
+      return response.status(204).end();
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   router.post('/:id/evaluate', async (request, response, next) => {
     try {
       const { userId } = request.auth;
-      const resume = await consentedResume(database, userId, request.body?.resume_context);
+      const { resume_context: resumeContext } = skillsBody(request.body === undefined ? {} : request.body, ['resume_context']);
+      const resume = await consentedResume(database, userId, resumeContext);
       const session = await requestInterviewEvaluation(database, userId, request.params.id);
-      if (resume && !session.processing) {
+      if (resume && !session.processing && session.evaluation?.reason !== 'no_answers') {
         session.resume_guidance = await resumeAdvice(database, userId, resume, 'interview_simulator', {
           profession: session.profession.title,
           difficulty: session.difficulty,

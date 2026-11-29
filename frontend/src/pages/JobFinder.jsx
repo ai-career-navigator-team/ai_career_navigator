@@ -4,6 +4,7 @@ import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
 import { httpsLink, pathId, useMutation } from '../components/connected/requests'
+import { careerText } from '../lib/careers'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 import magnifier from '../assets/opportunity-hub/opportunity-magnifier.png'
@@ -52,6 +53,10 @@ export default function JobFinder() {
   const { t, locale } = useLocale()
   const { user } = useSession()
   const [query, setQuery] = useState(null)
+  const [profession, setProfession] = useState('')
+  const careers = useDemoResource('/api/careers?view=picker')
+  const professions = (careers.data ?? []).map((item) => ({ slug: item.slug, title: careerText(item, locale).title }))
+    .sort((left, right) => left.title.localeCompare(right.title, locale))
   const search = useDemoResource(query ? endpoint + '/search?' + new URLSearchParams({ ...query, language: locale }) : null)
   const saved = useDemoResource(!user.is_guest ? endpoint + '/saved' : null)
   const mutation = useMutation()
@@ -91,7 +96,11 @@ export default function JobFinder() {
         setQuery(next)
       }
     }}>
-      <label>{t('Keyword', '关键词')}<input name="q" maxLength={120} /></label>
+      <label>{t('Keyword', '关键词')}<input name="q" maxLength={120} disabled={Boolean(profession)} /></label>
+      <label>{t('Profession', '职业')}<select name="profession_slug" value={profession} disabled={!careers.data} onChange={(event) => setProfession(event.target.value)}>
+        <option value="">{t('Use keyword search', '使用关键词搜索')}</option>
+        {professions.map(({ slug, title }) => <option key={slug} value={slug}>{title}</option>)}
+      </select></label>
       <label>{t('Location', '地点')}<input name="location" maxLength={120} /></label>
       <label>{t('Opportunity type', '机会类型')}<select name="kind">
         <option value="">{t('All', '全部')}</option><option value="job">{t('Jobs', '工作')}</option>
@@ -99,6 +108,7 @@ export default function JobFinder() {
       </select></label>
       <button disabled={search.loading}>{t('Search vacancies', '搜索职位')}</button>
     </form>
+    <RequestState {...careers} retry={careers.reload} />
     <RequestState {...search} retry={search.reload} />
     {search.data?.availability === 'not_configured' && <p>{t('Live vacancy search is unavailable. You can still track a job by its link.', '实时职位搜索暂不可用，你仍可通过链接跟踪职位。')}</p>}
     {search.data?.availability === 'available' && !search.data.vacancies.length && <p>{t('No vacancies match these filters.', '没有符合筛选条件的职位。')}</p>}

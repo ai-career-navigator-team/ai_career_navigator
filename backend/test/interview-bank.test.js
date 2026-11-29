@@ -24,3 +24,25 @@ test('interview bank supports every field and difficulty in both languages', () 
   assert.equal(first.question.id, 'iq-ta-review-feedback');
   assert.equal(first.question.relevance, 'profession');
 });
+
+test('technical and behavioral sets have three mode-appropriate prompts in both languages', () => {
+  for (const [mode, types] of [
+    ['technical', ['technical', 'problem-solving']],
+    ['behavioral', ['behavioral', 'situational']],
+  ]) {
+    for (const career_field of bank.careerFields) {
+      for (const difficulty of INTERVIEW_DIFFICULTIES) {
+        const profession = { slug: 'no-specific-questions', career_field };
+        const english = interviewRounds(profession, difficulty, 'en', mode);
+        const chinese = interviewRounds(profession, difficulty, 'zh-CN', mode);
+        assert.equal(new Set(english.map(({ question }) => question.id)).size, 3);
+        assert.deepEqual(english.map(({ question }) => question.id), chinese.map(({ question }) => question.id));
+        assert.ok(english.some(({ question }) => question.relevance === 'career_field'));
+        for (const { question } of chinese) {
+          assert.ok(types.includes(question.type));
+          assert.match(question.text, /\p{Script=Han}/u);
+        }
+      }
+    }
+  }
+});

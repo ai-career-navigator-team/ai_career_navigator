@@ -115,9 +115,9 @@ export async function compareUserSkills(database, userId, raw) {
   );
   if (rows.length !== careerIds.length) throw skillsError(404, 'One or more active careers were not found');
   const byId = new Map(rows.map((role) => [role.id, role]));
-  const comparison = compareSkillsToCareers(await listUserSkills(database, userId), careerIds.map((id) => byId.get(id)));
   const { rows: profiles } = await database.query('SELECT preferred_language, career_goals FROM users WHERE id = $1', [userId]);
   const selectedLanguage = language || profiles[0]?.preferred_language || 'en';
+  const comparison = compareSkillsToCareers(await listUserSkills(database, userId), careerIds.map((id) => byId.get(id)), selectedLanguage);
   const gaps = comparison.prioritized_gaps.slice(0, MAX_GUIDANCE_GAPS);
   const base = { ...comparison, language: selectedLanguage };
   if (resume) {

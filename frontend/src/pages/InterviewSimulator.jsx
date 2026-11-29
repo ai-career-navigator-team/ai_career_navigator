@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
-import { careerText, searchCareers } from '../lib/careers'
+import { careerText } from '../lib/careers'
 import { apiErrorText, useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 
@@ -54,9 +54,10 @@ function InterviewSetup({ mode }) {
   const { t, locale } = useLocale()
   const { request } = useSession()
   const navigate = useNavigate()
-  const catalog = useDemoResource('/api/careers')
+  const catalog = useDemoResource('/api/careers?view=picker')
   const [profession, setProfession] = useState('')
   const [filter, setFilter] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [category, setCategory] = useState('')
   const [difficulty, setDifficulty] = useState('beginner')
   const [prompts, setPrompts] = useState(['', '', ''])
@@ -64,10 +65,17 @@ function InterviewSetup({ mode }) {
   const customQuestions = prompts.map((prompt) => prompt.trim()).filter(Boolean)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchQuery(filter.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [filter])
+
+  const search = useDemoResource(searchQuery ? '/api/careers?' + new URLSearchParams({ view: 'picker', q: searchQuery }) : null)
   const roles = catalog.data ?? []
-  const categories = [...new Map(roles.map((career) => [career.market_pulse?.career_field || career.cluster, careerText(career, locale).field]))]
-  const filtered = roles.filter((career) => !category || (career.market_pulse?.career_field || career.cluster) === category)
-  const careers = (filter.trim() ? searchCareers(filtered, filter, locale, filtered.length) : filtered)
+  const categories = [...new Map(roles.map((career) => [career.category, careerText(career, locale).field]))]
+  const searching = Boolean(filter.trim()) && (filter.trim() !== searchQuery || search.loading)
+  const matches = filter.trim() ? (searching || search.error ? [] : search.data ?? []) : roles
+  const careers = matches.filter((career) => !category || career.category === category)
     .map((career) => ({ slug: career.slug, ...careerText(career, locale) }))
     .sort((left, right) => left.title.localeCompare(right.title, locale))
 
@@ -97,6 +105,7 @@ function InterviewSetup({ mode }) {
     <div className="interview-setup-heading"><h2>{t(...interviewModes[mode])}</h2>
     <p>{t('Practice answering interview questions and follow-ups for a profession.', '练习回答指定职业的面试问题和追问。')}</p></div>
     <RequestState {...catalog} retry={catalog.reload} />
+    {filter.trim() && <RequestState loading={searching} error={search.error} retry={search.reload} />}
     <form className="interview-setup-form interview-setup-panel" onSubmit={start}>
       <div className="interview-history-filter-grid">
       <label>{t('Profession', '职业')}
@@ -133,7 +142,7 @@ function InterviewSetup({ mode }) {
           }} />
         </div>)}
       </fieldset>}
-      {catalog.data && !careers.length && <p role="status">{t('No matching professions.', '没有匹配的职业。')}</p>}
+      {catalog.data && !searching && (!filter.trim() || !search.error) && !careers.length && <p role="status">{t('No matching professions.', '没有匹配的职业。')}</p>}
       <button className="interview-primary" disabled={!profession || busy || (custom && !customQuestions.length)}>{busy ? t('Starting…', '正在开始…') : t('Start interview', '开始面试')}</button>
     </form>
     {error?.status === 409

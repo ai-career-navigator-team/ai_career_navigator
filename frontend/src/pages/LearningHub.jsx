@@ -4,7 +4,7 @@ import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
 import { pathId, useMutation } from '../components/connected/requests'
-import { careerFieldLabel } from '../lib/careers'
+import { careerFieldLabel, careerText } from '../lib/careers'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 
@@ -82,11 +82,17 @@ function Library() {
   const [mode, setMode] = useState(() => new URLSearchParams(window.location.search).get('view') === 'practice' ? 'practice' : 'catalog')
   const [field, setField] = useState('')
   const [query, setQuery] = useState('')
-  const reference = useDemoResource('/api/learning/resources?language=' + locale)
-  const practice = useDemoResource(mode === 'practice' ? challenges + '?language=' + locale : null)
+  const [profession, setProfession] = useState('')
+  const careers = useDemoResource('/api/careers?view=picker')
+  const filters = new URLSearchParams({ language: locale, ...(profession ? { profession_slug: profession } : {}) })
+  const reference = useDemoResource('/api/learning/resources?' + filters)
+  const practice = useDemoResource(mode === 'practice' ? challenges + '?' + filters : null)
   const progress = useDemoResource(!user.is_guest ? progressPath + '?language=' + locale : null)
   const mutation = useMutation()
-  const fields = [...new Set(reference.data?.resources.flatMap((item) => item.careerFields) ?? [])]
+  const fields = [...new Set(careers.data?.map((item) => item.category).filter(Boolean) ?? [])]
+  const professions = (careers.data ?? []).filter((item) => !field || item.category === field)
+    .map((item) => ({ slug: item.slug, title: careerText(item, locale).title }))
+    .sort((left, right) => left.title.localeCompare(right.title, locale))
   const progressById = new Map(progress.data?.progress.map((item) => [item.resource_id, item]))
   const entries = reference.data?.resources.filter((item) => (!field || item.careerFields.includes(field)) &&
     (!query.trim() || [item.title, item.provider, ...item.skills].some((text) => text.toLowerCase().includes(query.trim().toLowerCase()))) &&
@@ -103,19 +109,26 @@ function Library() {
         <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
     </div>
     <div className="connected-tools connected-filters">
-      <label>{t('Career field', '职业领域')} <select value={field} onChange={(event) => setField(event.target.value)}>
+      <label>{t('Career field', '职业领域')} <select value={field} onChange={(event) => { setField(event.target.value); setProfession('') }}>
         <option value="">{t('All fields', '所有领域')}</option>
         {fields.map((item) => <option key={item} value={item}>{careerFieldLabel(item, locale)}</option>)}
       </select></label>
+      <label>{t('Profession', '职业')} <select value={profession} disabled={!careers.data} onChange={(event) => setProfession(event.target.value)}>
+        <option value="">{t('All professions', '所有职业')}</option>
+        {professions.map(({ slug, title }) => <option key={slug} value={slug}>{title}</option>)}
+      </select></label>
       <label>{t('Search', '搜索')} <input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
     </div>
+    <RequestState {...careers} retry={careers.reload} />
     <RequestState {...reference} retry={reference.reload} />
     <RequestState {...progress} retry={progress.reload} />
     <MutationStatus mutation={mutation} />
     {mode === 'practice' ? <>
       <RequestState {...practice} retry={practice.reload} />
       {tasks?.length === 0 && <p>{t('No matching challenges.', '没有匹配的挑战。')}</p>}
-      <ul className="career-demo-results">{tasks?.map((task) => <li key={task.id}><Link to={'/learning-hub/' + task.id}>{task.title}</Link><p>{task.description}</p></li>)}</ul>
+      <ul className="career-demo-results">{tasks?.map((task) => <li key={task.id}><Link to={'/learning-hub/' + task.id}>{task.title}</Link><p>{task.description}</p>
+        {task.match_basis && <p>{task.match_basis === 'shared_skill' ? t('Related skills practice', '相关技能练习') : t('Related career-field practice', '相关职业领域练习')}</p>}
+      </li>)}</ul>
     </> : <>
       {entries?.length === 0 && !progress.loading && !progress.error && <p>{t('No matching resources.', '没有匹配的资源。')}</p>}
       <ul className="career-demo-results">{entries?.map((item) => {

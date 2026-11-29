@@ -124,27 +124,37 @@ test('challenge discovery, submission, evaluation and My Skills work against Pos
       const careers = await request('/api/careers');
       assert.ok(careers.data.length >= 250);
       const startedAssessment = await request('/api/assessment/start', {
-        method: 'POST', identity: 0, body: { language: 'zh-CN' },
+        method: 'POST', identity: 0, body: { language: 'zh-CN', life_stage: 'school' },
       });
       assert.equal(startedAssessment.status, 201);
       const assessmentId = startedAssessment.data.assessment_id;
       const questionIds = [];
+      const questionTypes = {};
       let step = startedAssessment.data;
-      for (let index = 0; index < 18; index += 1) {
+      assert.equal(step.progress.target, 25);
+      for (let index = 0; index < 25; index += 1) {
         questionIds.push(step.question.id);
         assert.match(step.question.text, /\p{Script=Han}/u);
+        const { type, options } = step.question;
+        questionTypes[type] = (questionTypes[type] || 0) + 1;
+        const value = type === 'open_ended' ? { custom_answer: '我喜欢摄影，也想了解统计。我不喜欢编程。' }
+          : type === 'multiple_choice' ? { option_ids: options.slice(0, 2).map(({ id }) => id) }
+            : { option_id: options[0].id };
         const answer = await request('/api/assessment/answer', {
           method: 'POST',
           identity: 0,
-          body: { assessment_id: assessmentId, question_id: step.question.id, option_id: step.question.options[0].id },
+          body: { assessment_id: assessmentId, question_id: step.question.id, ...value },
         });
         assert.equal(answer.status, 200);
         step = answer.data;
       }
       assert.equal(step.complete, true);
-      assert.equal(new Set(questionIds).size, 18);
-      assert.ok(questionIds.slice(6, 14).every((id) => id.startsWith('bank-')));
-      assert.equal(step.result.clarifications.status, 'fallback');
+      assert.equal(new Set(questionIds).size, 25);
+      assert.deepEqual(questionTypes, { scenario: 7, multiple_choice: 6, yes_no_unsure: 5, preference_scale: 4, open_ended: 3 });
+      assert.equal(step.result.assessment_version, 2);
+      assert.equal(step.result.personalization.status, 'fallback');
+      assert.equal(step.result.custom_analysis.length, 3);
+      assert.ok(step.result.professions[0].analysis.evidence.length);
       const persisted = await database.query('SELECT answers FROM quiz_sessions WHERE id = $1 AND user_id = $2', [
         step.result.session_id, owner.id,
       ]);
