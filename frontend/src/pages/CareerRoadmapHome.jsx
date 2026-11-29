@@ -3,18 +3,20 @@ import {
   ChevronRight,
   Compass,
   Folder,
-  Menu,
   Route
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import careerMascot from '../assets/mascot.png'
 import careerRoadImage from '../assets/career-roadmap-road.png'
+import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import '../styles/career-roadmap-home.css'
 
 const roadmapCards = [
   {
     title: 'AI Roadmap Generator',
     description: 'Career Path · Career Transition · Career Growth · Custom Roadmap',
-    Icon: Route
+    Icon: Route,
+    to: '/roadmap/generator'
   },
   {
     title: 'My Roadmaps',
@@ -33,9 +35,9 @@ const roadmapCards = [
   }
 ]
 
-function RoadmapNavigationCard({ title, description, Icon }) {
-  return (
-    <article className="career-roadmap-card">
+function RoadmapNavigationCard({ title, description, Icon, to }) {
+  const cardContent = (
+    <>
       <span className="career-roadmap-card-icon" aria-hidden="true">
         <Icon size={22} strokeWidth={1.8} />
       </span>
@@ -49,8 +51,18 @@ function RoadmapNavigationCard({ title, description, Icon }) {
         strokeWidth={1.8}
         aria-hidden="true"
       />
-    </article>
+    </>
   )
+
+  if (to) {
+    return (
+      <Link to={to} className="career-roadmap-card career-roadmap-card-link">
+        {cardContent}
+      </Link>
+    )
+  }
+
+  return <article className="career-roadmap-card">{cardContent}</article>
 }
 
 function CareerRoadmapHome() {
@@ -75,19 +87,7 @@ function CareerRoadmapHome() {
         <img className="career-roadmap-mascot" src={careerMascot} alt="" />
       </div>
 
-      <header className="career-roadmap-header">
-        <Menu
-          className="career-roadmap-menu-icon"
-          size={25}
-          strokeWidth={2}
-          aria-hidden="true"
-        />
-        <img className="career-roadmap-header-logo" src={careerMascot} alt="" />
-        <p className="career-roadmap-brand" aria-label="AI Career Roadmap">
-          <span>AI Career</span>
-          <span className="career-roadmap-brand-highlight">Roadmap</span>
-        </p>
-      </header>
+      <CareerRoadmapHeader />
 
       <main className="career-roadmap-main">
         <section className="career-roadmap-content" aria-labelledby="career-roadmap-title">

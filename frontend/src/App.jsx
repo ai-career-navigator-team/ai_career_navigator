@@ -21,9 +21,11 @@ import Settings from './pages/Settings'
 
 import AIAssistant from './pages/AIAssistant'
 import CareerRoadmapHome from './pages/CareerRoadmapHome'
+import CareerRoadmapGenerator from './pages/CareerRoadmapGenerator'
 
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
+  { path: '/roadmap/generator', element: <CareerRoadmapGenerator /> },
   { path: '/roadmap', element: <CareerRoadmapHome /> },
   { path: '/dashboard', element: <Dashboard /> },
   {
