@@ -82,9 +82,24 @@
   background: rgba(255, 255, 255, 0.7);
 }
 
-.career-match-header__icon {
+.career-match-header__home-link {
+  display: grid;
+  width: 36px;
+  height: 32px;
   flex: 0 0 auto;
-  color: var(--career-match-yellow);
+  place-items: center;
+}
+
+.career-match-header__home-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.career-match-header__home-link:focus-visible {
+  outline: 2px solid var(--career-match-yellow);
+  outline-offset: 3px;
 }
 
 .career-match-header__title {
