@@ -1,3 +1,4 @@
+import ProfessionAnalysis from '../career-match/ProfessionAnalysis'
 import DashboardLayout from '../dashboard/DashboardLayout'
 import { careerText } from '../../lib/careers'
 import { apiErrorText, useLocale } from '../../lib/locale'
@@ -41,6 +42,7 @@ export function Recommendations({ data }) {
           {summary && <p>{summary}</p>}
           {career.reason && <p>{career.reason}</p>}
           {career.ai_explanation && <p>{career.ai_explanation}</p>}
+          <ProfessionAnalysis career={career} />
         </li>
       })}
     </ul>

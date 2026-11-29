@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import DemoPanel, { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
+import CareerMatchDetails from '../components/career-match/CareerMatchDetails'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
@@ -41,10 +42,7 @@ export default function CareerMatch() {
       </button>}
       <h2>{t('Recommended professions', '推荐职业')}</h2>
       <div lang={data.language}><Recommendations data={data} /></div>
-      {data.skill_gaps?.prioritized_gaps?.length > 0 && <>
-        <h2>{t('Skills to explore', '可以发展的技能')}</h2>
-        <ul>{data.skill_gaps.prioritized_gaps.map((gap) => <li key={gap.key}>{gap.name}</li>)}</ul>
-      </>}
+      <CareerMatchDetails data={data} />
     </>}
   </DemoPanel>
 }

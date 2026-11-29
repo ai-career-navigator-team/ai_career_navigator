@@ -438,3 +438,14 @@
 .career-test-home .dashboard-main {
   background: var(--ct-gradient-soft);
 }
+
+.career-test .career-demo > progress {
+  width: min(100%, 36rem);
+  accent-color: var(--ct-text);
+}
+
+.career-test .assessment-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ct-space-lg);
+}
