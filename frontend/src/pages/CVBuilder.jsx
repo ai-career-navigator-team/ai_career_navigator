@@ -9,6 +9,7 @@ import MyCVs from '../components/cv-builder/my-cvs/MyCVs'
 import CVManagementDialog from '../components/cv-builder/my-cvs/CVManagementDialog'
 import ResumeExtractionDialog from '../components/cv-builder/my-cvs/ResumeExtractionDialog'
 import CVViewer from '../components/cv-builder/my-cvs/CVViewer'
+import ScoredCVAnalysis from '../components/cv-builder/ScoredCVAnalysis'
 import ResumeAnalysis from '../components/cv-builder/ResumeAnalysis'
 import CreateCV from '../components/cv-builder/create-cv/CreateCV'
 import DOCXExportDialog from '../components/cv-builder/create-cv/studio/export/DOCXExportDialog'
@@ -180,7 +181,8 @@ export default function CVBuilder() {
           record={editing} onBack={() => setActiveView(returnView)} onSave={saveCV} />}
         {activeView === 'my-cvs' && <MyCVs cvs={cvs} loading={loadState === 'loading'} onBack={() => setActiveView('home')}
           onCreate={() => openEditor()} {...cardActions} />}
-        {['analyze', 'optimize'].includes(activeView) && <ResumeAnalysis cvs={cvs} selected={featureCV}
+        {activeView === 'analyze' && <ScoredCVAnalysis cvs={cvs} selected={featureCV} onBack={() => setActiveView(returnView)} />}
+        {activeView === 'optimize' && <ResumeAnalysis cvs={cvs} selected={featureCV}
           repository={repository} onBack={() => setActiveView(returnView)} />}
         {dialog?.action === 'extraction' && <ResumeExtractionDialog extraction={dialog.extraction}
           onClose={() => setDialog(null)} onApply={async (selection) => {
