@@ -14,6 +14,7 @@ import './styles/integration.css'
 
 const MyProfile = lazy(() => import('./pages/MyProfile'))
 const Settings = lazy(() => import('./pages/Settings'))
+const MySkills = lazy(() => import('./pages/MySkills'))
 const CareerTest = lazy(() => import('./pages/CareerTest'))
 const CareerMatch = lazy(() => import('./pages/CareerMatch'))
 const InterviewSimulator = lazy(() => import('./pages/InterviewSimulator'))
@@ -46,6 +47,8 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/session" element={<InterviewSimulator view="session" />} />
         <Route path="/interview-simulator/results/:id" element={<InterviewSimulator view="results" />} />
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
+        <Route path="/my-skills" element={<MySkills />} />
+        <Route path="/my-skills/profile" element={<MySkills profile />} />
         <Route path="/profile" element={<MyProfile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/resume" element={<CVBuilder />} />

@@ -53,6 +53,7 @@ const mainMenu = [
     label: 'My Skills',
     labelZh: '我的技能',
     path: '/my-skills',
+    registeredOnly: true,
     icon: GraduationCap
   },
   {
@@ -106,7 +107,7 @@ const mainMenu = [
 // 02. ACCOUNT NAVIGATION
 // ==========================================
 
-const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant', '/career-test', '/career-match', '/interview-simulator'])
+const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant', '/career-test', '/career-match', '/interview-simulator', '/my-skills'])
 
 const accountMenu = [
   {

@@ -47,7 +47,7 @@ function SignUp() {
   const navigate = useNavigate()
   const { state } = useLocation()
   const returnTo = typeof state?.returnTo === 'string' &&
-    /^\/(?:resume|profile|settings|ai-assistant|interview-simulator)(?:[/?]|$)/.test(state.returnTo)
+    /^\/(?:resume|profile|settings|my-skills|ai-assistant|interview-simulator)(?:[/?]|$)/.test(state.returnTo)
     ? state.returnTo : '/dashboard'
   const [pending, setPending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
