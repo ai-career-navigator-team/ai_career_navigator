@@ -137,7 +137,7 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
       ) : (
         <>
           {profile?.partial && <p className="career-profile-status">Some profile sections are unavailable.</p>}
-          <CareerProfileSections key={selected?.sessionId} sections={profile?.sections} />
+          <CareerProfileSections key={selected?.sessionId} sections={profile?.sections} riasec={profile?.riasec} />
           <footer className="career-profile-actions">
             {status === 'empty' && !children && <Link className="career-test-completion-button" to="/career-test/assessment">Start Assessment</Link>}
             {canViewResults && (children ? (

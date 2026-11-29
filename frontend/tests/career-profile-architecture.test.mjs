@@ -140,20 +140,22 @@ test('explicit historical selection retains its completion identity and never fa
   assert.equal(missing.retake, undefined)
 })
 
+const { prepareRiasecPresentation } = await server.ssrLoadModule('/src/services/careerProfile/riasecPresentation.js')
+
 test('profile sections render five expanded, accessible controls and preserve zero versus absent scores', async () => {
   const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
   const markup = renderToStaticMarkup(createElement(Sections, {
     sections: {
       careerPersonality: { summary: '<img src=x> العربية' },
-      riasecProfile: { scores: { realistic: 0 } }
-    }
+    },
+    riasec: prepareRiasecPresentation({ scores: { realistic: 0 } })
   }))
   assert.equal((markup.match(/aria-expanded="true"/g) ?? []).length, 5)
   const controls = [...markup.matchAll(/aria-controls="([^"]+)"/g)].map(match => match[1])
   assert.equal(new Set(controls).size, 5)
   assert.ok(controls.every(id => markup.includes(`id="${id}" class="career-profile-card-content"`)))
-  assert.match(markup, /<dt>Realistic<\/dt><dd>0<\/dd>/)
-  assert.match(markup, /<dt>Investigative<\/dt><dd>Unavailable<\/dd>/)
+  assert.match(markup, /Realistic<\/span><span><bdi>0<\/bdi>/)
+  assert.match(markup, /Investigative<\/span><span>Unavailable<\/span>/)
   assert.match(markup, /&lt;img src=x&gt; العربية/)
   assert.doesNotMatch(markup, /<img| hidden=/)
 })
@@ -192,4 +194,53 @@ test('historical personality preview returns only the selected assessment’s va
   const partial = await withoutSummary.service.current(withoutSummary.workspaceId)
   assert.equal(partial.profile.sections.careerPersonality.summary, undefined)
   assert.ok(partial.profile.sections.careerPersonality.characteristics.length)
+})
+
+test('RIASEC honors verified bounds and dominance policy and never fills missing axes', () => {
+  const scores = { realistic: -2, investigative: 0, artistic: 4, social: 1, enterprising: 4, conventional: 2 }
+  const resolve = (min = -2, max = 4, dominance) => () => ({ min, max, unit: 'points', dominance })
+  const project = (values, resolver) => prepareRiasecPresentation({ scores: values, methodology: 'known' }, 'v1', resolver)
+  const unknown = project(scores)
+  assert.deepEqual(unknown.dimensions.map(dimension => dimension.score), Object.values(scores))
+  assert.ok(unknown.dimensions.every(dimension => dimension.position === null))
+  assert.equal(unknown.chart, false)
+  assert.deepEqual(unknown.dominant, [])
+  const valid = project(scores, resolve(-2, 4, 'highest-score'))
+  assert.equal(valid.chart, true)
+  assert.deepEqual(valid.dominant.map(({ id }) => id), ['artistic', 'enterprising'])
+  assert.equal(valid.dimensions[0].position, 0)
+  assert.equal(valid.dimensions[1].position, 1 / 3)
+  assert.deepEqual(project(scores, resolve()).dominant, [])
+  const invalid = project(scores, resolve(0, 4, 'highest-score'))
+  assert.equal(invalid.chart, false)
+  assert.equal(invalid.dimensions[0].score, null)
+  assert.equal(invalid.dimensions[1].score, 0)
+  assert.equal(project({ realistic: 0 }, resolve()).chart, false)
+  const flat = Object.fromEntries(Object.keys(scores).map(key => [key, 0]))
+  assert.deepEqual(project(flat, resolve(-2, 4, 'highest-score')).dominant, [])
+})
+
+test('RIASEC historical profiles display only their own verified scores and interpretation', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('riasec-history')
+  const current = await service.current(workspaceId)
+  const earlier = await service.current(workspaceId, undefined, current.history.entries.at(-1).sessionId)
+  assert.deepEqual(current.profile.riasec.dominant.map(({ id }) => id), ['conventional'])
+  assert.deepEqual(earlier.profile.riasec.dominant.map(({ id }) => id), ['artistic', 'enterprising'])
+  assert.match(earlier.profile.riasec.interpretation, /earlier/)
+  assert.match(current.profile.riasec.interpretation, /later/)
+})
+
+test('RIASEC renders six disclosures, with charts and bars limited to supported inputs', async () => {
+  const { default: Riasec } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileRiasec.jsx')
+  const render = profile => renderToStaticMarkup(createElement(Riasec, { profile }))
+  const markup = render(prepareRiasecPresentation({
+    scores: { realistic: 0 }, interpretation: '<strong>تفسير</strong>', methodology: 'known'
+  }, 'v1', () => ({ min: 0, max: 5, unit: 'points' })))
+  assert.equal((markup.match(/<summary>/g) ?? []).length, 6)
+  assert.equal((markup.match(/class="career-profile-riasec-bar"/g) ?? []).length, 1)
+  assert.match(markup, /0 points/)
+  assert.match(markup, /&lt;strong&gt;تفسير&lt;\/strong&gt;/)
+  assert.doesNotMatch(markup, /RIASEC Radar Chart|Dominant Interests/)
+  assert.match(render(), /RIASEC scores are not available yet/)
+  assert.doesNotMatch(render(), /class="career-profile-riasec-bar"/)
 })

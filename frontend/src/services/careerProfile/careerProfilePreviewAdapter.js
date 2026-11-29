@@ -7,14 +7,15 @@ const workspaceId = 'isolated-career-profile-demo'
 const scenarios = new Set([
   'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
   'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
-  'personality-no-summary', 'personality-unavailable', 'personality-history'
+  'personality-no-summary', 'personality-unavailable', 'personality-history',
+  'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history'
 ])
 
 export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history'].includes(scenario) ? 3 : 1
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
     const completedAt = `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -69,6 +70,16 @@ export function createCareerProfilePreview(scenario) {
         methodology: 'profile-fixture-axis',
         scores: { realistic: index, ...(scenario !== 'gaps' && { investigative: 4 }) }
       }
+      if (scenario.startsWith('riasec-')) sections.riasecProfile = {
+        methodology: scenario === 'riasec-unknown-scale' ? 'unrecognized-fixture-axis' : 'profile-fixture-axis',
+        scores: scenario === 'riasec-partial' ? { realistic: 0, investigative: 4 } : {
+          realistic: 0, investigative: 4, artistic: index === 0 ? 5 : 2,
+          social: 3, enterprising: index === 0 ? 5 : 3, conventional: index === 0 ? 1 : 5
+        },
+        interpretation: index === 0
+          ? 'Synthetic illustrative interpretation for the earlier score pattern.'
+          : 'Synthetic illustrative interpretation for the later score pattern.'
+      }
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }
@@ -91,7 +102,7 @@ export function createCareerProfilePreview(scenario) {
       })), incompatibleCount: 0 }
     },
     resolveScale: (version, methodology) => ['profile-fixture-v1', 'profile-fixture-alternate'].includes(version) &&
-      methodology === 'profile-fixture-axis' ? { unit: 'synthetic points', min: 0, max: 5 } : undefined
+      methodology === 'profile-fixture-axis' ? { unit: 'synthetic points', min: 0, max: 5, dominance: 'highest-score' } : undefined
   })
 
   function makeDraft(session) {

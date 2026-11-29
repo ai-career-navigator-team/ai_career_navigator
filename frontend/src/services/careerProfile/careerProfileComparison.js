@@ -1,11 +1,9 @@
-const dimensions = ['realistic', 'investigative', 'artistic', 'social', 'enterprising', 'conventional']
+import { resolveRiasecScale, riasecDimensions } from './riasecPresentation'
+
+const dimensions = riasecDimensions.map(({ id }) => id)
 
 function scaleFor(profile, resolveScale) {
-  const methodology = profile.sections.riasecProfile?.methodology
-  if (!profile.versions.methodology || !methodology) return null
-  const scale = resolveScale?.(profile.versions.methodology, methodology)
-  if (!scale?.unit || !Number.isFinite(scale.min) || !Number.isFinite(scale.max) || scale.min >= scale.max) return null
-  return scale
+  return resolveRiasecScale(profile.versions.methodology, profile.sections.riasecProfile?.methodology, resolveScale)
 }
 
 function scoreFor(profile, dimension, scale) {

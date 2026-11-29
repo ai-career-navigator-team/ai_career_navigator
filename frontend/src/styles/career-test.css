@@ -1640,23 +1640,13 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   padding-inline-start: var(--ct-space-lg);
 }
 
-.career-test .career-profile-card-content h3,
-.career-test .career-profile-dimensions dt {
+.career-test .career-profile-card-content h3 {
   font: var(--ct-type-label);
 }
 
-.career-test .career-profile-dimensions,
 .career-test .career-profile-groups {
   display: grid;
   gap: var(--ct-space-sm) var(--ct-space-lg);
-}
-
-.career-test .career-profile-dimensions {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-}
-
-.career-test .career-profile-dimensions dd {
-  font: var(--ct-type-caption);
 }
 
 .career-test .career-profile-groups {
@@ -1804,4 +1794,94 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   border-color: var(--ct-border);
   background: var(--ct-surface);
   color: var(--ct-text);
+}
+
+.career-test .career-profile-riasec {
+  display: grid;
+  gap: var(--ct-space-md);
+}
+
+.career-test .career-profile-riasec section {
+  min-inline-size: 0;
+}
+
+.career-test .career-profile-riasec p {
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-profile-riasec h3 {
+  color: var(--ct-text);
+  margin-block-end: var(--ct-space-sm);
+}
+
+.career-test .career-profile-riasec-radar {
+  background: #f7f5ff;
+  border-radius: 12px;
+  padding: var(--ct-space-sm);
+}
+
+.career-test .career-profile-riasec-radar svg {
+  display: block;
+  inline-size: min(100%, 23rem);
+  margin-inline: auto;
+  color: #332483;
+  font: 600 12px sans-serif;
+  fill: currentColor;
+}
+
+.career-test .career-profile-riasec-grid {
+  fill: none;
+  stroke: #a99ecb;
+}
+
+.career-test .career-profile-riasec-shape {
+  fill: rgb(76 52 178 / 24%);
+  stroke: #4c34b2;
+  stroke-width: 2;
+}
+
+.career-test .career-profile-riasec-dimensions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--ct-space-sm);
+  margin-block-start: var(--ct-space-sm);
+  align-items: start;
+}
+
+.career-test .career-profile-riasec-dimension {
+  min-inline-size: 0;
+  border: 1px solid #ded8ef;
+  border-radius: 8px;
+  padding: var(--ct-space-sm) var(--ct-space-sm);
+}
+
+.career-test .career-profile-riasec-dimension summary {
+  cursor: pointer;
+  padding-block: var(--ct-space-sm);
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-profile-riasec-dimension summary span + span {
+  margin-inline-start: var(--ct-space-sm);
+  color: #514768;
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-profile-riasec-dimension summary:focus-visible {
+  outline: 2px solid #4c34b2;
+  outline-offset: 2px;
+}
+
+.career-test .career-profile-riasec-bar {
+  background: #ebe6f6;
+  border-radius: 1rem;
+  block-size: 0.375rem;
+  margin-block: var(--ct-space-sm);
+}
+
+.career-test .career-profile-riasec-bar span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: #4c34b2;
 }

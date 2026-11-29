@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Brain, ChartNoAxesColumn, ChevronDown, Compass, Sparkles, Target } from 'lucide-react'
 
-const dimensions = ['Realistic', 'Investigative', 'Artistic', 'Social', 'Enterprising', 'Conventional']
+import CareerProfileRiasec from './CareerProfileRiasec'
 
 function ProfileCard({ icon: Icon, title, children, insight = false }) {
   const id = useId()
@@ -65,8 +65,8 @@ function CareerPersonality({ personality }) {
   )
 }
 
-export default function CareerProfileSections({ sections }) {
-  const { careerPersonality, riasecProfile, interestsAndStrengths, workPreferences, aiInsights } = sections ?? {}
+export default function CareerProfileSections({ sections, riasec }) {
+  const { careerPersonality, interestsAndStrengths, workPreferences, aiInsights } = sections ?? {}
   const preferences = [
     ['Environments', workPreferences?.environments], ['Values', workPreferences?.values],
     ['Collaboration', workPreferences?.collaboration], ['Motivations', workPreferences?.motivations]
@@ -80,13 +80,7 @@ export default function CareerProfileSections({ sections }) {
         <CareerPersonality personality={careerPersonality} />
       </ProfileCard>
       <ProfileCard icon={ChartNoAxesColumn} title="RIASEC Profile">
-        <dl className="career-profile-dimensions">
-          {dimensions.map(label => {
-            const score = riasecProfile?.scores?.[label.toLowerCase()]
-            return <div key={label}><dt>{label}</dt><dd>{score ?? 'Unavailable'}</dd></div>
-          })}
-        </dl>
-        {riasecProfile?.interpretation && <p dir="auto">{riasecProfile.interpretation}</p>}
+        <CareerProfileRiasec profile={riasec} />
       </ProfileCard>
       <ProfileCard icon={Target} title="Interests & Strengths">
         <div className="career-profile-groups">

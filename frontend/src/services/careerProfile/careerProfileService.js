@@ -36,7 +36,8 @@ export function createCareerProfileService({
 
   async function retrieve(workspaceId, sessionId, signal) {
     if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
-    const result = await results.retrieve(workspaceId, sessionId, signal, createCareerProfileViewModel)
+    const result = await results.retrieve(workspaceId, sessionId, signal, (completed, status, analysis, options) =>
+      createCareerProfileViewModel(completed, status, analysis, { ...options, resolveScale }))
     if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
     const { status, reason, retryable, viewModel: profile, retake } = result
     return { status, reason, retryable, profile, retake }
