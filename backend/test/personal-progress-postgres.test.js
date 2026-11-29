@@ -38,7 +38,7 @@ test('personal progress survives restart and stays isolated across accounts',
       assert.equal((await request('/dashboard', 'GET', undefined, guest)).status, 401);
       assert.equal((await request('/assessment/history', 'GET', undefined, null)).status, 401);
 
-      const started = await request('/assessment/start', 'POST', {});
+      const started = await request('/assessment/start', 'POST', { assessment_version: 1 });
       assert.equal(started.status, 201);
       const id = started.data.assessment_id;
       function answer(question, path = '/assessment/answer') {

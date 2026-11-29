@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import {
   CLARIFICATION_START,
+  assessmentTarget,
   GENERAL_QUESTION_IDS,
   getQuestion,
   loadActiveCareers,
   MAX_QUESTIONS,
+  nextAdaptiveQuestion,
   createAssessmentState,
   evaluateAnswers,
   publicQuestion,
@@ -14,12 +16,14 @@ import {
   validateAnswers,
 } from '../services/assessment.js';
 import { prepareClarifications } from '../services/assessment-clarifications.js';
+import { addCareerEvidence, careerEvidence } from '../services/career-match-evidence.js';
+import { ADAPTIVE_VERSION, LIFE_STAGES } from '../services/adaptive-assessment.js';
 import { localizeBankQuestion } from '../services/assessment-language.js';
 import { addEnrichment, enrichRecommendations } from '../services/gemini.js';
 import { assertAuthConfigured, createAccessToken, optionalAuthentication, requireAnyIdentity } from '../services/auth.js';
 import { assessmentAiBudget } from '../services/ai-limits.js';
 import { buildUserContext } from '../services/user-context.js';
-import { skillsError } from '../services/user-skills.js';
+import { listUserSkills, skillsError } from '../services/user-skills.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const historyPageSize = 20;
@@ -55,11 +59,12 @@ async function assessmentLanguage(database, auth, language) {
 function publicProgress(state, question) {
   const answered = state.answers.length;
   const stage = answered < GENERAL_QUESTION_IDS.length ? 'general'
-    : answered < CLARIFICATION_START ? 'adaptive' : 'clarification';
+    : state.version === ADAPTIVE_VERSION || answered < CLARIFICATION_START ? 'adaptive' : 'clarification';
   return {
-    question: { ...publicQuestion(question), source: question.source || 'bank', allows_custom_answer: true },
-    progress: { answered, target: MAX_QUESTIONS },
+    question: { allows_custom_answer: true, ...publicQuestion(question), source: question.source || 'bank' },
+    progress: { answered, target: assessmentTarget(state) },
     stage,
+    ...(state.version === ADAPTIVE_VERSION && { assessment_version: ADAPTIVE_VERSION }),
     language: state.language,
     ...(state.clarificationPlan ? { clarifications: clarificationSummary(state.clarificationPlan) } : {}),
   };
@@ -149,6 +154,8 @@ async function enrichForUser(database, state, evaluation, isGuest, waitForSlot =
     recommendations: evaluation.recommendations,
     userContext,
     language,
+    careerEvidence: state.version === ADAPTIVE_VERSION && evaluation.careerEvidence,
+    lifeStage: state.lifeStage,
     ...assessmentAiBudget(database, state, isGuest, 'final'),
     waitForSlot,
   });
@@ -157,13 +164,20 @@ async function enrichForUser(database, state, evaluation, isGuest, waitForSlot =
 async function finish(database, state, isGuest, claim) {
   const roles = await loadActiveCareers(database);
   const evaluation = evaluateAnswers(state.answers, roles, state.language);
+  if (state.version === ADAPTIVE_VERSION) {
+    const skills = isGuest ? [] : await listUserSkills(database, state.userId);
+    evaluation.careerEvidence = careerEvidence(state.answers, skills, state.language);
+    evaluation.recommendations = addCareerEvidence(evaluation.recommendations, evaluation.careerEvidence,
+      skills, state.language, roles);
+  }
   const enrichment = await enrichForUser(database, state, evaluation, isGuest, true);
   const recommendations = addEnrichment(evaluation.recommendations, enrichment, state.language);
   return persistResult(database, state, evaluation, recommendations, {
     trait_scores: evaluation.trait_scores,
     language: state.language,
-    clarifications: clarificationSummary(state.clarificationPlan),
-    custom_analysis: customAnalysis(state.answers, state.clarificationPlan.custom_evidence, enrichment),
+    ...(state.clarificationPlan && { clarifications: clarificationSummary(state.clarificationPlan) }),
+    ...(state.version === ADAPTIVE_VERSION && { assessment_version: ADAPTIVE_VERSION }),
+    custom_analysis: customAnalysis(state.answers, state.clarificationPlan?.custom_evidence ?? [], enrichment),
     ...recommendations,
   }, claim);
 }
@@ -176,12 +190,23 @@ export default function createAssessmentRouter(database) {
     try {
       const body = bodyObject(request.body || {});
       if ('user_id' in body) throw validationError('user_id is assigned by the authentication token');
+      const version = body.assessment_version === undefined ? ADAPTIVE_VERSION : body.assessment_version;
+      if (![1, ADAPTIVE_VERSION].includes(version)) throw validationError('Invalid assessment_version');
+      if (body.life_stage !== undefined && (version !== ADAPTIVE_VERSION || !LIFE_STAGES.includes(body.life_stage))) {
+        throw validationError('Invalid life_stage for assessment version');
+      }
       const language = await assessmentLanguage(database, request.auth, body.language);
       if (!request.auth) assertAuthConfigured();
       const userId = request.auth?.userId || await createGuest(database);
       const state = createAssessmentState(userId);
       state.language = language;
-      state.question = localizeBankQuestion(getQuestion(GENERAL_QUESTION_IDS[0]), state.language);
+      if (version === ADAPTIVE_VERSION) {
+        state.version = version;
+        state.lifeStage = body.life_stage;
+      }
+      state.question = localizeBankQuestion(
+        state.version === ADAPTIVE_VERSION ? nextAdaptiveQuestion(state) : getQuestion(GENERAL_QUESTION_IDS[0]), language,
+      );
       await database.query('INSERT INTO assessment_drafts (id, user_id, state) VALUES ($1, $2, $3)',
         [state.id, userId, JSON.stringify(state)]);
 
@@ -220,12 +245,13 @@ export default function createAssessmentRouter(database) {
   router.get('/drafts', requireAnyIdentity, async (request, response, next) => {
     try {
       const { rows } = await database.query(
-        `SELECT id, updated_at, state->>'language' AS language, jsonb_array_length(state->'answers') AS answered
+        `SELECT id, updated_at, state->>'language' AS language, state->>'version' AS version,
+                jsonb_array_length(state->'answers') AS answered
          FROM assessment_drafts WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 20`, [request.auth.userId],
       );
       response.set('Cache-Control', 'private, no-store').json({
-        drafts: rows.map(({ id, updated_at, language, answered }) => ({
-          assessment_id: id, updated_at, language, progress: { answered, target: MAX_QUESTIONS },
+        drafts: rows.map(({ id, updated_at, language, answered, version }) => ({
+          assessment_id: id, updated_at, language, progress: { answered, target: assessmentTarget({ version }) },
         })),
       });
     } catch (error) {
@@ -274,6 +300,7 @@ export default function createAssessmentRouter(database) {
       const [answer] = validateAnswers([{
         question_id: body.question_id,
         option_id: body.option_id,
+        option_ids: body.option_ids,
         custom_answer: body.custom_answer,
         note: body.note,
       }], { questionFor: () => currentQuestion });
@@ -291,18 +318,20 @@ export default function createAssessmentRouter(database) {
       let saved = false;
       try {
         state.answers.push(answer);
-        if (state.answers.length === MAX_QUESTIONS) {
+        if (state.answers.length === assessmentTarget(state)) {
           const result = await finish(database, state, isGuest, claim);
           saved = true;
           return response.json({ complete: true, result });
         }
-        if (state.answers.length === CLARIFICATION_START) {
+        if (state.version !== ADAPTIVE_VERSION && state.answers.length === CLARIFICATION_START) {
           state.clarificationPlan = await prepareClarifications({
             userId, answers: state.answers, language: state.language,
             ...assessmentAiBudget(database, state, isGuest, 'clarification'),
           });
         }
-        state.question = state.clarificationPlan
+        state.question = state.version === ADAPTIVE_VERSION
+          ? localizeBankQuestion(nextAdaptiveQuestion(state), state.language)
+          : state.clarificationPlan
           ? state.clarificationPlan.questions[state.answers.length - CLARIFICATION_START]
           : localizeBankQuestion(selectNextQuestion(state.answers), state.language);
         const updated = await database.query(
@@ -329,7 +358,13 @@ export default function createAssessmentRouter(database) {
   router.post('/evaluate', async (request, response, next) => {
     try {
       const body = bodyObject(request.body);
-      const answers = validateAnswers(body.answers, { minimum: 15, maximum: MAX_QUESTIONS });
+      const answers = validateAnswers(body.answers, {
+        minimum: 15, maximum: MAX_QUESTIONS,
+        questionFor: (id) => {
+          const question = getQuestion(id);
+          return question?.type ? undefined : question;
+        },
+      });
       const language = await assessmentLanguage(database, request.auth, body.language);
       const roles = await loadActiveCareers(database);
       if ('user_id' in body) throw validationError('user_id is assigned by the authentication token');

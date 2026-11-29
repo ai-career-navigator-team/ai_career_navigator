@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import questionBank from '../../database/assessment-question-bank.json' with { type: 'json' };
+import { adaptiveQuestions, ADAPTIVE_TARGET, ADAPTIVE_VERSION, selectAdaptiveQuestion } from './adaptive-assessment.js';
 
 export const GENERAL_QUESTION_IDS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q19'];
 export const CLARIFICATION_START = GENERAL_QUESTION_IDS.length + 8;
@@ -268,7 +269,15 @@ const LEGACY_QUESTIONS = [
 
 const ADAPTIVE_QUESTIONS = questionBank.questions;
 const QUESTIONS = [...LEGACY_QUESTIONS, ...ADAPTIVE_QUESTIONS];
-const QUESTIONS_BY_ID = new Map(QUESTIONS.map((question) => [question.id, question]));
+const QUESTIONS_BY_ID = new Map([...QUESTIONS, ...adaptiveQuestions].map((question) => [question.id, question]));
+
+export function assessmentTarget(state) {
+  return Number(state.version) === ADAPTIVE_VERSION ? ADAPTIVE_TARGET : MAX_QUESTIONS;
+}
+
+export function nextAdaptiveQuestion(state) {
+  return selectAdaptiveQuestion(state.answers, getQuestion, collectSignals(state.answers), state.lifeStage);
+}
 
 function cleanOption(option) {
   return { id: option.id, label: option.label };
@@ -279,6 +288,8 @@ export function publicQuestion(question) {
     id: question.id,
     dimension: question.dimension,
     text: question.text,
+    ...(question.type && { type: question.type, allows_custom_answer: question.allows_custom_answer }),
+    ...(question.max_selections && { max_selections: question.max_selections }),
     options: question.options.map(cleanOption),
   };
 }
@@ -302,13 +313,19 @@ export function collectSignals(answers) {
 
   for (const answer of answers) {
     const question = getQuestion(answer.question_id);
-    const option = question?.options.find((candidate) => candidate.id === answer.option_id);
     if (!question) continue;
-    for (const tag of scoringKeywords(answer)) addScores(signals.tags, { [tag]: 1 });
-    if (!option) continue;
-    addScores(signals.tags, option.weights);
-    addScores(signals.fields, option.fieldWeights);
-    if (question.category) continue;
+    const selected = answer.option_ids ?? [answer.option_id];
+    const options = question.options.filter(({ id }) => selected.includes(id));
+    for (const tag of scoringKeywords(answer)) addScores(signals.tags, { [tag]: question.type ? 0.7 : 1 });
+    for (const option of options) {
+      for (const [tag, weight] of Object.entries(option.weights || {})) {
+        addScores(signals.tags, { [tag]: weight / options.length });
+      }
+      for (const [field, weight] of Object.entries(option.fieldWeights || {})) {
+        addScores(signals.fields, { [field]: weight / options.length });
+      }
+    }
+    if (!options.length || question.category || question.type) continue;
     for (const match of answer.note?.toLowerCase().matchAll(/[a-z]+/g) || []) {
       if (Object.hasOwn(NOTE_SIGNALS, match[0])) {
         addScores(signals.tags, Object.fromEntries(NOTE_SIGNALS[match[0]].map((tag) => [tag, 1])));
@@ -343,7 +360,7 @@ export function customKeywordMatches(text) {
 
 export function scoringKeywords({ question_id, custom_answer }) {
   const question = getQuestion(question_id);
-  return custom_answer && question && !question.category ? customKeywordMatches(custom_answer) : [];
+  return custom_answer && question && (!question.category || question.type) ? customKeywordMatches(custom_answer) : [];
 }
 
 export function hasExplicitNegation(text) {
@@ -410,7 +427,7 @@ function roleField(role) {
   return role.market_pulse?.career_field || role.market_pulse?.careerField || 'Other';
 }
 
-function roleScore(role, signals) {
+function roleScore(role, signals, adaptive) {
   const tags = roleTags(role);
   const tagScore = tags.reduce((total, tag) => total + (signals.tags[tag] || 0), 0);
   const field = roleField(role);
@@ -419,7 +436,8 @@ function roleScore(role, signals) {
     return total + (matches ? weight : 0);
   }, 0);
   // Explicit field choices guide ranking while tag overlap keeps adjacent roles viable.
-  return 1 + tagScore + (fieldScore * 8);
+  if (!adaptive) return 1 + tagScore + fieldScore * 8;
+  return 1 + tagScore / Math.sqrt(Math.max(1, tags.length)) + Math.sqrt(fieldScore) * 2;
 }
 
 function reasonForRole(role, signals, language) {
@@ -443,9 +461,9 @@ function percent(score, scores) {
   return Math.max(1, Math.round((score / max) * 100));
 }
 
-function recommendations(roles, signals, language) {
+function recommendations(roles, signals, language, adaptive) {
   const scored = roles
-    .map((role) => ({ role, score: roleScore(role, signals) }))
+    .map((role) => ({ role, score: roleScore(role, signals, adaptive) }))
     .sort((left, right) => right.score - left.score || left.role.id - right.role.id);
   const scores = scored.map(({ score }) => score);
 
@@ -459,18 +477,18 @@ function recommendations(roles, signals, language) {
   }
   const directions = [...directionMap.entries()]
     .map(([name, value]) => {
-      const score = value.scores.reduce((total, item) => total + item, 0) / value.scores.length;
+      const scoresForDirection = adaptive ? value.scores.slice(0, 3) : value.scores;
+      const score = scoresForDirection.reduce((total, item) => total + item, 0) / scoresForDirection.length;
       return {
       name,
       score,
-      match_percent: percent(score, [...directionMap.values()].map(({ scores }) => scores.reduce((total, item) => total + item, 0) / scores.length)),
       score_basis: 'relative_to_top_direction',
       reason: directionReason(name, value.roles, signals, language),
       };
     })
     .sort((left, right) => right.score - left.score)
     .slice(0, 3)
-    .map(({ score, ...direction }) => direction);
+    .map(({ score, ...direction }, index, ranked) => ({ ...direction, match_percent: percent(score, [ranked[0].score]) }));
 
   const specializationMap = new Map();
   for (const { role, score } of scored) {
@@ -492,7 +510,13 @@ function recommendations(roles, signals, language) {
     .sort((left, right) => right.match_percent - left.match_percent || left.name.localeCompare(right.name))
     .slice(0, 5);
 
-  const professions = scored.slice(0, 5).map(({ role, score }) => ({
+  const shortlist = scored.slice(0, 5);
+  if (adaptive && shortlist.length === 5 && new Set(shortlist.map(({ role }) => roleField(role))).size < 2) {
+    const adjacent = scored.find(({ role, score }) => roleField(role) !== roleField(shortlist[0].role) &&
+      score > 1 && score >= shortlist[0].score * 0.75);
+    if (adjacent) shortlist[shortlist.length - 1] = adjacent;
+  }
+  const professions = shortlist.map(({ role, score }) => ({
     id: role.id,
     slug: role.slug,
     title: role.title,
@@ -529,9 +553,10 @@ function directionReason(field, roles, signals, language) {
 
 export function evaluateAnswers(answers, roles, language = 'en') {
   const signals = collectSignals(answers);
+  const adaptive = answers.some(({ question_id }) => getQuestion(question_id)?.type);
   return {
     trait_scores: traitScores(signals),
-    recommendations: recommendations(roles, signals, language),
+    recommendations: recommendations(roles, signals, language, adaptive),
   };
 }
 
@@ -552,7 +577,7 @@ function validateAnswersInternal(rawAnswers, { minimum = 1, maximum = MAX_QUESTI
     if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
       throw new Error('Each answer must be an object');
     }
-    const { question_id: questionId, option_id: optionId, custom_answer: customAnswer, note } = answer;
+    const { question_id: questionId, option_id: optionId, option_ids: optionIds, custom_answer: customAnswer, note } = answer;
     const question = questionFor(questionId);
     if (!question) throw new Error(`Unknown question_id: ${questionId}`);
     if (seen.has(questionId)) throw new Error(`Question answered more than once: ${questionId}`);
@@ -561,10 +586,20 @@ function validateAnswersInternal(rawAnswers, { minimum = 1, maximum = MAX_QUESTI
         customAnswer.length > 1000 || customAnswer.includes('\0') || !customAnswer.isWellFormed())) {
       throw new Error('custom_answer must be a non-empty string with at most 1000 characters');
     }
-    if (customAnswer !== undefined && optionId !== undefined) {
+    if (customAnswer !== undefined && (optionId !== undefined || optionIds !== undefined)) {
       throw new Error('Provide either option_id or custom_answer');
     }
-    if (customAnswer === undefined && !question.options.some((option) => option.id === optionId)) {
+    if (customAnswer !== undefined && question.allows_custom_answer === false) {
+      throw new Error('This question does not accept custom text');
+    }
+    if (optionIds !== undefined) {
+      if (optionId !== undefined || !question.max_selections || !Array.isArray(optionIds) ||
+          !optionIds.length || optionIds.length > question.max_selections ||
+          new Set(optionIds).size !== optionIds.length ||
+          !optionIds.every((id) => question.options.some((option) => option.id === id))) {
+        throw new Error('Provide distinct valid option_ids for a multiple-choice question');
+      }
+    } else if (customAnswer === undefined && !question.options.some((option) => option.id === optionId)) {
       throw new Error(`Invalid option_id for ${questionId}`);
     }
     if (note !== undefined && (typeof note !== 'string' || note.length > 1000 ||
@@ -573,7 +608,8 @@ function validateAnswersInternal(rawAnswers, { minimum = 1, maximum = MAX_QUESTI
     }
     return {
       question_id: questionId,
-      ...(customAnswer !== undefined ? { custom_answer: customAnswer.trim() } : { option_id: optionId }),
+      ...(customAnswer !== undefined ? { custom_answer: customAnswer.trim() }
+        : optionIds !== undefined ? { option_ids: optionIds } : { option_id: optionId }),
       ...(note ? { note: note.trim() } : {}),
     };
   });

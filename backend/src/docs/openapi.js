@@ -180,7 +180,7 @@ const fallbackResult = {
 const assessmentPaths = {
   start: {
     summary: 'Start a hybrid assessment',
-    description: 'Use an existing token or leave authorization empty to create a guest. The guest response includes an access_token. Paste it into Authorize before submitting answers. Language defaults to the registered profile preference or English for guests.',
+    description: 'Start the 25-question assessment. Set assessment_version to 1 for the legacy 18-question client. Open-ended questions require text and have no options. The optional life_stage adjusts selection. Without a token, the response includes a guest access_token.',
     security: optionalBearer,
     requestBody: body('AssessmentStart', {
       defaults: example('Use the default language', {}),
@@ -193,11 +193,11 @@ const assessmentPaths = {
   },
   answer: {
     summary: 'Submit the current answer and advance',
-    description: 'Use the same owner token and assessment_id throughout. Copy question.id and a question.options[].id from the previous response or provide custom_answer. After answer 14, the server builds the clarification batch. The final answer returns complete: true and the result. PostgreSQL stores the current question and progress for resuming after a restart.',
+    description: 'Use the same owner token and assessment_id. Copy question.id from the last response. Send option_id for a single selection, option_ids for multiple choice, or custom_answer when allowed. The final answer returns complete: true and the saved result.',
     security: requireBearer,
     requestBody: body('AssessmentAnswer', {
-      option: example('First question with a predefined option', { assessment_id: demoId, question_id: 'q1', option_id: 'q1-analytical' }),
-      custom: example('First question with custom text', { assessment_id: demoId, question_id: 'q1', custom_answer: 'I enjoy comparing public transit data and finding patterns in delays.' }),
+      option: example('Answer with a predefined option', { assessment_id: demoId, question_id: 'v2-bank-int-01', option_id: 'bank-int-01-1' }),
+      custom: example('Answer an open-ended question', { assessment_id: demoId, question_id: 'v2-open_ended-curiosity', custom_answer: 'I compared bus routes to see which had the fewest transfers.' }),
     }),
     responses: {
       200: response('Next question or completed assessment.', {
@@ -245,7 +245,7 @@ const assessmentPaths = {
   },
   evaluate: {
     summary: 'Evaluate a batch of bank answers',
-    description: 'Submit 15–18 distinct bank answers for a completed evaluation in one request. Use start and answer for the interactive hybrid stages. An unauthenticated evaluation creates a guest and returns an access_token.',
+    description: 'Legacy bulk evaluation accepts 15–18 distinct version 1 bank answers. Use start and answer for the adaptive 25-question assessment. An unauthenticated evaluation creates a guest and returns an access_token.',
     security: optionalBearer,
     requestBody: body('AssessmentEvaluation', {
       bank: example('Ready-to-run bank answer batch', {
@@ -272,7 +272,7 @@ export const openapi = {
       '### Complete a guest assessment in Swagger UI',
       '1. Leave **Authorize** empty. Open **POST /api/assessment/start**, click **Try it out**, then **Execute**.',
       '2. Copy the returned `access_token` into **Authorize** as the token value. Swagger adds the Bearer prefix. Keep the returned `assessment_id`.',
-      '3. Open **POST /api/assessment/answer** and click **Try it out**. Replace the example ID with your assessment ID. Set `question_id` from the last response and use an option ID or custom text. Click **Execute** for each of the 18 questions.',
+      '3. Open **POST /api/assessment/answer** and click **Try it out**. Use your assessment ID and the current question ID. Submit an option ID, multiple option IDs, or text according to the question type. Follow progress.target until the session completes.',
       '4. Follow the next `question` returned after each answer. The stages are six general, eight adaptive questions selected from the 105-question bilingual bank, and four clarification questions. The clarification batch begins after answer 14.',
       '5. On `complete: true`, inspect `result.clarifications`, `result.custom_analysis`, and `result.personalization`. If guidance uses fallback, its `reason` explains why. Career scores are computed by the rules in either case.',
       '',

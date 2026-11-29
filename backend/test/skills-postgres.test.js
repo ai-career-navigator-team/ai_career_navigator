@@ -118,7 +118,9 @@ test('My Skills ownership, assessment evidence and comparison work against Postg
       assert.equal(generated.status, 200);
       assert.equal(generated.data.guidance.status, 'ai');
       assert.equal(generated.data.guidance.cached, false);
-      assert.deepEqual(generated.data.prioritized_gaps, compared.data.prioritized_gaps);
+      const stableGaps = (gaps) => gaps.map(({ name, ...gap }) => gap);
+      assert.deepEqual(stableGaps(generated.data.prioritized_gaps), stableGaps(compared.data.prioritized_gaps));
+      assert.ok(compared.data.prioritized_gaps.some(({ name }) => /\p{Script=Han}/u.test(name)));
       const repeated = await request('/compare', 'POST', comparisonRequest);
       assert.equal(repeated.data.guidance.cached, true);
       assert.equal(providerCalls, 1);

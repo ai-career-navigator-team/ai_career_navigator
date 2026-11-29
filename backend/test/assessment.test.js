@@ -120,7 +120,7 @@ test('assessment starts with a general question', async () => {
   const response = await fetch(`${baseUrl}/api/assessment/start`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({}),
+    body: JSON.stringify({ assessment_version: 1 }),
   });
   const result = await response.json();
   sessionId = result.assessment_id;
@@ -282,7 +282,7 @@ test('Simplified Chinese questions keep their stable option IDs and custom answe
   const response = await fetch(`${baseUrl}/api/assessment/start`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ language: 'zh-CN' }),
+    body: JSON.stringify({ language: 'zh-CN', assessment_version: 1 }),
   });
   const start = await response.json();
   assert.equal(start.language, 'zh-CN');

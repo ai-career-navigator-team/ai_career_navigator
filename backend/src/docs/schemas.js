@@ -101,7 +101,8 @@ const progress = {
   language,
   stage: choices('general', 'adaptive', 'clarification'),
   question: ref('Question'),
-  progress: object({ answered: { ...integer, minimum: 0, maximum: 17 }, target: { ...integer, enum: [18] } }),
+  progress: object({ answered: { ...integer, minimum: 0, maximum: 24 }, target: { ...integer, enum: [18, 25] } }),
+  assessment_version: { ...integer, enum: [2] },
 };
 const result = {
   assessment_id: uuid,
@@ -115,15 +116,20 @@ const result = {
   professions: array(ref('RecommendedProfession'), { minItems: 1, maxItems: 5 }),
   custom_analysis: array(ref('CustomAnswerAnalysis')),
   personalization: { oneOf: [ref('AiPersonalization'), ref('FallbackPersonalization')] },
+  assessment_version: { ...integer, enum: [2] },
 };
+const requiredProgress = Object.keys(progress).filter((key) => key !== 'assessment_version');
+const requiredResult = Object.keys(result).filter((key) => key !== 'assessment_version');
 const answerFields = {
   question_id: untrimmed,
   option_id: untrimmed,
+  option_ids: { ...array(untrimmed, { minItems: 1, maxItems: 3 }), uniqueItems: true },
   custom_answer: { ...untrimmed, maxLength: 1000 },
   note: { ...string, maxLength: 1000 },
 };
 const answerChoice = [
   { required: ['option_id'] },
+  { required: ['option_ids'] },
   { required: ['custom_answer'] },
 ];
 const skillLevel = {
@@ -418,34 +424,39 @@ export const schemas = {
     }, []),
     description: 'Catalog metadata stored as JSON. Fields vary by role and additional metadata may appear.',
   },
-  AssessmentStart: object({ language }, []),
-  AssessmentStarted: object({ ...progress, user_id: id, ...token }, [...Object.keys(progress), 'user_id']),
+  AssessmentStart: object({
+    language, assessment_version: { ...integer, enum: [1, 2], default: 2 },
+    life_stage: choices('school', 'university', 'graduate', 'working', 'career_changer'),
+  }, []),
+  AssessmentStarted: object({ ...progress, user_id: id, ...token }, [...requiredProgress, 'user_id']),
   Question: object({
     id: string,
     dimension: string,
     text: string,
     source: choices('bank', 'ai', 'fallback'),
-    allows_custom_answer: { ...bool, enum: [true] },
+    allows_custom_answer: bool,
+    type: choices('scenario', 'multiple_choice', 'yes_no_unsure', 'preference_scale', 'open_ended'),
+    max_selections: { ...integer, enum: [3] },
     options: array(object({ id: string, label: string })),
-  }),
+  }, ['id', 'dimension', 'text', 'source', 'allows_custom_answer', 'options']),
   BankAnswer: { ...object(answerFields, ['question_id']), oneOf: answerChoice },
   AssessmentAnswer: { ...object({ assessment_id: uuid, ...answerFields }, ['assessment_id', 'question_id']), oneOf: answerChoice },
   AssessmentInProgress: object(
     { ...progress, complete: { ...bool, enum: [false] }, clarifications: ref('ClarificationSummary') },
-    [...Object.keys(progress), 'complete'],
+    [...requiredProgress, 'complete'],
   ),
   AssessmentCompleted: object({
     complete: { ...bool, enum: [true] },
-    result: object({ ...result, clarifications: ref('ClarificationSummary') }),
+    result: object({ ...result, clarifications: ref('ClarificationSummary') }, requiredResult),
   }),
   AssessmentEvaluation: object(
     { answers: array(ref('BankAnswer'), { minItems: 15, maxItems: 18 }), language },
     ['answers'],
   ),
-  AssessmentEvaluated: object({ ...result, ...token }, Object.keys(result)),
+  AssessmentEvaluated: object({ ...result, ...token }, requiredResult),
   AssessmentEvaluatedEnvelope: object({
     complete: { ...bool, enum: [true] },
-    result: object({ ...result, clarifications: ref('ClarificationSummary') }, Object.keys(result)),
+    result: object({ ...result, clarifications: ref('ClarificationSummary') }, requiredResult),
   }),
   ClarificationSummary: object({
     status: choices('ai', 'mixed', 'fallback'),
@@ -463,7 +474,21 @@ export const schemas = {
   Specialization: object({ name: string, ...matchFields, score_basis: choices('relative_to_top_profession') }),
   RecommendedProfession: object({
     ...career, ...matchFields, score_basis: choices('relative_to_top_profession'), ai_explanation: string,
+    analysis: object({
+      evidence: array(ref('CareerEvidence'), { maxItems: 3 }),
+      skill_gaps: array(object({ key: string, name: string, status: choices('missing', 'unrated', 'below_target') }), { maxItems: 3 }),
+      difficulty: string, next_step: string, catalog_education: string,
+    }, ['evidence', 'skill_gaps', 'difficulty', 'next_step']),
+    ai_analysis: object({
+      evidence: array(ref('CareerEvidence'), { maxItems: 3 }),
+      difficulty: string, next_step: string,
+    }),
   }, [...Object.keys(career), ...Object.keys(matchFields), 'score_basis']),
+  CareerEvidence: object({
+    id: string, source: choices('assessment', 'skills', 'resume'),
+    kind: choices('self_reported_ability', 'interest', 'preference', 'reflection', 'recorded_practice', 'self_reported_skill', 'resume_claim'),
+    text: string, prompt: string, level: skillLevel, section: string,
+  }, ['id', 'source', 'kind', 'text']),
   RoadmapStep: object({ phase: string, action: string, outcome: string }),
   AiPersonalization: object({
     status: choices('ai'),

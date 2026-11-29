@@ -77,7 +77,16 @@ test('Career Match saves assessment and refresh guidance and reads current evide
                 action: chinese ? '分析一份公交数据。' : 'Analyze one transit dataset.',
                 outcome: chinese ? '写一份数据摘要。' : 'Write a data summary.',
               })),
-              profession_explanations: [{ slug: promptInput.professions[0].slug, explanation: chinese ? '尝试分析公交准点率。' : 'Explore transit on-time performance.' }],
+              profession_explanations: [{
+                slug: promptInput.professions[0].slug,
+                explanation: chinese ? '尝试分析公交准点率。' : 'Explore transit on-time performance.',
+                ...(promptInput.career_evidence && {
+                  evidence_ids: [(promptInput.career_evidence.find(({ kind }) => kind === 'resume_claim') ||
+                    promptInput.career_evidence[0]).id],
+                  difficulty: chinese ? '留意缺失的发车记录。' : 'Look for missing departure records.',
+                  next_step: chinese ? '记录一天的班次延误。' : 'Record delays for one day.',
+                }),
+              }],
             });
           },
         }]);
@@ -142,6 +151,7 @@ test('Career Match saves assessment and refresh guidance and reads current evide
       assert.equal(promptInput.match_evidence.challenge_practice[0].points, undefined);
       assert.equal(calls, 2);
       assert.deepEqual((await request(path)).data, refreshed.data);
+      assert.ok(refreshed.data.professions[0].ai_analysis.evidence.length);
 
       const repeated = await request(`${path}/refresh`, 'POST');
       assert.equal(repeated.response, 200);
@@ -173,6 +183,28 @@ test('Career Match saves assessment and refresh guidance and reads current evide
       assert.equal(limited.data.personalization.reason, 'daily_limit');
       assert.deepEqual(ranking(limited.data.professions), ranking(baseline.professions));
       assert.equal(calls, 2);
+
+      await database.query('DELETE FROM ai_usage_daily WHERE user_id = $1', [owner.id]);
+      const createdResume = await request('/api/resumes', 'POST', {
+        title: 'Transit CV', language: 'en',
+        contact: { email: 'private-address@example.test' },
+        sections: { projects: [{ name: 'Transit access map', details: 'Compared walking routes around bus stops.' }] },
+      });
+      assert.equal(createdResume.response, 201);
+      const resumeContext = { resume_id: createdResume.data.resume.id, consent: true };
+      const refresh = path + '/refresh';
+      const baselineRead = (await request(path)).data;
+      assert.equal((await request(refresh, 'POST', { resume_context: { ...resumeContext, consent: false } })).response, 400);
+      assert.equal((await request(refresh, 'POST', { resume_context: resumeContext }, other)).response, 404);
+      const withCv = await request(refresh, 'POST', { language: 'en', resume_context: resumeContext });
+      assert.equal(withCv.response, 200);
+      assert.equal(calls, 3);
+      assert.equal(withCv.data.personalization.status, 'ai');
+      assert.ok(withCv.data.professions[0].ai_analysis.evidence.some(({ kind, text }) =>
+        kind === 'resume_claim' && text.includes('Transit access map')));
+      assert.ok(!JSON.stringify(promptInput).includes('private-address@example.test'));
+      assert.deepEqual(ranking(withCv.data.professions), ranking(baselineRead.professions));
+      assert.deepEqual((await request(path)).data, baselineRead);
     } finally {
       resetGeminiStateForTests();
       if (server) await new Promise((resolve) => server.close(resolve));

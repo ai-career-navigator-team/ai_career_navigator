@@ -3,7 +3,7 @@ import { optionalAuthentication, requireAuthentication } from '../services/auth.
 import { getSavedCareerMatch } from '../services/career-match.js';
 import { catalogLanguage } from '../services/challenge-catalog.js';
 import { latestRoadmap } from '../services/roadmaps.js';
-import { MAX_QUESTIONS } from '../services/assessment.js';
+import { assessmentTarget } from '../services/assessment.js';
 import { skillsError } from '../services/user-skills.js';
 
 const activityLabels = {
@@ -42,7 +42,7 @@ export default function createDashboardRouter(database) {
         latestRoadmap(database, userId),
         database.query(
           `SELECT id AS assessment_id, state->>'language' AS language,
-                  jsonb_array_length(state->'answers') AS answered
+                  jsonb_array_length(state->'answers') AS answered, state->>'version' AS version
            FROM assessment_drafts WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 1`, [userId],
         ),
         database.query(
@@ -69,7 +69,10 @@ export default function createDashboardRouter(database) {
       response.set('Cache-Control', 'private, no-store').json({
         language, display_name, statistics,
         progress: {
-          assessment: draft ? { ...draft, target: MAX_QUESTIONS } : null,
+          assessment: draft ? {
+            assessment_id: draft.assessment_id, language: draft.language, answered: draft.answered,
+            target: assessmentTarget(draft),
+          } : null,
           roadmap: roadmap ? { id: roadmap.id, profession: roadmap.profession, ...roadmap.progress } : null,
         },
         recommendations: match ? {

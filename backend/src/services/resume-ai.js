@@ -85,7 +85,7 @@ function outputSchema(ids, actions) {
   };
 }
 
-export async function resumeAdvice(database, userId, resume, use, context = {}, language = resume.language) {
+export async function resumeAdvice(database, userId, resume, use, context = {}, language = resume.language, useAi = true) {
   const evidence = resumeEvidence(resume);
   const actions = adviceByUse[use];
   const ids = [0, ...evidence.map(({ id }) => id)];
@@ -100,7 +100,7 @@ export async function resumeAdvice(database, userId, resume, use, context = {}, 
   if (!evidence.length) {
     return { status: 'fallback', reason: 'no_resume_content', suggestions: suggestions([{ action_id: actions[0], evidence_id: 0 }]) };
   }
-  const result = await generateAssessmentJson({
+  const result = useAi ? await generateAssessmentJson({
     userId, schema: outputSchema(ids, actions), maxOutputTokens: 240, maxAttempts: 2, waitForSlot: true,
     cacheResult: false,
     beforeRequest: () => reserveDailyAiRequest(database, userId),
@@ -116,12 +116,12 @@ export async function resumeAdvice(database, userId, resume, use, context = {}, 
       if (new Set(items.map(({ action_id }) => action_id)).size !== items.length) return undefined;
       return { selected: items.map(({ action_id, evidence_id }) => ({ action_id, evidence_id })) };
     },
-  });
+  }) : { status: 'fallback' };
   if (result.status === 'ai') {
     return { status: 'ai', provider: result.provider, suggestions: suggestions(result.selected) };
   }
   const relevantId = evidence.find(({ section }) => section === 'work_experience' || section === 'projects')?.id ?? evidence[0].id;
-  return { status: 'fallback', reason: result.reason, suggestions: suggestions([
+  return { status: 'fallback', ...(result.reason && { reason: result.reason }), suggestions: suggestions([
     { action_id: actions[0], evidence_id: relevantId },
     { action_id: actions[1], evidence_id: 0 },
   ]) };
