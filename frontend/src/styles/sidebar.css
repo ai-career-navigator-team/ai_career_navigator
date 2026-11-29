@@ -20,8 +20,8 @@
   display: flex;
   flex-direction: column;
 
-  background: #ffffff;
-  border-right: 1px solid #e5eaf8;
+  background: var(--app-surface);
+  border-right: 1px solid var(--app-border);
 
   overflow-y: auto;
   overflow-x: hidden;
@@ -39,7 +39,7 @@
   min-height: 90px;
   padding: 20px 16px;
 
-  border-bottom: 1px solid #f1f4fa;
+  border-bottom: 1px solid var(--app-border-subtle);
 }
 
 .sidebar-brand {
@@ -60,7 +60,7 @@
 .sidebar-brand span {
   font-size: 23px;
   font-weight: 800;
-  color: #071b60;
+  color: var(--app-text);
 
   white-space: nowrap;
 }
@@ -92,7 +92,7 @@
 
   border-radius: 13px;
 
-  color: #071b60;
+  color: var(--app-text);
   font-size: 13px;
   font-weight: 600;
 
@@ -107,7 +107,7 @@
 /* 05. NAVIGATION ICONS */
 
 .sidebar-link svg {
-  color: #526ba8;
+  color: var(--app-accent-muted);
   flex-shrink: 0;
 }
 
@@ -119,11 +119,11 @@
 /* 06. HOVER EFFECT */
 
 .sidebar-link:hover {
-  background: #f0f5ff;
+  background: var(--app-surface-hover);
 }
 
 .sidebar-link:focus-visible {
-  outline: 2px solid #0055ff;
+  outline: 2px solid var(--app-accent);
   outline-offset: -2px;
 }
 
@@ -131,12 +131,12 @@
 /* 07. SELECTED MENU ITEM */
 
 .sidebar-link.active {
-  background: #e1efff;
-  color: #071b60;
+  background: var(--app-selection);
+  color: var(--app-selection-text);
 }
 
 .sidebar-link.active svg {
-  color: #0055ff;
+  color: var(--app-accent);
 }
 
 
@@ -144,7 +144,7 @@
 
 .sidebar-divider {
   height: 1px;
-  background: #e5eaf8;
+  background: var(--app-border);
 
   margin: 12px 0;
 }
@@ -157,7 +157,7 @@
 }
 
 .dashboard-sidebar::-webkit-scrollbar-thumb {
-  background: #dce5f5;
+  background: var(--app-border);
   border-radius: 10px;
 }
 
@@ -216,7 +216,7 @@
     background: transparent;
     border: none;
 
-    color: #071b60;
+    color: var(--app-text);
     cursor: pointer;
   }
 
@@ -258,7 +258,7 @@
     margin-top: 16px;
     padding: 16px 8px;
 
-    border-top: 1px solid #e5eaf8;
+    border-top: 1px solid var(--app-border);
   }
 
   .sidebar-language-label {
@@ -266,13 +266,13 @@
     align-items: center;
     gap: 10px;
 
-    color: #071b60;
+    color: var(--app-text);
     font-size: 13px;
     font-weight: 600;
   }
 
   .sidebar-language-label svg {
-    color: #526ba8;
+    color: var(--app-accent-muted);
     flex-shrink: 0;
   }
 
@@ -283,7 +283,7 @@
     padding: 4px;
     gap: 2px;
 
-    background: #e1efff;
+    background: var(--app-selection);
     border-radius: 30px;
   }
 
@@ -294,7 +294,7 @@
     border: none;
     border-radius: 30px;
 
-    color: #071b60;
+    color: var(--app-selection-text);
     font-size: 12px;
     font-weight: 600;
 
@@ -303,12 +303,12 @@
   }
 
   .sidebar-language-options button.active {
-    background: #0055ff;
+    background: var(--app-accent);
     color: #ffffff;
   }
 
   .sidebar-language-options button:focus-visible {
-    outline: 2px solid #0055ff;
+    outline: 2px solid var(--app-accent);
     outline-offset: 2px;
   }
 }

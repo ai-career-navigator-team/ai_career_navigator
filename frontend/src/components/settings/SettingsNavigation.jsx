@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Bell,
   Globe,
+  Palette,
   Trash2
 } from 'lucide-react'
 
@@ -42,6 +43,12 @@ const settingsItems = [
     id: 'language',
     label: 'Language',
     icon: Globe
+  },
+
+  {
+    id: 'appearance',
+    label: 'Appearance',
+    icon: Palette
   },
 
   {

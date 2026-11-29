@@ -10,6 +10,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 // Import global user context
 import { UserProvider } from './context/UserContext'
 import { NotificationProvider } from './context/NotificationContext'
+import { ThemeProvider } from './context/ThemeContext'
 
 // Import application pages
 import Home from './pages/Home'
@@ -49,11 +50,13 @@ const router = createBrowserRouter([
 
 function App() {
   return (
-    <UserProvider>
-      <NotificationProvider>
-        <RouterProvider router={router} />
-      </NotificationProvider>
-    </UserProvider>
+    <ThemeProvider>
+      <UserProvider>
+        <NotificationProvider>
+          <RouterProvider router={router} />
+        </NotificationProvider>
+      </UserProvider>
+    </ThemeProvider>
   )
 }
 

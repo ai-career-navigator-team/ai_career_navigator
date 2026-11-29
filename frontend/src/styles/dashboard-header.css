@@ -18,8 +18,8 @@
   padding: 16px 32px;
   gap: 24px;
 
-  background: #ffffff;
-  border-bottom: 1px solid #e5eaf8;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
 
   position: relative;
   z-index: 50;
@@ -53,7 +53,7 @@
   padding: 4px;
   gap: 2px;
 
-  background: #e1efff;
+  background: var(--app-selection);
   border-radius: 30px;
 }
 
@@ -64,7 +64,7 @@
   padding: 8px 12px;
   border-radius: 30px;
 
-  color: #071b60;
+  color: var(--app-selection-text);
   font-size: 12px;
   font-weight: 600;
 
@@ -73,7 +73,7 @@
 }
 
 .dashboard-language button.active {
-  background: #0055ff;
+  background: var(--app-accent);
   color: #ffffff;
 }
 
@@ -95,12 +95,12 @@
   border: none;
   border-radius: 12px;
 
-  color: #071b60;
+  color: var(--app-text);
   cursor: pointer;
 }
 
 .profile-button:hover {
-  background: #f0f5ff;
+  background: var(--app-surface-hover);
 }
 
 .profile-avatar {
@@ -111,8 +111,8 @@
   width: 44px;
   height: 44px;
 
-  background: #eadcff;
-  color: #ad50ff;
+  background: var(--app-accent-purple-surface);
+  color: var(--app-accent-purple);
 
   border-radius: 50%;
 }
@@ -127,12 +127,12 @@
 .profile-name {
   font-size: 14px;
   font-weight: 700;
-  color: #071b60;
+  color: var(--app-text);
 }
 
 .profile-role {
   font-size: 12px;
-  color: #64748b;
+  color: var(--app-text-muted);
 }
 
 
@@ -146,8 +146,8 @@
   width: 230px;
   padding: 12px;
 
-  background: #ffffff;
-  border: 1px solid #e5eaf8;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
   border-radius: 16px;
 
   box-shadow: 0 8px 30px rgba(7, 27, 96, 0.10);
@@ -158,7 +158,7 @@
 .profile-dropdown h3 {
   margin: 8px;
   font-size: 14px;
-  color: #071b60;
+  color: var(--app-text);
 }
 
 /* 08. PROFILE MENU ITEMS */
@@ -176,7 +176,7 @@
   border: none;
   border-radius: 10px;
 
-  color: #071b60;
+  color: var(--app-text);
   font-size: 13px;
   text-align: left;
   text-decoration: none;
@@ -186,12 +186,12 @@
 
 .profile-dropdown a:hover,
 .profile-dropdown button:hover {
-  background: #f0f5ff;
+  background: var(--app-surface-hover);
 }
 
 .profile-divider {
   height: 1px;
-  background: #e5eaf8;
+  background: var(--app-border);
   margin: 8px 0;
 }
 
@@ -199,11 +199,11 @@
 /* 09. SIGN OUT BUTTON */
 
 .profile-dropdown .signout-button {
-  color: #dc2626;
+  color: var(--app-danger);
 }
 
 .profile-dropdown .signout-button:hover {
-  background: #fef2f2;
+  background: var(--app-danger-surface);
 }
 
 
@@ -211,7 +211,7 @@
 
 .dashboard-header button:focus-visible,
 .dashboard-header a:focus-visible {
-  outline: 2px solid #0055ff;
+  outline: 2px solid var(--app-accent);
   outline-offset: 2px;
 }
 
@@ -256,14 +256,14 @@
     border: none;
 
     padding: 4px;
-    color: #071b60;
+    color: var(--app-text);
     cursor: pointer;
   }
 
   .mobile-brand {
     font-size: 17px;
     font-weight: 800;
-    color: #071b60;
+    color: var(--app-text);
     white-space: nowrap;
   }
 

@@ -19,6 +19,7 @@ import PrivacySettings from '../components/settings/PrivacySettings'
 import NotificationSettings from '../components/settings/NotificationSettings'
 import LanguageSettings from '../components/settings/LanguageSettings'
 import DeleteAccount from '../components/settings/DeleteAccount'
+import AppearanceSettings from '../components/settings/AppearanceSettings'
 
 // Import page styles
 import '../styles/settings.css'
@@ -33,6 +34,7 @@ const availableSections = [
   'privacy',
   'notifications',
   'language',
+  'appearance',
   'delete-account'
 ]
 
@@ -91,14 +93,17 @@ function Settings() {
       case 'notifications':
         return <NotificationSettings />
 
+      case 'language':
+        return <LanguageSettings />
+
+      case 'appearance':
+        return <AppearanceSettings />
+
       case 'delete-account':
         return <DeleteAccount />
 
       default:
         return <AccountSettings />
-
-        case 'language':
-            return <LanguageSettings />
 
     }
 
