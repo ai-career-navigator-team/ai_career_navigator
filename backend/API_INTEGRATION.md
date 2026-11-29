@@ -28,7 +28,19 @@ Use `en` and `zh-CN` for APIs with a language option. Assessment questions, reco
 
 New interactive assessments default to version 2 and return `assessment_version: 2` and `progress.target: 25`. The session includes seven scenarios, six multiple-choice questions, five Yes/No/Unsure questions, four preference scales and three open-ended questions. The optional `life_stage` accepts `school`, `university`, `graduate`, `working` or `career_changer`. Each response specifies the next question type. Send `option_id` for one choice or `option_ids` with up to three distinct choices on a multiple-choice question. Send `custom_answer` where `allows_custom_answer` is true. Open-ended questions have an empty options array and require text. Existing drafts retain their original target. Clients that only implement the legacy format can start with `assessment_version: 1`. Bulk `/evaluate` retains the legacy contract.
 
-The adaptive bank selects questions locally using topic coverage, prior answers, uncertainty and life stage. Multi-select answers divide their scoring weight across selections. Open-ended answers can add small keyword signals and supply text for the final AI analysis. All active careers are ranked. For version 2, tag overlap is normalized by tag count and repeated field signals contribute with diminishing weight. The result retains `match_percent` and `score_basis` for compatibility. Display these as relative ranking scores. They measure preference alignment and carry no probability or aptitude interpretation.
+New version 2 sessions also return `question_phase` on start, answer and resume responses. Each phase covers five positions.
+
+| Questions | `question_phase` | Focus |
+| --- | --- | --- |
+| 1–5 | `getting_to_know_you` | Free time, everyday interests and curiosity |
+| 6–10 | `thinking` | How the person approaches problems and learns |
+| 11–15 | `strengths` | Contributions they feel ready to try and activities to explore |
+| 16–20 | `values` | Motivation, values and working preferences |
+| 21–25 | `next_steps` | Clarification and low-commitment experiments |
+
+The server selects prompts locally from 130 bilingual questions. It uses answers, unexplored topics and a small preference for topics from the registered user's interests and goals. Explicit `life_stage` takes precedence over recognized profile status. Otherwise selection works without a life stage. Late clarifications can ask when a preference changes across situations after an uncertain or mixed response. Existing drafts keep their original question set and response fields. The change uses the existing draft JSON and requires no database migration.
+
+Multi-select answers divide their scoring weight across selections. New everyday prompts use a bounded keyword match for text answers and pass the original answer to final enrichment. Keyword matches indicate topics, and the scoring does not infer a trait or aptitude from them. All active careers are ranked. For version 2, tag overlap is normalized by tag count and repeated field signals contribute with diminishing weight. Display `match_percent` and `score_basis` as relative ranking scores.
 
 Profession `analysis` can include assessment evidence, recorded skill sources, catalog gaps, difficulties and a practice step. Validated AI guidance adds `ai_explanation` and `ai_analysis` with cited evidence, a difficulty and a next step. The adaptive question flow uses no provider calls until completion. Refresh can include a consented résumé in the same enrichment operation using `resume_context: {resume_id, consent: true}`. CV context and any resulting AI prose appear only in that response. The saved snapshot contains the CV-independent analysis. The response also retains the existing rule-based `resume_guidance`. Provider failure leaves the rule-based ranking and evidence available.
 

@@ -103,6 +103,7 @@ const progress = {
   question: ref('Question'),
   progress: object({ answered: { ...integer, minimum: 0, maximum: 24 }, target: { ...integer, enum: [18, 25] } }),
   assessment_version: { ...integer, enum: [2] },
+  question_phase: choices('getting_to_know_you', 'thinking', 'strengths', 'values', 'next_steps'),
 };
 const result = {
   assessment_id: uuid,
@@ -118,7 +119,7 @@ const result = {
   personalization: { oneOf: [ref('AiPersonalization'), ref('FallbackPersonalization')] },
   assessment_version: { ...integer, enum: [2] },
 };
-const requiredProgress = Object.keys(progress).filter((key) => key !== 'assessment_version');
+const requiredProgress = Object.keys(progress).filter((key) => !['assessment_version', 'question_phase'].includes(key));
 const requiredResult = Object.keys(result).filter((key) => key !== 'assessment_version');
 const answerFields = {
   question_id: untrimmed,

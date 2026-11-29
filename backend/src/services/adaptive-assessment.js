@@ -1,6 +1,8 @@
 import bank from '../../database/assessment-question-bank.json' with { type: 'json' };
+import everyday from '../../database/assessment-everyday-questions.json' with { type: 'json' };
 
 export const ADAPTIVE_VERSION = 2;
+export const PROGRESSIVE_QUESTION_SET = 'progressive';
 export const LIFE_STAGES = ['school', 'university', 'graduate', 'working', 'career_changer'];
 const schedule = [
   'scenario', 'multiple_choice', 'yes_no_unsure', 'preference_scale', 'scenario',
@@ -75,6 +77,45 @@ function reflectionQuestions() {
   }));
 }
 
+const clarificationPrompts = [
+  ['people', 'When do you prefer working with someone, and when would you rather have time to yourself?', '什么时候你更喜欢和别人一起做事？什么时候你更想自己静下来做？'],
+  ['research', 'What kind of question is worth looking into for you, and when would you rather try something first?', '哪类问题值得你先查一查？又在什么时候，你更愿意先动手试试？'],
+  ['hands-on', 'What kind of activity would you rather try yourself, and when would you prefer to watch someone else do it first?', '哪类活动你想亲手尝试？又在什么时候，你更愿意先看别人怎么做？'],
+  ['structure', 'When does having a plan help you get started, and when would you rather decide as you go?', '什么时候先有个计划能帮你开始？什么时候你更愿意边做边决定？'],
+  ['quality', 'Think of something you have shared with someone else. Which details were worth checking, and which could wait?', '想一件你和别人分享过的东西。哪些细节值得先检查？哪些可以以后再处理？'],
+  ['experimentation', 'When do you enjoy trying several approaches, and when would you rather use a method you already know?', '什么时候你喜欢多试几种做法？什么时候你更愿意用已经熟悉的方法？'],
+  ['analytics', 'When would comparing examples help you decide what to do? When would one quick try tell you enough?', '什么时候比较几个例子能帮你决定下一步？什么时候快速试一次就够了？'],
+  ['autonomy', 'When does choosing your own approach help you, and when is it useful to follow someone else’s example?', '什么时候自己选做法更适合你？什么时候参照别人的例子更有帮助？'],
+];
+
+function everydayQuestion([key, phase, type, text, chinese, choices], clarifies) {
+  const multi = type === 'multiple_choice';
+  const focus = Array.isArray(choices) ? choices.map(([, , tag]) => tag) : [choices];
+  let options = [];
+  if (Array.isArray(choices)) {
+    options = choices.map(([label, translation, tag], index) => [String(index + 1), label, translation, tag, 2]);
+  } else if (type === 'yes_no_unsure') {
+    options = [['yes', 'Yes', '是', choices, 2], ['no', 'No', '否', choices, 0], ['unsure', 'Unsure', '不确定', choices, 0]];
+  } else if (type === 'preference_scale') {
+    options = [['low', 'Low priority', '优先级低', choices, 0], ['some', 'Somewhat important', '有些重要', choices, 1],
+      ['high', 'Very important', '很重要', choices, 2], ['unsure', 'Unsure', '不确定', choices, 0]];
+  }
+  const dimension = [null, 'interests', 'personality', 'abilities', 'values', 'goals'][phase];
+  const category = [null, 'hobbies', 'personality', 'abilities', 'values', 'goals'][phase];
+  return {
+    id: 'everyday-' + key, type, dimension: type === 'open_ended' ? 'reflection' : dimension,
+    category, phases: [phase], everyday: true, offeredFields: [], focus,
+    text: text + (multi ? ' Choose up to three.' : ''),
+    translations: { 'zh-CN': { text: chinese + (multi ? ' 最多选三项。' : '') } },
+    allows_custom_answer: ['scenario', 'multiple_choice', 'open_ended'].includes(type),
+    ...(multi && { max_selections: 3 }),
+    ...(clarifies && { clarifies, phases: [4, 5] }),
+    options: options.map(([id, label, translation, tag, weight]) => ({
+      id, label, translations: { 'zh-CN': { label: translation } }, weights: { [tag]: weight },
+    })),
+  };
+}
+
 const scenarios = bank.questions.filter(({ category }) => scenarioCategories.includes(category));
 const multiple = bank.questions.filter(({ category }) => multiCategories.includes(category));
 export const adaptiveQuestions = [
@@ -95,6 +136,41 @@ export const adaptiveQuestions = [
     };
   }),
   ...reflectionQuestions(),
+];
+
+const phasesByCategory = {
+  hobbies: [1], interests: [3], personality: [2], abilities: [3], values: [4], preferences: [4], goals: [5],
+};
+const reflectionPhases = {
+  making: [2, 3], stories: [1, 3], patterns: [2, 3], support: [3, 4], explain: [3],
+  process: [2], sources: [2], outline: [2], appearance: [3], negotiate: [2, 4],
+  tempo: [4, 5], freedom: [4, 5], feedback: [2, 3], iteration: [2, 3], details: [2, 3],
+  impact: [4, 5], imagine: [1, 3], observe: [2, 3], build: [1, 3], collaboration: [4, 5],
+  curiosity: [2], challenge: [2], values: [4], learning: [5], creativity: [3, 5],
+  tradeoff: [4, 5], motive: [4], community: [4, 5],
+};
+// Context-heavy catalog prompts remain available to existing drafts.
+const everydayBankIds = new Set([
+  'int-03', 'int-07', 'int-09', 'int-10', 'int-12',
+  'per-01', 'per-02', 'per-03', 'per-04', 'per-06', 'per-10', 'per-11', 'per-12', 'per-14', 'per-15',
+  'abl-01', 'abl-02', 'abl-06', 'abl-07', 'abl-09', 'abl-12', 'abl-14', 'abl-15',
+  'val-02', 'val-05', 'val-06', 'val-08', 'val-10', 'val-12', 'val-15',
+  'wrk-03', 'wrk-04', 'wrk-05', 'wrk-10', 'wrk-13', 'wrk-14',
+  'gol-01', 'gol-03', 'gol-06', 'gol-09', 'gol-10', 'gol-11', 'gol-13', 'gol-15',
+].map((id) => 'v2-bank-' + id));
+export const progressiveQuestions = [
+  ...everyday.map((item) => everydayQuestion(item)),
+  ...clarificationPrompts.map(([tag, text, chinese]) =>
+    everydayQuestion(['clarify-' + tag, 5, 'open_ended', text, chinese, tag], tag)),
+  ...adaptiveQuestions.filter(({ id, category }) => !category || category === 'hobbies' || everydayBankIds.has(id))
+    .map((question) => {
+      const key = question.id.split('-').at(-1);
+      return {
+        ...question,
+        phases: phasesByCategory[question.category] ?? reflectionPhases[key],
+        offeredFields: [...new Set(question.options.flatMap(({ fieldWeights }) => Object.keys(fieldWeights ?? {})))],
+      };
+    }),
 ];
 
 export function selectAdaptiveQuestion(answers, questionFor, signals, stage) {

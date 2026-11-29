@@ -11,13 +11,15 @@ import {
   createAssessmentState,
   evaluateAnswers,
   publicQuestion,
+  reflectionKeywords,
   scoringKeywords,
   selectNextQuestion,
   validateAnswers,
 } from '../services/assessment.js';
 import { prepareClarifications } from '../services/assessment-clarifications.js';
 import { addCareerEvidence, careerEvidence } from '../services/career-match-evidence.js';
-import { ADAPTIVE_VERSION, LIFE_STAGES } from '../services/adaptive-assessment.js';
+import { ADAPTIVE_VERSION, LIFE_STAGES, PROGRESSIVE_QUESTION_SET } from '../services/adaptive-assessment.js';
+import { profileLifeStage, questionPhases } from '../services/assessment-progression.js';
 import { localizeBankQuestion } from '../services/assessment-language.js';
 import { addEnrichment, enrichRecommendations } from '../services/gemini.js';
 import { assertAuthConfigured, createAccessToken, optionalAuthentication, requireAnyIdentity } from '../services/auth.js';
@@ -65,6 +67,7 @@ function publicProgress(state, question) {
     progress: { answered, target: assessmentTarget(state) },
     stage,
     ...(state.version === ADAPTIVE_VERSION && { assessment_version: ADAPTIVE_VERSION }),
+    ...(state.questionSet === PROGRESSIVE_QUESTION_SET && { question_phase: questionPhases[Math.floor(answered / 5)] }),
     language: state.language,
     ...(state.clarificationPlan ? { clarifications: clarificationSummary(state.clarificationPlan) } : {}),
   };
@@ -202,7 +205,12 @@ export default function createAssessmentRouter(database) {
       state.language = language;
       if (version === ADAPTIVE_VERSION) {
         state.version = version;
-        state.lifeStage = body.life_stage;
+        state.questionSet = PROGRESSIVE_QUESTION_SET;
+        const profile = request.auth && !request.auth.isGuest
+          ? (await database.query('SELECT current_status, interests, career_goals FROM users WHERE id = $1', [userId])).rows[0]
+          : undefined;
+        state.lifeStage = body.life_stage ?? profileLifeStage(profile);
+        state.profileTopics = reflectionKeywords([...(profile?.interests ?? []), profile?.career_goals].filter(Boolean).join('. '));
       }
       state.question = localizeBankQuestion(
         state.version === ADAPTIVE_VERSION ? nextAdaptiveQuestion(state) : getQuestion(GENERAL_QUESTION_IDS[0]), language,
