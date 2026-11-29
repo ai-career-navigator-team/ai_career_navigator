@@ -108,3 +108,7 @@ Confirm the API and authentication scheme, error mapping, how analysis starts, i
 The approved functional baseline recorded 247 passing checks, including isolated Chrome workflows, the eleven-width responsive matrix, and an Apple WebKit smoke test. The owner separately approved manual acceptance. The final checkpoint reran the 44 contract tests, production build, lint, and fixture exclusion. Direct Safari automation, Firefox, screen readers, physical devices, and mobile software keyboards were outside the verified coverage. Live authenticated generation, scoring, and results remain future integration work.
 
 The production build retains the existing Vite large-chunk warning. Lint succeeds with nine baseline warnings in the auth service, AI Assistant, and UserContext.
+
+### STEP 03.14 functional review
+
+Retake currently follows Results verification eligibility. Review whether a completed assessment verified independently of its analysis should remain eligible for Retake when the analysis payload alone is invalid. This review should preserve workspace authorization and keep invalid analysis out of the dashboard and exports.

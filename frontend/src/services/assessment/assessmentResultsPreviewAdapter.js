@@ -7,6 +7,7 @@ const workspaceId = 'isolated-results-demo'
 export const resultsPreviewScenarios = Object.freeze([
   'complete', 'partial', 'missing-profile', 'missing-insight', 'empty-recommendations',
   'no-match-percentages', 'no-likert-answers', 'mixed-types', 'long-content', 'career-integration',
+  'single-recommendation', 'many-recommendations',
   'loading', 'pending', 'processing', 'unavailable', 'network-retry', 'repeated-failure', 'analysis-failed',
   'missing-assessment', 'incompatible-version', 'invalid-analysis', 'storage-failure',
   'unauthorized', 'revoked-during-loading', 'stale-session'
@@ -48,7 +49,8 @@ export function createResultsPreview(scenario) {
   const sections = {
     ...(scenario !== 'missing-profile' && {
       careerPersonality: { summary: long
-        ? 'Synthetic professional profile. '.repeat(14).trim()
+        ? 'ملف مهني تجريبي · 日本語のプロフィール。 ' +
+          'Synthetic professional profile. '.repeat(12) + 'DemonstrationProfileWithoutSpaces'.repeat(4)
         : 'Demonstration profile for a person who enjoys practical tasks and collaborative problem-solving.' }
     }),
     ...(!['partial', 'missing-insight'].includes(scenario) && {
@@ -93,6 +95,16 @@ export function createResultsPreview(scenario) {
         compatibility: { value: 0, unit: 'percent', interpretation: 'Synthetic lower boundary.' }
       }] : [])]
     })
+  }
+
+  if (scenario === 'single-recommendation') {
+    sections.careerRecommendations.length = 1
+  }
+  if (scenario === 'many-recommendations') {
+    sections.careerRecommendations.push(...Array.from({ length: 10 }, (_, index) => ({
+      careerId: `demo-layout-career-${index}`,
+      title: `Synthetic recommendation ${index + 3}`
+    })))
   }
 
   // The simulation uses an independent catalog. No ID here is a production mapping.

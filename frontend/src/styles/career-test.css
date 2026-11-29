@@ -1283,6 +1283,14 @@
   white-space: normal;
 }
 
+@media (max-width: 26.75rem) {
+  .career-test .career-test-results-footer > button {
+    flex-basis: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 42rem) {
   .career-test .career-test-results-grid {
     grid-template-columns: minmax(0, 1fr);

@@ -28,7 +28,7 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
     <section className="career-test-results-dashboard career-test-results-panel" aria-labelledby="assessment-results-title">
       <div className="career-test-results-heading">
         <h1 id="assessment-results-title" ref={headingRef} tabIndex={-1}>Your Assessment Results</h1>
-        <p>Explore your career profile, response patterns, and recommended career paths.</p>
+        <p>Here&apos;s a summary of your profile and personalized career recommendations.</p>
       </div>
       {partial && (
         <p className="career-test-results-partial">
