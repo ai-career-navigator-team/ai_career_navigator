@@ -171,7 +171,7 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       const createdResume = await request('/api/resumes', 'POST', {
         title: 'Planning résumé', language: 'en',
         contact: { full_name: 'Test Private Name', email: 'private-owner@example.test' },
-        sections: { projects: [{ name: 'Transit timetable audit', details: 'Test Private Name private-owner@example.test' }] },
+        sections: { projects: [{ name: 'Transit timetable audit', details: 'Used SQL to review sample results. Test Private Name private-owner@example.test' }] },
       });
       assert.equal(createdResume.status, 201);
       const resume_context = { resume_id: createdResume.data.resume.id, consent: true };
@@ -180,10 +180,10 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
         async generate({ contents }) {
           input = JSON.parse(contents.split('\n').at(-1));
           return JSON.stringify({ milestones: Array.from({ length: 12 }, (_, i) => ({
-            title: `Transit study stage ${i + 1}`, objective: `Learn data analysis technique ${i + 1}.`,
+            title: `${input.prioritized_skills[i % input.prioritized_skills.length].name} transit study stage ${i + 1}`, objective: `Learn data analysis technique ${i + 1}.`,
             action: `Try technique ${i + 1} on a fictional timetable.`,
             outcome: `Record an example and the expected result for check ${i + 1}.`,
-            estimated_minutes: 45, skill_keys: [input.prioritized_skills[0].key],
+            estimated_minutes: 45, skill_keys: [input.prioritized_skills[i % input.prioritized_skills.length].key],
             resource_ids: [], challenge_ids: [],
           })) });
         },
@@ -193,8 +193,9 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       const longPlan = consented.data.roadmap;
       assert.equal(longPlan.personalization.status, 'ai');
       assert.equal(longPlan.milestones.length, 12);
-      assert.ok(input.resume_excerpts.some(({ text }) => text.includes('Transit timetable audit')));
-      assert.doesNotMatch(JSON.stringify(input.resume_excerpts), /Test Private Name|private-owner@example.test/u);
+      assert.ok(input.resume_context.required_focus_keys.length);
+      assert.equal(input.resume_excerpts, undefined);
+      assert.doesNotMatch(JSON.stringify(input), /Transit timetable audit|Test Private Name|private-owner@example.test/u);
       assert.equal(longPlan.resume_guidance.status, 'fallback');
       const longDetail = path + '/' + longPlan.id;
       const last = longDetail + '/milestones/' + longPlan.milestones.at(-1).id;

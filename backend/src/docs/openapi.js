@@ -584,7 +584,7 @@ export const openapi = {
       post: {
         tags: ['My Roadmap'], operationId: 'createRoadmap', summary: 'Generate and save a learning roadmap',
         security: requireBearer,
-        description: 'Defaults to the top profession in your latest Career Match and your profile language. Uses saved recommendations, current skills, profile and study time. Consented resume excerpts can inform generation. Existing roadmaps and progress are preserved. The response identifies AI versus rule-based fallback.',
+        description: 'Defaults to the top profession in your latest Career Match and your profile language. Uses saved recommendations, current skills, profile and study time. An owned, consented resume supplies skill and activity labels derived locally. The roadmap AI does not receive the resume text. Existing roadmaps and progress are preserved. The response identifies AI versus rule-based fallback.',
         requestBody: body('RoadmapCreate', {
           defaults: example('Use the top career and default study time', {}),
           chinese: example('Plan for three hours a week in Simplified Chinese', { language: 'zh-CN', weekly_study_minutes: 180 }),

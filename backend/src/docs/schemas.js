@@ -615,7 +615,10 @@ export const schemas = {
     prioritized_skills: array(object({
       key: string, name: string, priority: skillRequirement.priority, status: skillRequirement.status,
       evidence: skillRequirement.evidence, current_level: skillRequirement.current_level,
-    }), { maxItems: 6 }),
+      focus: choices('needs_practice', 'bridge', 'verify_claim', 'build_on_experience', 'extend_recorded_skill'),
+      resume_evidence: { ...choices('listed', 'described_use'), nullable: true },
+      transferable_experience: string,
+    }, ['key', 'name', 'priority', 'status', 'evidence', 'current_level']), { maxItems: 6 }),
     personalization: { oneOf: [
       object({ status: choices('ai'), provider, cached: bool }),
       object({ status: choices('fallback'), reason: fallbackReason }),

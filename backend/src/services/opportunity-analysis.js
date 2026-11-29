@@ -6,7 +6,7 @@ import { catalogLanguage } from './challenge-catalog.js';
 import { resumeEvidence } from './resume-ai.js';
 import { consentedResume } from './resumes.js';
 import { buildUserContext } from './user-context.js';
-import { listUserSkills, skillsBody, skillsError } from './user-skills.js';
+import { listUserSkills, skillMention, skillsBody, skillsError } from './user-skills.js';
 
 const actions = {
   document_evidence: ['Prepare an example that shows how you used a relevant skill.', '准备一个能说明你如何应用相关技能的实例。'],
@@ -16,15 +16,7 @@ const actions = {
   review_resume: ['Review your résumé for an example relevant to the posting and verify its details.', '在简历中找出与职位相关的实例，并核实细节。'],
 };
 
-export function skillMention(text, skill) {
-  const normalized = (value) => value.normalize('NFKC').toLowerCase().trim();
-  const token = normalized(skill);
-  if (!token) return false;
-  const original = normalized(text);
-  if (/\p{Script=Han}/u.test(token)) return original.includes(token);
-  return original.split(/[^\p{L}\p{N}+#.]+/u).some((part) => part.replace(/\.$/u, '') === token)
-    || (token.includes(' ') && (' ' + original.replace(/[^\p{L}\p{N}+#.]+/gu, ' ') + ' ').includes(' ' + token + ' '));
-}
+export { skillMention } from './user-skills.js';
 
 export async function analyzeOpportunity(database, userId, raw) {
   const body = skillsBody(raw, ['saved_job_id', 'title', 'description', 'url', 'profession_slug', 'language', 'resume_context']);

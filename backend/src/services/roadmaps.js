@@ -4,6 +4,7 @@ import { activeCareerBySlug } from './career-catalog.js';
 import { catalogLanguage } from './challenge-catalog.js';
 import { resumeAdvice } from './resume-ai.js';
 import { consentedResume } from './resumes.js';
+import { roadmapResumeContext } from './roadmap-resume.js';
 import { planRoadmap } from './roadmap-plan.js';
 import { compareSkillsToCareers } from './skill-comparison.js';
 import { buildUserContext } from './user-context.js';
@@ -111,13 +112,14 @@ export async function createRoadmap(database, userId, raw) {
   const translation = role.market_pulse?.translations?.[selectedLanguage];
   const profession = { id: role.id, slug: role.slug, title: translation?.title ?? role.title };
   const comparison = compareSkillsToCareers(match.skills, [role], selectedLanguage);
-  const prioritizedSkills = (comparison.prioritized_gaps.length
-    ? comparison.prioritized_gaps
-    : comparison.careers[0].requirements).slice(0, 6)
-    .map(({ key, name, priority, status, evidence, current_level }) =>
-      ({ key, name, priority, status, evidence, current_level }));
+  const requirements = comparison.careers[0].requirements.map(({ key, name, priority, status, evidence, current_level }) =>
+    ({ key, name, priority, status, evidence, current_level }));
+  const resumeContextForPlan = roadmapResumeContext(resume, role, requirements, selectedLanguage);
+  const resumePlanning = resumeContextForPlan?.hasEvidence ? resumeContextForPlan : null;
+  const gaps = requirements.filter(({ priority }) => priority !== 'none');
+  const prioritizedSkills = (resumePlanning?.priorities ?? (gaps.length ? gaps : requirements)).slice(0, 6);
   const plan = await planRoadmap(database, {
-    userId, role, profession, language: selectedLanguage, weeklyMinutes, profile, match, recommendation, skills: match.skills, prioritizedSkills, resume,
+    userId, role, profession, language: selectedLanguage, weeklyMinutes, profile, match, recommendation, skills: match.skills, prioritizedSkills, resumePlanning,
   });
   const id = randomUUID();
   await database.query(
