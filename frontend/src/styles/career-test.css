@@ -785,7 +785,7 @@
   outline-offset: var(--ct-focus-offset);
 }
 
-.career-test :is(.career-test-save-exit-dialog, .career-test-incomplete-dialog, .career-test-submit-dialog) {
+.career-test :is(.career-test-save-exit-dialog, .career-test-incomplete-dialog, .career-test-submit-dialog, .career-test-assessment-delete-dialog) {
   width: min(calc(100% - 2rem), 28rem);
   max-height: calc(100% - 2rem);
   margin: auto;
@@ -797,7 +797,7 @@
   color: var(--ct-text);
 }
 
-.career-test :is(.career-test-save-exit-dialog, .career-test-incomplete-dialog, .career-test-submit-dialog)::backdrop {
+.career-test :is(.career-test-save-exit-dialog, .career-test-incomplete-dialog, .career-test-submit-dialog, .career-test-assessment-delete-dialog)::backdrop {
   background: rgb(7 27 96 / 35%);
 }
 
@@ -1718,4 +1718,53 @@ html:has(.career-test-recommendation-dialog[open]) {
   border-radius: var(--ct-radius-card);
   background: #f5f7ff;
   font: var(--ct-type-caption);
+}
+
+.career-test .career-test-assessment-delete {
+  flex: none;
+  margin-inline-start: auto;
+  color: #b42318;
+}
+
+.career-test .career-test-assessment-delete-trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  border-radius: var(--ct-radius-card);
+  cursor: pointer;
+}
+
+.career-test .career-test-assessment-delete-trigger:enabled:hover {
+  background: #fff1f0;
+}
+
+.career-test .career-test-assessment-delete-trigger:focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-test-assessment-delete-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.career-test .career-test-assessment-delete-dialog .career-test-save-exit-content > svg {
+  color: #b42318;
+}
+
+.career-test .career-test-assessment-delete-dialog .career-test-save-exit-actions button:last-child:not(:first-child) {
+  border-color: #b42318;
+  background: #b42318;
+  color: var(--ct-surface);
+}
+
+.career-test .career-test-assessment-delete-dialog .career-test-save-exit-actions button:last-child:not(:first-child):enabled:hover {
+  background: #912018;
+}
+
+.career-test .career-test-assessment-delete-dialog .career-test-save-exit-actions button:first-child:last-child {
+  border-color: var(--ct-border);
+  background: var(--ct-surface);
+  color: var(--ct-text);
 }

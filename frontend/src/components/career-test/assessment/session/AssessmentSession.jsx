@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { useUser } from '../../../../context/UserContext'
 import { getAssessmentProgress, updateAssessmentAnswer, validateAssessmentAnswers } from '../../../../services/assessment/assessmentAnswers'
+import { subscribeAssessmentDeletion } from '../../../../services/assessment/assessmentDeletionEvents'
 import { InvalidAssessmentDraftError, restoreAssessmentDraft } from '../../../../services/assessment/assessmentDraft'
 import { assessmentRepository } from '../../../../services/assessment/assessmentRepository'
 import { getAssessment, requestAssessment } from '../../../../services/assessment/assessmentService'
+import AssessmentDeleteControl from '../AssessmentDeleteControl'
 import AssessmentSubmitDialog from './AssessmentSubmitDialog'
 import { completionPath } from '../assessmentCompletionRoute'
 import AssessmentIncompleteDialog from './AssessmentIncompleteDialog'
@@ -42,10 +44,12 @@ function AssessmentSessionContent({ initial, workspaceId }) {
 
   useEffect(() => {
     let active = true
-    async function checkCompletion() {
+    async function checkSessionStatus() {
       try {
-        const completed = await assessmentRepository.getCompleted(workspaceId, session.id)
-        if (active && completed) navigate(completionPath(session.id), { replace: true })
+        const status = await assessmentRepository.getSessionStatus(workspaceId, session.id)
+        if (!active) return
+        if (status === 'completed') navigate(completionPath(session.id), { replace: true })
+        if (status === 'deleted') navigate('/career-test/assessment', { replace: true })
       } catch {
         // Submission and explicit reopening handle storage failures.
       }
@@ -56,15 +60,19 @@ function AssessmentSessionContent({ initial, workspaceId }) {
       : new BroadcastChannel(`ai-career-assessment-completion-${workspaceId}`)
     completionChannel.current = channel
     if (channel) channel.onmessage = event => {
-      if (event.data === session.id) void checkCompletion()
+      if (event.data === session.id) void checkSessionStatus()
     }
-    window.addEventListener('focus', checkCompletion)
-    void checkCompletion()
+    const unsubscribe = subscribeAssessmentDeletion(workspaceId, id => {
+      if (id === session.id) void checkSessionStatus()
+    })
+    window.addEventListener('focus', checkSessionStatus)
+    void checkSessionStatus()
     return () => {
       active = false
       completionChannel.current = null
       channel?.close()
-      window.removeEventListener('focus', checkCompletion)
+      unsubscribe()
+      window.removeEventListener('focus', checkSessionStatus)
     }
   }, [navigate, session.id, workspaceId])
 
@@ -116,6 +124,9 @@ function AssessmentSessionContent({ initial, workspaceId }) {
 
   return (
     <>
+      <AssessmentSessionHeader deleteAction={<AssessmentDeleteControl workspaceId={workspaceId} sessionId={session.id}
+        draft={initial.updatedAt ? initial : null} disabled={submissionState === 'pending'}
+        onDeleted={() => navigate('/career-test/assessment', { replace: true })} />} />
       <AssessmentProgress currentQuestion={questionIndex + 1} progress={progress} />
       <AssessmentQuestion
         key={question.id}
@@ -241,7 +252,7 @@ function AssessmentSessionWorkspace({ workspaceId, resumeId }) {
 
   return (
     <section className="career-test-session" aria-labelledby="assessment-session-title">
-      <AssessmentSessionHeader />
+      {!result?.initial && <AssessmentSessionHeader />}
       {!result && (
         <div className="career-test-session-status" role="status">
           <span className="career-test-session-spinner" aria-hidden="true" />

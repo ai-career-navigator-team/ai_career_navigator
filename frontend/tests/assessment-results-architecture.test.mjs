@@ -841,3 +841,41 @@ test('workspace revocation during a processing recheck excludes late analysis an
   assert.equal(response.canExport, undefined)
   assert.equal(processing.retake.canStart(), false)
 })
+
+test('assessment deletion accepts exact saved and unsaved identities and retains no assessment content', () => {
+  const session = snapshot().session
+  const current = {
+    draftVersion: 1, status: 'in_progress', workspaceId: owner, session,
+    answers: [[session.questions[0].id, ['option-1']]], questionIndex: 0,
+    currentQuestionId: session.questions[0].id, updatedAt: completedAt, revision: 'draft-revision'
+  }
+  const before = structuredClone(current)
+  const marker = { workspaceId: owner, session: { id: session.id }, status: 'deleted' }
+  const { createAssessmentDeletionMarker: mark, AssessmentDraftChangedError } = repository
+  assert.deepEqual(mark(owner, session.id, current, current), marker)
+  assert.deepEqual(mark(owner, session.id, undefined, null), marker)
+  assert.equal(mark(owner, session.id, marker, current), null)
+  assert.deepEqual(current, before)
+  for (const [workspace, id, record, expected] of [
+    [owner, session.id, current, null],
+    [owner, session.id, current, { ...current, revision: 'different' }],
+    [owner, session.id, current, { ...current, updatedAt: createdAt }],
+    [owner, session.id, undefined, current],
+    [owner, session.id, snapshot(), current],
+    [owner, session.id, { ...current, status: 'replaced' }, current],
+    ['another-workspace', session.id, current, current],
+    [owner, 'another-session', current, current]
+  ]) {
+    assert.throws(() => mark(workspace, id, record, expected), AssessmentDraftChangedError)
+  }
+})
+
+test('the delete confirmation has an accessible name and a cancel action before the destructive action', async () => {
+  const { default: DeleteControl } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/AssessmentDeleteControl.jsx'
+  )
+  const markup = renderToStaticMarkup(createElement(DeleteControl, { workspaceId: owner, sessionId: 'session-a', draft: null }))
+  assert.match(markup, /aria-label="Delete Assessment" aria-haspopup="dialog"/)
+  assert.match(markup, /<dialog[^>]*aria-labelledby="([^"]+)"[\s\S]*<h2 id="\1">Delete Assessment\?<\/h2>/)
+  assert.match(markup, /<button type="button">Cancel<\/button><button type="button">Delete Assessment<\/button>/)
+})

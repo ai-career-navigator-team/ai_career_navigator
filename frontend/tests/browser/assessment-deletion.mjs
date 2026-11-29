@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const debugOrigin = process.env.ASSESSMENT_CHROME_DEBUG_URL ?? 'http://127.0.0.1:9222'
+const origin = process.env.ASSESSMENT_DEV_URL ?? 'http://127.0.0.1:5173'
+const screenshots = process.env.ASSESSMENT_SCREENSHOT_DIR
+const base = '/career-test/assessment'
+const errors = []
+
+function connect(url) {
+  const ws=new WebSocket(url), pending=new Map()
+  const ready=new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject})
+  let id=0
+  async function send(method,params={}) {
+    await ready
+    const key=++id
+    return new Promise((resolve,reject)=>{
+      pending.set(key,{resolve,reject})
+      ws.send(JSON.stringify({id:key,method,params}))
+    })
+  }
+  ws.onmessage=({data})=>{
+    const msg=JSON.parse(data)
+    const call=pending.get(msg.id)
+    if(call){pending.delete(msg.id);if(msg.error) call.reject(Error(msg.error.message));else call.resolve(msg.result)}
+    if(msg.method==='Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog',{accept:true})
+    if(msg.method==='Runtime.exceptionThrown'||(msg.method==='Runtime.consoleAPICalled'&&msg.params.type==='error')||
+        (msg.method==='Log.entryAdded'&&msg.params.entry.level==='error')) errors.push(msg.params)
+  }
+  return {send,close:()=>ws.close()}
+}
+const json=async path=>(await fetch(debugOrigin+path,{headers:{Connection:'close'}})).json()
+const browser=connect((await json('/json/version')).webSocketDebuggerUrl)
+const {browserContextId}=await browser.send('Target.createBrowserContext')
+let page
+async function newTab(){
+  const {targetId}=await browser.send('Target.createTarget',{url:'about:blank',browserContextId})
+  const target=(await json('/json/list')).find(item=>item.id===targetId)
+  page=connect(target.webSocketDebuggerUrl)
+  for(const domain of ['Runtime','Page','Log','Accessibility']) await page.send(domain+'.enable')
+  return {page,targetId}
+}
+const js=async expression=>{
+  const response=await page.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true})
+  if(response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description??expression)
+  return response.result.value
+}
+async function until(expression){
+  for(let n=0;n<150;n++){try{if(await js('Boolean('+expression+')'))return}catch{};await delay(30)}
+  throw Error(expression+' at '+await js("location.href+' '+document.body?.innerText.slice(0,300)"))
+}
+const text=phrase=>`document.body.innerText.includes(${JSON.stringify(phrase)})`
+async function go(path,phrase) {
+  const result=await page.send('Page.navigate',{url:origin+path})
+  assert.equal(result.errorText,undefined)
+  if(phrase) await until('location.pathname==='+JSON.stringify(path.split('?')[0])+'&&'+text(phrase))
+}
+
+const trigger = "document.querySelector('.career-test-assessment-delete-trigger')"
+const modal = "document.querySelector('.career-test-assessment-delete-dialog:modal')"
+const tabOwn = "sessionStorage.getItem('ai-career.cv-workspace')"
+const button = label => `[...${modal}.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)})`
+const click = label => js(button(label)+'.click()')
+const choose = () => js("document.querySelector('fieldset label').click()")
+const next = () => js("[...document.querySelectorAll('.career-test-session-navigation button')].find(b=>b.textContent.trim()==='Next').click()")
+const open = async () => {
+  await until(trigger+' && !'+trigger+'.disabled')
+  await js(trigger+'.click()')
+  await until(modal)
+}
+const bodyTitle = label => until(text(label))
+const screenshot = async (name,width,height) => {
+  await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
+  if (!screenshots) return
+  mkdirSync(screenshots, { recursive: true })
+  const { data } = await page.send('Page.captureScreenshot', { format: 'png' })
+  writeFileSync(join(screenshots, name + '.png'), Buffer.from(data, 'base64'))
+}
+const repoSetup = `(async () => {
+  window.repo=(await import('/src/services/assessment/assessmentRepository.js')).assessmentRepository
+  window.preview=await import('/src/services/assessment/assessmentPreviewAdapter.js')
+  window.workspace=${tabOwn}
+  window.make=(id,all=false)=> {
+    const session=preview.createPreviewAssessment(id,new Date().toISOString())
+    const questions=all?session.questions:session.questions.slice(0,1)
+    return {session,answers:new Map(questions.map(q=>[q.id,q.type==='open_ended'?'Private test response':[q.options[0].id]])),questionIndex:0}
+  }
+  window.readAll=()=>new Promise((resolve,reject)=>{
+    const request=indexedDB.open('ai-career-assessments')
+    request.onerror=()=>reject(request.error)
+    request.onsuccess=()=>{
+      const db=request.result,read=db.transaction('drafts').objectStore('drafts').getAll()
+      read.onerror=()=>reject(read.error)
+      read.onsuccess=()=>{resolve(read.result.filter(record=>record.workspaceId===workspace));db.close()}
+    }
+  })
+})()`
+try {
+  await newTab()
+  const intro=page
+  await go(base,'Start Assessment')
+  await js("document.querySelector('.career-test-introduction-start').click()")
+  await until("document.querySelector('fieldset')")
+  await js(repoSetup)
+  await choose()
+  await next()
+  await bodyTitle('Question 2 of 20')
+  await open()
+  assert.equal(await js("document.activeElement.textContent"),'Cancel')
+  assert.equal(await js(`${modal}.querySelector('h2').textContent`),'Delete Assessment?')
+  await screenshot('session-delete-mobile',390,844)
+  for(const [width,height] of [[320,240],[375,568],[390,844],[768,1024],[1440,900]]){
+    await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
+    assert.ok(await js(`(() => {const d=${modal},r=d.getBoundingClientRect(); return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth===innerWidth})()`))
+  }
+  await page.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+  await until('!'+modal+' && document.activeElement==='+trigger)
+  await bodyTitle('Question 2 of 20')
+  assert.ok(await js(text('5%')))
+  await open()
+  await click('Cancel')
+  await until('!'+modal)
+  assert.equal((await js('readAll()')).length,0)
+  await open()
+  await click('Delete Assessment')
+  await until("location.pathname==="+JSON.stringify(base)+' && '+text('Start Assessment'))
+  const [unsaved]=await js('readAll()')
+  assert.deepEqual(Object.keys(unsaved).sort(),['session','status','workspaceId'])
+  assert.equal(unsaved.status,'deleted')
+  for (const name of ['save','complete']) {
+    assert.equal(await js(`repo.${name}(workspace,make(${JSON.stringify(unsaved.session.id)},true)).then(()=>false,e=>e.message.includes('deleted'))`),true)
+  }
+  console.log('PASS unsaved deletion, Cancel and Escape preserve position and progress, narrow dialog fit and stale writes blocked')
+
+  const seeded=await js(`(async()=>{
+    const completed=await repo.complete(workspace,make('delete-check-completed',true))
+    const older=await repo.save(workspace,make('delete-check-unrelated'))
+    await new Promise(r=>setTimeout(r,12))
+    const victim=await repo.save(workspace,make('delete-check-victim'))
+    return {completed,older,victim,workspace}
+  })()`)
+  await go(base,'Assessment in Progress')
+  await js(repoSetup)
+  assert.ok(await js("document.querySelector('.career-test-assessment-resume a').href.endsWith('delete-check-victim')"))
+  await open()
+  await screenshot('draft-delete-desktop',1440,900)
+  await js(`(() => {
+    window.originalPut=IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put=function(record,...other){
+      if(record.status==='deleted') throw new Error('Injected delete write failure')
+      return originalPut.call(this,record,...other)
+    }
+  })()`)
+  await click('Delete Assessment')
+  await bodyTitle('Unable to delete this assessment.')
+  assert.deepEqual(await js("repo.get(workspace,'delete-check-victim')"),seeded.victim)
+  await js('void (IDBObjectStore.prototype.put=originalPut)')
+  const updated=await js(`repo.save(workspace,{...make('delete-check-victim'),questionIndex:1})`)
+  await click('Delete Assessment')
+  await bodyTitle('Saved progress has changed.')
+  assert.deepEqual(await js("repo.get(workspace,'delete-check-victim')"),updated)
+  await click('Check Again')
+  await bodyTitle('Saved progress was checked.')
+  console.log('PASS transaction failure and concurrent revision preserve the draft and permit explicit re-confirmation')
+
+  await newTab()
+  const sessionTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(seeded.workspace)})`
+  })
+  await go(base+'/session?resume=delete-check-victim','Question 2 of 20')
+  await open()
+  page=intro
+  await js(`(() => {const target=${button('Delete Assessment')}; target.click();target.click();target.click()})()`)
+  await until("!document.querySelector('dialog:modal') && document.querySelector('.career-test-assessment-resume a')?.href.endsWith('delete-check-unrelated')")
+  page=sessionTab
+  await until("location.pathname==="+JSON.stringify(base)+" && !document.querySelector('dialog:modal')")
+  await go(base+'/session?resume=delete-check-victim','The saved assessment could not be found.')
+  page=intro
+  assert.equal(await js("repo.get(workspace,'delete-check-victim')"),undefined)
+  assert.deepEqual(await js("repo.getCompleted(workspace,'delete-check-completed')"),seeded.completed)
+  assert.deepEqual(await js("repo.get(workspace,'delete-check-unrelated')"),seeded.older)
+  assert.equal(await js("repo.getSessionStatus(workspace,'delete-check-victim')"),'deleted')
+  assert.equal(await js("repo.deleteInProgress(workspace,'delete-check-completed',null).then(()=>false,e=>/changed/.test(e.message))"),true)
+  console.log('PASS saved card deletion synchronizes another tab, rejects stale URLs, preserves completed and unrelated records')
+  const races=await js(`(async()=>{
+    const outcomes=[]
+    for(const id of ['delete-race-a','delete-race-b']){
+      const snapshot=make(id,true)
+      const draft=await repo.save(workspace,snapshot)
+      const requests=id.endsWith('a')
+        ? [repo.complete(workspace,snapshot),repo.deleteInProgress(workspace,id,draft)]
+        : [repo.deleteInProgress(workspace,id,draft),repo.complete(workspace,snapshot)]
+      const results=await Promise.allSettled(requests)
+      outcomes.push({committed:results.filter(r=>r.status==='fulfilled').length,status:await repo.getSessionStatus(workspace,id)})
+    }
+    return outcomes
+  })()`)
+  assert.ok(races.every(({committed,status})=>committed===1&&['completed','deleted'].includes(status)))
+  console.log('PASS simultaneous completion and deletion have exactly one winner')
+
+  await js("repo.save(workspace,make('delete-check-storage-event'))")
+  await go(base,'Assessment in Progress')
+  await js(repoSetup)
+  await until("document.querySelector('.career-test-assessment-resume a').href.endsWith('delete-check-storage-event')")
+  page=sessionTab
+  await go(base+'/session?resume=delete-check-storage-event','Question 1 of 20')
+  page=intro
+  await open()
+  await js('void (window.BroadcastChannel=undefined)')
+  await click('Delete Assessment')
+  page=sessionTab
+  await until("location.pathname==="+JSON.stringify(base)+" && !document.querySelector('dialog:modal')")
+  page=intro
+  assert.equal(await js("repo.getSessionStatus(workspace,'delete-check-storage-event')"),'deleted')
+  console.log('PASS storage-event fallback synchronizes another tab after confirmed deletion')
+  sessionTab.close()
+  assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
+} finally {
+  page?.close()
+  await browser.send('Target.disposeBrowserContext',{browserContextId})
+  browser.close()
+}

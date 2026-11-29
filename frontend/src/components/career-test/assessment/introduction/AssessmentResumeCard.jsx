@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { getAssessmentProgress } from '../../../../services/assessment/assessmentAnswers'
 import { AssessmentProgressMeter } from '../session/AssessmentProgress'
 
-export default function AssessmentResumeCard({ draft, onStartNew }) {
+export default function AssessmentResumeCard({ draft, onStartNew, deleteAction }) {
   const { session, answers, questionIndex, updatedAt } = draft
   const progress = getAssessmentProgress(session, answers)
   const search = new URLSearchParams({ resume: session.id }).toString()
@@ -16,6 +16,7 @@ export default function AssessmentResumeCard({ draft, onStartNew }) {
           <h2 id="assessment-resume-title">Assessment in Progress</h2>
           <p>Last saved <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleDateString()}</time></p>
         </div>
+        {deleteAction}
       </div>
       <div className="career-test-session-progress">
         <div className="career-test-session-progress-summary">

@@ -27,7 +27,7 @@ export function restoreAssessmentDraft(draft, workspaceId) {
       answers.set(id, answer)
     }
 
-    return { session, questionIndex, answers, updatedAt }
+    return { session, questionIndex, answers, updatedAt, revision: draft.revision }
   } catch {
     throw new InvalidAssessmentDraftError('This saved assessment cannot be opened.')
   }

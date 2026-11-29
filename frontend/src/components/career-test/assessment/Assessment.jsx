@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { useUser } from '../../../context/UserContext'
+import { subscribeAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 import { InvalidAssessmentDraftError, restoreAssessmentDraft } from '../../../services/assessment/assessmentDraft'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
 import { getAssessment, requestAssessment } from '../../../services/assessment/assessmentService'
+import AssessmentDeleteControl from './AssessmentDeleteControl'
 import AssessmentIntroduction from './introduction/AssessmentIntroduction'
 import AssessmentResumeCard from './introduction/AssessmentResumeCard'
 import AssessmentStartNewDialog from './introduction/AssessmentStartNewDialog'
@@ -39,11 +41,36 @@ function AssessmentWorkspace({ workspaceId }) {
     return () => { active = false }
   }, [attempt, workspaceId])
 
-  function retry() {
+  const retry = useCallback(() => {
     request.current = null
     setResult(null)
     setAttempt(previous => previous + 1)
-  }
+  }, [])
+
+  useEffect(() => {
+    if (!workspaceId) return
+    let active = true
+    const visibleId = result?.draft?.session.id
+    async function checkDeleted(sessionId) {
+      if (typeof sessionId !== 'string' || (result && sessionId !== visibleId)) return
+      try {
+        const status = await assessmentRepository.getSessionStatus(workspaceId, sessionId)
+        if (active && status === 'deleted') retry()
+      } catch {
+        // The explicit draft lookup handles a storage failure.
+      }
+    }
+
+    const unsubscribe = subscribeAssessmentDeletion(workspaceId, checkDeleted)
+    const onFocus = () => { if (visibleId) void checkDeleted(visibleId) }
+    window.addEventListener('focus', onFocus)
+    onFocus()
+    return () => {
+      active = false
+      unsubscribe()
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [result, retry, workspaceId])
 
   async function startNew(dialog) {
     const session = await requestAssessment().then(getAssessment)
@@ -78,6 +105,8 @@ function AssessmentWorkspace({ workspaceId }) {
         <>
           <AssessmentResumeCard
             draft={result.draft}
+            deleteAction={<AssessmentDeleteControl key={result.draft.session.id} workspaceId={workspaceId}
+              sessionId={result.draft.session.id} draft={result.draft} onDeleted={retry} />}
             onStartNew={event => {
               event.currentTarget.focus()
               const dialog = startDialog.current
