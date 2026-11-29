@@ -119,6 +119,15 @@ const interviewErrors = {
   409: 'The interview is processing another request, the question has changed, or feedback is premature.',
   503: 'Authentication configuration or interview schema unavailable.',
 };
+const interviewControl = (operationId, summary, description, requestBody) => ({ post: {
+  tags: ['Interview Simulator'], operationId, summary, description,
+  parameters: [submissionId], security: requireBearer,
+  ...(requestBody && { requestBody }),
+  responses: {
+    200: response('Updated owned interview session.', ref('InterviewSessionResponse')),
+    ...errors(interviewErrors),
+  },
+} });
 const challengeErrors = {
   400: 'Invalid submission ID or request body.',
   401: 'A registered account bearer token is required.',
@@ -759,11 +768,13 @@ export const openapi = {
     '/api/interviews': {
       post: {
         tags: ['Interview Simulator'], operationId: 'createInterview', summary: 'Start a practice interview',
-        description: 'Choose an active profession slug from GET /api/careers. Each session has three bank questions and three follow-ups. The selected difficulty applies to all bank questions.',
+        description: 'Choose an active profession from GET /api/careers. Mixed, technical and behavioral modes have three main questions with a follow-up each. Custom mode uses one to three submitted prompts.',
         security: requireBearer,
         requestBody: body('InterviewCreate', {
           english: example('Start a beginner interview', { profession_slug: 'backend-engineer', difficulty: 'beginner', language: 'en' }),
           chinese: example('Start in Simplified Chinese', { profession_slug: 'data-analyst', difficulty: 'intermediate', language: 'zh-CN' }),
+          technical: example('Start technical practice', { profession_slug: 'backend-engineer', difficulty: 'beginner', mode: 'technical' }),
+          custom: example('Practice your own prompt', { profession_slug: 'backend-engineer', difficulty: 'beginner', mode: 'custom', custom_questions: ['How would you diagnose a slow API?'] }),
         }),
         responses: {
           201: response('Session created with the first question.', ref('InterviewSessionResponse')),
@@ -780,15 +791,37 @@ export const openapi = {
         },
       },
     },
+    '/api/interviews/analytics': { get: {
+      tags: ['Interview Simulator'], operationId: 'getInterviewAnalytics', summary: 'Read your practice performance',
+      description: 'Returns all-time counts overall and by mode and up to 20 recent scored sessions. Averages use each scored session’s percentage, including partial evaluations.',
+      security: requireBearer,
+      responses: {
+        200: response('Owned interview activity and scores.', ref('InterviewAnalytics')),
+        ...errors({ 401: interviewErrors[401], 503: interviewErrors[503] }),
+      },
+    } },
     '/api/interviews/{id}': { get: {
-      tags: ['Interview Simulator'], operationId: 'getInterview', summary: 'Read or resume your practice interview',
+      tags: ['Interview Simulator'], operationId: 'getInterview', summary: 'Read your practice interview',
       parameters: [submissionId],
       security: requireBearer,
       responses: {
         200: response('Owned session with transcript and saved feedback.', ref('InterviewSessionResponse')),
         ...errors({ 400: interviewErrors[400], 401: interviewErrors[401], 404: interviewErrors[404], 503: interviewErrors[503] }),
       },
+    }, delete: {
+      tags: ['Interview Simulator'], operationId: 'deleteInterview', summary: 'Delete an interview from your history',
+      parameters: [submissionId], security: requireBearer,
+      responses: { 204: { description: 'Session and its saved transcript and evaluation deleted.' }, ...errors(interviewErrors) },
     } },
+    '/api/interviews/{id}/pause': interviewControl('pauseInterview', 'Pause an interview',
+      'Saves the current position and hides the current question until the interview resumes.'),
+    '/api/interviews/{id}/resume': interviewControl('resumeInterview', 'Resume an interview',
+      'Reopens the current question of a paused interview.'),
+    '/api/interviews/{id}/skip': interviewControl('skipInterviewQuestion', 'Skip the current question',
+      'Skipping a main question also omits its dependent follow-up. Skipping a follow-up advances to the next main question.',
+      body('InterviewSkip', { skip: example('Skip a current question', { question_id: 'iq-ta-review-feedback' }) })),
+    '/api/interviews/{id}/complete': interviewControl('completeInterview', 'Finish an interview early',
+      'Closes an active or paused interview and preserves answered questions for a separate evaluation request.'),
     '/api/interviews/{id}/answers': { post: {
       tags: ['Interview Simulator'], operationId: 'answerInterview', summary: 'Answer the current interview question',
       description: 'Copy current_question.id from the previous response and repeat until status is completed. A main answer prompts a relevant follow-up. If AI is unavailable, the bank supplies that follow-up.',
@@ -804,7 +837,7 @@ export const openapi = {
     } },
     '/api/interviews/{id}/evaluate': { post: {
       tags: ['Interview Simulator'], operationId: 'evaluateInterview', summary: 'Request rubric feedback for a completed interview',
-      description: 'After all six answers, request an evaluation with rubric points, strengths, mistakes, and improvement suggestions. If evaluation_status is unavailable, the transcript is saved and evaluation can be retried later.',
+      description: 'After completion, request rubric feedback on answered rounds. An empty session returns unavailable with reason no_answers. A provider failure preserves the transcript for a later retry.',
       parameters: [submissionId],
       security: requireBearer,
       requestBody: body('InterviewEvaluate', {

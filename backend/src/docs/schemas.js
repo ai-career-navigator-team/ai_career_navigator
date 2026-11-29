@@ -165,14 +165,24 @@ const milestoneFields = {
 };
 const interviewEvaluationStatus = choices('pending', 'ai', 'unavailable');
 const interviewScore = { points: integer, max_points: integer };
+const interviewMode = choices('mixed', 'technical', 'behavioral', 'custom');
+const interviewAnalyticsCounts = object({
+  sessions: integer, in_progress: integer, paused: integer, completed: integer,
+  ended_early: integer, answered: integer, skipped: integer, scored: integer,
+  average_percent: { type: 'number', minimum: 0, maximum: 100, nullable: true },
+});
 const interviewSessionSummary = {
   id: uuid,
   profession: object({ id, slug: string, title: string, career_field: string }),
   difficulty: challengeDifficulty,
   language,
-  status: choices('in_progress', 'completed'),
+  mode: interviewMode,
+  status: choices('in_progress', 'paused', 'completed'),
   processing: bool,
-  progress: object({ answered: { ...integer, minimum: 0, maximum: 6 }, total: { ...integer, enum: [6] } }),
+  progress: object({ answered: { ...integer, minimum: 0, maximum: 6 }, total: { ...integer, enum: [2, 4, 6] } }),
+  skipped: { ...integer, minimum: 0, maximum: 6 },
+  paused_at: { ...dateTime, nullable: true },
+  ended_early_at: { ...dateTime, nullable: true },
   evaluation_status: interviewEvaluationStatus,
   score: { ...object(interviewScore), nullable: true },
   created_at: dateTime,
@@ -180,10 +190,10 @@ const interviewSessionSummary = {
 };
 const interviewQuestion = object({
   id: string,
-  type: choices('behavioral', 'situational', 'technical', 'problem-solving', 'follow_up'),
+  type: choices('behavioral', 'situational', 'technical', 'problem-solving', 'custom', 'follow_up'),
   text: string,
-  source: choices('bank', 'ai', 'fallback'),
-  relevance: choices('profession', 'career_field'),
+  source: choices('bank', 'ai', 'fallback', 'custom'),
+  relevance: choices('profession', 'career_field', 'general', 'custom'),
   provider,
   reason: fallbackReason,
 }, ['id', 'type', 'text', 'source', 'relevance']);
@@ -313,6 +323,11 @@ export const schemas = {
       profession_slug: { ...string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 100 },
       difficulty: challengeDifficulty,
       language: { ...language, default: 'en' },
+      mode: { ...interviewMode, default: 'mixed' },
+      custom_questions: {
+        ...array({ ...untrimmed, maxLength: 500 }, { minItems: 1, maxItems: 3 }),
+        description: 'Required for custom mode and accepted only in that mode. Submit prompts in the selected language.',
+      },
     }, ['profession_slug', 'difficulty']),
     additionalProperties: false,
   },
@@ -320,6 +335,22 @@ export const schemas = {
     ...object({ question_id: untrimmed, answer: { ...untrimmed, maxLength: 1500 } }),
     additionalProperties: false,
   },
+  InterviewSkip: {
+    ...object({ question_id: untrimmed }),
+    additionalProperties: false,
+  },
+  InterviewAnalytics: object({
+    totals: interviewAnalyticsCounts,
+    by_mode: object({
+      mixed: interviewAnalyticsCounts, technical: interviewAnalyticsCounts,
+      behavioral: interviewAnalyticsCounts, custom: interviewAnalyticsCounts,
+    }, []),
+    recent_scores: array(object({
+      id: uuid, mode: interviewMode, updated_at: dateTime, ended_early: bool,
+      answered: integer, planned: integer, ...interviewScore,
+      percent: { type: 'number', minimum: 0, maximum: 100 },
+    }), { maxItems: 20 }),
+  }),
   InterviewHistory: object({
     sessions: array(object(interviewSessionSummary), { maxItems: 20 }),
     next_offset: { ...integer, nullable: true },
@@ -333,7 +364,7 @@ export const schemas = {
         ...object({
           status: choices('ai', 'unavailable'),
           scope: choices('practice_interview'),
-          provider, cached: bool, reason: fallbackReason,
+          provider, cached: bool, reason: choices(...fallbackReason.enum, 'no_answers'),
           ...interviewScore,
           strengths: strings, mistakes: strings, suggestions: strings,
           criteria: array(object({

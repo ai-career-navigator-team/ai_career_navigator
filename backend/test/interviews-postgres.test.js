@@ -1,10 +1,52 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { after, test } from 'node:test';
 import { createApp } from '../src/app.js';
 import pool from '../src/db/pool.js';
 import { resetGeminiStateForTests, setAiProvidersForTests } from '../src/services/assessment-ai.js';
 import { createAccessToken } from '../src/services/auth.js';
+
+after(() => pool.end());
+
+test('migration 018 preserves a pre-existing interview transcript and score',
+  { skip: process.env.RUN_SKILLS_POSTGRES_TEST !== '1' }, async () => {
+    const migrations = new URL('../database/migrations/', import.meta.url);
+    const [original, upgrade] = await Promise.all([
+      readFile(new URL('005_interview_simulator.sql', migrations), 'utf8'),
+      readFile(new URL('018_interview_modes_and_controls.sql', migrations), 'utf8'),
+    ]);
+    const database = await pool.connect();
+    try {
+      await database.query('BEGIN');
+      await database.query('CREATE SCHEMA interview_upgrade_test');
+      await database.query('SET LOCAL search_path TO interview_upgrade_test, public');
+      await database.query(original);
+      const { rows: [user] } = await database.query('INSERT INTO public.users (is_guest) VALUES (false) RETURNING id');
+      const rounds = Array.from({ length: 3 }, (_, index) => ({
+        question: { id: `question-${index}`, text: '请描述一次排查问题的经历。' },
+        answer: '我检查了日志。',
+        follow_up: { id: `follow-up-${index}`, text: '你如何确认结果？' },
+        follow_up_answer: '我重复运行了测试。',
+      }));
+      const { rows: [before] } = await database.query(
+        `INSERT INTO interview_sessions AS session (id, user_id, profession, difficulty, language, rounds, revision, evaluation)
+         VALUES ('8aaf90f3-7bf7-4b78-bbe4-91702ac29699', $1, '{}', 'beginner', 'zh-CN', $2, 8,
+                 '{"status":"ai","points":8,"max_points":12}')
+         RETURNING to_jsonb(session) AS original`,
+        [user.id, JSON.stringify(rounds)],
+      );
+      await database.query(upgrade);
+      const { rows: [afterMigration] } = await database.query(
+        `SELECT to_jsonb(session) - ARRAY['mode', 'paused_at', 'ended_early_at'] AS original,
+                mode, paused_at, ended_early_at FROM interview_sessions session`,
+      );
+      assert.deepEqual(afterMigration, { ...before, mode: 'mixed', paused_at: null, ended_early_at: null });
+    } finally {
+      await database.query('ROLLBACK');
+      database.release();
+    }
+  });
 
 test('interview ownership, saved progress, grounded feedback and retries work against PostgreSQL',
   { skip: process.env.RUN_SKILLS_POSTGRES_TEST !== '1', timeout: 20000 }, async () => {
@@ -28,7 +70,7 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
           },
           body: body && JSON.stringify(body),
         });
-        return { status: result.status, data: await result.json() };
+        return { status: result.status, data: result.status === 204 ? null : await result.json() };
       }
 
       const base = '/api/interviews';
@@ -148,11 +190,119 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.deepEqual((await request(base, { identity: 1 })).data.sessions, []);
       const usage = await database.query('SELECT request_count FROM ai_usage_daily WHERE user_id = $1', [identities[0].id]);
       assert.equal(usage.rows[0].request_count, 4);
+
+      const post = (target, body, identity = 0) => request(target, { method: 'POST', body, identity });
+      assert.equal((await request(`${base}/analytics`, { identity: 2 })).status, 401);
+      assert.equal((await start({ ...settings, mode: 'unknown' })).status, 400);
+      assert.equal((await start({ ...settings, mode: 'custom', custom_questions: [] })).status, 400);
+      assert.equal((await start({ ...settings, mode: 'custom', custom_questions: ['   '] })).status, 400);
+      assert.equal((await start({ ...settings, custom_questions: ['Invalid field for mixed mode'] })).status, 400);
+      const technical = (await start({ ...settings, mode: 'technical' })).data.session;
+      assert.ok(['technical', 'problem-solving'].includes(technical.current_question.type));
+      const behavioral = (await start({ ...settings, language: 'en', mode: 'behavioral' })).data.session;
+      assert.ok(['behavioral', 'situational'].includes(behavioral.current_question.type));
+      assert.equal((await post(`${base}/${behavioral.id}/pause`)).data.session.status, 'paused');
+      const customStart = await start({
+        ...settings, language: 'en', mode: 'custom',
+        custom_questions: ['Describe an incident.', 'Explain a test.', 'Describe a trade-off.'],
+      });
+      assert.equal(customStart.status, 201);
+      const custom = customStart.data.session;
+      const customPath = `${base}/${custom.id}`;
+      const customAction = (action, body, identity) => post(`${customPath}/${action}`, body, identity);
+      assert.equal(custom.current_question.text, 'Describe an incident.');
+      for (const action of ['pause', 'resume', 'complete']) {
+        assert.equal((await customAction(action, undefined, 1)).status, 404);
+      }
+      assert.equal((await customAction('skip', { question_id: custom.current_question.id }, 1)).status, 404);
+      assert.equal((await request(customPath, { method: 'DELETE', identity: 1 })).status, 404);
+      const paused = (await customAction('pause')).data.session;
+      assert.equal(paused.status, 'paused');
+      assert.ok(paused.paused_at);
+      assert.equal(paused.current_question, null);
+      assert.deepEqual((await request(customPath)).data.session, paused);
+      assert.equal((await customAction('answers', { question_id: custom.current_question.id, answer: 'Answer' })).status, 409);
+      assert.equal((await customAction('skip', { question_id: custom.current_question.id })).status, 409);
+      assert.deepEqual((await customAction('pause')).data.session, paused);
+      assert.deepEqual((await customAction('resume')).data.session.current_question, custom.current_question);
+      const skippedMain = (await customAction('skip', { question_id: custom.current_question.id })).data.session;
+      assert.equal(skippedMain.skipped, 1);
+      assert.equal(skippedMain.current_question.text, 'Explain a test.');
+      assert.equal((await customAction('skip', { question_id: custom.current_question.id })).status, 409);
+      setAiProvidersForTests([]);
+      const answered = (await customAction('answers', {
+        question_id: skippedMain.current_question.id, answer: 'I verified the output against a fixture.',
+      })).data.session;
+      assert.equal(answered.current_question.type, 'follow_up');
+      assert.equal(answered.current_question.source, 'fallback');
+      const skippedFollowUp = (await customAction('skip', { question_id: answered.current_question.id })).data.session;
+      assert.equal(skippedFollowUp.current_question.text, 'Describe a trade-off.');
+      assert.deepEqual(skippedFollowUp.progress, { answered: 1, total: 6 });
+      assert.equal(skippedFollowUp.skipped, 2);
+      await customAction('pause');
+      const closed = (await customAction('complete')).data.session;
+      assert.equal(closed.status, 'completed');
+      assert.ok(closed.ended_early_at);
+      assert.equal(closed.paused_at, null);
+      assert.equal(closed.transcript.length, 1);
+      assert.deepEqual((await customAction('complete')).data.session, closed);
+
+      let partialCalls = 0;
+      setAiProvidersForTests([{
+        id: 'gemini', model: 'partial-interview-fixture',
+        async generate({ contents }) {
+          partialCalls += 1;
+          const { rounds } = JSON.parse(contents.split('\n').at(-1));
+          assert.equal(rounds.length, 1);
+          assert.equal(rounds[0].follow_up_answer, null);
+          return JSON.stringify({ criteria: rounds[0].criteria.map(({ key }, index) => ({
+            key, points: index ? 0 : 1, evidence: index ? '' : 'verified the output',
+            feedback: 'The answer mentions verification.',
+            suggestion: 'Describe the expected output.',
+          })) });
+        },
+      }]);
+      const partial = (await customAction('evaluate')).data.session;
+      assert.deepEqual(partial.score, { points: 1, max_points: 4 });
+      assert.equal(partialCalls, 1);
+      const empty = (await start({ ...settings, mode: 'custom', custom_questions: ['请描述一个项目。'] })).data.session;
+      assert.deepEqual(empty.progress, { answered: 0, total: 2 });
+      const emptyPath = `${base}/${empty.id}`;
+      const allSkipped = (await post(`${emptyPath}/skip`, { question_id: empty.current_question.id })).data.session;
+      assert.equal(allSkipped.status, 'completed');
+      assert.equal(allSkipped.ended_early_at, null);
+      assert.equal((await post(`${emptyPath}/evaluate`)).data.session.evaluation.reason, 'no_answers');
+      assert.equal(partialCalls, 1);
+
+      const analyticsPath = `${base}/analytics`;
+      const analytics = (await request(analyticsPath)).data;
+      assert.deepEqual(analytics.totals, {
+        sessions: 5, in_progress: 1, paused: 1, completed: 3, ended_early: 1,
+        answered: 7, skipped: 3, scored: 2, average_percent: 50,
+      });
+      assert.equal(analytics.by_mode.custom.average_percent, 25);
+      assert.equal(analytics.by_mode.technical.average_percent, null);
+      assert.equal(analytics.recent_scores.length, 2);
+      const recentPartial = analytics.recent_scores[0];
+      assert.equal(recentPartial.id, custom.id);
+      assert.equal(recentPartial.ended_early, true);
+      assert.equal(recentPartial.answered, 1);
+      assert.equal(recentPartial.planned, 6);
+      assert.equal(recentPartial.percent, 25);
+      const other = (await request(analyticsPath, { identity: 1 })).data;
+      assert.equal(other.totals.sessions, 0);
+      assert.equal(other.totals.average_percent, null);
+      assert.deepEqual(other.by_mode, {});
+      assert.deepEqual(other.recent_scores, []);
+      assert.equal((await request(customPath, { method: 'DELETE' })).status, 204);
+      assert.equal((await request(customPath)).status, 404);
+      assert.equal((await request(customPath, { method: 'DELETE' })).status, 404);
+      assert.equal((await request(base)).data.sessions.some(({ id }) => id === custom.id), false);
+      assert.equal((await request(analyticsPath)).data.totals.average_percent, 75);
     } finally {
       resetGeminiStateForTests();
       if (server) await new Promise((resolve) => server.close(resolve));
       await database.query('ROLLBACK');
       database.release();
-      await pool.end();
     }
   });
