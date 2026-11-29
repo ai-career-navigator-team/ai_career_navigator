@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { FileText } from 'lucide-react'
 import { isCVWorkspaceActive } from '../../../../services/cvWorkspace'
 import CVViewer from '../../my-cvs/CVViewer'
+import { createPDFPreview } from '../input/pdfPreview.js'
 import UploadedCVViewer from '../input/UploadedCVViewer'
 import { getAnalysisMarket } from '../input/analysisMarketCatalog'
 import { getIndustry, getSpecializations, specialIndustries } from '../input/industryCatalog'
@@ -17,15 +18,15 @@ export default function AnalysisDocumentSummary({ context, completedAt, workspac
   const [previewStatus, setPreviewStatus] = useState('idle')
   const trigger = useRef(null)
   const pending = useRef(null)
-  const url = useRef(null)
+  const uploadPreview = useRef(null)
 
   useEffect(() => () => {
     pending.current = null
-    if (url.current) URL.revokeObjectURL(url.current)
+    uploadPreview.current?.close()
   }, [])
 
   async function openPreview() {
-    if (pending.current || !isCVWorkspaceActive(workspaceId)) return
+    if (pending.current || uploadPreview.current || !isCVWorkspaceActive(workspaceId)) return
     const request = {}
     pending.current = request
     setPreviewStatus('checking')
@@ -37,8 +38,8 @@ export default function AnalysisDocumentSummary({ context, completedAt, workspac
       setPreviewStatus(record ? 'idle' : 'unavailable')
     } else {
       try {
-        url.current = URL.createObjectURL(new Blob([selection.file], { type: 'application/pdf' }))
-        setPreview({ url: url.current })
+        uploadPreview.current = createPDFPreview(selection.file)
+        setPreview({ url: uploadPreview.current.url })
         setPreviewStatus('idle')
       } catch {
         setPreviewStatus('unavailable')
@@ -49,8 +50,8 @@ export default function AnalysisDocumentSummary({ context, completedAt, workspac
 
   function closePreview() {
     setPreview(null)
-    if (url.current) URL.revokeObjectURL(url.current)
-    url.current = null
+    uploadPreview.current?.close()
+    uploadPreview.current = null
     requestAnimationFrame(() => trigger.current?.focus())
   }
 

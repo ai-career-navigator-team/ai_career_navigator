@@ -17,7 +17,7 @@ function validCategory(result) {
         (result.availability !== 'available' && result.effectiveWeight !== 0)))) return false
   if (result.criteria == null) return true
   return result.availability === 'available' && Array.isArray(result.criteria) &&
-    result.criteria.every(criterion => {
+    Array.from(result.criteria).every(criterion => {
       if (!object(criterion)) return false
       const definition = category.criteria.find(item => item.id === criterion.id)
       return definition && range(criterion.points, definition.max)
@@ -143,7 +143,7 @@ export function validateAnalysisResult(result, operationId, status, visibleSecti
       (result.completedAt != null && (typeof result.completedAt !== 'string' ||
         !Number.isFinite(Date.parse(result.completedAt)) || new Date(result.completedAt).toISOString() !== result.completedAt)) ||
       !scored(result.overall) || !Array.isArray(result.categories) || result.categories.length !== scoreCategories.length ||
-      !result.categories.every(validCategory) || !unique(result.categories) ||
+      !Array.from(result.categories).every(validCategory) || !unique(result.categories) ||
       !validFindings(result.findings) ||
       !validSectionCoverage(result.sections, result.findings, visibleSectionIds) ||
       !validateRecommendations(result, validEvidenceList, findingPriorities) ||

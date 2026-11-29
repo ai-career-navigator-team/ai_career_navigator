@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, TrendingUp } from 'lucide-react'
 import { findingTypes } from '../analysisScoreCatalog'
 import { getFindingCounts } from '../analysisResultValidation'
@@ -46,7 +46,7 @@ export default function AnalysisResults({ result, workspaceId, actions, onRecomm
     window.scrollTo(0, 0)
     heading.current?.focus({ preventScroll: true })
   }, [])
-  const counts = getFindingCounts(result.findings)
+  const counts = useMemo(() => getFindingCounts(result.findings), [result.findings])
 
   return (
     <div className="analysis-results">

@@ -28,14 +28,16 @@ export default function FeedbackCard({ finding, expanded, onToggle, triggerRef }
         </button>
       </h3>
       <div id={id} className="analysis-feedback-body" hidden={!expanded}>
-        <div><h4>Analysis</h4><p dir="auto">{finding.description}</p></div>
-        {(finding.sectionLabel || finding.sectionId) && <div><h4>Related Section</h4><p dir="auto">{finding.sectionLabel ?? finding.sectionId}</p></div>}
-        {criterion && <div><h4>Evaluation Criterion</h4><p>{criterion.label}</p></div>}
-        <FeedbackEvidence evidence={finding.evidence} category={category} />
-        {priority && <div><h4>Priority</h4><p>{priority}</p></div>}
-        {finding.recommendation && <div className="analysis-feedback-recommendation">
-          <h4>Recommendation</h4><p dir="auto">{finding.recommendation}</p>
-        </div>}
+        {expanded && <>
+          <div><h4>Analysis</h4><p dir="auto">{finding.description}</p></div>
+          {(finding.sectionLabel || finding.sectionId) && <div><h4>Related Section</h4><p dir="auto">{finding.sectionLabel ?? finding.sectionId}</p></div>}
+          {criterion && <div><h4>Evaluation Criterion</h4><p>{criterion.label}</p></div>}
+          <FeedbackEvidence evidence={finding.evidence} category={category} />
+          {priority && <div><h4>Priority</h4><p>{priority}</p></div>}
+          {finding.recommendation && <div className="analysis-feedback-recommendation">
+            <h4>Recommendation</h4><p dir="auto">{finding.recommendation}</p>
+          </div>}
+        </>}
       </div>
     </article>
   )

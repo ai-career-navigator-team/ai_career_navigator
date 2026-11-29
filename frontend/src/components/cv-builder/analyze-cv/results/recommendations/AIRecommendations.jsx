@@ -27,27 +27,29 @@ function RecommendationCard({ record, expanded, onToggle, saved, onSave, onCopy,
         <ChevronDown size={17} className="analysis-feedback-chevron" aria-hidden="true" />
       </button></h3>
       <div id={id} className="analysis-recommendation-body" hidden={!expanded}>
-        {record.description && <p dir="auto">{record.description}</p>}
-        {record.suggested && <div className="analysis-recommendation-comparison">
-          {record.original && <div className="analysis-recommendation-before">
-            <h4>Before</h4><p dir="auto">{record.original}</p>
+        {expanded && <>
+          {record.description && <p dir="auto">{record.description}</p>}
+          {record.suggested && <div className="analysis-recommendation-comparison">
+            {record.original && <div className="analysis-recommendation-before">
+              <h4>Before</h4><p dir="auto">{record.original}</p>
+            </div>}
+            <div className="analysis-recommendation-after"><h4>{record.original ? 'After' : 'Proposed new content'}</h4>
+              <p dir="auto">{record.suggested}</p></div>
           </div>}
-          <div className="analysis-recommendation-after"><h4>{record.original ? 'After' : 'Proposed new content'}</h4>
-            <p dir="auto">{record.suggested}</p></div>
-        </div>}
-        <div className="analysis-feedback-recommendation"><h4>Why this improvement?</h4><p dir="auto">{record.explanation}</p></div>
-        <FeedbackEvidence evidence={record.evidence} category={scoreCategories.find(item => item.id === record.categoryId)} />
-        {related.length > 0 && <div><h4>Related feedback</h4><ul className="analysis-section-related">
-          {related.map(finding => <li key={finding.id}><button type="button" dir="auto"
-            onClick={() => openFeedback(finding.type, finding.id, true)}>{finding.title}</button></li>)}
-        </ul></div>}
-        <div className="analysis-recommendation-actions">
-          <button className="analyze-cv-button" type="button" onClick={() => onCopy(record.suggested ?? record.explanation)}>
-            {record.suggested ? 'Copy' : 'Copy Guidance'}</button>
-          {onSave && <button className="analyze-cv-button" type="button" onClick={onSave}>{saved ? 'Unsave Suggestion' : 'Save Suggestion'}</button>}
-          {onPersistentSave && <button className="analyze-cv-button" type="button" onClick={onPersistentSave}>Save to Saved Suggestions</button>}
-          {record.suggested && onReview && <button className="analyze-cv-button analysis-use-suggestion" type="button" onClick={onReview}>Use Suggestion</button>}
-        </div>
+          <div className="analysis-feedback-recommendation"><h4>Why this improvement?</h4><p dir="auto">{record.explanation}</p></div>
+          <FeedbackEvidence evidence={record.evidence} category={scoreCategories.find(item => item.id === record.categoryId)} />
+          {related.length > 0 && <div><h4>Related feedback</h4><ul className="analysis-section-related">
+            {related.map(finding => <li key={finding.id}><button type="button" dir="auto"
+              onClick={() => openFeedback(finding.type, finding.id, true)}>{finding.title}</button></li>)}
+          </ul></div>}
+          <div className="analysis-recommendation-actions">
+            <button className="analyze-cv-button" type="button" onClick={() => onCopy(record.suggested ?? record.explanation)}>
+              {record.suggested ? 'Copy' : 'Copy Guidance'}</button>
+            {onSave && <button className="analyze-cv-button" type="button" onClick={onSave}>{saved ? 'Unsave Suggestion' : 'Save Suggestion'}</button>}
+            {onPersistentSave && <button className="analyze-cv-button" type="button" onClick={onPersistentSave}>Save to Saved Suggestions</button>}
+            {record.suggested && onReview && <button className="analyze-cv-button analysis-use-suggestion" type="button" onClick={onReview}>Use Suggestion</button>}
+          </div>
+        </>}
       </div>
     </article>
   )

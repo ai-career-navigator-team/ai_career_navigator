@@ -4,12 +4,14 @@ import { useUser } from '../../../../context/UserContext'
 import { cvRepository } from '../../../../services/cvRepository'
 import { isCVWorkspaceActive } from '../../../../services/cvWorkspace'
 import CVViewer from '../../my-cvs/CVViewer'
+import { resolveAnalyzedSavedCV } from '../utils/validateAnalysisSource'
 import { isEligibleSavedCV } from '../utils/analysisSnapshot'
 import { unavailableSavedCV } from '../utils/savedCVDetails'
 import SavedCVPicker from './SavedCVPicker'
 import ChangeCVDialog from './ChangeCVDialog'
 import CVUpload from './CVUpload'
 import SelectedCVPreview from './SelectedCVPreview'
+import { createPDFPreview } from './pdfPreview.js'
 import UploadedCVViewer from './UploadedCVViewer'
 import { cvFileAccept, cvFileErrors, validateCVFile } from './cvFileValidation'
 
@@ -24,6 +26,7 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
   const [documentInvalid, setDocumentInvalid] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [previewUrl, setPreviewUrl] = useState(null)
+  const uploadPreview = useRef(null)
   const fileInput = useRef(null)
   const browseButton = useRef(null)
   const selectedHeading = useRef(null)
@@ -36,10 +39,16 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
 
   useEffect(() => { onStatusChange(status) }, [onStatusChange, status])
 
-  useEffect(() => () => { request.current++ }, [])
   useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-  }, [previewUrl])
+    request.current++
+    uploadPreview.current?.close()
+  }, [])
+
+  function closeUploadPreview() {
+    uploadPreview.current?.close()
+    uploadPreview.current = null
+    setPreviewUrl(null)
+  }
 
   useEffect(() => {
     if (selection) selectedHeading.current?.focus()
@@ -93,7 +102,7 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
     setChecking(false)
     setCheckingSaved(false)
     setDocumentInvalid(false)
-    setPreviewUrl(null)
+    closeUploadPreview()
     setSavedPreview(null)
     setSelection({ source: 'saved', record })
     setPicker(null)
@@ -129,7 +138,7 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
     }
     setError('')
     setDocumentInvalid(false)
-    setPreviewUrl(null)
+    closeUploadPreview()
     setSelection({ source: 'upload', file, format: result.format })
   }
 
@@ -139,25 +148,26 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
     setChecking(false)
     setDocumentInvalid(false)
     setError('')
-    setPreviewUrl(null)
+    closeUploadPreview()
     setSavedPreview(null)
     setSelection(null)
   }
 
   async function openPreview() {
+    if (!selection || uploadPreview.current || (workspaceId && !isCVWorkspaceActive(workspaceId))) return
     if (selection.source === 'saved') {
       const current = ++request.current
       setChecking(true)
       setError('')
       try {
-        const record = await cvRepository.get(workspaceId, selection.record.id)
+        const { record, error: failure } = await resolveAnalyzedSavedCV(selection.record, workspaceId)
         if (current !== request.current || !isCVWorkspaceActive(workspaceId)) return
-        if (isEligibleSavedCV(record)) {
+        if (record) {
           setDocumentInvalid(false)
           setSavedPreview(record)
         } else {
           setDocumentInvalid(true)
-          setError(unavailableSavedCV)
+          setError(failure === 'changed' ? 'This CV has changed. Select the current saved version to preview it.' : unavailableSavedCV)
         }
       } catch {
         if (current === request.current) {
@@ -171,7 +181,9 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
     }
 
     try {
-      setPreviewUrl(URL.createObjectURL(new Blob([selection.file], { type: 'application/pdf' })))
+      const preview = createPDFPreview(selection.file)
+      uploadPreview.current = preview
+      setPreviewUrl(preview.url)
     } catch {
       setError(cvFileErrors.preview)
     }
@@ -259,7 +271,7 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
       }} />}
       {previewUrl && (
         <UploadedCVViewer fileName={selection.file.name} url={previewUrl} onClose={() => {
-          setPreviewUrl(null)
+          closeUploadPreview()
           previewButton.current?.focus()
         }} />
       )}
