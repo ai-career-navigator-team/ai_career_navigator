@@ -244,3 +244,47 @@ test('RIASEC renders six disclosures, with charts and bars limited to supported 
   assert.match(render(), /RIASEC scores are not available yet/)
   assert.doesNotMatch(render(), /class="career-profile-riasec-bar"/)
 })
+
+test('interests and strengths render ordered, escaped content and preserve explanation paragraphs', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const markup = renderToStaticMarkup(createElement(Sections, { sections: { interestsAndStrengths: {
+    interests: ['First interest', '<img> العربية'],
+    strengths: ['Strength one', 'Strength two'],
+    explanations: ['First paragraph\n\nSecond paragraph', 'Second explanation']
+  } } }))
+  for (const [first, second] of [
+    ['First interest', '&lt;img&gt; العربية'],
+    ['Strength one', 'Strength two'],
+    ['First paragraph\n\nSecond paragraph', 'Second explanation']
+  ]) {
+    assert.ok(markup.indexOf(first) >= 0 && markup.indexOf(first) < markup.indexOf(second))
+  }
+  assert.match(markup, /dir="auto"/)
+  assert.match(markup, /Professional proficiency requires independent verification/)
+  assert.doesNotMatch(markup, /<img>/)
+})
+
+test('partial interest groups distinguish missing fields, empty lists and absent sections', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const render = interestsAndStrengths => renderToStaticMarkup(createElement(Sections, { sections: { interestsAndStrengths } }))
+  assert.match(render({ interests: ['Available interest'] }), /Available interest.*Personal strengths are unavailable.*An explanation is unavailable/s)
+  assert.match(render({ strengths: ['Available strength'] }), /Professional interests are unavailable.*Available strength/s)
+  assert.match(render({ explanations: ['Available explanation'] }), /Personal strengths are unavailable.*Available explanation/s)
+  assert.match(render({ interests: [], strengths: [], explanations: [] }), /No professional interests were identified.*No personal strengths were identified.*No explanations were provided/s)
+  assert.match(render(), /Interests and strengths are not available yet/)
+  assert.match(render({}), /Interests and strengths are not available yet/)
+})
+
+test('interests track verified historical selection and hide analysis after workspace revocation', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('interests-history')
+  const current = await service.current(workspaceId)
+  const dated = current.history.entries.at(-1)
+  const historical = await service.current(workspaceId, undefined, dated.sessionId)
+  assert.equal(historical.profile.completedAt, dated.completedAt)
+  assert.deepEqual(historical.profile.sections.interestsAndStrengths.interests, ['Earlier interest in prototyping'])
+  assert.deepEqual(current.profile.sections.interestsAndStrengths.interests, ['Designing systems', 'Exploring how people use technology'])
+  const revoked = createCareerProfilePreview('interests-revoked')
+  const response = await revoked.service.current(revoked.workspaceId)
+  assert.equal(response.reason, 'workspace-unavailable')
+  assert.equal(response.profile, undefined)
+})

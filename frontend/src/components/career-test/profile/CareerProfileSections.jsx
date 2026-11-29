@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Brain, ChartNoAxesColumn, ChevronDown, Compass, Sparkles, Target } from 'lucide-react'
+import { Brain, ChartNoAxesColumn, ChevronDown, Compass, Heart, Sparkles, Star, Target } from 'lucide-react'
 
 import CareerProfileRiasec from './CareerProfileRiasec'
 
@@ -65,6 +65,44 @@ function CareerPersonality({ personality }) {
   )
 }
 
+function InterestPanel({ icon: Icon, title, entries, variant, unavailable, empty, paragraphs = false }) {
+  return (
+    <div className={`career-profile-interest-panel career-profile-interest-panel--${variant}`}>
+      <h3><Icon size={16} aria-hidden="true" />{title}</h3>
+      {entries?.length ? (paragraphs
+        ? entries.map((entry, index) => <p dir="auto" key={index}>{entry}</p>)
+        : <TextList entries={entries} />)
+        : <p>{entries === undefined ? unavailable : empty}</p>}
+    </div>
+  )
+}
+
+function InterestsAndStrengths({ content }) {
+  return (
+    <div className="career-profile-interests">
+      <p>Explore the interests and personal strengths identified in this assessment.</p>
+      {content && Object.keys(content).length > 0 ? (
+        <>
+          <div className="career-profile-groups">
+            <InterestPanel icon={Heart} title="Professional Interests" variant="interests"
+              entries={content.interests} unavailable="Professional interests are unavailable."
+              empty="No professional interests were identified." />
+            <InterestPanel icon={Star} title="Personal Strengths" variant="strengths"
+              entries={content.strengths} unavailable="Personal strengths are unavailable."
+              empty="No personal strengths were identified." />
+          </div>
+          <InterestPanel icon={Sparkles} title="Interests & Strengths Explanation" variant="explanation"
+            entries={content.explanations} unavailable="An explanation is unavailable."
+            empty="No explanations were provided." paragraphs />
+        </>
+      ) : <p>Interests and strengths are not available yet.</p>}
+      <p className="career-profile-interests-note">
+        Identified strengths reflect assessment responses and AI interpretation. Professional proficiency requires independent verification.
+      </p>
+    </div>
+  )
+}
+
 export default function CareerProfileSections({ sections, riasec }) {
   const { careerPersonality, interestsAndStrengths, workPreferences, aiInsights } = sections ?? {}
   const preferences = [
@@ -83,11 +121,7 @@ export default function CareerProfileSections({ sections, riasec }) {
         <CareerProfileRiasec profile={riasec} />
       </ProfileCard>
       <ProfileCard icon={Target} title="Interests & Strengths">
-        <div className="career-profile-groups">
-          <Group title="Interests" entries={interestsAndStrengths?.interests} />
-          <Group title="Strengths" entries={interestsAndStrengths?.strengths} />
-        </div>
-        <TextList entries={interestsAndStrengths?.explanations} />
+        <InterestsAndStrengths content={interestsAndStrengths} />
       </ProfileCard>
       <ProfileCard icon={Compass} title="Work Preferences">
         {preferences.length > 0 && (

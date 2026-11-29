@@ -1885,3 +1885,51 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   border-radius: inherit;
   background: #4c34b2;
 }
+
+.career-test .career-profile-interests {
+  display: grid;
+  gap: var(--ct-space-sm);
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-profile-interests .career-profile-groups {
+  gap: var(--ct-space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.career-test .career-profile-interest-panel {
+  min-inline-size: 0;
+  padding: var(--ct-space-md);
+  border: 1px solid #ded8ef;
+  border-radius: 10px;
+  background: #f4f0ff;
+}
+
+.career-test .career-profile-interest-panel--strengths {
+  border-color: #f0dfa9;
+  background: var(--ct-profile-surface);
+}
+
+.career-test .career-profile-interest-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+  margin-block-end: var(--ct-space-sm);
+}
+
+.career-test .career-profile-interest-panel h3 svg {
+  flex: none;
+}
+
+.career-test .career-profile-interest-panel li {
+  white-space: pre-line;
+  text-align: start;
+}
+
+.career-test .career-profile-interest-panel p + p {
+  margin-block-start: var(--ct-space-sm);
+}
+
+.career-test .career-profile-interests-note {
+  font: var(--ct-type-caption);
+}

@@ -8,14 +8,34 @@ const scenarios = new Set([
   'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
   'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
   'personality-no-summary', 'personality-unavailable', 'personality-history',
-  'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history'
+  'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
+  'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
+  'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked'
 ])
+
+const interestExamples = {
+  'interests-complete': {
+    interests: ['Designing systems', 'Exploring how people use technology'],
+    strengths: ['Structured problem-solving', 'Explaining complex ideas'],
+    explanations: ['This synthetic example connects curiosity about technology with an interest in systems design.\n\nIt also illustrates a preference for structured tasks.',
+      'The second example illustrates how an assessment might describe communication preferences.']
+  },
+  'interests-only': { interests: ['Exploring technology'] },
+  'strengths-only': { strengths: ['Organizing information'] },
+  'interests-explanations': { explanations: ['Synthetic explanation without separate item lists.'] },
+  'interests-empty': { interests: [], strengths: [], explanations: [] },
+  'interests-multilingual': {
+    interests: ['تصميم أنظمة تراعي احتياجات المستخدمين.', '日本語の資料を整理し、考えを共有する。'],
+    strengths: ['Síntese de informações complexas', 'SyntheticLongStrengthWithoutSpaces'.repeat(7)],
+    explanations: ['هذا مثال توضيحي مبني على بيانات اصطناعية.\n\nهذه فقرة ثانية توضّح التفاف النص.']
+  }
+}
 
 export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history'].includes(scenario) ? 3 : 1
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
     const completedAt = `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -24,7 +44,8 @@ export function createCareerProfilePreview(scenario) {
       answers: session.questions.map(q => [q.id, q.type === 'open_ended' ? 'Isolated profile fixture answer' : [q.options[0].id]])
     }, workspaceId, session.id)
   })
-  const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized'
+  let revoked = false
+  const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized' && !revoked
   const metadata = (sessionId, versions) => {
     const index = records.findIndex(record => record.session.id === sessionId)
     const unavailable = scenario === 'unavailable' || (scenario === 'gaps' && index === 1)
@@ -80,6 +101,13 @@ export function createCareerProfilePreview(scenario) {
           ? 'Synthetic illustrative interpretation for the earlier score pattern.'
           : 'Synthetic illustrative interpretation for the later score pattern.'
       }
+      if (Object.hasOwn(interestExamples, scenario)) sections.interestsAndStrengths = interestExamples[scenario]
+      if (scenario === 'interests-unavailable') delete sections.interestsAndStrengths
+      if (scenario === 'interests-history') sections.interestsAndStrengths = index === 0
+        ? { interests: ['Earlier interest in prototyping'], strengths: ['Earlier strength in sketching'],
+          explanations: ['Synthetic interpretation from the earlier assessment.'] }
+        : interestExamples['interests-complete']
+      if (scenario === 'interests-revoked') revoked = true
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }
