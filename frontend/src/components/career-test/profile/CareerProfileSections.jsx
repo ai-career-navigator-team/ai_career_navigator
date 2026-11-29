@@ -40,28 +40,44 @@ function Group({ title, entries }) {
   )
 }
 
+function CareerPersonality({ personality }) {
+  const { summary, characteristics, behavioralTendencies, explanations } = personality ?? {}
+  if (!summary && ![characteristics, behavioralTendencies, explanations].some(entries => entries?.length)) {
+    return <p>Career personality information is not available yet.</p>
+  }
+
+  return (
+    <div className="career-profile-personality">
+      <div>
+        <h3>Personality Summary</h3>
+        {summary ? <p dir="auto">{summary}</p> : <p>A personality summary is not available yet.</p>}
+      </div>
+      <div className="career-profile-groups">
+        <Group title="Key Characteristics" entries={characteristics} />
+        <Group title="Behavioral Tendencies" entries={behavioralTendencies} />
+      </div>
+      <Group title="Personality Explanation" entries={explanations} />
+      <p className="career-profile-personality-notice">
+        <strong>Assessment interpretation.</strong> This section reflects an interpretation of your assessment responses.
+        Use it as a starting point for career exploration.
+      </p>
+    </div>
+  )
+}
+
 export default function CareerProfileSections({ sections }) {
   const { careerPersonality, riasecProfile, interestsAndStrengths, workPreferences, aiInsights } = sections ?? {}
   const preferences = [
     ['Environments', workPreferences?.environments], ['Values', workPreferences?.values],
     ['Collaboration', workPreferences?.collaboration], ['Motivations', workPreferences?.motivations]
   ].filter(([, entries]) => entries?.length)
-  const hasPersonality = careerPersonality?.summary || [careerPersonality?.characteristics,
-    careerPersonality?.behavioralTendencies, careerPersonality?.explanations].some(entries => entries?.length)
   const hasInsight = aiInsights?.summary || [aiInsights?.interpretations,
     aiInsights?.developmentSuggestions, aiInsights?.limitations].some(entries => entries?.length)
 
   return (
     <div className="career-profile-sections">
       <ProfileCard icon={Brain} title="Career Personality">
-        {hasPersonality ? (
-          <>
-            {careerPersonality.summary && <p dir="auto">{careerPersonality.summary}</p>}
-            <TextList entries={careerPersonality.characteristics} />
-            <TextList entries={careerPersonality.behavioralTendencies} />
-            <TextList entries={careerPersonality.explanations} />
-          </>
-        ) : <p>Career personality information is not available yet.</p>}
+        <CareerPersonality personality={careerPersonality} />
       </ProfileCard>
       <ProfileCard icon={ChartNoAxesColumn} title="RIASEC Profile">
         <dl className="career-profile-dimensions">

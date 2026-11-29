@@ -157,3 +157,39 @@ test('profile sections render five expanded, accessible controls and preserve ze
   assert.match(markup, /&lt;img src=x&gt; العربية/)
   assert.doesNotMatch(markup, /<img| hidden=/)
 })
+
+test('career personality renders the four validated fields in order and keeps interpretation copy separate', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const render = careerPersonality => renderToStaticMarkup(createElement(Sections, {
+    sections: { careerPersonality }
+  }))
+  const markup = render({
+    summary: 'العربية <img src=x>',
+    characteristics: ['First characteristic', 'Second characteristic'],
+    behavioralTendencies: ['Organizes tasks'],
+    explanations: ['This is the supplied explanation.']
+  })
+  assert.match(markup, /Personality Summary[\s\S]*dir="auto">العربية &lt;img src=x&gt;[\s\S]*Key Characteristics[\s\S]*First characteristic[\s\S]*Second characteristic[\s\S]*Behavioral Tendencies[\s\S]*Organizes tasks[\s\S]*Personality Explanation[\s\S]*This is the supplied explanation\.[\s\S]*Assessment interpretation\./)
+  assert.doesNotMatch(markup, /<img\b/)
+  const partial = render({ behavioralTendencies: ['Validated tendency'], characteristics: [] })
+  assert.match(partial, /A personality summary is not available yet\.[\s\S]*Key Characteristics[\s\S]*Not available yet\.[\s\S]*Behavioral Tendencies[\s\S]*Validated tendency/)
+  for (const empty of [null, {}, { explanations: [], characteristics: [] }]) {
+    const unavailable = render(empty)
+    assert.match(unavailable, /Career personality information is not available yet\./)
+    assert.doesNotMatch(unavailable, /Assessment interpretation\./)
+  }
+})
+
+test('historical personality preview returns only the selected assessment’s validated personality', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('personality-history')
+  const latest = await service.current(workspaceId)
+  const historical = await service.current(workspaceId, undefined, latest.history.entries.at(-1).sessionId)
+  assert.notEqual(latest.selected.completedAt, historical.selected.completedAt)
+  assert.match(historical.profile.sections.careerPersonality.summary, /Synthetic historical profile/)
+  assert.deepEqual(historical.profile.sections.careerPersonality.explanations, ['This explanation belongs to the earlier assessment.'])
+  assert.doesNotMatch(latest.profile.sections.careerPersonality.summary, /historical/)
+  const withoutSummary = createCareerProfilePreview('personality-no-summary')
+  const partial = await withoutSummary.service.current(withoutSummary.workspaceId)
+  assert.equal(partial.profile.sections.careerPersonality.summary, undefined)
+  assert.ok(partial.profile.sections.careerPersonality.characteristics.length)
+})

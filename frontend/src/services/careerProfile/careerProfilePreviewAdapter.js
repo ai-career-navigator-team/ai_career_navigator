@@ -6,14 +6,15 @@ import { createCareerProfileService } from './careerProfileService'
 const workspaceId = 'isolated-career-profile-demo'
 const scenarios = new Set([
   'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
-  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure'
+  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
+  'personality-no-summary', 'personality-unavailable', 'personality-history'
 ])
 
 export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps'].includes(scenario) ? 3 : 1
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
     const completedAt = `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -44,19 +45,34 @@ export function createCareerProfilePreview(scenario) {
     async getResults(sessionId, versions) {
       const index = records.findIndex(record => record.session.id === sessionId)
       const sections = {
-        careerPersonality: { summary: scenario === 'multilingual'
-          ? 'ملف مهني توضيحي. Synthetic multilingual example. 日本語のプロフィール。 '.repeat(8) + 'SyntheticProfileWithoutSpaces'.repeat(6)
-          : 'Synthetic profile for someone who enjoys practical tasks.' },
+        careerPersonality: {
+          summary: scenario === 'multilingual'
+            ? 'ملف مهني توضيحي. Synthetic multilingual example. 日本語のプロフィール。 '.repeat(8) + 'SyntheticProfileWithoutSpaces'.repeat(6)
+            : 'Synthetic profile for someone who enjoys practical tasks.',
+          characteristics: ['Explores practical ways to solve problems.', 'Pays attention to details.'],
+          behavioralTendencies: scenario === 'multilingual'
+            ? ['يميل إلى تنظيم المهام قبل البدء.', '手順を整理してから作業を始める。']
+            : ['Tends to organize tasks before starting.'],
+          explanations: ['This synthetic example connects a pattern of responses with a preference for structured work.']
+        },
         interestsAndStrengths: { interests: ['Systems design'], strengths: ['Structured problem-solving'] },
         workPreferences: { environments: ['Collaborative teams'], collaboration: ['Shared problem-solving'] },
         aiInsights: { summary: 'Synthetic insight about preferences for practical work.' }
+      }
+      if (scenario === 'personality-no-summary') delete sections.careerPersonality.summary
+      if (scenario === 'personality-unavailable') delete sections.careerPersonality
+      if (scenario === 'personality-history' && index === 0) sections.careerPersonality = {
+        summary: 'Synthetic historical profile focused on exploring new approaches.',
+        explanations: ['This explanation belongs to the earlier assessment.']
       }
       if (scenario !== 'missing-riasec') sections.riasecProfile = {
         methodology: 'profile-fixture-axis',
         scores: { realistic: index, ...(scenario !== 'gaps' && { investigative: 4 }) }
       }
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
-      return { ...metadata(sessionId, versions), sections: scenario === 'partial' ? { careerPersonality: sections.careerPersonality } : sections }
+      return { ...metadata(sessionId, versions), sections: scenario === 'partial'
+        ? { careerPersonality: { summary: sections.careerPersonality.summary } }
+        : sections }
     }
   }, {
     readCompleted: async (owner, id) => owner === workspaceId ? records.find(record => record.session.id === id) : undefined,
