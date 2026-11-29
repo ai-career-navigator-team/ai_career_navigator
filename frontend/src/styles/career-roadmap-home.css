@@ -1,0 +1,421 @@
+.career-roadmap-page {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  flex-direction: column;
+  overflow-x: clip;
+  color: #fff;
+  background-color: #4c82c6;
+}
+
+.career-roadmap-visuals {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.career-roadmap-road-viewport {
+  position: absolute;
+  inset: 0;
+}
+
+.career-roadmap-road-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1363 / 768;
+}
+
+.career-roadmap-road {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left top;
+}
+
+.career-roadmap-pin-anchor {
+  position: absolute;
+  top: calc(70.3125% - 17.06%);
+  left: calc(42.55% - 3.3%);
+  width: 6.6%;
+  height: 17.06%;
+  transform-origin: 50% 100%;
+}
+
+.career-roadmap-location-pin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.career-roadmap-location-pin path {
+  fill: #ffc20e;
+  stroke: #090b10;
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+
+.career-roadmap-location-pin circle {
+  fill: #fff;
+  stroke: #090b10;
+  stroke-width: 7;
+}
+
+.career-roadmap-mascot {
+  position: absolute;
+  top: clamp(72px, 12vh, 105px);
+  left: 0;
+  width: min(44vw, 600px);
+  height: auto;
+}
+
+.career-roadmap-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 clamp(24px, 3.8vw, 62px);
+}
+
+.career-roadmap-menu-icon {
+  flex: none;
+  color: #fff;
+}
+
+.career-roadmap-header-logo {
+  display: block;
+  width: 34px;
+  height: 26px;
+  flex: none;
+  object-fit: contain;
+}
+
+.career-roadmap-brand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.career-roadmap-brand-highlight {
+  color: #ffcf38;
+}
+
+.career-roadmap-main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 0 0 28px;
+}
+
+.career-roadmap-content {
+  grid-column: 2;
+  justify-self: stretch;
+  width: 100%;
+  padding: 20px clamp(32px, 4vw, 58px) 20px clamp(150px, 12vw, 190px);
+  transform: translateY(-14px);
+}
+
+.career-roadmap-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.career-roadmap-section-title svg {
+  flex: none;
+}
+
+.career-roadmap-divider {
+  height: 1px;
+  margin-top: 15px;
+  background: rgb(255 255 255 / 33%);
+}
+
+.career-roadmap-intro {
+  margin-top: 25px;
+}
+
+.career-roadmap-heading {
+  color: #fff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(34px, 2.8vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.career-roadmap-heading > span {
+  display: block;
+}
+
+.career-roadmap-journey {
+  position: relative;
+  width: fit-content;
+  margin-top: 1px;
+}
+
+.career-roadmap-journey::after {
+  position: absolute;
+  right: 3%;
+  bottom: -7px;
+  left: 2%;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffcf38;
+  content: '';
+  transform: rotate(-1.5deg);
+}
+
+.career-roadmap-subtitle {
+  margin-top: 19px;
+  color: rgb(255 255 255 / 92%);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.career-roadmap-cards {
+  display: grid;
+  gap: 12px;
+  margin-top: 29px;
+}
+
+.career-roadmap-card {
+  display: flex;
+  min-height: 88px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid rgb(184 222 255 / 45%);
+  border-radius: 12px;
+  background: rgb(26 92 157 / 38%);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.career-roadmap-card:hover {
+  border-color: rgb(211 237 255 / 76%);
+  background: rgb(36 107 176 / 50%);
+  transform: translateX(3px);
+}
+
+.career-roadmap-card-icon {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgb(204 232 255 / 34%);
+  border-radius: 10px;
+  background: rgb(168 211 255 / 19%);
+  color: #fff;
+}
+
+.career-roadmap-card-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.career-roadmap-card-title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.career-roadmap-card-description {
+  color: rgb(255 255 255 / 88%);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.career-roadmap-card-chevron {
+  flex: none;
+  color: #fff;
+}
+
+@media (min-width: 1600px) {
+  .career-roadmap-card-title {
+    font-size: 16px;
+  }
+
+  .career-roadmap-card-description {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .career-roadmap-visuals {
+    right: 0;
+    bottom: auto;
+    height: 31.5vw;
+  }
+
+  .career-roadmap-road-viewport {
+    clip-path: inset(78px 0 0);
+  }
+
+  .career-roadmap-road-layer {
+    width: 70.5%;
+    transform-origin: 5.13% 100%;
+    transform: translate(18vw, calc(-1.25vw - 5px)) rotate(10deg);
+  }
+
+  .career-roadmap-pin-anchor {
+    top: calc(70.3125% - 8.18vw);
+    left: calc(42.55% - 2.81vw);
+    width: 5.62vw;
+    height: 8.18vw;
+    transform: rotate(-10deg);
+  }
+
+  .career-roadmap-mascot {
+    z-index: 1;
+    top: auto;
+    right: calc(clamp(16px, 4vw, 36px) - 0.9vw);
+    left: auto;
+    bottom: 0;
+    width: 27.132%;
+    transform: translateY(5.78%);
+  }
+
+  .career-roadmap-main {
+    display: block;
+    padding: max(0px, calc(31.5vw - 78px)) 24px 30px;
+  }
+
+  .career-roadmap-content {
+    width: min(100%, 680px);
+    margin: 0 auto;
+    padding: 17px 0;
+    transform: none;
+  }
+
+  .career-roadmap-header {
+    gap: 8px;
+  }
+
+  .career-roadmap-header-logo {
+    width: 34px;
+    height: 26px;
+  }
+}
+
+@media (max-width: 760px) {
+  .career-roadmap-road-viewport {
+    clip-path: inset(68px 0 0);
+  }
+
+  .career-roadmap-main {
+    padding: max(0px, calc(31.5vw - 68px)) 16px 30px;
+  }
+
+  .career-roadmap-header {
+    min-height: 68px;
+    gap: 6px;
+    padding: 0 17px;
+  }
+
+  .career-roadmap-menu-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .career-roadmap-header-logo {
+    width: 36px;
+    height: 26px;
+  }
+
+  .career-roadmap-brand {
+    gap: 5px;
+    font-size: 15px;
+  }
+
+  .career-roadmap-content {
+    width: min(100%, 520px);
+  }
+
+  .career-roadmap-section-title {
+    font-size: 14px;
+  }
+
+  .career-roadmap-divider {
+    margin-top: 12px;
+  }
+
+  .career-roadmap-intro {
+    margin-top: 22px;
+  }
+
+  .career-roadmap-heading {
+    font-size: clamp(27px, 7.6vw, 32px);
+  }
+
+  .career-roadmap-subtitle {
+    max-width: 340px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+
+  .career-roadmap-cards {
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .career-roadmap-card {
+    min-height: 88px;
+    gap: 11px;
+    padding: 11px 12px;
+    background: rgb(26 92 157 / 56%);
+  }
+
+  .career-roadmap-card-icon {
+    width: 39px;
+    height: 39px;
+  }
+
+  .career-roadmap-card-title {
+    font-size: 14px;
+  }
+
+  .career-roadmap-card-description {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .career-roadmap-card {
+    transition: none;
+  }
+
+  .career-roadmap-card:hover {
+    transform: none;
+  }
+}
