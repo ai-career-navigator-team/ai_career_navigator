@@ -5,7 +5,7 @@ export default function createCareersRouter(database) {
 
   router.get('/', async (request, response, next) => {
     const {
-      category,
+      category, q, view,
       cluster,
       niche_pivot_friendly: nichePivotFriendly,
     } = request.query;
@@ -14,6 +14,14 @@ export default function createCareersRouter(database) {
       if (value !== undefined && (typeof value !== 'string' || !value.trim() || value.includes('\0'))) {
         return response.status(400).json({ error: `${name} must be a non-empty string` });
       }
+    }
+
+    if (q !== undefined && (typeof q !== 'string' || !q.trim() || q.trim().length > 120 || q.includes('\0'))) {
+      return response.status(400).json({ error: 'q must be non-empty text of at most 120 characters' });
+    }
+
+    if (view !== undefined && view !== 'picker') {
+      return response.status(400).json({ error: 'view must be picker' });
     }
 
     if (category !== undefined && cluster !== undefined) {
@@ -42,7 +50,21 @@ export default function createCareersRouter(database) {
       filters.push(`niche_pivot_friendly = $${values.length}`);
     }
 
-    const query = `SELECT * FROM career_roles WHERE ${filters.join(' AND ')} ORDER BY id`;
+    if (q !== undefined) {
+      const search = q.trim().normalize('NFKC');
+      values.push(search);
+      filters.push(`strpos(lower(concat_ws(' ', slug, title, market_pulse->>'career_field',
+        market_pulse->>'specializations', market_pulse->>'key_skills', market_pulse #>> '{translations,zh-CN,title}',
+        market_pulse #>> '{translations,zh-CN,career_field}', market_pulse #>> '{translations,zh-CN,specializations}',
+        market_pulse #>> '{translations,zh-CN,key_skills}')), lower($${values.length})) > 0`);
+    }
+
+    const columns = view === 'picker'
+      ? `id, slug, title, market_pulse->>'career_field' AS category,
+         market_pulse #>> '{translations,zh-CN,title}' AS title_zh,
+         market_pulse #>> '{translations,zh-CN,career_field}' AS category_zh`
+      : '*';
+    const query = `SELECT ${columns} FROM career_roles WHERE ${filters.join(' AND ')} ORDER BY id`;
 
     try {
       const result = await database.query(query, values);

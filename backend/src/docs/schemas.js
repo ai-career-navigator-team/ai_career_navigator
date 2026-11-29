@@ -404,6 +404,9 @@ export const schemas = {
     anyOf: Object.keys(patchProperties).map((field) => ({ required: [field] })),
   },
   ProfileResponse: object({ profile: ref('UserProfile') }),
+  CareerPickerOption: object({
+    id, slug: string, title: string, category: nullableText, title_zh: nullableText, category_zh: nullableText,
+  }),
   Career: object({ ...career, tags: strings, is_active: { ...bool, enum: [true] } }),
   MarketPulse: {
     ...object({

@@ -1,11 +1,24 @@
 import { Router } from 'express';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
+import { activeCareerBySlug } from '../services/career-catalog.js';
 import { catalogLanguage, discoverResources, learningResource } from '../services/challenge-catalog.js';
 import { skillsBody, skillsError } from '../services/user-skills.js';
 
 export default function createLearningRouter(database) {
   const router = Router();
-  router.get('/resources', (request, response) => response.json(discoverResources(request.query)));
+  router.get('/resources', async (request, response, next) => {
+    try {
+      const { profession_slug: slug, ...query } = request.query;
+      if (slug === undefined) return response.json(discoverResources(query));
+      const { market_pulse: metadata } = await activeCareerBySlug(database, slug);
+      if (query.career_field !== undefined && query.career_field !== metadata.career_field) {
+        throw skillsError(400, 'career_field must match the selected profession');
+      }
+      return response.json(discoverResources({ ...query, career_field: metadata.career_field }, metadata.key_skills));
+    } catch (error) {
+      return next(error);
+    }
+  });
 
   router.use('/progress', optionalAuthentication(database), requireAuthentication, (request, response, next) => {
     response.set('Cache-Control', 'private, no-store');

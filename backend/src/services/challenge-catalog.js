@@ -89,7 +89,7 @@ export function learningResource(id, language) {
   return resource && localizedResource(resource, language);
 }
 
-export function discoverResources(query) {
+export function discoverResources(query, suggestedSkills = []) {
   const language = catalogLanguage(query.language);
   const field = filterText(query.career_field, 'career_field');
   const skill = filterText(query.skill, 'skill');
@@ -97,6 +97,12 @@ export function discoverResources(query) {
   const resources = learningHub.resources.filter((resource) =>
     (!field || resource.careerFields.includes(field)) &&
     (!key || [...resource.skills, ...resource.catalogSkillMatches].some((name) => challengeSkillKey(name) === key)));
+  if (Array.isArray(suggestedSkills) && suggestedSkills.length) {
+    const preferences = new Set(suggestedSkills.map(challengeSkillKey));
+    const coverage = (resource) => new Set([...resource.skills, ...resource.catalogSkillMatches]
+      .map(challengeSkillKey).filter((tag) => preferences.has(tag))).size;
+    resources.sort((left, right) => coverage(right) - coverage(left));
+  }
   return {
     language,
     resources: resources.map((resource) => localizedResource(resource, language)),

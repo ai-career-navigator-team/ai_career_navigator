@@ -79,8 +79,8 @@ export const supportAndJobsPaths = {
       language: locale, vacancies: array(vacancy), next_cursor: nullable(string),
     }), {
       publicAccess: true, parameters: [
-        query('q', text(120)), query('location', text(120)), query('kind', jobKind), query('language', locale), query('cursor', text(512)),
-      ], extra: { 503: 'Configured provider unavailable.' },
+        query('q', text(120)), query('profession_slug', { ...text(100), description: 'Active career slug. Use in place of q.' }), query('location', text(120)), query('kind', jobKind), query('language', locale), query('cursor', text(512)),
+      ], extra: { 404: 'Active profession not found.', 503: 'Configured provider unavailable.' },
     }),
   },
   '/api/jobs/saved': {

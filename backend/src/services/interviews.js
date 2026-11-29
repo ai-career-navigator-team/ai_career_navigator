@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { inputText } from './account-input.js';
+import { activeCareerBySlug } from './career-catalog.js';
 import { catalogLanguage } from './challenge-catalog.js';
 import { bankFollowUp, evaluateInterview, selectInterviewFollowUp } from './interview-ai.js';
 import { customInterviewRounds, INTERVIEW_DIFFICULTIES, INTERVIEW_MODES, interviewGuidance, interviewRounds } from './interview-bank.js';
@@ -75,25 +76,18 @@ export async function createInterview(database, userId, raw) {
   } else if (customQuestions !== undefined) {
     throw skillsError(400, 'custom_questions requires custom mode');
   }
-  if (typeof slug !== 'string' || slug.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-    throw skillsError(400, 'profession_slug must be a career slug');
-  }
   if (!INTERVIEW_DIFFICULTIES.includes(difficulty)) throw skillsError(400, 'Invalid interview difficulty');
   const selectedLanguage = catalogLanguage(language);
-  const { rows: [role] } = await database.query(
-    `SELECT id, slug, title, market_pulse->>'career_field' AS career_field,
-        market_pulse #>> '{translations,zh-CN,title}' AS chinese_title
-     FROM career_roles WHERE slug = $1 AND is_active`,
-    [slug],
-  );
-  if (!role) throw skillsError(404, 'Active profession not found');
+  const role = await activeCareerBySlug(database, slug);
+  const localized = role.market_pulse.translations?.[selectedLanguage];
   const profession = {
-    id: role.id, slug, career_field: role.career_field,
-    title: (selectedLanguage === 'zh-CN' && role.chinese_title) || role.title,
+    id: role.id, slug, career_field: role.market_pulse.career_field,
+    title: localized?.title || role.title,
   };
   const rounds = mode === 'custom'
     ? customInterviewRounds(customQuestions.map((question) => inputText(question, 'Custom question', 500)), selectedLanguage)
-    : interviewRounds(profession, difficulty, selectedLanguage, mode);
+    : interviewRounds(profession, difficulty, selectedLanguage, mode,
+      (selectedLanguage === 'en' ? role.market_pulse : localized)?.specializations?.[0]);
   if (mode !== 'custom' && rounds.length !== 3) {
     throw skillsError(409, 'Interview questions are unavailable for this profession and difficulty');
   }

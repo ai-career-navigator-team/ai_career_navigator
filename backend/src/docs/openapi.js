@@ -458,10 +458,12 @@ export const openapi = {
       parameters: [
         { name: 'category', in: 'query', description: 'Career field from market_pulse.career_field.', schema: { ...string, minLength: 1 }, example: 'Technology & AI' },
         { name: 'cluster', in: 'query', description: 'Career cluster.', schema: { ...string, minLength: 1 } },
+        { name: 'q', in: 'query', description: 'Literal substring search across English and Simplified Chinese titles, fields, specializations and skills, plus slugs.', schema: { ...string, minLength: 1, maxLength: 120 } },
+        { name: 'view', in: 'query', description: 'Return compact bilingual picker records. Both views return every match without pagination.', schema: { type: 'string', enum: ['picker'] } },
         { name: 'niche_pivot_friendly', in: 'query', description: 'Filter by pivot suitability.', schema: { type: 'boolean' }, example: true },
       ],
       responses: {
-        200: response('Active careers matching the filters.', array(ref('Career'))),
+        200: response('Active careers matching the filters.', { anyOf: [array(ref('Career')), array(ref('CareerPickerOption'))] }),
         ...errors({ 400: 'Invalid or conflicting filters.' }),
       },
     } },
@@ -747,10 +749,10 @@ export const openapi = {
     '/api/learning/resources': { get: {
       tags: ['Learning Hub'], operationId: 'discoverLearningResources', summary: 'Find learning resources',
       description: 'Public catalog discovery. The language parameter selects the displayed title and description. Each resource retains its own learning language.',
-      parameters: [catalogLanguage, catalogField, catalogSkill],
+      parameters: [catalogLanguage, catalogField, catalogSkill, catalogQuery('profession_slug', 'Use the active profession field and prioritize resources sharing its skills.')],
       responses: {
         200: response('Matching resources with localized descriptions and provider metadata.', ref('LearningResourceList')),
-        ...errors({ 400: 'Invalid catalog filters.' }),
+        ...errors({ 400: 'Invalid catalog filters.', 404: 'Active profession not found.' }),
       },
     } },
     '/api/learning/progress': { get: protectedOperation('Learning Hub', 'listLearningProgress', 'Read your learning progress',
