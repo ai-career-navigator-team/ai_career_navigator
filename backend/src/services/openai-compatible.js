@@ -51,7 +51,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey }) {
     ...(openRouter && {
       cooldownKey: 'openrouter:' + model,
       attemptLimit: 1,
-      reserveSpend: (request) => reserveOpenRouterSpend(model, request),
+      reserveSpend: (request, headroom) => reserveOpenRouterSpend(model, request, undefined, headroom),
     }),
     async generate({ contents, systemInstruction, schema, maxOutputTokens, signal }) {
       const response = await fetch(endpoint, {

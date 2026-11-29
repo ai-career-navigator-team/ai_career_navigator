@@ -5,3 +5,7 @@ export function aiInteger(name, fallback, min, max = Number.MAX_SAFE_INTEGER) {
     ? value
     : fallback;
 }
+
+export function openRouterDailyLimit() {
+  return aiInteger('OPENROUTER_DAILY_REQUEST_LIMIT', 50, 0, 50);
+}

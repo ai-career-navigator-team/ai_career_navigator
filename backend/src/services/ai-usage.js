@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pool from '../db/pool.js';
-import { aiInteger } from './ai-config.js';
+import { openRouterDailyLimit } from './ai-config.js';
 
 function configuredInteger(name) {
   const raw = process.env[name]?.trim();
@@ -25,12 +25,13 @@ export function isFreeOpenRouterModel(model) {
   return typeof model === 'string' && /^[\w.-]+\/[\w.-]+:free$/.test(model);
 }
 
-export function reserveOpenRouterSpend(model, request, database = pool) {
-  const limit = aiInteger('OPENROUTER_DAILY_REQUEST_LIMIT', 50, 0, 50);
+export function reserveOpenRouterSpend(model, request, database = pool, headroom = 0) {
+  const limit = openRouterDailyLimit();
   if (!limit || !isFreeOpenRouterModel(model)) return { reason: 'spending_limit' };
+  if (limit <= headroom) return { reason: 'provider_daily_limit' };
   return reserveSpend({
     model, request, database, prefix: 'OPENROUTER', daily: 'openrouter_ai_daily_usage',
-    attempts: 'openrouter_ai_attempts', requestLimit: limit,
+    attempts: 'openrouter_ai_attempts', requestLimit: limit - headroom,
   });
 }
 

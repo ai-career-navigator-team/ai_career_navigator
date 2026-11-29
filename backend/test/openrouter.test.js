@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { configuredAiProviders } from '../src/services/ai-providers.js';
 import { generateAiJson } from '../src/services/ai-service.js';
 import { OPENROUTER_DEFAULT_MODEL, OPENROUTER_FALLBACK_MODEL, reserveOpenRouterSpend } from '../src/services/ai-usage.js';
+import { accountDailyAiLimit, assessmentAiBudget, localOptionalAiHeadroom, reserveDailyAiRequest } from '../src/services/ai-limits.js';
 
 test('OpenRouter defaults to the verified model and requests a compatible route', async (t) => {
   const settings = {
@@ -90,6 +91,8 @@ test('both free models draw from one PostgreSQL request budget', {
     );
     process.env.OPENROUTER_DAILY_REQUEST_LIMIT = '50';
     const request = { contents: 'synthetic SQL exercise', maxOutputTokens: 64 };
+    assert.deepEqual(await reserveOpenRouterSpend(OPENROUTER_DEFAULT_MODEL, request, database, 4),
+      { reason: 'provider_daily_limit' });
     const first = await reserveOpenRouterSpend(OPENROUTER_DEFAULT_MODEL, request, database);
     assert.equal(first.reason, undefined);
     assert.deepEqual(await reserveOpenRouterSpend(OPENROUTER_FALLBACK_MODEL, request, database),
@@ -107,4 +110,37 @@ test('both free models draw from one PostgreSQL request budget', {
     await database.query('ROLLBACK').finally(() => database.release());
     await pool.end();
   }
+});
+
+test('local override shares the allowance and reserves final attempts for the designated account only', async (t) => {
+  const env = {
+    NODE_ENV: 'development', AI_LOCAL_TEST_USER_ID: '42', AI_ACCOUNT_DAILY_LIMIT: '5',
+    OPENROUTER_DAILY_REQUEST_LIMIT: '50', DATABASE_URL: 'postgresql://localhost/test',
+  };
+  const prior = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  t.after(() => {
+    for (const [key, value] of Object.entries(prior)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  Object.assign(process.env, env);
+  assert.equal(accountDailyAiLimit(42), 50);
+  assert.equal(accountDailyAiLimit(43), 5);
+  assert.equal(localOptionalAiHeadroom(42, false), 4);
+  assert.equal(localOptionalAiHeadroom(42, true), 0);
+  const calls = [];
+  const database = { query(_sql, params) { calls.push(params); return { rows: [{}] }; } };
+  await reserveDailyAiRequest(database, 42, { reserve: 2 });
+  await assessmentAiBudget(database, { userId: 42 }, false, 'final').beforeRequest();
+  await reserveDailyAiRequest(database, 43, { reserve: 2 });
+  assert.deepEqual(calls, [[42, 50, 4], [42, 50, 0], [43, 5, 2]]);
+  process.env.DATABASE_URL = 'postgresql://remote.example/test';
+  assert.equal(accountDailyAiLimit(42), 5);
+  process.env.DATABASE_URL = env.DATABASE_URL;
+  process.env.NODE_ENV = 'production';
+  assert.equal(accountDailyAiLimit(42), 5);
+  process.env.NODE_ENV = 'development';
+  delete process.env.AI_LOCAL_TEST_USER_ID;
+  assert.equal(accountDailyAiLimit(42), 5);
 });

@@ -142,7 +142,7 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
         async generate({ contents }) {
           const { rounds } = JSON.parse(contents.split('\n').at(-1));
           return JSON.stringify({ criteria: rounds.flatMap(({ criteria }) => criteria.map(({ key }) => ({
-            key, points: 2, evidence: '没有这段话', feedback: '回答完整。', suggestion: '',
+            key, points: 2, evidence_number: 999, missing_knowledge: '', feedback: '回答完整。', suggestion: '',
           }))) });
         },
       }]);
@@ -155,8 +155,8 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
         async generate({ contents }) {
           missingExamplesCalls += 1;
           const { rounds } = JSON.parse(contents.split('\n').at(-1));
-          return JSON.stringify({ criteria: rounds.flatMap(({ criteria, answer }) => criteria.map(({ key }) => ({
-            key, points: 2, evidence: answer, feedback: '回答完整。', suggestion: '',
+          return JSON.stringify({ criteria: rounds.flatMap(({ criteria }) => criteria.map(({ key }) => ({
+            key, points: 2, evidence_number: 1, missing_knowledge: '', feedback: '回答完整。', suggestion: '',
           }))) });
         },
       }, {
@@ -183,18 +183,19 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
         },
       }, {
         id: 'gemini', model: 'interview-fixture',
-        async generate({ contents }) {
+        async generate({ contents, schema }) {
           calls += 1;
           beginEvaluation();
           await waiting;
           const { rounds } = JSON.parse(contents.split('\n').at(-1));
+          assert.deepEqual(schema.properties.improved_answers.items.properties.question_id.enum, rounds.map(({ question_id }) => question_id));
           return JSON.stringify({
             points: 999,
             improved_answers: rounds.map(({ question_id }) => ({
               question_id, example: '我记录了结果，并会用预先设定的标准核对这些结果。',
             })),
-            criteria: rounds.flatMap(({ criteria, follow_up_answer }) => criteria.map(({ key }, index) => ({
-              key, points: index === 0 ? 2 : 1, evidence: follow_up_answer,
+            criteria: rounds.flatMap(({ criteria }) => criteria.map(({ key }, index) => ({
+              key, points: index === 0 ? 2 : 1, evidence_number: 1, missing_knowledge: index === 0 ? '' : '检查标准',
               feedback: index === 0 ? '说明了如何记录结果。' : '需要说明检查标准。',
               suggestion: index === 0 ? '' : '说明你如何判断结果是否符合预期。',
             }))),
@@ -220,6 +221,8 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.equal(evaluated.evaluation.criteria.length, 6);
       assert.equal(evaluated.evaluation.strengths.length, 1);
       assert.equal(evaluated.evaluation.mistakes.length, 1);
+      assert.deepEqual(evaluated.evaluation.missing_knowledge, ['检查标准']);
+      assert.equal(evaluated.evaluation.criteria[0].evidence, '我用重复请求检查了结果。');
       assert.equal(evaluated.evaluation.suggestions.length, 1);
       assert.deepEqual(evaluated.evaluation.improved_answers.map(({ question_id }) => question_id),
         evaluated.transcript.filter(({ question }) => question.type !== 'follow_up').map(({ question }) => question.id));
@@ -301,11 +304,11 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
           partialCalls += 1;
           const { rounds } = JSON.parse(contents.split('\n').at(-1));
           assert.equal(rounds.length, 1);
-          assert.equal(rounds[0].follow_up_answer, null);
+          assert.equal(rounds[0].follow_up, null);
           return JSON.stringify({
-            improved_answers: [{ question_id: rounds[0].question_id, example: 'I compared actual and expected fixture output.' }],
+            improved_answers: [{ question_id: rounds[0].question_id, example: 'I compared actual and expected fixture output.\nI used <fixture name>.' }],
             criteria: rounds[0].criteria.map(({ key }, index) => ({
-              key, points: index ? 0 : 1, evidence: index ? '' : 'verified the output',
+              key, points: index ? 0 : 1, evidence_number: index ? 0 : 1, missing_knowledge: index ? '' : 'Expected output',
               feedback: 'The answer mentions verification.',
               suggestion: 'Describe the expected output.',
             })),
@@ -315,6 +318,7 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       const partial = (await customAction('evaluate')).data.session;
       assert.deepEqual(partial.score, { points: 1, max_points: 4 });
       assert.equal(partialCalls, 1);
+      assert.equal(partial.evaluation.improved_answers[0].example, 'I compared actual and expected fixture output. I used [fixture name].');
       const empty = (await start({ ...settings, mode: 'custom', custom_questions: ['请描述一个项目。'] })).data.session;
       assert.deepEqual(empty.progress, { answered: 0, total: 2 });
       const emptyPath = `${base}/${empty.id}`;

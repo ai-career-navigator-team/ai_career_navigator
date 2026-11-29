@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { aiInteger } from './ai-config.js';
+import { localOptionalAiHeadroom } from './ai-limits.js';
 import { configuredAiProviders } from './ai-providers.js';
 
 const CACHE_TTL_MS = 5 * 60_000;
@@ -41,7 +42,9 @@ async function reserveAttempt(initial, options, deadline, spacingDeadline, provi
   let spending;
   let reason;
   try {
-    if (provider.reserveSpend) spending = await provider.reserveSpend(request);
+    if (provider.reserveSpend) {
+      spending = await provider.reserveSpend(request, localOptionalAiHeadroom(options.userId, options.finalResult));
+    }
     reason = spending?.reason;
   } catch {
     reason = 'spending_limit_unavailable';

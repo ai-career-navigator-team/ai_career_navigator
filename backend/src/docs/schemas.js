@@ -374,7 +374,7 @@ export const schemas = {
           provider, cached: bool, reason: choices(...fallbackReason.enum, 'no_answers'),
           retry_at: { ...dateTime, description: 'Earliest daily account allowance reset when the limit is enabled.' },
           ...interviewScore,
-          strengths: strings, mistakes: strings, suggestions: strings,
+          strengths: strings, mistakes: strings, suggestions: strings, missing_knowledge: strings,
           improved_answers: array(object({
             question_id: string, example: { ...string, maxLength: 480 },
           }), { maxItems: 3 }),
@@ -384,7 +384,8 @@ export const schemas = {
             evidence: { ...nullableText, maxLength: 180 },
             feedback: { ...string, maxLength: 240 },
             suggestion: { ...nullableText, maxLength: 240 },
-          })),
+            missing_knowledge: { ...nullableText, maxLength: 240 },
+          }, ['question_id', 'criterion_id', 'points', 'max_points', 'evidence', 'feedback', 'suggestion'])),
         }, ['status', 'scope']),
         nullable: true,
       },

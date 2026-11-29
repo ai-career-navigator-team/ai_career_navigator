@@ -266,6 +266,7 @@ export function enrichRecommendations(context) {
     ...(context.privateEvidence && { cache: false }),
     beforeRequest: context.beforeRequest,
     maxAttempts: context.maxAttempts,
+    finalResult: context.finalResult,
     quotaReason: context.quotaReason || 'daily_limit',
     waitForSlot: context.waitForSlot,
     validate(value) {
