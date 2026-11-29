@@ -188,7 +188,9 @@ export function createResultsPreview(scenario) {
     }
   }
 
-  let draft = scenario === 'partial' ? makeDraft(createPreviewAssessment('isolated-retake-draft', createdAt)) : undefined
+  let draft = ['partial', 'invalid-analysis'].includes(scenario)
+    ? makeDraft(createPreviewAssessment('isolated-retake-draft', createdAt))
+    : undefined
   const retakeRepository = {
     async getLatest(owner) {
       if (owner !== workspaceId) throw new Error('Preview workspace is unavailable.')

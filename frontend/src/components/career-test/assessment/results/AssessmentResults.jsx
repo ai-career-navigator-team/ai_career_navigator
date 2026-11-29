@@ -60,14 +60,14 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
     setAttempt(previous => previous + 1)
   }
 
-  const retakeAction = response?.viewModel?.actions.retake && response.canExport &&
-    (!response.viewModel.demonstration || retakeRepository) && (
+  const retake = response?.retake
+  const retakeAction = retake?.canStart() && (!retake.demonstration || retakeRepository) && (
     <AssessmentResultsRetake
       workspaceId={workspaceId}
       sessionId={sessionId}
-      canRetake={response.canExport}
+      canRetake={retake.canStart}
       repository={retakeRepository}
-      demonstration={response.viewModel.demonstration}
+      demonstration={retake.demonstration}
     />
   )
 

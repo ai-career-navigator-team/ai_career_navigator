@@ -42,13 +42,18 @@ export function createAssessmentResultsService(adapter, {
       if (session.id !== sessionId) return failed('incompatible-record')
       const versions = { frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion }
 
+      const canUseCompletedAssessment = () => !signal?.aborted &&
+        isAssessmentTimestamp(completed.completedAt) && isWorkspaceActive(workspaceId)
+      const retake = { canStart: canUseCompletedAssessment, demonstration }
+      const invalidAnalysis = () => ({ ...failed('invalid-analysis'), retake })
+
       function withViewModel(status, analysis) {
         const viewModel = createAssessmentResultsViewModel(completed, status, analysis, { demonstration })
         return {
           status,
           viewModel,
-          canExport: () => !signal?.aborted && viewModel.actions.download &&
-            isAssessmentTimestamp(viewModel.completedAt) && isWorkspaceActive(workspaceId)
+          canExport: () => viewModel.actions.download && canUseCompletedAssessment(),
+          retake: viewModel.actions.retake ? retake : undefined
         }
       }
 
@@ -70,12 +75,12 @@ export function createAssessmentResultsService(adapter, {
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
         reading = false
         if (!results || results.resultId !== status.resultId || results.methodologyVersion !== status.methodologyVersion) {
-          return failed('invalid-analysis')
+          return invalidAnalysis()
         }
         return withViewModel('ready', results)
       } catch {
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        return failed(reading ? 'analysis-read-failure' : 'invalid-analysis')
+        return reading ? failed('analysis-read-failure') : invalidAnalysis()
       }
     }
   }

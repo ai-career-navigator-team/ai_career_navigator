@@ -741,3 +741,103 @@ test('ready partial notice distinguishes omitted recommendations from an explici
   assert.match(render(sections), /Partial Results\./)
   assert.doesNotMatch(render({ ...sections, careerRecommendations: [] }), /Partial Results\./)
 })
+
+test('invalid analysis permits retake for the independently verified current assessment and blocks export', async () => {
+  const record = snapshot()
+  const original = structuredClone(record)
+  let active = true
+  const controller = new AbortController()
+  for (const adapter of [
+    { getStatus: async () => ({ invalid: true }) },
+    { getResults: async () => results({}, { methodologyVersion: 'unexpected' }) },
+    { getResults: async () => results({ aiInsights: { summary: 42 } }) }
+  ]) {
+    const response = await service({
+      ...adapter, readCompleted: async () => record, isWorkspaceActive: id => id === owner && active
+    }).retrieve(owner, record.session.id, controller.signal)
+    assert.equal(response.reason, 'invalid-analysis')
+    assert.equal(response.retryable, true)
+    assert.equal(response.viewModel, undefined)
+    assert.equal(response.canExport, undefined)
+    assert.equal(response.retake.canStart(), true)
+    active = false
+    assert.equal(response.retake.canStart(), false)
+    active = true
+  }
+  const final = await service({ getResults: async () => null }).retrieve(owner, record.session.id, controller.signal)
+  controller.abort()
+  assert.equal(final.retake.canStart(), false)
+  assert.deepEqual(record, original)
+})
+
+test('retake eligibility is withheld for missing, incompatible, unreadable, or unauthorized records', async () => {
+  const bad = () => { throw new repository.IncompatibleAssessmentCompletionError() }
+  const unreadable = () => { throw new Error('Storage failure') }
+  for (const [retrieve, reason] of [
+    [service({ readCompleted: async () => undefined }).retrieve, 'missing-record'],
+    [service({ readCompleted: bad }).retrieve, 'incompatible-record'],
+    [service({ readCompleted: unreadable }).retrieve, 'storage-failure'],
+    [service({ isWorkspaceActive: () => false }).retrieve, 'workspace-unavailable']
+  ]) {
+    const response = await retrieve(owner, 'session-a')
+    assert.equal(response.reason, reason)
+    assert.equal(response.retake, undefined)
+    assert.equal(response.canExport, undefined)
+  }
+  const invalidDate = await service({
+    readCompleted: async () => ({ ...snapshot(), completedAt: '2026-02-30T10:00:00Z' }),
+    getResults: async () => null
+  }).retrieve(owner, 'session-a')
+  assert.equal(invalidDate.retake.canStart(), false)
+})
+
+test('storage recovery re-verifies the original snapshot before a pending-to-ready transition', async () => {
+  const record = snapshot()
+  const original = structuredClone(record)
+  const events = []
+  let attempts = 0
+  let checks = 0
+  const request = service({
+    readCompleted: async (workspaceId, sessionId) => {
+      events.push(['verify', workspaceId, sessionId])
+      if (attempts++ === 0) throw new Error('Temporary storage failure')
+      return repository.validateCompletedAssessment(record, workspaceId, sessionId)
+    },
+    getStatus: async sessionId => {
+      events.push(['status', sessionId])
+      const { sections: _sections, ...metadata } = results()
+      return { ...metadata, status: checks++ === 0 ? 'pending' : 'ready' }
+    },
+    getResults: async sessionId => { events.push(['analysis', sessionId]); return results() }
+  })
+  for (const expected of ['storage-failure', 'pending', 'ready']) {
+    const response = await request.retrieve(owner, record.session.id)
+    assert.equal(response.reason ?? response.status, expected)
+  }
+  assert.deepEqual(events.map(([event]) => event), ['verify', 'verify', 'status', 'verify', 'status', 'analysis'])
+  assert.ok(events.filter(([event]) => event === 'verify').every(([, workspaceId, id]) => workspaceId === owner && id === record.session.id))
+  assert.deepEqual(record, original)
+})
+
+test('workspace revocation during a processing recheck excludes late analysis and all actions', async () => {
+  let active = true
+  let calls = 0
+  let finish
+  const { sections: _sections, ...metadata } = results()
+  const request = service({
+    isWorkspaceActive: () => active,
+    getStatus: async () => calls++ === 0 ? { ...metadata, status: 'processing' } : new Promise(resolve => { finish = resolve })
+  })
+  const processing = await request.retrieve(owner, 'session-a')
+  assert.equal(processing.status, 'processing')
+  assert.equal(processing.retake.canStart(), true)
+  const recheck = request.retrieve(owner, 'session-a')
+  await Promise.resolve()
+  active = false
+  finish(metadata)
+  const response = await recheck
+  assert.equal(response.reason, 'workspace-unavailable')
+  assert.equal(response.retake, undefined)
+  assert.equal(response.canExport, undefined)
+  assert.equal(processing.retake.canStart(), false)
+})
