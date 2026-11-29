@@ -58,3 +58,13 @@ The approved API, model, rubric, recommendation and notification documents still
 Decisions in this audit were to preserve visible designs, reuse the exact revision resolver, defer hidden card content, and measure isolated local fixtures. A full WCAG certification, profile bundle refactor, and production backend integration were outside the approved scope.
 
 For personal acceptance, run the synthetic analysis at narrow and wide widths, preview and replace a PDF, confirm keyboard and Escape behavior, try Before/After and clipboard copy, use the isolated copy fixture, and confirm demo actions leave the bell unchanged. Test native PDF printing, clipboard, screen-reader announcements and device/browser behavior where applicable.
+
+## Step 03.17 personal approval
+
+The user explicitly approved the Step 03.16 audit and accepted the implemented Analyze CV design, functionality and reported testing for the frontend milestone. The accepted scope includes document selection and preview, settings and readiness, analysis lifecycle and recovery, scoring and results, detailed feedback, section analysis, recommendation review, analysis actions and saved libraries, copy-first editing, backend handoff documentation, notification integration, and the frontend security and regression audit.
+
+Final verification at the clean `frontend` checkpoint `98233f4` passed all 30 automated tests and a fresh production build. An isolated Chrome smoke test on that build confirmed **Analyze My CV** remained disabled and demo controls were absent with fixture query flags. The production JavaScript scan found no development mock, synthetic fixture or audit-harness markers. This checkpoint changes documentation only and preserves the accepted runtime. The broader Chrome coverage above is from Step 03.16.
+
+The lazy MyProfile chunk still produces the known build warning at approximately 8.08 MB minified and 2.26 MB gzip. Native clipboard success, the native print dialog, screen readers, physical devices, Safari, Firefox and the live backend remain unverified. The Step 03.16 manual checks and their limitations still apply.
+
+Frontend milestone approval does not authorize live production analysis. Release remains blocked on authenticated workspace and document ownership, safe extraction and bounded decompression, prompt-injection controls, authoritative versioned scoring and result validation, source and entry identity, idempotent lifecycle operations, account-backed persistence and retention, and authoritative notification delivery. Production analysis must remain disabled pending separate authorization after those gates are met.
