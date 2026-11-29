@@ -44,7 +44,7 @@ const router = createBrowserRouter([
     lazy: async () => ({
       Component: (await import('./components/opportunity-hub/OpportunityHubHome')).default
     }),
-    hydrateFallbackElement: <p role="status">Loading Opportunity Hub…</p>
+    hydrateFallbackElement: <p role="status">Loading Job and Internship Hub…</p>
   },
   { path: '*', element: null }
 ])

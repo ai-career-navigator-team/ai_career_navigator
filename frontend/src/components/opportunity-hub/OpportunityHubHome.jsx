@@ -140,7 +140,7 @@ function OpportunityHubHome() {
           />
         </section>
 
-        <section className="opportunity-hub-modules" aria-label="Opportunity Hub modules">
+        <section className="opportunity-hub-modules" aria-label="Job and Internship Hub modules">
           {modules.map(({ title, description, icon: Icon, href, action, status }) => (
             <article className="opportunity-hub-module" key={title}>
               <div className="opportunity-hub-module-icon">

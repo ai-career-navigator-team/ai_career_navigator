@@ -28,7 +28,7 @@ function OpportunityHubLayout({ children }) {
 
       <div className="dashboard-workspace">
         <main className="dashboard-main opportunity-hub-main">
-          <nav className="opportunity-hub-navigation" aria-label="Opportunity Hub navigation">
+          <nav className="opportunity-hub-navigation" aria-label="Job and Internship Hub navigation">
             <button
               type="button"
               className="opportunity-hub-menu-button"
@@ -44,7 +44,7 @@ function OpportunityHubLayout({ children }) {
               <span>AI CAREER</span>
             </Link>
 
-            <span className="opportunity-hub-page-title">Job &amp; Internship Hub</span>
+            <span className="opportunity-hub-page-title">Job and Internship Hub</span>
           </nav>
 
           {children}

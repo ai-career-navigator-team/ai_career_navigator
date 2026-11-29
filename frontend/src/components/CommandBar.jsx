@@ -20,6 +20,7 @@ import {
   Settings,
   ClipboardList,
   House,
+  BriefcaseBusiness,
   Info,
   X
 } from 'lucide-react'
@@ -62,6 +63,13 @@ const commands = [
     keywords: 'jobs career profession work',
     icon: Compass,
     path: '/careers'
+  },
+  {
+    name: 'Job and Internship Hub',
+    description: 'Explore jobs, internships, scholarships and other opportunities',
+    keywords: 'job jobs internship internships opportunity opportunities scholarships hub',
+    icon: BriefcaseBusiness,
+    path: '/job-finder'
   },
   {
     name: 'Roadmap',
