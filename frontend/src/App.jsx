@@ -39,6 +39,13 @@ const router = createBrowserRouter([
     lazy: async () => ({ Component: (await import('./pages/CVBuilder')).default }),
     hydrateFallbackElement: <p role="status">Loading CV Builder…</p>
   },
+  {
+    path: '/job-finder',
+    lazy: async () => ({
+      Component: (await import('./components/opportunity-hub/OpportunityHubHome')).default
+    }),
+    hydrateFallbackElement: <p role="status">Loading Opportunity Hub…</p>
+  },
   { path: '*', element: null }
 ])
 
