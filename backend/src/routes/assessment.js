@@ -18,7 +18,7 @@ import {
 } from '../services/assessment.js';
 import { prepareClarifications } from '../services/assessment-clarifications.js';
 import { addCareerEvidence, careerEvidence } from '../services/career-match-evidence.js';
-import { ADAPTIVE_VERSION, LIFE_STAGES, PROGRESSIVE_QUESTION_SET } from '../services/adaptive-assessment.js';
+import { ADAPTIVE_VERSION, LIFE_STAGES, PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET } from '../services/adaptive-assessment.js';
 import { profileLifeStage, questionPhases } from '../services/assessment-progression.js';
 import { localizeBankQuestion } from '../services/assessment-language.js';
 import { addEnrichment, enrichRecommendations } from '../services/gemini.js';
@@ -67,7 +67,7 @@ function publicProgress(state, question) {
     progress: { answered, target: assessmentTarget(state) },
     stage,
     ...(state.version === ADAPTIVE_VERSION && { assessment_version: ADAPTIVE_VERSION }),
-    ...(state.questionSet === PROGRESSIVE_QUESTION_SET && { question_phase: questionPhases[Math.floor(answered / 5)] }),
+    ...([PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET].includes(state.questionSet) && { question_phase: questionPhases[Math.floor(answered / 5)] }),
     language: state.language,
     ...(state.clarificationPlan ? { clarifications: clarificationSummary(state.clarificationPlan) } : {}),
   };
@@ -205,7 +205,7 @@ export default function createAssessmentRouter(database) {
       state.language = language;
       if (version === ADAPTIVE_VERSION) {
         state.version = version;
-        state.questionSet = PROGRESSIVE_QUESTION_SET;
+        state.questionSet = STRUCTURED_QUESTION_SET;
         const profile = request.auth && !request.auth.isGuest
           ? (await database.query('SELECT current_status, interests, career_goals FROM users WHERE id = $1', [userId])).rows[0]
           : undefined;

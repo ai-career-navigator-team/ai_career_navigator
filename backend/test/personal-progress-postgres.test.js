@@ -154,6 +154,38 @@ test('personal progress survives restart and stays isolated across accounts',
       assert.equal(assessments[0].session_id, legacy.id);
       assert.equal(assessments[0].assessment_id, null);
       assert.deepEqual(assessments[0].professions, []);
+
+      await pool.query("UPDATE users SET current_status = '大学生' WHERE id = $1", [owner.id]);
+      const structured = await request('/assessment/start', 'POST', {});
+      assert.equal(structured.status, 201, JSON.stringify(structured.data));
+      assert.equal(structured.data.question.id, 'everyday-about-you');
+      assert.equal(structured.data.language, 'zh-CN');
+      const structuredId = structured.data.assessment_id;
+      const structuredPhases = ['getting_to_know_you', 'thinking', 'strengths', 'values', 'next_steps'];
+      let progress = structured.data;
+      for (let index = 0; index < 25; index += 1) {
+        assert.deepEqual(progress.progress, { answered: index, target: 25 });
+        assert.equal(progress.question_phase, structuredPhases[Math.floor(index / 5)]);
+        const { question } = progress;
+        if (index < 10) assert.notEqual(question.type, 'scenario');
+        if (index === 10) assert.equal(question.id, 'everyday-university-swap');
+        const payload = question.type === 'open_ended' ? { custom_answer: '我喜欢拍照，也想试试写作。' }
+          : question.type === 'multiple_choice' ? { option_ids: question.options.slice(0, 2).map(({ id }) => id) }
+            : { option_id: question.options[0].id };
+        const next = await request('/assessment/answer', 'POST', {
+          assessment_id: structuredId, question_id: question.id, ...payload,
+        });
+        assert.equal(next.status, 200, JSON.stringify(next.data));
+        progress = next.data;
+        if (index === 4) {
+          const resumedStructured = await request('/assessment/' + structuredId);
+          assert.deepEqual(resumedStructured.data, progress);
+        }
+      }
+      assert.equal(progress.complete, true);
+      assert.equal(progress.result.assessment_version, 2);
+      assert.equal(progress.result.language, 'zh-CN');
+      assert.deepEqual((await request('/assessment/' + structuredId)).data, progress);
     } finally {
       for (const server of servers.filter(({ listening }) => listening)) {
         await new Promise((resolve) => server.close(resolve));

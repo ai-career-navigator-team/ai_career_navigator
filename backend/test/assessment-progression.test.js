@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LIFE_STAGES, progressiveQuestions, PROGRESSIVE_QUESTION_SET } from '../src/services/adaptive-assessment.js';
+import { LIFE_STAGES, progressiveQuestions, PROGRESSIVE_QUESTION_SET, structuredQuestions, STRUCTURED_QUESTION_SET } from '../src/services/adaptive-assessment.js';
 import { localizeBankQuestion } from '../src/services/assessment-language.js';
-import { profileLifeStage } from '../src/services/assessment-progression.js';
+import { profileLifeStage, selectStructuredQuestion } from '../src/services/assessment-progression.js';
 import { getQuestion, nextAdaptiveQuestion, reflectionKeywords, validateAnswers } from '../src/services/assessment.js';
 
-function walk(lifeStage, choose, profileTopics) {
-  let state = { answers: [], lifeStage, profileTopics, questionSet: PROGRESSIVE_QUESTION_SET, version: 2 };
+function walk(lifeStage, choose, profileTopics, questionSet = PROGRESSIVE_QUESTION_SET) {
+  let state = { answers: [], lifeStage, profileTopics, questionSet, version: 2 };
   const sequence = [];
   while (sequence.length < 25) {
     const question = nextAdaptiveQuestion(state);
@@ -94,4 +94,54 @@ test('profile hints recognize explicit statuses and custom-answer keywords respe
   assert.deepEqual(reflectionKeywords('I am unsure about teaching. 我不确定是否喜欢写作。'), []);
   const choose = (question, index) => choices(question, false, index);
   assert.notDeepEqual(walk('school', choose, ['visual-design']).map(({ id }) => id), walk('school', choose).map(({ id }) => id));
+});
+
+test('new drafts complete the enforced five phases for every life stage in English and Simplified Chinese', () => {
+  const opening = ['about-you', 'free-time-interests', 'curious-', '-by-choice', 'comes-naturally'];
+  const formatsByPhase = [
+    'multiple_choice multiple_choice yes_no_unsure preference_scale open_ended',
+    'multiple_choice yes_no_unsure preference_scale multiple_choice open_ended',
+    'scenario scenario yes_no_unsure scenario scenario',
+    'scenario preference_scale multiple_choice yes_no_unsure scenario',
+    'preference_scale multiple_choice yes_no_unsure scenario open_ended',
+  ];
+  const scenarioByStage = new Map([
+    ['school', 'school-club'], ['university', 'university-swap'], ['graduate', 'graduate-taster'],
+    ['working', 'working-small-change'], ['career_changer', 'changer-short-visit'], [undefined, 'open-workshop'],
+  ]);
+  const bank = [...progressiveQuestions, ...structuredQuestions];
+  for (const key of ['id', 'text']) assert.equal(new Set(bank.map((question) => question[key])).size, bank.length);
+  for (const [stage, scenario] of scenarioByStage) {
+    const runs = [false, true].map((alternative) => walk(stage, (question, index) => choices(question, alternative, index),
+      alternative ? ['analytics', 'visual-design'] : ['hands-on', 'storytelling'], STRUCTURED_QUESTION_SET));
+    for (const [index, sequence] of runs.entries()) {
+      assert.equal(new Set(sequence.map(({ id }) => id)).size, 25);
+      assert.equal(sequence[10].id, 'everyday-' + scenario);
+      assert.deepEqual(sequence.map(({ type }) => type), formatsByPhase.join(' ').split(' '));
+      for (const [position, pattern] of opening.entries()) assert.ok(sequence[position].id.includes(pattern));
+      assert.ok(sequence.slice(0, 5).every(({ text }) =>
+        !/^(?:if|you (?:get|arrive)|someone |suppose|imagine)|\b(?:employer|professional|career|manager)\b/iu.test(text)));
+      const locale = index === 0 ? 'en' : 'zh-CN';
+      for (const question of sequence) {
+        const localized = localizeBankQuestion(question, locale);
+        assert.equal(localized.id, question.id);
+        assert.deepEqual(localized.options.map(({ id }) => id), question.options.map(({ id }) => id));
+        if (locale === 'zh-CN') {
+          assert.match(localized.text, /\p{Script=Han}/u);
+          assert.ok(localized.options.every(({ label }) => /\p{Script=Han}/u.test(label)));
+        } else assert.equal(localized.text, question.text);
+      }
+    }
+    assert.notDeepEqual(runs[0].slice(11, 15).map(({ id }) => id), runs[1].slice(11, 15).map(({ id }) => id));
+  }
+});
+
+test('early selection rejects even a high-relevance scenario tagged and named for the opening', () => {
+  const state = { answers: [], version: 2, questionSet: STRUCTURED_QUESTION_SET, profileTopics: ['analytics'] };
+  const opening = structuredQuestions.find(({ id }) => id === 'everyday-about-you');
+  const mistaggedScenario = { ...opening, type: 'scenario' };
+  const mistaggedMultipleChoice = { ...opening, id: 'unexpected-opening' };
+  assert.equal(selectStructuredQuestion(state, [mistaggedScenario, mistaggedMultipleChoice], structuredQuestions,
+    getQuestion, reflectionKeywords), opening);
+  assert.equal(nextAdaptiveQuestion({ ...state, questionSet: PROGRESSIVE_QUESTION_SET }).id, 'everyday-free-hour');
 });

@@ -1,0 +1,126 @@
+[
+  ["about-you", 1, "multiple_choice", "Which of these sounds most like you?", "下面哪些描述最像你？", [
+    ["I like finding out how things work.", "我喜欢弄明白事物是怎么运转的。", "research"],
+    ["I often have ideas for things I could make.", "我常常冒出想亲手做点什么的点子。", "creativity"],
+    ["I notice how other people are feeling.", "我常会留意别人的感受。", "empathy"],
+    ["I like putting scattered things in order.", "我喜欢把零散的东西理出头绪。", "organization"],
+    ["I enjoy figuring things out with my hands.", "我喜欢通过动手摸索弄明白问题。", "hands-on"],
+    ["I enjoy spotting patterns or connections.", "我喜欢发现规律或事物之间的联系。", "analytics"]
+  ]],
+  ["free-time-interests", 1, "multiple_choice", "What do you naturally enjoy doing in your free time?", "闲下来时，你自然而然会去做哪些喜欢的事？", [
+    ["Drawing, taking photos, or making music", "画画、拍照或做音乐", "visual-design"],
+    ["Playing games or solving puzzles", "玩游戏或解谜题", "strategy"],
+    ["Reading, watching, or listening to stories", "阅读、观看或收听故事", "storytelling"],
+    ["Making things, repairing things, or cooking", "做手工、修东西或下厨", "hands-on"],
+    ["Spending time with friends, family, or a group", "和朋友、家人或团体一起活动", "people"],
+    ["Exploring nature or learning about places", "亲近自然或了解不同的地方", "science"]
+  ]],
+  ["curious-by-choice", 1, "yes_no_unsure", "Do you often look up things simply because you are curious?", "你会经常纯粹因为好奇，主动查一查感兴趣的事吗？", "research"],
+  ["curious-about-people", 1, "yes_no_unsure", "Do you enjoy hearing why people see the same topic differently?", "你喜欢听听为什么不同的人对同一件事有不同看法吗？", "empathy"],
+  ["curious-about-details", 1, "yes_no_unsure", "Do small details often make you curious about the bigger picture?", "一些小细节常会让你好奇背后的全貌吗？", "analytics"],
+  ["quiet-by-choice", 1, "preference_scale", "How important is having time to yourself for the things you enjoy?", "有一段独处的时间做自己喜欢的事，对你有多重要？", "autonomy"],
+  ["variety-by-choice", 1, "preference_scale", "How important is variety in the things you do for fun?", "休闲活动有些变化，对你有多重要？", "experimentation"],
+  ["share-by-choice", 1, "preference_scale", "How important is sharing your interests with other people?", "和别人分享自己的兴趣，对你有多重要？", "people"],
+  ["comes-naturally", 1, "open_ended", "What is something that comes fairly naturally to you? Small things count. If nothing comes to mind, what feels easiest to get started on?", "有什么事你做起来比较顺手？小事也算。如果暂时想不到，哪类事最容易让你开始行动？", "self_reported"],
+  ["learn-comfortably", 2, "multiple_choice", "Which ways of learning something new work well for you?", "学习新东西时，哪些方法对你比较管用？", [
+    ["Watch an example and try it myself", "先看一个示范，再自己试一试", "hands-on"],
+    ["Read or listen and make my own notes", "阅读或听讲，再用自己的话记笔记", "research"],
+    ["Talk it through and ask questions", "和别人聊一聊，遇到疑问就问", "communication"],
+    ["Try a few ways and see what happens", "多试几种方法，看看分别会怎样", "experimentation"]
+  ]],
+  ["creative-start", 2, "yes_no_unsure", "Do you enjoy coming up with different ways to express the same idea?", "你喜欢想出不同的方式来表达同一个想法吗？", "creativity"],
+  ["creative-combine", 2, "yes_no_unsure", "Do ideas you encounter in one interest often give you ideas for another?", "你在一项兴趣中接触到的点子，常会给另一项兴趣带来灵感吗？", "experimentation"],
+  ["check-a-pattern", 2, "preference_scale", "How important is comparing a few examples before deciding you have found a pattern?", "判断自己是否发现了规律时，先比较几个例子对你有多重要？", "analytics"],
+  ["check-reasons", 2, "preference_scale", "How important is understanding the reason an answer works before moving on?", "继续往下学之前，先理解一个答案为什么成立，对你有多重要？", "research"],
+  ["explaining-your-way", 2, "multiple_choice", "Which ways of getting an idea across feel most natural to you?", "要把想法讲清楚时，哪些方式对你来说比较自然？", [
+    ["Use a sketch or show what I mean", "画个草图或直接演示", "visual-design"],
+    ["Find a simple example or tell a short story", "找一个简单的例子，或讲个小故事", "storytelling"],
+    ["Ask what the other person already knows", "先问问对方已经了解些什么", "empathy"],
+    ["Write it down in a clear order", "按清楚的顺序写下来", "writing"]
+  ]],
+  ["talk-through", 2, "multiple_choice", "Which parts of talking an idea through with someone do you enjoy?", "和别人一起讨论一个想法时，你喜欢参与哪些环节？", [
+    ["Hear their take before giving mine", "先听听对方怎么看，再说自己的看法", "empathy"],
+    ["Ask questions to find where we differ", "通过提问找出我们哪里想得不一样", "research"],
+    ["Offer a different way of looking at it", "提出另一个看事情的角度", "creativity"],
+    ["Summarize what we have worked out", "总结我们已经讨论清楚的部分", "structure"]
+  ]],
+  ["small-problem", 2, "open_ended", "Think of a small problem you worked through recently. What did you try first? If you are still working on it, what have you tried so far?", "想一想最近你试着解决的一个小问题。你先做了什么？如果还没解决，说说目前试过什么也可以。", "experimentation"],
+  ["adjust-your-approach", 2, "open_ended", "What is something you got better at by changing how you practised? An everyday example is enough.", "有没有一件事，在换了练习方法之后你做得更顺手了？举个日常的小例子就可以。", "self_reported"],
+  ["school-club", 3, "scenario", "Your school is trying out a new lunchtime club, and anyone can help with the first meeting. What would you most like to do?", "学校打算试办一个午间社团，大家都可以帮忙筹备第一次活动。你最想做什么？", [
+    ["Make a quick poster or sample activity", "做一张简单的海报，或设计一个小活动", "visual-design"],
+    ["Ask what would make quieter students want to join", "问问平时比较安静的同学，怎样的活动会让他们想参加", "empathy"],
+    ["Try out the materials to see what is easy to use", "先试一试材料，看看哪些用起来方便", "hands-on"],
+    ["Work out what can fit into the lunch break", "想想怎样安排才能在午休时间内完成", "planning"]
+  ], "school"],
+  ["university-swap", 3, "scenario", "Students in different subjects are sharing something they learned outside class. What would you most like to contribute?", "不同专业的同学打算分享一项课堂之外学到的东西。你最想贡献什么？", [
+    ["Make a short hands-on demo", "做一个可以动手参与的小演示", "hands-on"],
+    ["Find a connection between two subjects", "找出两个学科之间的联系", "research"],
+    ["Help someone explain an idea to beginners", "帮别人把一个概念讲给初学者听", "education"],
+    ["Turn a few examples into a one-page visual", "把几个例子做成一页图解", "visual-design"]
+  ], "university"],
+  ["graduate-taster", 3, "scenario", "A free session for recent graduates lets you sample an activity without committing to a course. Which would you pick first?", "一场面向应届或近期毕业生的免费体验活动，可以先试一项内容，不用报名正式课程。你会先选哪项？", [
+    ["Compare a few examples and report what stands out", "比较几个例子，说说最值得注意的地方", "analytics"],
+    ["Sketch a new way to present an idea", "画出一种新的方式来呈现一个想法", "creativity"],
+    ["Ask participants what they need and compare their answers", "问问参与者需要什么，再对比他们的回答", "people"],
+    ["Try the tools and leave notes for the next beginner", "试用一下工具，给下一位初学者留些笔记", "hands-on"]
+  ], "graduate"],
+  ["working-small-change", 3, "scenario", "A repeating task takes longer than expected, and there is time to try one small change. Which change would you start with?", "一件反复要做的事总是比预想花得更久，现在有时间试着做个小调整。你会从哪里开始？", [
+    ["Time a few steps to see where delays happen", "给几个步骤计时，看看哪里容易耽搁", "analytics"],
+    ["Ask the people involved which step gives them most trouble", "问问参与的人，哪个步骤最让他们费劲", "communication"],
+    ["Try a simpler way through one step", "选一个步骤，试试更简单的做法", "experimentation"],
+    ["Set up the materials so they are easier to find", "把所需材料摆放得更好找", "organization"]
+  ], "working"],
+  ["changer-short-visit", 3, "scenario", "You can spend an hour exploring an activity outside your usual line of work. What would help you get a feel for it?", "你有一小时可以体验一项和以往工作不同的活动。哪种做法最能帮你了解它？", [
+    ["Try a small task and see which part holds my attention", "亲手试做一小项，看看哪部分最吸引我", "hands-on"],
+    ["Talk to someone who switched into it and ask what surprised them", "和转到这个方向的人聊聊，问问什么让他们意外", "communication"],
+    ["Compare two example tasks to see how much the work varies", "对比两个示例任务，看看日常内容变化有多大", "analytics"],
+    ["Find out whether an interest I already have fits somewhere", "看看已有的兴趣能不能在这里派上用场", "research"]
+  ], "career_changer"],
+  ["open-workshop", 3, "scenario", "At an open workshop, you can join one short activity and change your mind later. Which table would you start at?", "在一场开放体验活动上，你可以先参加一个小项目，之后也可以换。你想从哪一桌开始？", [
+    ["Try out simple materials and see what I can make", "试试几种简单材料，看看能做出什么", "hands-on"],
+    ["Look at a set of clues and work out what they have in common", "看一组线索，找找它们的共同点", "analytics"],
+    ["Put together a scene, drawing, or short recording", "做一小段场景、一张画或一段录音", "creativity"],
+    ["Welcome someone new and help them find a place to start", "招呼新来的人，帮他们找到可以开始的地方", "empathy"]
+  ], "general"],
+  ["mixed-records", 3, "scenario", "A community group has counted birds in the same park for a month, and some days have no records. Which part would draw you in?", "一个社区小组在同一座公园记录了一个月的鸟类观察结果，其中有几天没有记录。哪一部分最吸引你？", [
+    ["Look for patterns without assuming missing days mean no birds", "找找规律，同时留意没记录并不代表没有鸟", "analytics"],
+    ["Go along on a count to see how people record what they find", "参加一次观察，看看大家怎么记录发现", "science"],
+    ["Draw a simple visual to share what is known so far", "画一张简单的图，展示目前知道的情况", "visual-design"],
+    ["Write a short guide so a new volunteer can join in", "写一份简短说明，让新志愿者也能参与", "writing"]
+  ]],
+  ["share-a-story", 3, "scenario", "People send in photos and memories about a place that is changing. Which part of putting them together appeals to you?", "大家发来照片和回忆，记录一个正在变化的地方。把这些材料整理成作品时，你对哪一部分最感兴趣？", [
+    ["Choose a few pieces that tell a story together", "挑几份能串成一个故事的材料", "storytelling"],
+    ["Ask people for the missing pieces of their stories", "请大家补充回忆里没有说清的部分", "communication"],
+    ["Arrange photos so the changes are easy to see", "摆放好照片，让变化一眼就能看出来", "visual-design"],
+    ["Sort the material so others can find and use it", "把材料分类，让别人方便查找和使用", "organization"]
+  ]],
+  ["make-room", 3, "scenario", "A shared room serves as a quiet reading space and a place to make things. People want both to work better. What would you try?", "一个共用房间既供人安静阅读，也有人在里面动手做东西。大家想让两种活动都更方便。你想试什么？", [
+    ["Sketch a different layout with space for both", "画一个新的布局，给两种活动都留出空间", "spatial-design"],
+    ["Ask each group when noise matters most to them", "问问两边的人什么时候最在意噪音", "empathy"],
+    ["Test whether one small physical change helps", "试试看改动一处摆设有没有帮助", "hands-on"],
+    ["Suggest different times and see if people can use them", "建议错开时间，再看看大家是否方便", "planning"]
+  ]],
+  ["prefer-making", 3, "yes_no_unsure", "From the activities you have considered so far, would you like more time spent making things yourself?", "回想刚才考虑过的活动，你想多花一些时间亲手做东西吗？", "hands-on"],
+  ["prefer-explaining", 3, "yes_no_unsure", "From the activities you have considered so far, would you like more chances to explain ideas to others?", "回想刚才考虑过的活动，你希望有更多机会向别人解释想法吗？", "education"],
+  ["prefer-comparing", 3, "yes_no_unsure", "Would you like more chances to compare examples and see where they differ?", "你希望有更多机会比较不同例子，找出它们哪里不一样吗？", "analytics"],
+  ["daily-rhythm", 4, "scenario", "An activity you enjoy now takes two afternoons a week. What would make that rhythm feel sustainable?", "一项你喜欢的活动现在每周要占用两个下午。哪种安排会让你觉得可以长期坚持？", [
+    ["A regular time I can plan around", "有固定时间，方便安排其他事", "structure"],
+    ["Freedom to move the time when I need to", "有需要时可以灵活调整时间", "autonomy"],
+    ["Someone I enjoy sharing the time with", "有自己愿意一起做这件事的人", "people"],
+    ["A result I can see building up each week", "每周都能看到成果一点点积累", "quality"]
+  ]],
+  ["different-priorities", 4, "scenario", "Two activities are equally interesting. One offers a clear plan and the other more room to decide as you go. What else would matter most in your choice?", "有两项活动同样有趣。一项有清楚的计划，另一项更适合边做边决定。你还会最看重哪一点？", [
+    ["How much time I can spend concentrating without interruptions", "有多少时间可以不受打扰地专心做事", "autonomy"],
+    ["How easy it is to ask for feedback", "想请人给反馈时是否方便", "people"],
+    ["Whether I can see who benefits from the result", "能不能看到成果对谁有帮助", "public-service"],
+    ["Whether I can take on a bigger challenge over time", "以后能不能逐步尝试更难一点的事", "experimentation"]
+  ]],
+  ["uncertain-directions", 5, "yes_no_unsure", "Do you have two or more different interests you would like to keep exploring for now?", "目前有没有两项或更多不同的兴趣，是你想继续探索的？", "experimentation"],
+  ["room-to-combine", 5, "yes_no_unsure", "Would you like to explore a direction that combines interests you usually pursue separately?", "你愿意探索一个能把平时分开进行的几项兴趣结合起来的方向吗？", "creativity"],
+  ["side-by-side", 5, "scenario", "After trying two activities, you enjoy both for different reasons. What would help you decide which to explore further?", "体验了两项活动后，你喜欢它们的理由不同。什么最能帮你决定接下来想深入了解哪一项？", [
+    ["Repeat a small task in each and notice which one draws me back", "各做一次小任务，看看哪项让我更想继续", "experimentation"],
+    ["Find out what a typical week actually looks like in both", "了解两个方向平常一周都在做些什么", "research"],
+    ["See which people or settings I would enjoy spending time with", "看看自己更喜欢和什么样的人一起，或待在怎样的环境里", "people"],
+    ["Try a small project that uses a bit of both", "做个同时用到两项兴趣的小项目", "creativity"]
+  ]]
+]

@@ -180,7 +180,7 @@ const fallbackResult = {
 const assessmentPaths = {
   start: {
     summary: 'Start a hybrid assessment',
-    description: 'Start the 25-question assessment. The question_phase field covers five groups of five questions, from everyday interests through next steps. The optional life_stage takes precedence over recognized profile status. Set assessment_version to 1 for the legacy 18-question client. Open-ended questions require text and have no options. Without a token, the response includes a guest access_token.',
+    description: 'Start the 25-question assessment. The question_phase field covers five groups of five questions. Broad introductory questions and thinking preferences come before the first scenario at question 11. The optional life_stage takes precedence over recognized profile status. Set assessment_version to 1 for the legacy 18-question client. Open-ended questions require text and have no options. Without a token, the response includes a guest access_token.',
     security: optionalBearer,
     requestBody: body('AssessmentStart', {
       defaults: example('Use the default language', {}),

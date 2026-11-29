@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import questionBank from '../../database/assessment-question-bank.json' with { type: 'json' };
 import {
   adaptiveQuestions, ADAPTIVE_TARGET, ADAPTIVE_VERSION, progressiveQuestions, PROGRESSIVE_QUESTION_SET, selectAdaptiveQuestion,
+  structuredQuestions, STRUCTURED_QUESTION_SET,
 } from './adaptive-assessment.js';
-import { selectProgressiveQuestion } from './assessment-progression.js';
+import { selectProgressiveQuestion, selectStructuredQuestion } from './assessment-progression.js';
 
 export const GENERAL_QUESTION_IDS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q19'];
 export const CLARIFICATION_START = GENERAL_QUESTION_IDS.length + 8;
@@ -272,13 +273,19 @@ const LEGACY_QUESTIONS = [
 
 const ADAPTIVE_QUESTIONS = questionBank.questions;
 const QUESTIONS = [...LEGACY_QUESTIONS, ...ADAPTIVE_QUESTIONS];
-const QUESTIONS_BY_ID = new Map([...QUESTIONS, ...adaptiveQuestions, ...progressiveQuestions].map((question) => [question.id, question]));
+const QUESTIONS_BY_ID = new Map(
+  [...QUESTIONS, ...adaptiveQuestions, ...progressiveQuestions, ...structuredQuestions]
+    .map((question) => [question.id, question]),
+);
 
 export function assessmentTarget(state) {
   return Number(state.version) === ADAPTIVE_VERSION ? ADAPTIVE_TARGET : MAX_QUESTIONS;
 }
 
 export function nextAdaptiveQuestion(state) {
+  if (state.questionSet === STRUCTURED_QUESTION_SET) {
+    return selectStructuredQuestion(state, progressiveQuestions, structuredQuestions, getQuestion, scoringKeywords);
+  }
   const signals = collectSignals(state.answers);
   return state.questionSet === PROGRESSIVE_QUESTION_SET
     ? selectProgressiveQuestion(state, progressiveQuestions, getQuestion, signals, scoringKeywords)

@@ -1,8 +1,11 @@
 import bank from '../../database/assessment-question-bank.json' with { type: 'json' };
 import everyday from '../../database/assessment-everyday-questions.json' with { type: 'json' };
 
+import structured from '../../database/assessment-structured-questions.json' with { type: 'json' };
+
 export const ADAPTIVE_VERSION = 2;
 export const PROGRESSIVE_QUESTION_SET = 'progressive';
+export const STRUCTURED_QUESTION_SET = 'structured';
 export const LIFE_STAGES = ['school', 'university', 'graduate', 'working', 'career_changer'];
 const schedule = [
   'scenario', 'multiple_choice', 'yes_no_unsure', 'preference_scale', 'scenario',
@@ -88,7 +91,7 @@ const clarificationPrompts = [
   ['autonomy', 'When does choosing your own approach help you, and when is it useful to follow someone else’s example?', '什么时候自己选做法更适合你？什么时候参照别人的例子更有帮助？'],
 ];
 
-function everydayQuestion([key, phase, type, text, chinese, choices], clarifies) {
+function everydayQuestion([key, phase, type, text, chinese, choices, lifeStage], clarifies) {
   const multi = type === 'multiple_choice';
   const focus = Array.isArray(choices) ? choices.map(([, , tag]) => tag) : [choices];
   let options = [];
@@ -105,6 +108,7 @@ function everydayQuestion([key, phase, type, text, chinese, choices], clarifies)
   return {
     id: 'everyday-' + key, type, dimension: type === 'open_ended' ? 'reflection' : dimension,
     category, phases: [phase], everyday: true, offeredFields: [], focus,
+    ...(lifeStage && { lifeStage }),
     text: text + (multi ? ' Choose up to three.' : ''),
     translations: { 'zh-CN': { text: chinese + (multi ? ' 最多选三项。' : '') } },
     allows_custom_answer: ['scenario', 'multiple_choice', 'open_ended'].includes(type),
@@ -172,6 +176,8 @@ export const progressiveQuestions = [
       };
     }),
 ];
+
+export const structuredQuestions = structured.map((item) => everydayQuestion(item));
 
 export function selectAdaptiveQuestion(answers, questionFor, signals, stage) {
   const type = schedule[answers.length];

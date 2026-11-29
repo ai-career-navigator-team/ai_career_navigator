@@ -32,13 +32,13 @@ New version 2 sessions also return `question_phase` on start, answer and resume 
 
 | Questions | `question_phase` | Focus |
 | --- | --- | --- |
-| 1–5 | `getting_to_know_you` | Free time, everyday interests and curiosity |
-| 6–10 | `thinking` | How the person approaches problems and learns |
-| 11–15 | `strengths` | Contributions they feel ready to try and activities to explore |
-| 16–20 | `values` | Motivation, values and working preferences |
-| 21–25 | `next_steps` | Clarification and low-commitment experiments |
+| 1–5 | `getting_to_know_you` | Personality, hobbies, curiosity, and self-described strengths |
+| 6–10 | `thinking` | Learning, creativity, analysis, communication, and problem-solving |
+| 11–15 | `strengths` | A life-stage scenario and follow-up scenarios informed by earlier answers |
+| 16–20 | `values` | Motivation, independence, teamwork, and preferred environments |
+| 21–25 | `next_steps` | Competing interests, uncertainty, and low-commitment exploration |
 
-The server selects prompts locally from 130 bilingual questions. It uses answers, unexplored topics and a small preference for topics from the registered user's interests and goals. Explicit `life_stage` takes precedence over recognized profile status. Otherwise selection works without a life stage. Late clarifications can ask when a preference changes across situations after an uncertain or mixed response. Existing drafts keep their original question set and response fields. The change uses the existing draft JSON and requires no database migration.
+The server enforces the format and eligible question pool at each position. The first five prompts use a reviewed allowlist and the first scenario is question 11. The selector weighs repeated signals from different answers more heavily than a single answer and balances relevant follow-ups with uncovered topics. Registered users' interests and goals provide a small preference. Explicit `life_stage` takes precedence over recognized profile status. Without either, question 11 uses a general scenario. Question 25 can clarify an uncertain or mixed response. Existing drafts keep their original question set and response fields. The change uses the existing draft JSON and requires no database migration.
 
 Multi-select answers divide their scoring weight across selections. New everyday prompts use a bounded keyword match for text answers and pass the original answer to final enrichment. Keyword matches indicate topics, and the scoring does not infer a trait or aptitude from them. All active careers are ranked. For version 2, tag overlap is normalized by tag count and repeated field signals contribute with diminishing weight. Display `match_percent` and `score_basis` as relative ranking scores.
 
