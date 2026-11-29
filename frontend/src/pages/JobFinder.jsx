@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
+import OpportunityHubHome from '../components/opportunity-hub/OpportunityHubHome'
+import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
 import { httpsLink, pathId, useMutation } from '../components/connected/requests'
 import { careerText } from '../lib/careers'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
-import magnifier from '../assets/opportunity-hub/opportunity-magnifier.png'
 import '../styles/opportunity-hub.css'
 
 const endpoint = '/api/jobs'
@@ -80,12 +80,7 @@ export default function JobFinder() {
     })
   }
 
-  return <DemoPanel title={t('Job and Internship Finder', '工作与实习搜索')}>
-    <div className="opportunity-hub-hero connected-job-hero">
-      <div className="opportunity-hub-hero-copy"><h2>{t('Discover a World of Opportunities', '探索更多职业机会')}</h2>
-        <p>{t('Search available vacancies and track your applications.', '搜索可用职位并跟踪你的申请。')}</p></div>
-      <img src={magnifier} alt="" />
-    </div>
+  return <OpportunityHubHome search={<>
     <form className="connected-form" onSubmit={(event) => {
       event.preventDefault()
       const form = Object.fromEntries(new FormData(event.currentTarget))
@@ -108,6 +103,7 @@ export default function JobFinder() {
       </select></label>
       <button disabled={search.loading}>{t('Search vacancies', '搜索职位')}</button>
     </form>
+  </>} searchResults={<>
     <RequestState {...careers} retry={careers.reload} />
     <RequestState {...search} retry={search.reload} />
     {search.data?.availability === 'not_configured' && <p>{t('Live vacancy search is unavailable. You can still track a job by its link.', '实时职位搜索暂不可用，你仍可通过链接跟踪职位。')}</p>}
@@ -125,6 +121,7 @@ export default function JobFinder() {
       search.setData({ ...next, vacancies: [...unique.values()] })
     })}>{t('Load more vacancies', '加载更多职位')}</button>}
     <RequestState error={paging.error} />
+  </>} activity={<>
     <h2>{t('Saved jobs and applications', '已保存的职位与申请')}</h2>
     {user.is_guest ? <Link to="/signup">{t('Create an account to track jobs.', '创建账户以跟踪职位。')}</Link> : <>
       <form className="connected-form" onSubmit={(event) => {
@@ -154,5 +151,5 @@ export default function JobFinder() {
         saved.setData({ ...next, jobs: [...saved.data.jobs, ...next.jobs] })
       })}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
     </>}
-  </DemoPanel>
+  </>} />
 }

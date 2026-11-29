@@ -25,6 +25,18 @@ const levels = [
   ['entry_level', 'Entry level', '初级'], ['mid_level', 'Mid-level', '中级'],
   ['senior_level', 'Senior', '高级'], ['executive', 'Executive', '高管']
 ]
+const sectionLabels = {
+  personal_information: ['Contact', '联系方式'],
+  professional_summary: ['Summary', '个人简介'],
+  education: ['Education', '教育背景'],
+  work_experience: ['Experience', '工作经历'],
+  skills: ['Skills', '技能'],
+  projects: ['Projects', '项目经历'],
+  certifications: ['Certifications', '证书'],
+  languages: ['Languages', '语言'],
+  volunteering: ['Volunteering', '志愿服务'],
+  other: ['Other', '其他']
+}
 const mediaTypes = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -33,10 +45,26 @@ const mediaTypes = {
 function Scores({ report, t }) {
   const score = (value) => value == null ? t('Unavailable', '暂无评分') : Math.round(value) + ' / 100'
   return <section className="analysis-results" lang={report.settings.language}>
-    <section className="analyze-cv-card analysis-overall-card">
-      <h2>{t('Overall score', '综合评分')} · {score(report.overall.score)}</h2>
-      {report.overall.classification && <p>{report.overall.classification.label}</p>}
-      <p>{report.evaluation_summary}</p>
+    <section className="analyze-cv-card analysis-score-overview">
+      <h2>{t('Overall CV score', '简历综合评分')}</h2>
+      <div className="analysis-score-overview-body">
+        {report.overall.score != null && <div className="analysis-score-ring"
+          data-band={report.overall.classification?.id} role="img"
+          aria-label={t(`${Math.round(report.overall.score)} out of 100`, `满分 100，得分 ${Math.round(report.overall.score)}`)}>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" />
+            <circle cx="60" cy="60" r="52" pathLength="100"
+              strokeDasharray={`${report.overall.score} 100`} transform="rotate(-90 60 60)" />
+          </svg>
+          <span aria-hidden="true"><strong>{Math.round(report.overall.score)}</strong> / 100</span>
+        </div>}
+        <div>
+          <p className="analysis-score-label" data-band={report.overall.classification?.id}>
+            {report.overall.classification?.label ?? score(report.overall.score)}
+          </p>
+          <p>{report.evaluation_summary}</p>
+        </div>
+      </div>
     </section>
     <h2>{t('Score breakdown', '评分明细')}</h2>
     <div className="analysis-category-grid">{report.categories.map((category) => {
@@ -51,6 +79,16 @@ function Scores({ report, t }) {
         </details>}
       </article>
     })}</div>
+    {report.sections?.some(({ findings }) => findings.length > 0) && <section className="analyze-cv-card">
+      <h2>{t('Section analysis', '章节分析')}</h2>
+      {report.sections.filter(({ findings }) => findings.length > 0).map(({ id, findings }) => {
+        const labels = sectionLabels[id]
+        return <details className="analysis-section-card" key={id}>
+          <summary className="analysis-section-trigger">{labels ? t(...labels) : id}</summary>
+          <ul className="analysis-section-body">{findings.map((finding) => <li key={finding.criterion_id}>{finding.explanation ?? t(`${finding.points} / ${finding.max_points} points`, `${finding.points} / ${finding.max_points} 分`)}</li>)}</ul>
+        </details>
+      })}
+    </section>}
     <section className="analyze-cv-card">
       <h2>{t('Recommendations', '改进建议')}</h2>
       <ul>{report.recommendations.map((item, index) => <li key={item.code + index}>

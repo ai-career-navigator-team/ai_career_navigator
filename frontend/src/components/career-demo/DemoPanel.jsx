@@ -1,3 +1,4 @@
+import { BriefcaseBusiness } from 'lucide-react'
 import ProfessionAnalysis from '../career-match/ProfessionAnalysis'
 import DashboardLayout from '../dashboard/DashboardLayout'
 import { careerText } from '../../lib/careers'
@@ -26,7 +27,7 @@ export default function DemoPanel({ title, children }) {
   </DashboardLayout>
 }
 
-export function Recommendations({ data }) {
+export function Recommendations({ data, cardLayout = false }) {
   const { t } = useLocale()
   return <>
     {data.personalization?.status === 'fallback' && <p>{t(
@@ -34,12 +35,16 @@ export function Recommendations({ data }) {
       '这些建议基于您的测评结果。AI 个性化分析暂不可用。'
     )}</p>}
     {data.personalization?.overview && <p>{data.personalization.overview}</p>}
-    <ul className="career-demo-results">
+    <ul className={cardLayout ? 'my-matches-results' : 'career-demo-results'}>
       {data.professions?.map((career) => {
-        const { title, summary } = careerText(career, data.language)
-        return <li key={career.slug ?? career.id ?? title}>
-          <h3>{title}</h3>
-          {summary && <p>{summary}</p>}
+        const { title, summary, field } = careerText(career, data.language)
+        return <li key={career.slug ?? career.id ?? title} className={cardLayout ? 'my-matches-card' : undefined}>
+          {cardLayout && <div className="my-matches-card__top">
+            <span className="my-matches-card__icon"><BriefcaseBusiness size={21} aria-hidden="true" /></span>
+            {field && <span className="my-matches-card__category">{field}</span>}
+          </div>}
+          <h3 className={cardLayout ? 'my-matches-card__title' : undefined}>{title}</h3>
+          {summary && <p className={cardLayout ? 'my-matches-card__description' : undefined}>{summary}</p>}
           {career.reason && <p>{career.reason}</p>}
           {career.ai_explanation && <p>{career.ai_explanation}</p>}
           <ProfessionAnalysis career={career} />

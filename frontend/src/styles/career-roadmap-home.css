@@ -419,3 +419,20 @@
     transform: none;
   }
 }
+
+.career-roadmap-controls {
+  margin-block: 2rem;
+}
+
+.career-roadmap-header .mobile-menu-button {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+
+@media (width > 900px) {
+  .career-roadmap-shell .dashboard-sidebar { visibility: hidden; }
+  .career-roadmap-shell .dashboard-sidebar.sidebar-open { visibility: visible; }
+  .career-roadmap-shell .sidebar-close-button { display: flex; }
+  .career-roadmap-shell .sidebar-overlay { display: block; position: fixed; inset: 0; z-index: 90; background: rgb(7 27 96 / 35%); }
+}

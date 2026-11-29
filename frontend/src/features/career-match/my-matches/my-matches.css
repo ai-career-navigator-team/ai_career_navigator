@@ -1,0 +1,127 @@
+.my-matches-main {
+  width: min(100%, 1500px);
+  margin: 0 auto;
+  padding: 18px clamp(18px, 4vw, 58px) 48px;
+}
+
+.my-matches-breadcrumbs {
+  margin-bottom: 23px;
+  color: rgba(255, 255, 255, 0.83);
+  font-size: 12px;
+}
+
+.my-matches-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-matches-breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-matches-breadcrumbs [aria-current="page"] {
+  color: var(--career-match-yellow);
+}
+
+.my-matches-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.my-matches-intro h1 {
+  color: #fff;
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 730;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.my-matches-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+
+.my-matches-card {
+  display: flex;
+  min-width: 0;
+  min-height: 230px;
+  flex-direction: column;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom: 2px solid rgba(255, 213, 47, 0.82);
+  border-radius: 11px;
+  color: #fff;
+  background: rgba(65, 36, 82, 0.91);
+}
+
+.my-matches-card__top {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-matches-card__icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 213, 47, 0.44);
+  border-radius: 9px;
+  color: var(--career-match-yellow);
+}
+
+.my-matches-card__category {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.79);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.my-matches-card__title {
+  margin-top: 9px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.my-matches-card__description {
+  min-height: 36px;
+  margin-top: 5px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.my-matches-results {
+  padding: 0;
+  list-style: none;
+}
+
+.my-matches-card details {
+  margin-top: 12px;
+}
+
+@media (max-width: 980px) {
+  .my-matches-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 650px) {
+  .my-matches-results { grid-template-columns: minmax(0, 1fr); }
+}

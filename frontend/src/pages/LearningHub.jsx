@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import LearningHubHome from '../features/learning-hub/LearningHubHome'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
@@ -79,7 +80,10 @@ function ChallengeDetail({ id }) {
 function Library() {
   const { t, locale } = useLocale()
   const { user } = useSession()
-  const [mode, setMode] = useState(() => new URLSearchParams(window.location.search).get('view') === 'practice' ? 'practice' : 'catalog')
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view')
+  const mode = ['saved', 'completed', 'practice'].includes(view) ? view : 'catalog'
+  const setMode = (value) => setParams(value === 'catalog' ? {} : { view: value })
   const [field, setField] = useState('')
   const [query, setQuery] = useState('')
   const [profession, setProfession] = useState('')
@@ -157,7 +161,12 @@ function Library() {
 export default function LearningHub() {
   const { t } = useLocale()
   const { challengeId } = useParams()
+  const [, setParams] = useSearchParams()
+  if (!challengeId) return <LearningHubHome onBrowse={(view) => {
+    setParams(view === 'catalog' ? {} : { view })
+    document.getElementById('learning-library')?.scrollIntoView()
+  }}><section className="career-demo"><Library /></section></LearningHubHome>
   return <DemoPanel title={t('Learning Hub', '学习中心')}>
-    {challengeId ? <ChallengeDetail key={challengeId} id={challengeId} /> : <Library />}
+    <ChallengeDetail key={challengeId} id={challengeId} />
   </DemoPanel>
 }

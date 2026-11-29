@@ -1,13 +1,12 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import { BookOpen, Compass, Route } from 'lucide-react'
 import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
 import { pathId, useMutation } from '../components/connected/requests'
 import { careerText } from '../lib/careers'
 import { useLocale } from '../lib/locale'
-import road from '../assets/career-roadmap-road.png'
+import CareerRoadmapHome from './CareerRoadmapHome'
 import '../styles/career-roadmap-home.css'
 
 const endpoint = '/api/roadmaps'
@@ -22,15 +21,6 @@ function RoadmapList() {
   const [minutes, setMinutes] = useState('180')
 
   return <>
-    <div className="career-roadmap-intro">
-      <p className="career-roadmap-heading">{t('Plan your career journey', '规划你的职业旅程')}</p>
-      <img className="connected-roadmap-art" src={road} alt="" />
-    </div>
-    <div className="connected-tools">
-      <a className="career-roadmap-card" href="#roadmap-generator"><Route size={20} />{t('Roadmap generator', '路线图生成器')}</a>
-      <a className="career-roadmap-card" href="#saved-roadmaps"><BookOpen size={20} />{t('My Roadmaps', '我的路线图')}</a>
-      <Link className="career-roadmap-card" to="/career-match"><Compass size={20} />{t('Explore career matches', '探索职业匹配')}</Link>
-    </div>
     <section id="roadmap-generator">
       <h2>{t('Create a roadmap', '创建路线图')}</h2>
       {matches.error?.status === 404 ? <Link to="/career-test">{t('Complete Career Test to create a roadmap.', '完成职业测评后创建路线图。')}</Link>
@@ -143,7 +133,8 @@ function RoadmapDetail({ id }) {
 export default function MyRoadmap() {
   const { t } = useLocale()
   const { id } = useParams()
+  if (!id) return <CareerRoadmapHome><RoadmapList /></CareerRoadmapHome>
   return <DemoPanel title={t('My Roadmap', '我的路线图')}>
-    {id ? <RoadmapDetail key={id} id={id} /> : <RoadmapList />}
+    <RoadmapDetail key={id} id={id} />
   </DemoPanel>
 }

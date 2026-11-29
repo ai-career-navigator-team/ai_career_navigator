@@ -158,8 +158,11 @@ function InterviewAnswer({ question, busy, submit, answer, onChange, onSkip }) {
     void submit('answers', { question_id: question.id, answer: answer.trim() })
   }}>
     <label>{t('Your answer', '您的答案')}
-      <textarea required maxLength={1500} value={answer} disabled={busy} onChange={(event) => onChange(event.target.value)} />
+      <textarea required maxLength={1500} rows={6} value={answer} disabled={busy}
+        placeholder={t('Type your answer here…', '在此输入你的答案…')}
+        aria-describedby="interview-answer-length" onChange={(event) => onChange(event.target.value)} />
     </label>
+    <p id="interview-answer-length">{t(`${answer.length} / 1500 characters`, `${answer.length} / 1500 字符`)}</p>
     <div className="interview-session-actions">
       <button className="interview-primary" disabled={busy || !answer.trim()}>{busy ? t('Saving…', '正在保存…') : t('Submit answer', '提交答案')}</button>
       <button type="button" className="interview-secondary" disabled={busy} onClick={onSkip}>{t('Skip Question', '跳过问题')}</button>

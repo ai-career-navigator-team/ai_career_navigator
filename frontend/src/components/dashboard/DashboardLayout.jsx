@@ -5,7 +5,8 @@
 // ==========================================
 
 // Import React tools
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useLocale } from '../../lib/locale.js'
 
 // Import reusable components
@@ -15,7 +16,11 @@ import DashboardHeader from './DashboardHeader'
 // Import dashboard styles
 import '../../styles/dashboard.css'
 
-function DashboardLayout({ children }) {
+function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
+  const dialog = useRef(null)
+  const menuId = useId()
+  const location = useLocation()
+  useEffect(() => { dialog.current?.close() }, [location.key])
 
   // 01. MOBILE SIDEBAR STATE
 
@@ -35,6 +40,22 @@ function DashboardLayout({ children }) {
     setSidebarOpen(false)
   }
 
+
+  if (OverlayHeader) return <div className="dashboard-layout dashboard-layout-overlay">
+    <dialog ref={dialog} id={menuId} className="dashboard-sidebar-dialog" aria-label={t('Dashboard navigation', '仪表板导航')}
+      onClose={closeSidebar} onClick={(event) => {
+        if (event.target === event.currentTarget) dialog.current.close()
+      }}>
+      <Sidebar isOpen={sidebarOpen} onClose={() => dialog.current.close()} />
+    </dialog>
+    <div className="dashboard-workspace">
+      <OverlayHeader menuId={menuId} menuOpen={sidebarOpen} onMenuClick={() => {
+        dialog.current.showModal()
+        openSidebar()
+      }} />
+      <main className="dashboard-main">{children}</main>
+    </div>
+  </div>
 
   // 04. DASHBOARD STRUCTURE
 

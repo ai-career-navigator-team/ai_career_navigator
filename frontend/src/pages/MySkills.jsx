@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, ClipboardCheck, Layers, Plus } from 'lucide-react'
+import { Award, ClipboardCheck, Layers, Plus, ArrowRightLeft, Compass, GraduationCap, UserRound } from 'lucide-react'
 import SkillComparison from '../components/my-skills/SkillComparison'
+import MySkillsCard from '../components/my-skills/MySkillsCard'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
@@ -143,6 +144,12 @@ function SkillProfile() {
 
 export default function MySkills({ profile = false }) {
   const { t } = useLocale()
+  const cards = [
+    { path: '/my-skills/profile', title: t('My Skill Profile', '我的技能档案'), description: t('Manage and assess your skills.', '管理和评估你的技能。'), icon: UserRound },
+    { path: '/my-skills/profile#skill-comparison', title: t('Skill Comparison', '技能比较'), description: t('Compare skills and identify gaps.', '比较技能并找出差距。'), icon: ArrowRightLeft },
+    { path: '/roadmap', title: t('Skill Development', '技能发展'), description: t('Build your learning journey.', '制定你的学习旅程。'), icon: GraduationCap },
+    { path: '/learning-hub?view=practice', title: t('Explore Skills', '探索技能'), description: t('Discover resources and practice opportunities.', '发现学习资源和实践机会。'), icon: Compass }
+  ]
   return <div className="my-skills"><MySkillsNavigation>
     {profile ? <SkillProfile /> : <main className="my-skills__main">
       <section className="my-skills__hero">
@@ -152,10 +159,7 @@ export default function MySkills({ profile = false }) {
         </div>
         <img className="my-skills__mascot" src={mascot} alt="" />
       </section>
-      <div className="my-skills__cards"><Link className="my-skills__card" to="/my-skills/profile">
-        <h2>{t('My Skill Profile', '我的技能档案')}</h2>
-        <p>{t('View and update your skills and self-reported proficiency.', '查看和更新技能及自评水平。')}</p>
-      </Link></div>
+      <ul className="my-skills__cards">{cards.map((section) => <li key={section.path}><MySkillsCard section={section} /></li>)}</ul>
     </main>}
   </MySkillsNavigation></div>
 }

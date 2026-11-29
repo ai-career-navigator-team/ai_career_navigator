@@ -1,6 +1,9 @@
+import CareerMatchHome from '../features/career-match/CareerMatchHome'
+import { careerText, searchCareers } from '../lib/careers'
+import '../features/career-match/my-matches/my-matches.css'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import DemoPanel, { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
+import { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
 import CareerMatchDetails from '../components/career-match/CareerMatchDetails'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { useLocale } from '../lib/locale'
@@ -8,7 +11,7 @@ import { useSession } from '../session/session'
 
 const endpoint = '/api/career-match'
 
-export default function CareerMatch() {
+function CareerMatchResults() {
   const { t, locale } = useLocale()
   const { request, user } = useSession()
   const resource = useDemoResource(endpoint)
@@ -30,7 +33,9 @@ export default function CareerMatch() {
 
   const data = resource.data
   const needsTest = resource.error?.status === 404
-  return <DemoPanel title={t('AI Career Match', 'AI 职业匹配')}>
+  return <section className="career-demo" aria-labelledby="my-matches-title">
+    <nav className="my-matches-breadcrumbs"><Link to="/career-match">{t('Back to Career Match', '返回职业匹配')}</Link></nav>
+    <header className="my-matches-intro"><h1 id="my-matches-title">{t('My Matches', '我的匹配')}</h1></header>
     {needsTest ? <p>{t('Complete Career Test to see your matches.', '完成职业测评后即可查看匹配结果。')}{' '}
       <Link to="/career-test">{t('Open Career Test', '打开职业测评')}</Link></p>
       : <RequestState {...resource} retry={resource.reload} />}
@@ -41,8 +46,40 @@ export default function CareerMatch() {
         {busy ? t('Updating…', '正在更新…') : t('Update recommendations', '更新职业建议')}
       </button>}
       <h2>{t('Recommended professions', '推荐职业')}</h2>
-      <div lang={data.language}><Recommendations data={data} /></div>
+      <div lang={data.language}><Recommendations data={data} cardLayout /></div>
       <CareerMatchDetails data={data} />
     </>}
-  </DemoPanel>
+  </section>
+}
+
+
+function CareerExplorer() {
+  const { locale, t } = useLocale()
+  const resource = useDemoResource('/api/careers?view=picker')
+  const [query, setQuery] = useState('')
+  const [visible, setVisible] = useState(24)
+  const roles = resource.data ?? []
+  const matches = query.trim() ? searchCareers(roles, query, locale, roles.length) : roles
+  return <section className="career-demo">
+    <Link to="/career-match">{t('Back to Career Match', '返回职业匹配')}</Link>
+    <h1>{t('Explore Careers', '探索职业')}</h1>
+    <label>{t('Search professions', '搜索职业')} <input value={query} onChange={(event) => {
+      setQuery(event.target.value)
+      setVisible(24)
+    }} /></label>
+    <RequestState {...resource} retry={resource.reload} />
+    {resource.data && matches.length === 0 && <p>{t('No matching professions.', '没有匹配的职业。')}</p>}
+    <ul>{matches.slice(0, visible).map((role) => {
+      const { title, field } = careerText(role, locale)
+      return <li key={role.id}>{title} · {field}</li>
+    })}</ul>
+    {matches.length > visible && <button onClick={() => setVisible((count) => count + 24)}>{t('Load more', '加载更多')}</button>}
+  </section>
+}
+
+export default function CareerMatch({ view }) {
+  if (!view) return <CareerMatchHome />
+  return <CareerMatchHome>
+    {view === 'explore' ? <CareerExplorer /> : <CareerMatchResults />}
+  </CareerMatchHome>
 }

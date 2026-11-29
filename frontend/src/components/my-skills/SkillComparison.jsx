@@ -17,7 +17,7 @@ export default function SkillComparison({ skills }) {
   const result = comparison?.skills === skills && comparison.locale === locale && comparison.selection === selection
     ? comparison.result : null
 
-  return <section className="skill-profile__panel">
+  return <section id="skill-comparison" className="skill-profile__panel">
     <h2>{t('Compare skills with a profession', '比较职业所需技能')}</h2>
     <RequestState {...catalog} retry={catalog.reload} />
     <form className="connected-form" onSubmit={(event) => {

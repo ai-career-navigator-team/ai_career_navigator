@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
 import CareerMatchDetails from '../components/career-match/CareerMatchDetails'
+import CareerTestHeader from '../components/career-test/layout/CareerTestHeader'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
 import { questionView, toAnswerFields } from '../components/career-test/assessment/assessmentContract.js'
 import QuestionForm from '../components/career-test/assessment/QuestionForm'
@@ -75,7 +76,7 @@ function AssessmentList({ profile }) {
     <ul>{history.data?.assessments.map((item) => <li key={item.session_id}>
       {item.assessment_id
         ? <Link to={route + '/' + item.assessment_id}>{t('View result', '查看结果')}</Link>
-        : <Link to="/career-match">{t('View latest career match', '查看最新职业匹配')}</Link>}
+        : <Link to="/career-match/my-matches">{t('View latest career match', '查看最新职业匹配')}</Link>}
       {' · '}{new Date(item.completed_at).toLocaleString(locale)}
     </li>)}</ul>
   </>
@@ -147,7 +148,7 @@ function Assessment({ id }) {
     {language && language !== locale && <p>{t('This test keeps the language selected when it started.', '此测评保留开始时所选的语言。')}</p>}
     {data?.complete && <>
       <h2>{t('Test complete', '测评已完成')}</h2>
-      <Link to="/career-match">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link>
+      <Link to="/career-match/my-matches">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link>
       <Recommendations data={data.result} />
       <CareerMatchDetails data={data.result} />
     </>}
@@ -160,7 +161,7 @@ export default function CareerTest({ view }) {
   const { t } = useLocale()
   const isHome = !view && !id
   return <div className={isHome ? 'career-test career-test-home' : 'career-test'}>
-    <DashboardLayout>
+    <DashboardLayout overlayHeader={CareerTestHeader}>
       <div className="career-test-content">
         {isHome ? <CareerTestHome /> : <section className="career-demo">
           <Link to={route}>{t('Back to Career Test', '返回职业测评')}</Link>
