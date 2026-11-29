@@ -22,10 +22,14 @@ import Settings from './pages/Settings'
 import AIAssistant from './pages/AIAssistant'
 
 import CVBuilder from './pages/CVBuilder'
+import CareerMatchHome from './features/career-match/CareerMatchHome'
+import MyMatchesPage from './features/career-match/my-matches/MyMatchesPage'
 
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
   { path: '/dashboard', element: <Dashboard /> },
+  { path: '/career-match', element: <CareerMatchHome /> },
+  { path: '/career-match/my-matches', element: <MyMatchesPage /> },
   { path: '/profile', element: <MyProfile /> },
   { path: '/about', element: <About /> },
   { path: '/signin', element: <SignIn /> },
