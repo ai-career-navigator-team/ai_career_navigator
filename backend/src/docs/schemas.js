@@ -626,8 +626,9 @@ export const schemas = {
   Challenge: object({
     id: string, career_field: string, profession_slugs: strings, skills: strings, difficulty: challengeDifficulty,
     estimated_minutes: integer, title: string, description: string, instructions: string, expected_deliverable: string,
+    match_basis: choices('shared_skill', 'career_field'),
     rubric: object({ max_points: integer, criteria: array(object({ ...criterion, full_credit_when: string })) }),
-  }),
+  }, ['id', 'career_field', 'profession_slugs', 'skills', 'difficulty', 'estimated_minutes', 'title', 'description', 'instructions', 'expected_deliverable', 'rubric']),
   ChallengeList: object({ language, challenges: array(ref('Challenge')) }),
   ChallengeDetail: object({
     language, challenge: ref('Challenge'), execution_guidance: string, rubric_interpretation: string,

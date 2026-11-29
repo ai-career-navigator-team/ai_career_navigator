@@ -691,12 +691,12 @@ export const openapi = {
       tags: ['Practical Challenges'], operationId: 'discoverChallenges', summary: 'Find practical challenges',
       parameters: [
         catalogLanguage, catalogField, catalogSkill,
-        catalogQuery('profession_slug', 'Career slug from /api/careers.'),
+        catalogQuery('profession_slug', 'Active career slug from /api/careers. When no curated task matches, returns related skill or field practice with match_basis.'),
         catalogQuery('difficulty', 'Estimated difficulty.', { type: 'string', enum: ['beginner', 'intermediate', 'advanced'] }),
       ],
       responses: {
         200: response('Matching localized challenges.', ref('ChallengeList')),
-        ...errors({ 400: 'Invalid catalog filters.' }),
+        ...errors({ 400: 'Invalid catalog filters.', 404: 'Active profession not found.' }),
       },
     } },
     '/api/challenges/{id}': { get: {
