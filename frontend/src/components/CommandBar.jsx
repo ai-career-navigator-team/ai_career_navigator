@@ -75,7 +75,7 @@ const commands = [
     description: 'Discover courses and learning resources',
     keywords: 'study learn courses skills education',
     icon: GraduationCap,
-    path: '/learning'
+    path: '/learning-hub'
   },
   {
     name: 'My Resume',

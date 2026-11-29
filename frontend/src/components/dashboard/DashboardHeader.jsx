@@ -19,12 +19,12 @@ import {
   UserRound,
   ChevronDown,
   Settings,
-  LogOut,
-  Menu
+  LogOut
 } from 'lucide-react'
 
 // Import reusable search component
 import CommandBar from '../CommandBar'
+import DashboardMenuButton from './DashboardMenuButton'
 import NotificationBell from '../notifications/NotificationBell'
 
 
@@ -119,20 +119,13 @@ function DashboardHeader({ onMenuClick }) {
 
       <div className="mobile-navigation">
 
-        <button
-          type="button"
-          className="mobile-menu-button"
+        <DashboardMenuButton
           onClick={() => {
             setProfileOpen(false)
             setNotificationsOpen(false)
             onMenuClick()
           }}
-          aria-label="Open navigation menu"
-        >
-
-          <Menu size={26} />
-
-        </button>
+        />
 
         <Link to="/" className="mobile-brand">
           AI CAREER
