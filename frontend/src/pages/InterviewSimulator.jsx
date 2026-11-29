@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
-import { careerText } from '../lib/careers'
+import { careerText, searchCareers } from '../lib/careers'
 import { apiErrorText, useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 
@@ -56,13 +56,19 @@ function InterviewSetup({ mode }) {
   const navigate = useNavigate()
   const catalog = useDemoResource('/api/careers')
   const [profession, setProfession] = useState('')
+  const [filter, setFilter] = useState('')
+  const [category, setCategory] = useState('')
   const [difficulty, setDifficulty] = useState('beginner')
   const [prompts, setPrompts] = useState(['', '', ''])
   const custom = mode === 'custom'
   const customQuestions = prompts.map((prompt) => prompt.trim()).filter(Boolean)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const careers = catalog.data?.map((career) => ({ slug: career.slug, ...careerText(career, locale) }))
+  const roles = catalog.data ?? []
+  const categories = [...new Map(roles.map((career) => [career.market_pulse?.career_field || career.cluster, careerText(career, locale).field]))]
+  const filtered = roles.filter((career) => !category || (career.market_pulse?.career_field || career.cluster) === category)
+  const careers = (filter.trim() ? searchCareers(filtered, filter, locale, filtered.length) : filtered)
+    .map((career) => ({ slug: career.slug, ...careerText(career, locale) }))
     .sort((left, right) => left.title.localeCompare(right.title, locale))
 
   async function start(event) {
@@ -94,9 +100,18 @@ function InterviewSetup({ mode }) {
     <form className="interview-setup-form interview-setup-panel" onSubmit={start}>
       <div className="interview-history-filter-grid">
       <label>{t('Profession', '职业')}
-        <select required disabled={!careers || busy} value={profession} onChange={(event) => setProfession(event.target.value)}>
+        <select required disabled={!catalog.data || busy} value={profession} onChange={(event) => setProfession(event.target.value)}>
           <option value="">{t('Choose a profession', '选择职业')}</option>
           {careers?.map((career) => <option key={career.slug} value={career.slug}>{career.title}</option>)}
+        </select>
+      </label>
+      <label>{t('Search professions', '搜索职业')}
+        <input value={filter} onChange={(event) => { setFilter(event.target.value); setProfession('') }} maxLength={120} disabled={busy} />
+      </label>
+      <label>{t('Career field', '职业领域')}
+        <select value={category} onChange={(event) => { setCategory(event.target.value); setProfession('') }} disabled={busy}>
+          <option value="">{t('All fields', '所有领域')}</option>
+          {categories.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select>
       </label>
       <label>{t('Difficulty', '难度')}
@@ -118,6 +133,7 @@ function InterviewSetup({ mode }) {
           }} />
         </div>)}
       </fieldset>}
+      {catalog.data && !careers.length && <p role="status">{t('No matching professions.', '没有匹配的职业。')}</p>}
       <button className="interview-primary" disabled={!profession || busy || (custom && !customQuestions.length)}>{busy ? t('Starting…', '正在开始…') : t('Start interview', '开始面试')}</button>
     </form>
     {error?.status === 409
@@ -199,6 +215,7 @@ function Interview({ id, results }) {
           <div><h3>{t('AI Interviewer', 'AI 面试官')}</h3>
             <p className="interview-session-category">{question.type === 'follow_up' ? t('Follow-up question', '追问')
               : question.relevance === 'general' ? t('General practice question', '通用练习问题') : t('Interview question', '面试问题')}</p>
+            {question.type === 'follow_up' && question.source === 'fallback' && <p>{t('Question bank follow-up', '题库追问')}</p>}
             <p className="interview-question-text" lang={session.language}>{question.text}</p>
           </div>
         </section>
@@ -240,11 +257,27 @@ function Interview({ id, results }) {
             <strong>{evaluation.points}/{evaluation.max_points}</strong>
           </div>
           <h3>{t('AI feedback', 'AI 反馈')}</h3>
+          {[
+            [evaluation.strengths, t('Strengths', '优势')],
+            [evaluation.mistakes, t('Areas to improve', '可改进之处')],
+            [evaluation.missing_knowledge, t('Knowledge gaps', '知识差距')],
+            [evaluation.suggestions, t('Suggestions', '建议')]
+          ].filter(([items]) => items?.length).map(([items, title]) => <section key={title}>
+            <h4>{title}</h4><ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+          </section>)}
           <ul className="interview-evaluation-categories" lang={session.language}>{evaluation.criteria?.map((item) =>
             <li key={item.question_id + '/' + item.criterion_id}>
               <strong>{item.points}/{item.max_points}</strong>
-              <div><p>{item.feedback}</p>{item.suggestion && <p>{item.suggestion}</p>}</div>
+              <div><p>{item.feedback}</p>{item.evidence && <blockquote>{item.evidence}</blockquote>}
+                {item.suggestion && <p>{item.suggestion}</p>}</div>
             </li>)}</ul>
+          {evaluation.improved_answers?.length > 0 && <section>
+            <h4>{t('Practice answer examples', '练习答案示例')}</h4>
+            <ul>{evaluation.improved_answers.map((item) => <li key={item.question_id}>
+              <strong>{session.transcript.find(({ question }) => question.id === item.question_id)?.question.text}</strong>
+              <p>{item.example}</p>
+            </li>)}</ul>
+          </section>}
         </> : <>
           {evaluation?.reason === 'no_answers'
             ? <p role="status">{t('There are no submitted answers to evaluate.', '没有已提交的答案可供评估。')}</p>
@@ -252,6 +285,7 @@ function Interview({ id, results }) {
             'Feedback is unavailable. Your interview and answers are saved.',
             '反馈暂不可用。您的面试及答案已保存。'
           )}</p>}
+          {evaluation?.retry_at && <p>{t('Earliest retry', '最早重试时间')} · {new Date(evaluation.retry_at).toLocaleString(locale)}</p>}
           {evaluation?.reason !== 'no_answers' && <button className="interview-primary" disabled={session.processing || busy} onClick={() => submit('evaluate', {})}>
             {busy ? t('Requesting feedback…', '正在请求反馈…') : t('Request feedback', '请求反馈')}
           </button>}

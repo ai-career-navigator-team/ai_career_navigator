@@ -1,0 +1,150 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
+import useDemoResource from '../components/career-demo/useDemoResource'
+import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
+import { pathId, useMutation } from '../components/connected/requests'
+import { careerFieldLabel } from '../lib/careers'
+import { useLocale } from '../lib/locale'
+import { useSession } from '../session/session'
+
+const progressPath = '/api/learning/progress'
+const challenges = '/api/challenges'
+
+function ChallengeDetail({ id }) {
+  const { t, locale } = useLocale()
+  const { user } = useSession()
+  const resource = useDemoResource(challenges + '/' + pathId(id) + '?language=' + locale)
+  const progress = useDemoResource(!user.is_guest ? challenges + '/progress' : null)
+  const latest = progress.data?.progress.find((item) => item.challenge_id === id)?.latest_submission_id
+  const submission = useDemoResource(latest ? challenges + '/submissions/' + pathId(latest) : null)
+  const mutation = useMutation()
+  const [artifact, setArtifact] = useState('')
+  const challenge = resource.data?.challenge
+  const attempt = submission.data?.submission ?? null
+
+  return <>
+    <Link to="/learning-hub?view=practice">{t('Back to practice', '返回实践练习')}</Link>
+    <RequestState {...resource} retry={resource.reload} />
+    {challenge && <>
+      <h2>{challenge.title}</h2>
+      <p>{challenge.description}</p>
+      <p>{challenge.instructions}</p>
+      <h3>{t('Expected deliverable', '预期交付成果')}</h3>
+      <p>{challenge.expected_deliverable}</p>
+      <ul>{challenge.rubric.criteria.map((criterion) => <li key={criterion.id}>{criterion.full_credit_when} · {criterion.points}</li>)}</ul>
+      {user.is_guest ? <Link to="/signup">{t('Create an account to submit practice.', '创建账户以提交练习。')}</Link> : <>
+        <form className="connected-form" onSubmit={(event) => {
+          event.preventDefault()
+          if (!artifact.trim()) return
+          void mutation.run(async (request) => {
+            const saved = await request(challenges + '/' + pathId(id) + '/submissions', {
+              method: 'POST', body: { artifact: artifact.trim(), language: locale }
+            })
+            submission.setData(saved)
+            progress.reload()
+            setArtifact('')
+          })
+        }}>
+          <label>{t('Your deliverable', '你的交付成果')}
+            <textarea required maxLength={6000} value={artifact} onChange={(event) => setArtifact(event.target.value)} />
+          </label>
+          <button disabled={mutation.busy || !artifact.trim()}>{t('Submit practice', '提交练习')}</button>
+        </form>
+        <RequestState {...progress} retry={progress.reload} />
+        <RequestState {...submission} retry={submission.reload} />
+        {attempt && <>
+          <h3>{t('Latest saved submission', '最近保存的提交')}</h3>
+          <p>{attempt.artifact}</p>
+          {attempt.evaluation?.status === 'ai' && <section>
+            <h4>{t('AI practice feedback', 'AI 练习反馈')}</h4>
+            <p>{attempt.evaluation.points}/{attempt.evaluation.max_points}</p>
+            <ul>{attempt.evaluation.criteria?.map((item) => <li key={item.id}>
+              <p>{item.points}/{item.max_points} · {item.feedback}</p>
+              {item.evidence && <blockquote>{item.evidence}</blockquote>}
+            </li>)}</ul>
+          </section>}
+          {attempt.status === 'unavailable' && <p>{t('AI feedback is unavailable. Your submission is saved.', 'AI 反馈暂不可用，提交已保存。')}</p>}
+          {attempt.status === 'evaluating' && <button onClick={submission.reload}>{t('Check evaluation', '查看评估进度')}</button>}
+          {['submitted', 'unavailable'].includes(attempt.status) && <button disabled={mutation.busy} onClick={() => mutation.run(async (request) =>
+            submission.setData(await request(challenges + '/submissions/' + pathId(attempt.id) + '/evaluate', { method: 'POST' }))
+          )}>{t('Request feedback', '请求反馈')}</button>}
+        </>}
+      </>}
+    </>}
+    <MutationStatus mutation={mutation} />
+  </>
+}
+
+function Library() {
+  const { t, locale } = useLocale()
+  const { user } = useSession()
+  const [mode, setMode] = useState(() => new URLSearchParams(window.location.search).get('view') === 'practice' ? 'practice' : 'catalog')
+  const [field, setField] = useState('')
+  const [query, setQuery] = useState('')
+  const reference = useDemoResource('/api/learning/resources?language=' + locale)
+  const practice = useDemoResource(mode === 'practice' ? challenges + '?language=' + locale : null)
+  const progress = useDemoResource(!user.is_guest ? progressPath + '?language=' + locale : null)
+  const mutation = useMutation()
+  const fields = [...new Set(reference.data?.resources.flatMap((item) => item.careerFields) ?? [])]
+  const progressById = new Map(progress.data?.progress.map((item) => [item.resource_id, item]))
+  const entries = reference.data?.resources.filter((item) => (!field || item.careerFields.includes(field)) &&
+    (!query.trim() || [item.title, item.provider, ...item.skills].some((text) => text.toLowerCase().includes(query.trim().toLowerCase()))) &&
+    (mode === 'catalog' || Boolean(progressById.get(item.id)?.[mode === 'saved' ? 'bookmarked_at' : 'completed_at'])))
+  const tasks = practice.data?.challenges.filter((item) => (!field || item.career_field === field) &&
+    (!query.trim() || item.title.toLowerCase().includes(query.trim().toLowerCase())))
+
+  return <>
+    <div className="connected-tools">
+      {[
+        ['catalog', t('Catalog', '资源目录')], ['saved', t('Saved resources', '已保存资源')],
+        ['completed', t('Completed resources', '已完成资源')], ['practice', t('Practical Challenges', '实践挑战')]
+      ].filter(([id]) => !user.is_guest || ['catalog', 'practice'].includes(id)).map(([id, label]) =>
+        <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
+    </div>
+    <div className="connected-tools connected-filters">
+      <label>{t('Career field', '职业领域')} <select value={field} onChange={(event) => setField(event.target.value)}>
+        <option value="">{t('All fields', '所有领域')}</option>
+        {fields.map((item) => <option key={item} value={item}>{careerFieldLabel(item, locale)}</option>)}
+      </select></label>
+      <label>{t('Search', '搜索')} <input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+    </div>
+    <RequestState {...reference} retry={reference.reload} />
+    <RequestState {...progress} retry={progress.reload} />
+    <MutationStatus mutation={mutation} />
+    {mode === 'practice' ? <>
+      <RequestState {...practice} retry={practice.reload} />
+      {tasks?.length === 0 && <p>{t('No matching challenges.', '没有匹配的挑战。')}</p>}
+      <ul className="career-demo-results">{tasks?.map((task) => <li key={task.id}><Link to={'/learning-hub/' + task.id}>{task.title}</Link><p>{task.description}</p></li>)}</ul>
+    </> : <>
+      {entries?.length === 0 && !progress.loading && !progress.error && <p>{t('No matching resources.', '没有匹配的资源。')}</p>}
+      <ul className="career-demo-results">{entries?.map((item) => {
+        const status = progressById.get(item.id)
+        const href = item.languageEditions?.find((edition) => edition.language === locale)?.url ?? item.url
+        return <li key={item.id}>
+          <h3><ExternalLink url={href}>{item.title}</ExternalLink></h3>
+          <p>{item.description}</p><p>{item.provider} · {item.learningLanguages?.join(', ')}</p>
+          {!user.is_guest && progress.data && <div className="connected-tools">
+            {[
+              ['bookmarked', status?.bookmarked_at, t('Save resource', '保存资源'), t('Remove bookmark', '移除收藏')],
+              ['completed', status?.completed_at, t('Mark complete', '标记完成'), t('Mark incomplete', '标记未完成')]
+            ].map(([key, value, enable, disable]) => <button key={key} disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
+              const { progress: updated } = await request(progressPath + '/' + pathId(item.id), {
+                method: 'PATCH', body: { [key]: !value }
+              })
+              progress.setData({ ...progress.data, progress: [...progress.data.progress.filter((row) => row.resource_id !== item.id), updated] })
+            })}>{value ? disable : enable}</button>)}
+          </div>}
+        </li>
+      })}</ul>
+    </>}
+  </>
+}
+
+export default function LearningHub() {
+  const { t } = useLocale()
+  const { challengeId } = useParams()
+  return <DemoPanel title={t('Learning Hub', '学习中心')}>
+    {challengeId ? <ChallengeDetail key={challengeId} id={challengeId} /> : <Library />}
+  </DemoPanel>
+}

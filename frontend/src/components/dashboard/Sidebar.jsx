@@ -66,6 +66,7 @@ const mainMenu = [
     label: 'My Roadmap',
     labelZh: '我的路线图',
     path: '/roadmap',
+    registeredOnly: true,
     icon: Route
   },
   {
@@ -107,7 +108,7 @@ const mainMenu = [
 // 02. ACCOUNT NAVIGATION
 // ==========================================
 
-const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant', '/career-test', '/career-match', '/interview-simulator', '/my-skills'])
+const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant', '/career-test', '/career-match', '/interview-simulator', '/my-skills', '/roadmap', '/learning-hub', '/job-finder', '/support'])
 
 const accountMenu = [
   {
@@ -121,6 +122,7 @@ const accountMenu = [
     label: 'Support',
     labelZh: '帮助',
     path: '/support',
+    registeredOnly: true,
     icon: CircleHelp
   },
   {

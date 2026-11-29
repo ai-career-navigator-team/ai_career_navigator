@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
+import CareerMatchDetails from '../components/career-match/CareerMatchDetails'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
 import { questionView, toAnswerFields } from '../components/career-test/assessment/assessmentContract.js'
 import QuestionForm from '../components/career-test/assessment/QuestionForm'
@@ -12,6 +13,20 @@ import { useSession } from '../session/session'
 
 const endpoint = '/api/assessment'
 const route = '/career-test'
+const lifeStages = [
+  ['school', 'School student', '中小学生'],
+  ['university', 'University student', '大学生'],
+  ['graduate', 'Recent graduate', '应届毕业生'],
+  ['working', 'Working', '在职'],
+  ['career_changer', 'Changing careers', '转行中']
+]
+const phases = {
+  getting_to_know_you: ['Getting to know you', '了解你自己'],
+  thinking: ['How you think', '思考方式'],
+  strengths: ['Your strengths', '你的优势'],
+  values: ['What matters to you', '你重视什么'],
+  next_steps: ['Next steps', '下一步']
+}
 
 function AssessmentList({ profile }) {
   const { t, locale } = useLocale()
@@ -19,6 +34,7 @@ function AssessmentList({ profile }) {
   const navigate = useNavigate()
   const drafts = useDemoResource(endpoint + '/drafts')
   const history = useDemoResource(endpoint + '/history')
+  const [lifeStage, setLifeStage] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -26,7 +42,7 @@ function AssessmentList({ profile }) {
     setBusy(true)
     setError(null)
     try {
-      const data = await request(endpoint + '/start', { method: 'POST', body: { language: locale } })
+      const data = await request(endpoint + '/start', { method: 'POST', body: { language: locale, ...(lifeStage && { life_stage: lifeStage }) } })
       navigate(route + '/' + data.assessment_id)
     } catch (failure) {
       setError(failure)
@@ -38,6 +54,12 @@ function AssessmentList({ profile }) {
   return <>
     {!profile && <>
     <p>{t('Answer questions about your interests and preferences to explore career options.', '回答关于兴趣和偏好的问题，探索适合您的职业方向。')}</p>
+    <label>{t('Life stage (optional)', '人生阶段（选填）')}{' '}
+      <select value={lifeStage} onChange={(event) => setLifeStage(event.target.value)} disabled={busy}>
+        <option value="">{t('Use current profile or general questions', '使用当前资料或通用问题')}</option>
+        {lifeStages.map(([key, en, zh]) => <option key={key} value={key}>{t(en, zh)}</option>)}
+      </select>
+    </label>
     <button disabled={busy} onClick={start}>{busy ? t('Starting…', '正在开始…') : t('Start career test', '开始职业测评')}</button>
     <RequestState error={error} />
     </>}
@@ -64,6 +86,7 @@ function AssessmentQuestion({ data, submit, busy }) {
   const { question, progress } = data
   const view = questionView(question, data.language)
   return <>
+    {phases[data.question_phase] && <p>{t(...phases[data.question_phase])}</p>}
     <p id="assessment-progress">{t('Answered', '已回答')} {progress.answered}/{progress.target}</p>
     {progress.target > 0 && <progress aria-labelledby="assessment-progress" value={progress.answered} max={progress.target} />}
     {question.type === 'scenario' && <p>{t('Scenario', '情境题')}</p>}
@@ -126,6 +149,7 @@ function Assessment({ id }) {
       <h2>{t('Test complete', '测评已完成')}</h2>
       <Link to="/career-match">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link>
       <Recommendations data={data.result} />
+      <CareerMatchDetails data={data.result} />
     </>}
     {data?.question && <AssessmentQuestion key={data.question.id} data={data} submit={submit} busy={busy || recoveryRequired || recovering} />}
   </>

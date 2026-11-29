@@ -1,0 +1,148 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
+import useDemoResource from '../components/career-demo/useDemoResource'
+import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
+import { httpsLink, pathId, useMutation } from '../components/connected/requests'
+import { useLocale } from '../lib/locale'
+import { useSession } from '../session/session'
+import magnifier from '../assets/opportunity-hub/opportunity-magnifier.png'
+import '../styles/opportunity-hub.css'
+
+const endpoint = '/api/jobs'
+const statuses = {
+  saved: ['Saved', '已保存'], applied: ['Applied', '已申请'], interviewing: ['Interviewing', '面试中'],
+  offer: ['Offer', '已获录用'], rejected: ['Rejected', '未通过'], withdrawn: ['Withdrawn', '已撤回']
+}
+
+function SavedJob({ job, update, busy }) {
+  const { t, locale } = useLocale()
+  const [open, setOpen] = useState(false)
+  const detail = useDemoResource(open ? endpoint + '/saved/' + pathId(job.id) : null)
+  return <li>
+    <h3><ExternalLink url={job.url}>{job.title}</ExternalLink></h3>
+    <p>{[job.employer, job.location, t(...statuses[job.status])].filter(Boolean).join(' · ')}</p>
+    <button onClick={() => setOpen((value) => !value)}>{open ? t('Hide application', '隐藏申请') : t('View application', '查看申请')}</button>
+    {open && <>
+      <form className="connected-form" key={job.updated_at} onSubmit={(event) => {
+        event.preventDefault()
+        const fields = new FormData(event.currentTarget)
+        update(job, {
+          status: fields.get('status'), notes: fields.get('notes').trim() || null, applied_on: fields.get('date') || null
+        }, detail.reload)
+      }}>
+        <label>{t('Application status', '申请状态')}<select name="status" defaultValue={job.status}>
+          {Object.entries(statuses).map(([key, labels]) => <option key={key} value={key}>{t(...labels)}</option>)}
+        </select></label>
+        <label>{t('Application date', '申请日期')}<input name="date" type="date" defaultValue={job.applied_on ?? ''} /></label>
+        <label>{t('Notes', '备注')}<textarea name="notes" defaultValue={job.notes ?? ''} maxLength={4000} /></label>
+        <button disabled={busy}>{t('Save application', '保存申请')}</button>
+      </form>
+      <RequestState {...detail} retry={detail.reload} />
+      {detail.data?.job.history?.length > 0 && <ul>{detail.data.job.history.map((entry, index) =>
+        <li key={index}>{t(...statuses[entry.status])} · {new Date(entry.created_at).toLocaleString(locale)}</li>)}</ul>}
+      <button disabled={busy} onClick={() => {
+        if (window.confirm(t('Remove this saved job?', '删除此已保存职位？'))) update(job, null)
+      }}>{t('Remove saved job', '删除已保存职位')}</button>
+    </>}
+  </li>
+}
+
+export default function JobFinder() {
+  const { t, locale } = useLocale()
+  const { user } = useSession()
+  const [query, setQuery] = useState(null)
+  const search = useDemoResource(query ? endpoint + '/search?' + new URLSearchParams({ ...query, language: locale }) : null)
+  const saved = useDemoResource(!user.is_guest ? endpoint + '/saved' : null)
+  const mutation = useMutation()
+  const paging = useMutation()
+
+  function save(fields, form) {
+    void mutation.run(async (request) => {
+      await request(endpoint + '/saved', { method: 'POST', body: fields })
+      form?.reset()
+      saved.reload()
+    })
+  }
+
+  function update(job, body, reloadDetail) {
+    void mutation.run(async (request) => {
+      const response = await request(endpoint + '/saved/' + pathId(job.id), { method: body ? 'PATCH' : 'DELETE', body: body ?? undefined })
+      saved.setData({ ...saved.data, jobs: body ? saved.data.jobs.map((entry) => entry.id === job.id ? response.job : entry)
+        : saved.data.jobs.filter((entry) => entry.id !== job.id) })
+      if (body) reloadDetail()
+      else saved.reload()
+    })
+  }
+
+  return <DemoPanel title={t('Job and Internship Finder', '工作与实习搜索')}>
+    <div className="opportunity-hub-hero connected-job-hero">
+      <div className="opportunity-hub-hero-copy"><h2>{t('Discover a World of Opportunities', '探索更多职业机会')}</h2>
+        <p>{t('Search available vacancies and track your applications.', '搜索可用职位并跟踪你的申请。')}</p></div>
+      <img src={magnifier} alt="" />
+    </div>
+    <form className="connected-form" onSubmit={(event) => {
+      event.preventDefault()
+      const form = Object.fromEntries(new FormData(event.currentTarget))
+      const next = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value))
+      if (query && JSON.stringify(query) === JSON.stringify(next)) search.reload()
+      else {
+        search.setData(null)
+        setQuery(next)
+      }
+    }}>
+      <label>{t('Keyword', '关键词')}<input name="q" maxLength={120} /></label>
+      <label>{t('Location', '地点')}<input name="location" maxLength={120} /></label>
+      <label>{t('Opportunity type', '机会类型')}<select name="kind">
+        <option value="">{t('All', '全部')}</option><option value="job">{t('Jobs', '工作')}</option>
+        <option value="internship">{t('Internships', '实习')}</option>
+      </select></label>
+      <button disabled={search.loading}>{t('Search vacancies', '搜索职位')}</button>
+    </form>
+    <RequestState {...search} retry={search.reload} />
+    {search.data?.availability === 'not_configured' && <p>{t('Live vacancy search is unavailable. You can still track a job by its link.', '实时职位搜索暂不可用，你仍可通过链接跟踪职位。')}</p>}
+    {search.data?.availability === 'available' && !search.data.vacancies.length && <p>{t('No vacancies match these filters.', '没有符合筛选条件的职位。')}</p>}
+    <ul className="career-demo-results">{search.data?.vacancies.map((item) => <li key={item.provider + ':' + item.external_id}>
+      <h3><ExternalLink url={item.url}>{item.title}</ExternalLink></h3>
+      <p>{[item.employer, item.location, item.provider].filter(Boolean).join(' · ')}</p>
+      {!user.is_guest && httpsLink(item.url) && <button disabled={mutation.busy} onClick={() => save({
+        url: item.url, title: item.title, employer: item.employer, location: item.location
+      })}>{t('Save vacancy', '保存职位')}</button>}
+    </li>)}</ul>
+    {search.data?.next_cursor && <button disabled={paging.busy} onClick={() => paging.run(async (request) => {
+      const next = await request(endpoint + '/search?' + new URLSearchParams({ ...query, language: locale, cursor: search.data.next_cursor }))
+      const unique = new Map([...search.data.vacancies, ...next.vacancies].map((item) => [item.provider + ':' + item.external_id, item]))
+      search.setData({ ...next, vacancies: [...unique.values()] })
+    })}>{t('Load more vacancies', '加载更多职位')}</button>}
+    <RequestState error={paging.error} />
+    <h2>{t('Saved jobs and applications', '已保存的职位与申请')}</h2>
+    {user.is_guest ? <Link to="/signup">{t('Create an account to track jobs.', '创建账户以跟踪职位。')}</Link> : <>
+      <form className="connected-form" onSubmit={(event) => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const fields = new FormData(form)
+        const url = httpsLink(fields.get('url'))
+        if (!url) {
+          const field = form.elements.namedItem('url')
+          field.setCustomValidity(t('Enter an HTTPS link without credentials.', '请输入不含凭据的 HTTPS 链接。'))
+          field.reportValidity()
+          return
+        }
+        save({ url, title: fields.get('title').trim() }, form)
+      }}>
+        <label>{t('Job link (HTTPS)', '职位链接（HTTPS）')}<input name="url" type="url" pattern="https://.+" maxLength={2048} required
+          onInput={(event) => event.currentTarget.setCustomValidity('')} /></label>
+        <label>{t('Job title', '职位名称')}<input name="title" maxLength={200} required /></label>
+        <button disabled={mutation.busy}>{t('Save job link', '保存职位链接')}</button>
+      </form>
+      <MutationStatus mutation={mutation} />
+      <RequestState {...saved} retry={saved.reload} />
+      {saved.data?.jobs.length === 0 && <p>{t('No saved jobs yet.', '暂无已保存职位。')}</p>}
+      <ul className="career-demo-results">{saved.data?.jobs.map((job) => <SavedJob key={job.id} job={job} update={update} busy={mutation.busy} />)}</ul>
+      {saved.data?.next_offset != null && <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
+        const next = await request(endpoint + '/saved?offset=' + saved.data.next_offset)
+        saved.setData({ ...next, jobs: [...saved.data.jobs, ...next.jobs] })
+      })}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
+    </>}
+  </DemoPanel>
+}

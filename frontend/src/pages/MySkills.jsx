@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Award, ClipboardCheck, Layers, Plus } from 'lucide-react'
+import SkillComparison from '../components/my-skills/SkillComparison'
 import MySkillsNavigation from '../components/my-skills/MySkillsNavigation'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
@@ -129,7 +130,9 @@ function SkillProfile() {
           </div>
         </li>)}</ul>
       </section>
+      <SkillComparison skills={skills} />
       <section className="skill-profile__panel">
+        <Link to="/learning-hub?view=practice">{t('Browse practical challenges', '浏览实践挑战')}</Link>
         <h2>{t('Skill Assessment', '技能评估')}</h2>
         <p>{t('Practical challenges track submissions and feedback separately. A challenge submission does not assign a skill rating.',
           '实践挑战单独记录提交和反馈。提交挑战不会自动授予技能评级。')}</p>

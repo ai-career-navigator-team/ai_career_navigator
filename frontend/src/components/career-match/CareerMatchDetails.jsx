@@ -32,6 +32,15 @@ export default function CareerMatchDetails({ data }) {
   }
   return <>
     <MatchSection title={t('Career directions', '职业方向')} items={namedMatches(data.directions)} />
+    <MatchSection title={t('Academic fields to explore', '可探索的大学专业方向')}
+      items={data.academic_directions?.map((field) => ({
+        id: field.slug,
+        title: field.title,
+        description: field.summary,
+        evidence: field.match_basis === 'career_direction'
+          ? t('Suggested from your broader career direction.', '根据你的较广泛职业方向推荐。')
+          : t('Related professions: ', '相关职业：') + field.related_professions.map(({ title }) => title).join(t(', ', '、'))
+      }))} />
     <MatchSection title={t('Specializations', '专业方向')} items={namedMatches(data.specializations)} />
     <MatchSection title={t('Reported strengths and interests', '已报告的优势与兴趣')}
       items={personalization?.strengths?.map((text) => ({ description: text }))} />
