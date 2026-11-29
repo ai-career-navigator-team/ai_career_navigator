@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CircleCheck } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { assessmentResultsPath } from './assessmentResultsRoute'
 import { useUser } from '../../../context/UserContext'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
 
@@ -63,7 +64,7 @@ function CompletionRecord({ workspaceId, sessionId }) {
       </dl>
       <Link
         className="career-test-completion-button"
-        to={`/career-test/assessment/results/${encodeURIComponent(record.session.id)}`}
+        to={assessmentResultsPath(record.session.id)}
       >
         View Results <ArrowRight size={16} aria-hidden="true" />
       </Link>

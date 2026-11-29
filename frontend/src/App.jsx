@@ -81,6 +81,10 @@ const router = createBrowserRouter([
         path: 'profile',
         lazy: async () => ({ Component: (await import('./components/career-test/profile/CareerProfile')).default })
       },
+      ...(import.meta.env.DEV ? [{
+        path: 'profile-preview/:scenario?',
+        lazy: async () => ({ Component: (await import('./components/career-test/profile/CareerProfilePreview')).default })
+      }] : []),
       {
         path: 'guidance',
         lazy: async () => ({ Component: (await import('./components/career-test/guidance/CareerGuidance')).default })

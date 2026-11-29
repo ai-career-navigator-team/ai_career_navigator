@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { createServer } from 'vite'
+
+const server = await createServer({ configFile: false, server: { middlewareMode: true, ws: false } })
+after(() => server.close())
+const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles }, { assessmentResultsPath }] = await Promise.all([
+  server.ssrLoadModule('/src/services/careerProfile/careerProfilePreviewAdapter.js'),
+  server.ssrLoadModule('/src/services/careerProfile/careerProfileService.js'),
+  server.ssrLoadModule('/src/services/careerProfile/careerProfileComparison.js'),
+  server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js')
+])
+
+test('the shared Results boundary projects the five validated sections without exposing underlying assessment records', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('complete')
+  const result = await service.current(workspaceId)
+  assert.equal(result.status, 'ready')
+  assert.equal(result.profile.partial, false)
+  assert.equal(Object.keys(result.profile.sections).length, 5)
+  assert.equal(result.profile.sections.riasecProfile.scores.realistic, 0)
+  assert.equal(result.retake.canStart(), true)
+  assert.doesNotMatch(JSON.stringify(result), /Isolated profile fixture answer|isolated-career-profile-demo|profile-analysis-0|questionSet":/)
+  assert.equal(assessmentResultsPath('a/b + c'), '/career-test/assessment/results/a%2Fb%20%2B%20c')
+})
+
+test('history ordering is deterministic and current never silently substitutes older analysis', async () => {
+  const entries = [{ sessionId: 'b', completedAt: '2026-01-06T00:00:00Z' },
+    { sessionId: 'a', completedAt: '2026-01-06T00:00:00Z' }, { sessionId: 'c', completedAt: '2026-01-01T00:00:00Z' }]
+  const requested = []
+  const service = createCareerProfileService({
+    isWorkspaceActive: owner => owner === 'active',
+    listCompleted: async () => ({ assessments: entries, incompatibleCount: 1 }),
+    results: { async retrieve(_owner, id) { requested.push(id); return { status: 'unavailable' } } }
+  })
+  const response = await service.current('active')
+  assert.equal(response.selected.sessionId, 'a')
+  assert.deepEqual(response.history.entries.map(item => item.sessionId), ['a', 'b', 'c'])
+  assert.equal(response.history.incompatibleCount, 1)
+  assert.equal(response.status, 'unavailable')
+  assert.deepEqual(requested, ['a'])
+  assert.deepEqual(entries.map(item => item.sessionId), ['b', 'a', 'c'])
+})
+
+test('historical retrieval compares only recognized compatible dimensions and retains chronological gaps', async () => {
+  const preview = createCareerProfilePreview('compatible')
+  const { service, workspaceId } = preview
+  const { entries } = await service.history(workspaceId)
+  const ids = entries.map(entry => entry.sessionId)
+  const comparison = await service.compare(workspaceId, ids[2], ids[0])
+  assert.equal(comparison.status, 'comparable')
+  assert.deepEqual(comparison.scores[0], { id: 'realistic', before: 0, after: 2 })
+  assert.equal(compareCareerProfiles(comparison.left.profile, comparison.right.profile).status, 'incompatible')
+  assert.equal((await service.compare(workspaceId, ids[0], ids[0])).status, 'same-assessment')
+  assert.equal((await service.retrieve(workspaceId, 'different-session')).reason, 'missing-record')
+  const incompatible = createCareerProfilePreview('incompatible')
+  assert.equal((await incompatible.service.compare(incompatible.workspaceId, ids[2], ids[0])).status, 'incompatible')
+  const gaps = createCareerProfilePreview('gaps')
+  const evolution = await gaps.service.evolution(gaps.workspaceId, ids)
+  assert.deepEqual(evolution.points.map(point => point.sessionId), [...ids].reverse())
+  assert.deepEqual(evolution.points.map(point => point.scores.realistic), [0, null, 2])
+  assert.ok(evolution.points.every(point => point.scores.investigative === null))
+  assert.equal(evolution.points[1].status, 'unavailable')
+})
+
+test('partial, empty, incompatible, failed and unauthorized states preserve their distinctions', async () => {
+  const current = scenario => {
+    const { service, workspaceId } = createCareerProfilePreview(scenario)
+    return service.current(workspaceId)
+  }
+  assert.equal((await current('partial')).profile.partial, true)
+  assert.equal((await current('missing-riasec')).profile.sections.riasecProfile, null)
+  assert.equal((await current('empty')).status, 'empty')
+  assert.equal((await current('unavailable')).status, 'unavailable')
+  assert.equal((await current('unauthorized')).reason, 'workspace-unavailable')
+  const retry = createCareerProfilePreview('failure')
+  assert.equal((await retry.service.current(retry.workspaceId)).reason, 'storage-failure')
+  assert.equal((await retry.service.current(retry.workspaceId)).status, 'ready')
+  const incompatible = createCareerProfileService({
+    isWorkspaceActive: () => true,
+    listCompleted: async () => ({ assessments: [], incompatibleCount: 1 })
+  })
+  assert.equal((await incompatible.current('active')).status, 'incompatible')
+})
+
+test('revocation or cancellation during retrieval prevents returning private history or live actions', async () => {
+  let active = true
+  let finish
+  const service = createCareerProfileService({
+    isWorkspaceActive: owner => owner === 'active' && active,
+    listCompleted: async () => new Promise(resolve => { finish = resolve })
+  })
+  const delayed = service.history('active')
+  active = false
+  finish({ assessments: [{ sessionId: 'private' }], incompatibleCount: 0 })
+  assert.deepEqual(await delayed, { status: 'failed', reason: 'workspace-unavailable', retryable: false })
+  const controller = new AbortController()
+  active = true
+  const aborted = service.history('active', controller.signal)
+  controller.abort()
+  finish({ assessments: [], incompatibleCount: 0 })
+  await assert.rejects(aborted, { name: 'AbortError' })
+  const preview = createCareerProfilePreview('draft')
+  assert.equal((await preview.service.history('foreign')).reason, 'workspace-unavailable')
+  assert.equal((await preview.retakeRepository.getLatest(preview.workspaceId)).status, 'in_progress')
+  assert.equal(await preview.retakeRepository.getLatest('foreign'), undefined)
+})
+
+test('invalid current analysis keeps the verified identity and independent Retake eligibility', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('invalid')
+  const response = await service.current(workspaceId)
+  assert.equal(response.reason, 'invalid-analysis')
+  assert.equal(response.profile, undefined)
+  assert.equal(response.selected.sessionId, response.history.entries[0].sessionId)
+  assert.equal(response.retake.canStart(), true)
+})
+
+test('comparison leaves absent and out-of-range dimensions out of the numeric result', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('compatible')
+  const { entries } = await service.history(workspaceId)
+  const [a, b] = await Promise.all(entries.slice(0, 2).map(entry => service.retrieve(workspaceId, entry.sessionId)))
+  const scale = () => ({ unit: 'points', min: 0, max: 3 })
+  assert.deepEqual(compareCareerProfiles(a.profile, b.profile, scale).scores.map(({ id }) => id), ['realistic'])
+  delete b.profile.sections.riasecProfile.scores.realistic
+  assert.equal(compareCareerProfiles(a.profile, b.profile, scale).status, 'no-shared-scores')
+})

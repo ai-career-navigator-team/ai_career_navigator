@@ -26,7 +26,7 @@ export function createAssessmentResultsService(adapter, {
 
   return {
     isAuthorized: isWorkspaceActive,
-    async retrieve(workspaceId, sessionId, signal) {
+    async retrieve(workspaceId, sessionId, signal, project = createAssessmentResultsViewModel) {
       if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable', Boolean(workspaceId))
       let completed
       try {
@@ -48,7 +48,7 @@ export function createAssessmentResultsService(adapter, {
       const invalidAnalysis = () => ({ ...failed('invalid-analysis'), retake })
 
       function withViewModel(status, analysis) {
-        const viewModel = createAssessmentResultsViewModel(completed, status, analysis, { demonstration })
+        const viewModel = project(completed, status, analysis, { demonstration })
         return {
           status,
           viewModel,

@@ -208,6 +208,23 @@ export const assessmentRepository = {
     const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
     return record?.status === 'completed' ? validateCompletedAssessment(record, workspaceId, sessionId) : undefined
   },
+  async listCompleted(workspaceId, signal) {
+    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId), signal)
+    const assessments = []
+    let incompatibleCount = 0
+    for (const record of records) {
+      if (record.status !== 'completed') continue
+      try {
+        const { session, completedAt, progress } = validateCompletedAssessment(record, workspaceId, record.session.id)
+        const { id: sessionId, schemaVersion, frameworkVersion, questionSetVersion } = session
+        assessments.push({ sessionId, completedAt, ...progress, schemaVersion, frameworkVersion, questionSetVersion })
+      } catch (error) {
+        if (!(error instanceof IncompatibleAssessmentCompletionError)) throw error
+        incompatibleCount++
+      }
+    }
+    return { assessments, incompatibleCount }
+  },
   async get(workspaceId, sessionId) {
     const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
     return record?.status === 'replaced' ? undefined : record

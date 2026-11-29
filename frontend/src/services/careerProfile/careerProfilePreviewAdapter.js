@@ -1,0 +1,98 @@
+import { createPreviewAssessment } from '../assessment/assessmentPreviewAdapter'
+import { AssessmentDraftChangedError, validateCompletedAssessment } from '../assessment/assessmentRepository'
+import { createAssessmentResultsService } from '../assessment/assessmentResultsService'
+import { createCareerProfileService } from './careerProfileService'
+
+const workspaceId = 'isolated-career-profile-demo'
+const scenarios = new Set([
+  'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
+  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure'
+])
+
+export function createCareerProfilePreview(scenario) {
+  if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
+
+  const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
+    length: ['history', 'compatible', 'incompatible', 'gaps'].includes(scenario) ? 3 : 1
+  }, (_, index) => {
+    const completedAt = `2026-01-0${index + 2}T12:00:00Z`
+    const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
+    return validateCompletedAssessment({
+      completionVersion: 1, status: 'completed', workspaceId, session, completedAt,
+      answers: session.questions.map(q => [q.id, q.type === 'open_ended' ? 'Isolated profile fixture answer' : [q.options[0].id]])
+    }, workspaceId, session.id)
+  })
+  const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized'
+  const metadata = (sessionId, versions) => {
+    const index = records.findIndex(record => record.session.id === sessionId)
+    const unavailable = scenario === 'unavailable' || (scenario === 'gaps' && index === 1)
+    const base = { sessionId, ...versions, schemaVersion: '1' }
+    return unavailable ? { ...base, status: 'unavailable' } : {
+      ...base, status: 'ready', resultId: `profile-analysis-${index}`,
+      methodologyVersion: scenario === 'incompatible' && index === 0 ? 'profile-fixture-alternate' : 'profile-fixture-v1',
+      createdAt: records[index].completedAt, completedAt: records[index].completedAt
+    }
+  }
+  let failOnce = scenario === 'failure'
+  let statusReads = 0
+  const results = createAssessmentResultsService({
+    async getStatus(sessionId, versions) {
+      const details = metadata(sessionId, versions)
+      const status = scenario === 'pending' && ['pending', 'processing'][statusReads++]
+      return status ? { ...details, status } : details
+    },
+    async getResults(sessionId, versions) {
+      const index = records.findIndex(record => record.session.id === sessionId)
+      const sections = {
+        careerPersonality: { summary: scenario === 'multilingual'
+          ? 'ملف مهني توضيحي. Synthetic multilingual example. 日本語のプロフィール。 '.repeat(8).trim()
+          : 'Synthetic profile for someone who enjoys practical tasks.' },
+        interestsAndStrengths: { interests: ['Systems design'], strengths: ['Structured problem-solving'] },
+        workPreferences: { environments: ['Collaborative teams'], collaboration: ['Shared problem-solving'] },
+        aiInsights: { summary: 'Synthetic insight about preferences for practical work.' }
+      }
+      if (scenario !== 'missing-riasec') sections.riasecProfile = {
+        methodology: 'profile-fixture-axis',
+        scores: { realistic: index, ...(scenario !== 'gaps' && { investigative: 4 }) }
+      }
+      if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
+      return { ...metadata(sessionId, versions), sections: scenario === 'partial' ? { careerPersonality: sections.careerPersonality } : sections }
+    }
+  }, {
+    readCompleted: async (owner, id) => owner === workspaceId ? records.find(record => record.session.id === id) : undefined,
+    isWorkspaceActive, demonstration: true
+  })
+  const service = createCareerProfileService({
+    results, isWorkspaceActive,
+    async listCompleted() {
+      if (failOnce) {
+        failOnce = false
+        throw new Error('Synthetic history read failure')
+      }
+      return { assessments: records.map(({ session, completedAt, progress }) => ({
+        sessionId: session.id, completedAt, ...progress, schemaVersion: session.schemaVersion,
+        frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion
+      })), incompatibleCount: 0 }
+    },
+    resolveScale: (version, methodology) => ['profile-fixture-v1', 'profile-fixture-alternate'].includes(version) &&
+      methodology === 'profile-fixture-axis' ? { unit: 'synthetic points', min: 0, max: 5 } : undefined
+  })
+
+  function makeDraft(session) {
+    return {
+      draftVersion: 1, workspaceId, status: 'in_progress', session, questionIndex: 0,
+      currentQuestionId: session.questions[0].id, updatedAt: session.createdAt, answers: []
+    }
+  }
+  let draft = scenario === 'draft' ? makeDraft(createPreviewAssessment('profile-fixture-draft', '2026-01-06T12:00:00Z')) : undefined
+  const retakeRepository = {
+    async getLatest(owner) { return isWorkspaceActive(owner) ? draft : undefined },
+    async startRetake(owner, source, session, expected, signal) {
+      signal.throwIfAborted()
+      if (!isWorkspaceActive(owner) || !records.some(record => record.session.id === source)) throw new Error('Preview unavailable')
+      if (expected !== draft) throw new AssessmentDraftChangedError()
+      draft = makeDraft(session)
+    }
+  }
+  return { workspaceId, service, retakeRepository }
+}
