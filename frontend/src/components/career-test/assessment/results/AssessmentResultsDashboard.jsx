@@ -3,6 +3,7 @@ import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, RotateCcw, Sparkles
 
 import { assessmentResponseLabels } from '../../../../services/assessment/assessmentResponseDistribution'
 import AssessmentResultsDownload from './AssessmentResultsDownload'
+import { resolveCareerDestination } from '../../../../services/assessment/careerDestination'
 import CareerRecommendationDetails, { CareerMatchBadge } from './CareerRecommendationDetails'
 
 function ResultsSection({ id, title, icon: Icon, children }) {
@@ -14,7 +15,7 @@ function ResultsSection({ id, title, icon: Icon, children }) {
   )
 }
 
-export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport, retakeAction }) {
+export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport, retakeAction, careerIntegration, canExplore }) {
   const { profileSummary, responseDistribution, careerRecommendations, aiInsight } = viewModel
   const [selection, setSelection] = useState(null)
   if (selection && selection.model !== viewModel) setSelection(null)
@@ -79,7 +80,11 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
                       type="button"
                       aria-label={title}
                       aria-haspopup="dialog"
-                      onClick={event => setSelection({ careerId, model: viewModel, trigger: event.currentTarget })}
+                      onClick={event => {
+                        const trigger = event.currentTarget
+                        trigger.focus({ preventScroll: true })
+                        setSelection({ careerId, model: viewModel, trigger })
+                      }}
                     >
                       <ChevronRight size={16} aria-hidden="true" />
                     </button>
@@ -112,6 +117,16 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
           recommendation={selectedCareer}
           trigger={selection.trigger}
           onDismiss={() => setSelection(null)}
+          canExplore={typeof careerIntegration?.open === 'function' &&
+            resolveCareerDestination(selectedCareer.careerId, careerIntegration).status === 'available' && canExplore?.()}
+          onExplore={() => {
+            if (typeof careerIntegration?.open !== 'function' || !canExplore?.()) return false
+            const destination = resolveCareerDestination(selectedCareer.careerId, careerIntegration)
+            if (destination.status !== 'available') return false
+            setSelection(null)
+            careerIntegration.open(destination.careerId)
+            return true
+          }}
         />
       )}
     </section>

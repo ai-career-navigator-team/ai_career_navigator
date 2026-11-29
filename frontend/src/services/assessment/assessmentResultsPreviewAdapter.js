@@ -6,7 +6,7 @@ import { createAssessmentResultsService } from './assessmentResultsService'
 const workspaceId = 'isolated-results-demo'
 export const resultsPreviewScenarios = Object.freeze([
   'complete', 'partial', 'missing-profile', 'missing-insight', 'empty-recommendations',
-  'no-match-percentages', 'no-likert-answers', 'mixed-types', 'long-content'
+  'no-match-percentages', 'no-likert-answers', 'mixed-types', 'long-content', 'career-integration'
 ])
 
 export function createResultsPreview(scenario) {
@@ -92,6 +92,38 @@ export function createResultsPreview(scenario) {
     })
   }
 
+  // The simulation uses an independent catalog. No ID here is a production mapping.
+  const catalog = new Map([
+    ['simulation-design-a', 'Synthetic record A · research'],
+    ['simulation-design-b', 'Synthetic record B · accessibility']
+  ])
+  const simulatedIds = new Map([
+    ['demo-explore-a', 'simulation-design-a'],
+    ['demo-explore-b', 'simulation-design-b'],
+    ['demo-explore-no-record', 'simulation-missing']
+  ])
+  const careerPreview = scenario === 'career-integration' ? {
+    resolve(careerId) {
+      if (careerId === 'demo-explore-no-route') return { status: 'route-unavailable' }
+      const sharedId = simulatedIds.get(careerId)
+      if (!sharedId) return { status: 'missing-id' }
+      if (!catalog.has(sharedId)) return { status: 'record-not-found' }
+      return { status: 'available', careerId: sharedId }
+    },
+    getRecord(careerId) {
+      return catalog.get(careerId)
+    }
+  } : undefined
+  if (careerPreview) {
+    sections.careerRecommendations = [
+      { careerId: 'demo-explore-a', title: 'Design Specialist', shortDescription: 'Synthetic recommendation A for research.' },
+      { careerId: 'demo-explore-b', title: 'Design Specialist', shortDescription: 'Synthetic recommendation B for accessibility.' },
+      { careerId: 'demo-explore-no-id', title: 'Synthetic example without a shared identifier' },
+      { careerId: 'demo-explore-no-route', title: 'Synthetic example without a destination route' },
+      { careerId: 'demo-explore-no-record', title: 'Synthetic example without a catalog record' }
+    ]
+  }
+
   const service = createAssessmentResultsService({
     getStatus: async () => metadata,
     getResults: async () => ({ ...metadata, sections })
@@ -125,5 +157,5 @@ export function createResultsPreview(scenario) {
     }
   }
 
-  return { service, sessionId, workspaceId, retakeRepository }
+  return { service, sessionId, workspaceId, retakeRepository, careerPreview }
 }

@@ -652,3 +652,25 @@ test('the isolated Retake preview replaces only its confirmed draft and refuses 
   assert.equal((await demo.service.retrieve(demo.workspaceId, demo.sessionId)).status, 'ready')
   assert.equal(await drafts.getLatest(demo.workspaceId), after)
 })
+
+test('career destination resolution requires an explicit contract and matches stable IDs with duplicate titles', async () => {
+  const { resolveCareerDestination } = await server.ssrLoadModule('/src/services/assessment/careerDestination.js')
+  const demo = fixture.createResultsPreview('career-integration')
+  const response = await demo.service.retrieve(demo.workspaceId, demo.sessionId)
+  const recommendations = response.viewModel.careerRecommendations
+  assert.equal(recommendations[0].title, recommendations[1].title)
+  const original = structuredClone(response.viewModel)
+  const resolve = id => resolveCareerDestination(id, demo.careerPreview)
+  assert.deepEqual(recommendations.map(item => resolve(item.careerId).status),
+    ['available', 'available', 'missing-id', 'route-unavailable', 'record-not-found'])
+  assert.notEqual(resolve(recommendations[0].careerId).careerId, resolve(recommendations[1].careerId).careerId)
+  assert.equal(resolve(recommendations[0].title).status, 'missing-id')
+  assert.equal(resolveCareerDestination(recommendations[0].careerId).status, 'route-unavailable')
+  for (const invalid of [null, '', '../design', 'https://example.com', '//example.com', 'simulation-design-a?return=//example.com']) {
+    assert.notEqual(resolve(invalid).status, 'available')
+    assert.equal(demo.careerPreview.getRecord(invalid), undefined)
+  }
+  assert.deepEqual(response.viewModel, original)
+  assert.equal((await demo.service.retrieve(owner, demo.sessionId)).canExport, undefined)
+  assert.equal((await demo.service.retrieve(demo.workspaceId, 'different-session')).canExport, undefined)
+})

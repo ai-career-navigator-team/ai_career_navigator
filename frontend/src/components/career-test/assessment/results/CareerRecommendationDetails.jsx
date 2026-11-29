@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react'
-import { BriefcaseBusiness, CircleArrowUp, Sparkles, X } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, CircleArrowUp, Sparkles, X } from 'lucide-react'
 
 export function CareerMatchBadge({ percentage }) {
   if (percentage === undefined) return null
@@ -12,8 +12,11 @@ function isBackdropPoint(event) {
   return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom
 }
 
-export default function CareerRecommendationDetails({ recommendation, trigger, onDismiss }) {
+export default function CareerRecommendationDetails({ recommendation, trigger, onDismiss, canExplore = false, onExplore }) {
   const titleId = useId()
+  const unavailableId = useId()
+  const exploring = useRef(false)
+  const exploreRef = useRef(null)
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
   const footerRef = useRef(null)
@@ -36,10 +39,15 @@ export default function CareerRecommendationDetails({ recommendation, trigger, o
     }
   }, [trigger])
 
+  function dismiss() {
+    exploring.current = true
+    onDismiss()
+  }
+
   function containTab(event) {
     if (event.key !== 'Tab') return
     const first = closeRef.current
-    const last = footerRef.current
+    const last = canExplore ? exploreRef.current : footerRef.current
     if ((event.shiftKey && event.target === first) || (!event.shiftKey && event.target === last)) {
       event.preventDefault()
       const target = event.shiftKey ? last : first
@@ -52,18 +60,18 @@ export default function CareerRecommendationDetails({ recommendation, trigger, o
       className="career-test-recommendation-dialog"
       ref={dialogRef}
       aria-labelledby={titleId}
-      onCancel={event => { event.preventDefault(); onDismiss() }}
+      onCancel={event => { event.preventDefault(); dismiss() }}
       onKeyDown={containTab}
       onPointerDown={event => { backdropPress.current = isBackdropPoint(event) }}
       onClick={event => {
-        if (backdropPress.current && isBackdropPoint(event)) onDismiss()
+        if (backdropPress.current && isBackdropPoint(event)) dismiss()
         backdropPress.current = false
       }}
     >
       <div className="career-test-recommendation-dialog-layout">
         <header>
           <h2 id={titleId}>Career Recommendation Details</h2>
-          <button type="button" ref={closeRef} aria-label="Close career recommendation details" onClick={onDismiss}>
+          <button type="button" ref={closeRef} aria-label="Close career recommendation details" onClick={dismiss}>
             <X size={20} aria-hidden="true" />
           </button>
         </header>
@@ -106,8 +114,23 @@ export default function CareerRecommendationDetails({ recommendation, trigger, o
             ) : <p>Development areas are not available yet.</p>}
           </section>
         </div>
-        <footer className="career-test-save-exit-actions">
-          <button className="career-test-completion-button" type="button" ref={footerRef} onClick={onDismiss}>Close</button>
+        <footer className="career-test-recommendation-actions">
+          <button className="career-test-completion-button" type="button" ref={footerRef} onClick={dismiss}>Close</button>
+          <button
+            className="career-test-completion-button career-test-recommendation-explore"
+            type="button"
+            ref={exploreRef}
+            disabled={!canExplore}
+            aria-describedby={!canExplore ? unavailableId : undefined}
+            onClick={() => {
+              if (exploring.current || !dialogRef.current?.open || !canExplore) return
+              exploring.current = true
+              if (!onExplore()) exploring.current = false
+            }}
+          >
+            Explore Career <ArrowRight size={16} aria-hidden="true" />
+          </button>
+          {!canExplore && <p id={unavailableId}>Career details are not available yet.</p>}
         </footer>
       </div>
     </dialog>

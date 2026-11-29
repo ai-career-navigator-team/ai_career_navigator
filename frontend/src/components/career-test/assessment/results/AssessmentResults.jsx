@@ -12,7 +12,7 @@ export default function AssessmentResults() {
   return <ResultsRequest key={JSON.stringify([workspaceId, sessionId])} workspaceId={workspaceId} sessionId={sessionId} />
 }
 
-export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository }) {
+export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository, careerIntegration }) {
   const [attempt, setAttempt] = useState(0)
   const [response, setResponse] = useState(null)
   const request = useRef(null)
@@ -66,7 +66,16 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
   )
 
   if (response?.status === 'ready') {
-    return <AssessmentResultsDashboard viewModel={response.viewModel} headingRef={heading} canExport={response.canExport} retakeAction={retakeAction} />
+    return (
+      <AssessmentResultsDashboard
+        viewModel={response.viewModel}
+        headingRef={heading}
+        canExport={response.canExport}
+        retakeAction={retakeAction}
+        careerIntegration={careerIntegration}
+        canExplore={response.canExport}
+      />
+    )
   }
 
   return (

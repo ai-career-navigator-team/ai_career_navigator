@@ -1432,3 +1432,63 @@ html:has(.career-test-recommendation-dialog[open]) {
 .career-test .career-test-results-footer .career-test-completion-button:enabled {
   cursor: pointer;
 }
+
+.career-test .career-test-recommendation-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-test-recommendation-actions button:first-child {
+  border-color: var(--ct-text);
+  background: var(--ct-surface);
+  color: var(--ct-text);
+}
+
+.career-test .career-test-recommendation-actions button:enabled:hover {
+  background: var(--ct-accent);
+  color: var(--ct-text);
+}
+
+.career-test .career-test-recommendation-explore:disabled {
+  background: #f1edff;
+  color: #505a79;
+}
+
+.career-test .career-test-recommendation-actions p {
+  flex-basis: 100%;
+  text-align: end;
+  font: var(--ct-type-caption);
+}
+
+@media (max-width: 23rem) {
+  .career-test .career-test-recommendation-actions button {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-height: 18.75rem) {
+  .career-test .career-test-recommendation-dialog :is(header, footer) {
+    padding-block: 0.25rem;
+  }
+
+  .career-test .career-test-recommendation-dialog-content {
+    padding-block: 0;
+  }
+
+  .career-test .career-test-recommendation-actions button {
+    flex-basis: auto;
+  }
+}
+
+@media (max-height: 12.5rem) {
+  .career-test .career-test-recommendation-dialog {
+    overflow: auto;
+  }
+
+  .career-test .career-test-recommendation-dialog-layout {
+    display: block;
+    max-height: none;
+  }
+}
