@@ -21,7 +21,7 @@ function Tickets({ staffView }) {
 
   return <>
     <Link to={staff ? '/support' : '/support?staff=1'}>{staff ? t('My support tickets', '我的支持工单') : t('Staff queue', '支持人员队列')}</Link>
-    {!staff && <form className="connected-form" onSubmit={(event) => {
+    {!staff && <form className="connected-form app-workspace-surface" onSubmit={(event) => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       void mutation.run(async (request) => {
@@ -31,6 +31,7 @@ function Tickets({ staffView }) {
         navigate('/support/' + ticket.id)
       })
     }}>
+      <h2>{t('Send a support request', '发送支持请求')}</h2>
       <label>{t('Subject', '主题')}<input name="subject" required maxLength={160} /></label>
       <label>{t('Message', '消息')}<textarea name="message" required maxLength={4000} /></label>
       <button disabled={mutation.busy}>{t('Submit ticket', '提交工单')}</button>
@@ -40,7 +41,7 @@ function Tickets({ staffView }) {
     {list.error?.status === 403 ? <p role="alert">{t('This queue is available only to authorized support staff.', '此队列仅供授权支持人员使用。')}</p>
       : <RequestState {...list} retry={list.reload} />}
     {list.data?.tickets.length === 0 && <p>{t('No support tickets yet.', '暂无支持工单。')}</p>}
-    <ul>{list.data?.tickets.map((ticket) => <li key={ticket.id}><Link to={'/support/' + ticket.id} state={staff ? { staff: true } : undefined}>{ticket.subject}</Link>
+    <ul className="career-demo-results">{list.data?.tickets.map((ticket) => <li key={ticket.id}><Link to={'/support/' + ticket.id} state={staff ? { staff: true } : undefined}>{ticket.subject}</Link>
       {' · '}{t(...statuses[ticket.status])}</li>)}</ul>
     {list.data?.next_offset != null && <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
       const next = await request(listPath + '?offset=' + list.data.next_offset)
@@ -58,7 +59,7 @@ function Ticket({ id }) {
   return <>
     <Link to={state?.staff ? '/support?staff=1' : '/support'}>{t('Back to support', '返回支持')}</Link>
     <RequestState {...resource} retry={resource.reload} />
-    {ticket && <>
+    {ticket && <article className="app-workspace-surface">
       <h2>{ticket.subject}</h2>
       <p>{t(...statuses[ticket.status])}</p>
       <p>{ticket.message}</p>
@@ -82,11 +83,11 @@ function Ticket({ id }) {
         <MutationStatus mutation={mutation} />
       </form>}
       <h3>{t('Status history', '状态记录')}</h3>
-      <ol>{ticket.history.map((item, index) => <li key={item.created_at + index}>
+      <ol className="career-demo-results">{ticket.history.map((item, index) => <li key={item.created_at + index}>
         {t(...statuses[item.status])} · {new Date(item.created_at).toLocaleString(locale)}
         {item.message && <p>{item.message}</p>}
       </li>)}</ol>
-    </>}
+    </article>}
   </>
 }
 

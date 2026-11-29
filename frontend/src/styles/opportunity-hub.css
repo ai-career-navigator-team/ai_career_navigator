@@ -737,3 +737,23 @@
     transform: none;
   }
 }
+
+.opportunity-hub .opportunity-hub-workspace {
+  width: 100%;
+  max-width: none;
+  margin-block: 1.25rem;
+  border-color: #e0e6f2;
+}
+.opportunity-hub-workspace form,
+.opportunity-hub-workspace form fieldset { width: min(100%, 48rem); }
+.opportunity-hub-workspace form fieldset {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+  border: 0;
+  padding: 0;
+}
+.opportunity-hub-workspace form fieldset label:has([type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+}

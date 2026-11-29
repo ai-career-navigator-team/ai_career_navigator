@@ -569,3 +569,45 @@
 .skill-profile__assessment-link:hover h2 {
   text-decoration: underline;
 }
+
+.skill-comparison__form {
+  display: grid;
+  gap: .85rem;
+  justify-items: start;
+  margin-block: 1rem;
+}
+.skill-comparison__form > label:has([type="checkbox"]) {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+}
+.skill-comparison__form select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c7b1ef;
+  border-radius: 10px;
+  background: #fff;
+  color: #2a164b;
+}
+.skill-comparison__form > button {
+  padding: .65rem 1rem;
+  color: white;
+  background: #552abb;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+}
+.skill-comparison__form > button:disabled { opacity: .55; }
+.skill-comparison__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .7rem;
+  padding: 0;
+  list-style: none;
+}
+.skill-comparison__results > li {
+  padding: .8rem;
+  border: 1px solid #e4d8f8;
+  border-radius: 10px;
+  background: #fbf8ff;
+}

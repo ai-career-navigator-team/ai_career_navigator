@@ -28,16 +28,16 @@ export function SavedCareers() {
   const { user } = useSession()
   const saved = useDemoResource(user.is_guest ? null : savedEndpoint)
   const mutation = useMutation()
-  return <section className="career-demo">
-    <Link to="/career-match">{t('Back to Career Match', '返回职业匹配')}</Link>
+  return <section className="my-matches-workspace">
+    <Link className="my-matches-breadcrumbs" to="/career-match">{t('Back to Career Match', '返回职业匹配')}</Link>
     <h1>{t('Saved Careers', '已保存职业')}</h1>
     {user.is_guest ? <Link to="/signup">{t('Create an account to save careers.', '创建账户以收藏职业。')}</Link> : <>
       <RequestState {...saved} retry={saved.reload} />
       <MutationStatus mutation={mutation} />
       {saved.data?.saved_careers.length === 0 && <p>{t('No saved careers yet.', '暂无已收藏的职业。')}</p>}
-      <ul className="career-demo-results">{saved.data?.saved_careers.map(({ career }) => {
+      <ul className="my-matches-results">{saved.data?.saved_careers.map(({ career }) => {
         const { title, summary } = careerText(career, locale)
-        return <li key={career.slug}>
+        return <li className="my-matches-card" key={career.slug}>
           <h2>{title}</h2>
           {summary && <p>{summary}</p>}
           {!career.is_active && <p>{t('Retired from the catalog', '已从目录中停用')}</p>}
@@ -72,7 +72,7 @@ export function AcademicExplorer() {
     </form>
     <RequestState {...record} retry={record.reload} />
     {record.data?.academic_directions.length === 0 && <p>{t('No matching fields.', '没有匹配的领域。')}</p>}
-    <ul className="career-demo-results">{record.data?.academic_directions.map((direction) => <li key={direction.slug}>
+    <ul className="my-matches-results">{record.data?.academic_directions.map((direction) => <li className="my-matches-card" key={direction.slug}>
       <h3>{direction.title}</h3><p>{direction.summary}</p>
       <p>{direction.related_professions.map(({ title }) => title).join(t(', ', '、'))}</p>
     </li>)}</ul>

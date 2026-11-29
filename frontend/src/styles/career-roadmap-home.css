@@ -436,3 +436,32 @@
   .career-roadmap-shell .sidebar-close-button { display: flex; }
   .career-roadmap-shell .sidebar-overlay { display: block; position: fixed; inset: 0; z-index: 90; background: rgb(7 27 96 / 35%); }
 }
+
+.career-roadmap-shell--detail .career-roadmap-page {
+  min-height: auto;
+  overflow: visible;
+}
+.career-roadmap-shell--detail .career-roadmap-header { position: relative; inset: auto; }
+.career-roadmap-controls.career-demo { display: grid; gap: 1rem; max-width: min(94%, 75rem); }
+.career-roadmap-controls #roadmap-generator { scroll-margin-top: 1rem; }
+.career-roadmap-controls .roadmap-milestones {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: milestones;
+}
+.roadmap-milestones > li { counter-increment: milestones; }
+.roadmap-milestones > li h3::before {
+  content: counter(milestones);
+  display: inline-grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin-inline-end: .5rem;
+  border-radius: 50%;
+  color: #17479c;
+  background: #e1edff;
+  font-size: .85rem;
+}

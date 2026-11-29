@@ -25,7 +25,7 @@ export default function SkillComparison({ skills }) {
   return <section id="skill-comparison" className="skill-profile__panel">
     <h2>{t('Compare skills with a profession', '比较职业所需技能')}</h2>
     <RequestState {...catalog} retry={catalog.reload} />
-    <form className="connected-form" onSubmit={(event) => {
+    <form className="connected-form skill-comparison__form" onSubmit={(event) => {
       event.preventDefault()
       if (!selection) return
       const context = includeAi ? resumeContext(resume) : {}
@@ -58,7 +58,7 @@ export default function SkillComparison({ skills }) {
         : result.prioritized_gaps.length === 0 && <p>{t('No gaps in this comparison.', '此比较中没有发现技能差距。')}</p>}
       {result.guidance.recommendations.length > 0 && <p>{result.guidance.status === 'ai' ? t('AI practice suggestions', 'AI 练习建议')
         : t('Rule-based suggestions', '基于规则的建议')}</p>}
-      <ul>{result.prioritized_gaps.map((gap) => <li key={gap.key}>
+      <ul className="skill-comparison__results">{result.prioritized_gaps.map((gap) => <li key={gap.key}>
         <strong>{gap.name}</strong>
         <p>{gap.current_level == null ? t('No level recorded', '尚未记录等级') : t(`Current level: ${gap.current_level}/5`, `当前等级：${gap.current_level}/5`)}</p>
         <p>{result.guidance.recommendations.find((item) => item.skill_key === gap.key)?.action}</p>

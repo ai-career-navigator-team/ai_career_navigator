@@ -1,8 +1,9 @@
 import PersonalLibrary from '../components/learning-hub/PersonalLibrary'
 import { useEffect, useState } from 'react'
+import { BookOpen, Check, Clock3, Code2 } from 'lucide-react'
 import LearningHubHome from '../features/learning-hub/LearningHubHome'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
+import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
 import { pathId, useMutation } from '../components/connected/requests'
@@ -26,9 +27,9 @@ function ChallengeDetail({ id }) {
   const attempt = submission.data?.submission ?? null
 
   return <>
-    <Link to="/learning-hub?view=practice">{t('Back to practice', '返回实践练习')}</Link>
+    <Link className="learning-workspace__back" to="/learning-hub?view=practice">{t('Back to practice', '返回实践练习')}</Link>
     <RequestState {...resource} retry={resource.reload} />
-    {challenge && <>
+    {challenge && <article className="learning-surface learning-challenge">
       <h2>{challenge.title}</h2>
       <p>{challenge.description}</p>
       <p>{challenge.instructions}</p>
@@ -73,21 +74,18 @@ function ChallengeDetail({ id }) {
           )}>{t('Request feedback', '请求反馈')}</button>}
         </>}
       </>}
-    </>}
+    </article>}
     <MutationStatus mutation={mutation} />
   </>
 }
 
-function Library() {
+function Library({ mode }) {
   const { t, locale } = useLocale()
   const { user } = useSession()
-  const [params, setParams] = useSearchParams()
-  const view = params.get('view')
-  const mode = ['saved', 'completed', 'practice', 'scheduled'].includes(view) ? view : 'catalog'
-  const setMode = (value) => setParams(value === 'catalog' ? {} : { view: value })
   const [field, setField] = useState('')
   const [query, setQuery] = useState('')
   const [profession, setProfession] = useState('')
+  const [visible, setVisible] = useState(18)
   const careers = useDemoResource('/api/careers?view=picker')
   const filters = new URLSearchParams({ language: locale, ...(profession ? { profession_slug: profession } : {}) })
   const reference = useDemoResource('/api/learning/resources?' + filters)
@@ -112,25 +110,24 @@ function Library() {
     (!query.trim() || item.title.toLowerCase().includes(query.trim().toLowerCase())))
 
   return <>
-    <div className="connected-tools">
-      {[
-        ['catalog', t('Catalog', '资源目录')], ['saved', t('Saved resources', '已保存资源')],
-        ['completed', t('Completed resources', '已完成资源')], ['scheduled', t('Scheduled reminders', '已安排的提醒')], ['practice', t('Practical Challenges', '实践挑战')]
-      ].filter(([id]) => !user.is_guest || ['catalog', 'practice'].includes(id)).map(([id, label]) =>
-        <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
-    </div>
+    {!user.is_guest && mode === 'completed' && <Link className="learning-workspace__back" to="/learning-hub?view=scheduled">
+      <Clock3 size={17} aria-hidden="true" /> {t('Scheduled reminders', '已安排的提醒')}
+    </Link>}
+    {!user.is_guest && mode === 'scheduled' && <Link className="learning-workspace__back" to="/learning-hub?view=completed">
+      <Check size={17} aria-hidden="true" /> {t('Completed resources', '已完成资源')}
+    </Link>}
     {mode === 'scheduled' && <p>{t('To receive scheduled reminders, enable Learning Reminders in Settings.', '请在设置中启用学习提醒，以接收已安排的提醒。')}{' '}
       <Link to="/settings">{t('Open Settings', '打开设置')}</Link></p>}
-    <div className="connected-tools connected-filters">
-      <label>{t('Career field', '职业领域')} <select value={field} onChange={(event) => { setField(event.target.value); setProfession('') }}>
+    <div className="learning-surface connected-filters">
+      <label>{t('Career field', '职业领域')} <select value={field} onChange={(event) => { setField(event.target.value); setProfession(''); setVisible(18) }}>
         <option value="">{t('All fields', '所有领域')}</option>
         {fields.map((item) => <option key={item} value={item}>{careerFieldLabel(item, locale)}</option>)}
       </select></label>
-      <label>{t('Profession', '职业')} <select value={profession} disabled={!careers.data} onChange={(event) => setProfession(event.target.value)}>
+      <label>{t('Profession', '职业')} <select value={profession} disabled={!careers.data} onChange={(event) => { setProfession(event.target.value); setVisible(18) }}>
         <option value="">{t('All professions', '所有职业')}</option>
         {professions.map(({ slug, title }) => <option key={slug} value={slug}>{title}</option>)}
       </select></label>
-      <label>{t('Search', '搜索')} <input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+      <label>{t('Search', '搜索')} <input value={query} onChange={(event) => { setQuery(event.target.value); setVisible(18) }} /></label>
     </div>
     <RequestState {...careers} retry={careers.reload} />
     <RequestState {...reference} retry={reference.reload} />
@@ -139,17 +136,20 @@ function Library() {
     {mode === 'practice' ? <>
       <RequestState {...practice} retry={practice.reload} />
       {tasks?.length === 0 && <p>{t('No matching challenges.', '没有匹配的挑战。')}</p>}
-      <ul className="career-demo-results">{tasks?.map((task) => <li key={task.id}><Link to={'/learning-hub/' + task.id}>{task.title}</Link><p>{task.description}</p>
+      <ul className="learning-record-grid">{tasks?.slice(0, visible).map((task) => <li className="learning-surface learning-record" key={task.id}>
+        <span className="learning-hub-icon"><Code2 size={23} aria-hidden="true" /></span>
+        <h3><Link to={'/learning-hub/' + task.id}>{task.title}</Link></h3><p>{task.description}</p>
         {task.match_basis && <p>{task.match_basis === 'shared_skill' ? t('Related skills practice', '相关技能练习') : t('Related career-field practice', '相关职业领域练习')}</p>}
       </li>)}</ul>
     </> : <>
       {entries?.length === 0 && !progress.loading && !progress.error && <p>{t('No matching resources.', '没有匹配的资源。')}</p>}
-      <ul className="career-demo-results">{entries?.map((item) => {
+      <ul className="learning-record-grid">{entries?.slice(0, visible).map((item) => {
         const status = progressById.get(item.id)
         const href = item.languageEditions?.find((edition) => edition.language === locale)?.url ?? item.url
-        return <li key={item.id}>
+        return <li className="learning-surface learning-record" key={item.id}>
+          <span className="learning-hub-icon"><BookOpen size={21} aria-hidden="true" /></span>
           <h3><ExternalLink url={href}>{item.title}</ExternalLink></h3>
-          <p>{item.description}</p><p>{item.provider} · {item.learningLanguages?.join(', ')}</p>
+          <p>{item.description}</p><p className="learning-record__meta">{item.provider} · {item.learningLanguages?.join(', ')}</p>
           {!user.is_guest && progress.data && <div className="connected-tools">
             {[
               ['bookmarked', status?.bookmarked_at, t('Save resource', '保存资源'), t('Remove bookmark', '移除收藏')],
@@ -182,23 +182,31 @@ function Library() {
         </li>
       })}</ul>
     </>}
+    {((mode === 'practice' ? tasks : entries)?.length ?? 0) > visible &&
+      <button onClick={() => setVisible((count) => count + 18)}>{t('Load more', '加载更多')}</button>}
   </>
 }
 
 export default function LearningHub() {
   const { t } = useLocale()
   const { challengeId } = useParams()
-  const [params, setParams] = useSearchParams()
-  const view = params.get('view')
-  useEffect(() => {
-    if (view && !challengeId) document.getElementById('learning-library')?.scrollIntoView()
-  }, [view, challengeId])
-  if (!challengeId) return <LearningHubHome onBrowse={(view) => {
-    setParams(view === 'catalog' ? {} : { view })
-    document.getElementById('learning-library')?.scrollIntoView()
-  }}><section className="career-demo">{['notebooks', 'notes', 'certificates'].includes(view)
-    ? <PersonalLibrary key={view} view={view} /> : <Library />}</section></LearningHubHome>
-  return <DemoPanel title={t('Learning Hub', '学习中心')}>
-    <ChallengeDetail key={challengeId} id={challengeId} />
-  </DemoPanel>
+  const { user } = useSession()
+  const [params] = useSearchParams()
+  const match = params.get('view')
+  const titles = {
+    catalog: ['Explore Learning', '探索学习'], saved: ['Saved resources', '已保存资源'],
+    completed: ['My Learning', '我的学习'], practice: ['Practical Challenges', '实践挑战'],
+    scheduled: ['Scheduled reminders', '已安排的提醒'], notebooks: ['My Book', '我的笔记'],
+    notes: ['Quick Note', '速记'], certificates: ['Certificates', '证书']
+  }
+  const view = Object.hasOwn(titles, match) ? match : null
+  const title = challengeId ? t('Practical Challenges', '实践挑战') : t(...titles[view ?? 'catalog'])
+  useEffect(() => { window.scrollTo(0, 0) }, [view, challengeId])
+  return <LearningHubHome view={challengeId ? 'challenge' : view} title={title}>
+    {challengeId ? <ChallengeDetail key={challengeId} id={challengeId} />
+      : ['notebooks', 'notes', 'certificates'].includes(view) ? <PersonalLibrary key={view} view={view} />
+      : user.is_guest && ['saved', 'completed', 'scheduled'].includes(view)
+        ? <Link className="learning-workspace__back" to="/signup">{t('Create an account to track your learning.', '创建账户以跟踪学习进度。')}</Link>
+        : <Library key={view} mode={view ?? 'catalog'} />}
+  </LearningHubHome>
 }

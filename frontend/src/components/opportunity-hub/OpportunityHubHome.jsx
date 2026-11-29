@@ -116,7 +116,8 @@ function OpportunityHubHome({ search, searchResults, activity, analyzer, organiz
           ))}
         </section>
 
-        <section className="opportunity-hub-categories career-demo" id="live-vacancy-search">
+        <section className="opportunity-hub-categories career-demo opportunity-hub-workspace" id="live-vacancy-search">
+          <h2>{t('Find jobs and internships', '查找工作与实习')}</h2>
           {search}
           {searchResults}
         </section>
@@ -171,7 +172,7 @@ function OpportunityHubHome({ search, searchResults, activity, analyzer, organiz
             <span className="opportunity-hub-activity-badge">{t('Just for you', '为你呈现')}</span>
           </div>
 
-          <div className="career-demo">{activity}</div>
+          <div className="career-demo opportunity-hub-workspace">{activity}</div>
         </section>
       </div>
     </OpportunityHubLayout>

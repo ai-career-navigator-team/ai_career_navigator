@@ -98,3 +98,49 @@
   padding: 0.5rem 1rem;
   border-radius: 1rem;
 }
+
+.career-demo {
+  line-height: 1.55;
+  box-shadow: 0 8px 28px #17377f0a;
+}
+.career-demo h1 {
+  font-size: clamp(1.8rem, 3.7vw, 2.65rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.18;
+}
+.career-demo h2 { font-size: clamp(1.25rem, 2.35vw, 1.65rem); font-weight: 760; }
+.career-demo h3 { font-size: 1.13rem; font-weight: 700; }
+.career-demo label { min-width: 0; }
+.career-demo :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: .6rem .75rem;
+  border: 1px solid #aab9d6;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.career-demo summary { color: #1744aa; cursor: pointer; font-weight: 700; }
+.career-demo button {
+  max-width: 100%;
+  border-radius: .7rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.career-demo button:enabled:hover { background: #163799; }
+.career-demo :focus-visible { outline: 3px solid #5589ee; outline-offset: 3px; }
+.career-demo-results > li, .career-demo .app-workspace-surface {
+  border: 1px solid #dce4f6;
+  padding: clamp(.85rem, 2.25vw, 1.35rem);
+  border-radius: 1rem;
+  background: #f8faff;
+}
+.career-demo .app-workspace-surface > :first-child { margin-block-start: 0; }
+.career-demo [role="alert"] { margin-block: .5rem; }
+
+@media (max-width: 590px) {
+  .career-demo { padding: .95rem; border-radius: 1rem; }
+  .career-demo .connected-form { width: 100%; }
+}

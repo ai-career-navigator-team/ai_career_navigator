@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
+import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
 import { pathId, useMutation } from '../components/connected/requests'
@@ -26,7 +26,7 @@ function RoadmapList() {
   const [created, setCreated] = useState(null)
 
   return <>
-    <section id="roadmap-generator">
+    <section className="app-workspace-surface" id="roadmap-generator">
       <h2>{t('Create a roadmap', '创建路线图')}</h2>
       {matches.error?.status === 404 ? <Link to="/career-test">{t('Complete Career Test to create a roadmap.', '完成职业测评后创建路线图。')}</Link>
         : <RequestState {...matches} retry={matches.reload} />}
@@ -65,11 +65,11 @@ function RoadmapList() {
       </>}
       <MutationStatus mutation={mutation} />
     </section>
-    <section id="saved-roadmaps">
+    <section className="app-workspace-surface" id="saved-roadmaps">
       <h2>{t('My Roadmaps', '我的路线图')}</h2>
       <RequestState {...plans} retry={plans.reload} />
       {plans.data?.roadmaps.length === 0 && <p>{t('No saved roadmaps yet.', '暂无已保存的路线图。')}</p>}
-      <ul>{plans.data?.roadmaps.map((plan) => <li key={plan.id}>
+      <ul className="career-demo-results">{plans.data?.roadmaps.map((plan) => <li key={plan.id}>
         <Link to={'/roadmap/' + plan.id}>{plan.profession.title}</Link>
         {' · '}{plan.progress.completed_milestones}/{plan.progress.total_milestones}
         {plan.archived_at && ' · ' + t('Archived', '已归档')}
@@ -94,7 +94,7 @@ function RoadmapDetail({ id }) {
     <Link to="/roadmap">{t('Back to My Roadmaps', '返回我的路线图')}</Link>
     <RequestState {...resource} retry={resource.reload} />
     {plan && <>
-      <h2>{plan.profession.title}</h2>
+      <header className="app-workspace-surface"><h1>{plan.profession.title}</h1>
       <p>{plan.personalization?.status === 'ai' ? t('AI-personalized plan', 'AI 个性化计划')
         : t('Rule-based plan', '基于规则的计划')}</p>
       <p>{t('Completed milestones', '已完成里程碑')} {plan.progress.completed_milestones}/{plan.progress.total_milestones}</p>
@@ -110,7 +110,8 @@ function RoadmapDetail({ id }) {
           })
         }}>{t('Delete roadmap', '删除路线图')}</button>
       </div>
-      <ol>{plan.milestones.map((milestone) => <li key={milestone.id}>
+      </header>
+      <ol className="roadmap-milestones">{plan.milestones.map((milestone) => <li className="app-workspace-surface" key={milestone.id}>
         <h3>{milestone.title}</h3>
         <p>{milestone.action}</p><p>{milestone.outcome}</p>
         <label><input type="checkbox" checked={Boolean(milestone.completed_at)} disabled={mutation.busy}
@@ -149,10 +150,8 @@ function RoadmapDetail({ id }) {
 }
 
 export default function MyRoadmap() {
-  const { t } = useLocale()
   const { id } = useParams()
-  if (!id) return <CareerRoadmapHome><RoadmapList /></CareerRoadmapHome>
-  return <DemoPanel title={t('My Roadmap', '我的路线图')}>
-    <RoadmapDetail key={id} id={id} />
-  </DemoPanel>
+  return <CareerRoadmapHome detail={Boolean(id)}>
+    {id ? <RoadmapDetail key={id} id={id} /> : <RoadmapList />}
+  </CareerRoadmapHome>
 }

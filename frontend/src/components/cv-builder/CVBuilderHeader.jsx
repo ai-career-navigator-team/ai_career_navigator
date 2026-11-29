@@ -29,10 +29,10 @@ export default function CVBuilderHeader({ isHome, notificationsOpen, onNotificat
   return (
     <header className="cv-builder-header">
       <button ref={menuButton} className="cv-builder-menu-button" type="button"
-        aria-label="Open navigation menu" aria-controls={drawerId} aria-expanded={open} onClick={openDrawer}>
+        aria-label={t('Open navigation menu', '打开导航菜单')} aria-controls={drawerId} aria-expanded={open} onClick={openDrawer}>
         <Menu size={24} aria-hidden="true" />
       </button>
-      <Link to="/" className="cv-builder-home-link" aria-label="Back to home page">
+      <Link to="/" className="cv-builder-home-link" aria-label={t('Back to home page', '返回主页')}>
         <img src={mascot} alt="" />
       </Link>
       <div className="cv-builder-header-content">
@@ -44,10 +44,10 @@ export default function CVBuilderHeader({ isHome, notificationsOpen, onNotificat
         <button className="notification-button" type="button"
           aria-label={t('Notifications', '通知')} aria-expanded={notificationsOpen}
           onClick={() => onNotificationsOpenChange(!notificationsOpen)}><Bell size={23} /></button>
-        {notificationsOpen && <NotificationsMenu />}
+        {notificationsOpen && <NotificationsMenu onNavigate={() => onNotificationsOpenChange(false)} />}
       </div>
 
-      <dialog id={drawerId} ref={drawer} className="cv-builder-drawer" aria-label="Navigation menu"
+      <dialog id={drawerId} ref={drawer} className="cv-builder-drawer" aria-label={t('Navigation menu', '导航菜单')}
         onClick={event => { if (event.target === event.currentTarget) closeDrawer() }}
         onClose={() => {
           setOpen(false)

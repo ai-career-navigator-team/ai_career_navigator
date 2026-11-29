@@ -11,7 +11,7 @@ export function OrganizationSearch() {
   const { t, locale } = useLocale()
   const [query, setQuery] = useState('')
   const search = useDemoResource(query ? '/api/jobs/organizations?' + new URLSearchParams({ q: query, language: locale }) : null)
-  return <section className="opportunity-hub-categories career-demo" id="organization-search">
+  return <section className="opportunity-hub-categories career-demo opportunity-hub-workspace" id="organization-search">
     <h2>{t('Explore Organizations', '探索组织')}</h2>
     <p>{t('Search the Research Organization Registry for research and educational organizations.', '在研究机构注册库中查询科研和教育组织。')}</p>
     <form className="connected-form" onSubmit={(event) => {
@@ -45,7 +45,7 @@ export function OpportunityAnalysis({ jobs, professions, onLoadJobs, loadingJobs
   const [consent, setConsent] = useState(false)
   const [result, setResult] = useState(null)
   const bodyLocale = result?.language
-  return <section className="opportunity-hub-categories career-demo" id="opportunity-analysis">
+  return <section className="opportunity-hub-categories career-demo opportunity-hub-workspace" id="opportunity-analysis">
     <h2>{t('Opportunity Analyzer', '机会分析')}</h2>
     {user.is_guest ? <Link to="/signup">{t('Create an account to analyze opportunities.', '创建账户以分析机会。')}</Link> : <>
       <p>{t('Paste an opportunity description to compare it with your recorded skills and goals. The analysis is not saved.', '粘贴机会描述，与已记录的技能和目标进行比较。分析结果不会保存。')}</p>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award } from 'lucide-react'
 import { useLocale } from '../../lib/locale'
 import { Link } from 'react-router-dom'
 import brandLogo from '../../assets/mascot.png'
@@ -25,9 +25,12 @@ const translations = [
   ['证书', '整理你获得的证书。', 'certificates']
 ]
 
-export default function LearningHubHome({ children, onBrowse }) {
+export default function LearningHubHome({ children, view, title }) {
   const { t } = useLocale()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const isHome = !view
+  const libraryHref = (mode) => '/learning-hub?view=' + mode
 
   function closeSidebar() {
     setSidebarOpen(false)
@@ -46,7 +49,7 @@ export default function LearningHubHome({ children, onBrowse }) {
       <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
 
       <main>
-        <section className="learning-hub-hero" aria-labelledby="learning-hub-title">
+        <section className={isHome ? "learning-hub-hero" : "learning-hub-hero learning-hub-hero--workspace"} aria-labelledby={isHome ? "learning-hub-title" : undefined}>
           <header className="learning-hub-nav">
             <DashboardMenuButton onClick={() => setSidebarOpen(true)} isOpen={sidebarOpen} />
             <Link to="/" className="learning-hub-brand">
@@ -54,20 +57,20 @@ export default function LearningHubHome({ children, onBrowse }) {
               <span>{t('AI Learning Hub', 'AI 学习中心')}</span>
             </Link>
           </header>
-          <div className="learning-hub-hero-inner">
+          {isHome && <div className="learning-hub-hero-inner">
             <div className="learning-hub-hero-copy">
               <h1 id="learning-hub-title">{t('Learning Hub', '学习中心')}</h1>
               <p>{t('Find courses, build skills, and track your learning.', '查找课程、培养技能并跟踪学习进度。')}</p>
               <div className="learning-hub-actions">
-                <button className="learning-hub-primary" onClick={() => onBrowse('catalog')}>{t('Explore Learning', '探索学习')}</button>
+                <a className="learning-hub-primary" href="#learning-library">{t('Explore Learning', '探索学习')}</a>
                 <a className="learning-hub-outline" href="#learning-hub-book">{t('Open My Book', '打开我的笔记')}</a>
               </div>
             </div>
             <img src={mascot} alt="" width="1000" height="708" />
-          </div>
+          </div>}
         </section>
 
-        <section className="learning-hub-content" aria-labelledby="learning-hub-space">
+        {isHome && <section className="learning-hub-content learning-hub-overview" aria-labelledby="learning-hub-space">
           <h2 id="learning-hub-space">{t('Your learning space', '你的学习空间')}</h2>
           <div className="learning-hub-grid">
             {sections.map((section, index) => {
@@ -79,7 +82,8 @@ export default function LearningHubHome({ children, onBrowse }) {
                 <ArrowRight size={20} aria-hidden="true" />
               </>
               return mode === 'roadmap' ? <Link className="learning-hub-card" key={section.title} to="/roadmap">{content}</Link>
-                : <button className="learning-hub-card" key={section.title} onClick={() => onBrowse(mode)}>{content}</button>
+                : mode === 'catalog' ? <a className="learning-hub-card" key={section.title} href="#learning-library">{content}</a>
+                  : <Link className="learning-hub-card" key={section.title} to={libraryHref(mode)}>{content}</Link>
 
             })}
           </div>
@@ -91,12 +95,20 @@ export default function LearningHubHome({ children, onBrowse }) {
               <p>{t('Your notebooks and quick notes.', '你的笔记本与速记。')}</p>
             </div>
             <div className="learning-hub-actions">
-              <button className="learning-hub-blue" onClick={() => onBrowse('notebooks')}>{t('Open notebooks', '打开笔记本')}</button>
-              <button className="learning-hub-purple" onClick={() => onBrowse('notes')}>{t('+ Quick Note', '添加速记')}</button>
+              <Link className="learning-hub-blue" to={libraryHref('notebooks')}>{t('Open notebooks', '打开笔记本')}</Link>
+              <Link className="learning-hub-purple" to={libraryHref('notes')}>{t('+ Quick Note', '添加速记')}</Link>
             </div>
           </section>
+        </section>}
+        <section id="learning-library" className="learning-hub-content learning-workspace" aria-labelledby="learning-workspace-title">
+          <header className="learning-workspace__header">
+            {!isHome && <Link className="learning-workspace__back" to="/learning-hub">
+              <ArrowLeft size={17} aria-hidden="true" /> {t('Learning Hub', '学习中心')}
+            </Link>}
+            {isHome ? <h2 id="learning-workspace-title">{title}</h2> : <h1 id="learning-workspace-title">{title}</h1>}
+          </header>
+          {children}
         </section>
-        <section id="learning-library" className="learning-hub-content">{children}</section>
       </main>
 
     </div>

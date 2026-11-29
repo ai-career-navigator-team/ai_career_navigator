@@ -122,24 +122,6 @@
 .learning-hub-blue { color: white; background: #0939d9; }
 .learning-hub-purple { color: #5b12b7; border-color: currentColor; }
 
-.learning-hub-dialog {
-  position: fixed;
-  inset: 0;
-  width: min(90vw, 460px);
-  margin: auto;
-  padding: 1.5rem;
-  border: 1px solid #d5dced;
-  border-radius: 16px;
-  background: white;
-  color: #10142d;
-}
-
-.learning-hub-dialog::backdrop { background: #10142d80; }
-.learning-hub-dialog form { text-align: right; }
-.learning-hub-dialog h2 { font-size: 1.5rem; font-weight: 800; }
-.learning-hub-dialog p { margin-top: .65rem; }
-.learning-hub-preview-label { color: #4b5372; font-size: .875rem; }
-
 @media (max-width: 940px) {
   .learning-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -157,4 +139,118 @@
 .learning-note-content {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.learning-hub-hero--workspace .learning-hub-nav { padding-block: .65rem; }
+.learning-hub a.learning-hub-primary { color: #151226; }
+.learning-hub a.learning-hub-blue { color: white; }
+.learning-hub a.learning-hub-purple { color: #5b12b7; }
+.learning-workspace { scroll-margin-top: 1rem; }
+.learning-workspace__header { margin-block-end: 1.1rem; }
+.learning-workspace__header :is(h1, h2) {
+  font-size: clamp(1.9rem, 4vw, 3.15rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+}
+.learning-hub a.learning-workspace__back {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-block-end: .75rem;
+  color: #174cb6;
+  font-weight: 700;
+}
+.learning-surface {
+  min-width: 0;
+  padding: clamp(.9rem, 2vw, 1.35rem);
+  background: white;
+  border: 1px solid #d5dced;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px #1e366409;
+  overflow-wrap: anywhere;
+}
+.learning-workspace .connected-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .85rem;
+  margin-block: 1rem;
+}
+.learning-workspace :is(.connected-filters, .connected-form) label {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: .35rem;
+  color: #344462;
+  font-weight: 650;
+}
+.learning-workspace :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: .62rem .75rem;
+  border: 1px solid #aab9d2;
+  border-radius: 10px;
+  color: #10142d;
+  background: #fff;
+  font: inherit;
+}
+.learning-workspace textarea { min-height: 7rem; }
+.learning-workspace button {
+  max-width: 100%;
+  padding: .52rem .85rem;
+  border: 1px solid #bed0ff;
+  border-radius: 10px;
+  color: #1240b7;
+  background: #edf3ff;
+  font: inherit;
+  font-weight: 700;
+}
+.learning-workspace button:not(:disabled):hover { background: #dae7ff; }
+.learning-workspace button:disabled { opacity: .55; cursor: default; }
+.learning-workspace .connected-form {
+  display: grid;
+  gap: .7rem;
+  margin-block: .75rem;
+  max-width: 43rem;
+}
+.learning-workspace .connected-form button:not([type="button"]) {
+  justify-self: start;
+  background: #0939d9;
+  color: #fff;
+}
+.learning-record-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.learning-record {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .6rem;
+  line-height: 1.55;
+}
+.learning-record :is(h2, h3) { font-size: 1.12rem; font-weight: 800; }
+.learning-record h3 a:hover { text-decoration: underline; }
+.learning-record__meta { color: #455575; font-size: .85rem; }
+.learning-record .connected-tools { margin-block-start: auto; padding-block-start: .35rem; }
+.learning-record details { width: 100%; }
+.learning-record summary { cursor: pointer; color: #174cb6; font-weight: 650; }
+.learning-personal-grid { display: grid; gap: 1rem; }
+.learning-personal-grid > .learning-personal { grid-column: 1 / -1; }
+.learning-personal h2 { font-size: 1.35rem; }
+.learning-challenge { display: grid; gap: 1rem; max-width: 70rem; line-height: 1.6; }
+.learning-challenge ul { padding-inline-start: 1.25rem; }
+.learning-challenge h2 { font-size: clamp(1.3rem, 3vw, 2rem); }
+.learning-challenge h3 { font-weight: 750; }
+.learning-workspace [role="alert"] { color: #9b2024; margin-block: .6rem; }
+
+@media (max-width: 1000px) {
+  .learning-record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 630px) {
+  .learning-record-grid, .learning-workspace .connected-filters { grid-template-columns: minmax(0, 1fr); }
 }

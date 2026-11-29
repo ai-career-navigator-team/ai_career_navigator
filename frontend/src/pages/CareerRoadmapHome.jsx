@@ -43,15 +43,15 @@ function RoadmapNavigationCard({ title, description, Icon, href }) {
   )
 }
 
-function CareerRoadmapHome({ children }) {
+function CareerRoadmapHome({ children, detail = false }) {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
   return (
-    <main className="career-roadmap-shell">
+    <main className={detail ? "career-roadmap-shell career-roadmap-shell--detail" : "career-roadmap-shell"}>
     <div className="career-roadmap-page">
       {open && <button type="button" className="sidebar-overlay" aria-label={t('Close navigation menu', '关闭导航菜单')} onClick={() => setOpen(false)} />}
       <Sidebar isOpen={open} onClose={() => setOpen(false)} />
-      <div className="career-roadmap-visuals" aria-hidden="true">
+      {!detail && <div className="career-roadmap-visuals" aria-hidden="true">
         <div className="career-roadmap-road-viewport">
           <div className="career-roadmap-road-layer">
             <img className="career-roadmap-road" src={careerRoadImage} alt="" />
@@ -68,7 +68,7 @@ function CareerRoadmapHome({ children }) {
           </div>
         </div>
         <img className="career-roadmap-mascot" src={careerMascot} alt="" />
-      </div>
+      </div>}
 
       <header className="career-roadmap-header">
         <DashboardMenuButton onClick={() => setOpen((value) => !value)} isOpen={open} />
@@ -79,7 +79,7 @@ function CareerRoadmapHome({ children }) {
         </p>
       </header>
 
-      <div className="career-roadmap-main">
+      {!detail && <div className="career-roadmap-main">
         <section className="career-roadmap-content" aria-labelledby="career-roadmap-title">
           <div className="career-roadmap-section-label">
             <div className="career-roadmap-section-title">
@@ -105,7 +105,7 @@ function CareerRoadmapHome({ children }) {
             ))}
           </div>
         </section>
-      </div>
+      </div>}
     </div>
     <div className="career-demo career-roadmap-controls">{children}</div>
     </main>

@@ -42,8 +42,8 @@ function LibraryRecords({ kind, notebooks = [], resources = [], quick = false, o
     })
   }
 
-  return <section aria-label={title}>
-    <h2>{title}</h2>
+  return <section className="learning-surface learning-personal" aria-label={title}>
+    {!certificates && <h2>{title}</h2>}
     {certificates && <p>{t('Certificates are self-reported and are not verified by AI Career Navigator.', '证书由你自行记录，AI 职业导航不验证证书。')}</p>}
     {notes && !quick && <label>{t('Filter by notebook', '按笔记本筛选')} <select value={filter} disabled={mutation.busy || paging.busy} onChange={(event) => {
       setEditing(null)
@@ -84,7 +84,7 @@ function LibraryRecords({ kind, notebooks = [], resources = [], quick = false, o
     <RequestState {...records} retry={records.reload} />
     <RequestState error={paging.error} />
     {entries?.length === 0 && <p>{t('No records yet.', '暂无记录。')}</p>}
-    <ul className="career-demo-results">{entries?.map((item) => <li key={item.id}>
+    <ul className="learning-record-grid">{entries?.map((item) => <li className="learning-surface learning-record" key={item.id}>
       <h3>{item.title}</h3>
       {item.content && <p className="learning-note-content">{item.content}</p>}
       {item.issuer && <p>{[item.issuer, item.earned_on].filter(Boolean).join(' · ')}</p>}
@@ -121,7 +121,7 @@ export default function PersonalLibrary({ view }) {
   const [revision, setRevision] = useState(0)
   if (user.is_guest) return <Link to="/signup">{t('Create an account to save learning records.', '创建账户以保存学习记录。')}</Link>
   if (view === 'certificates') return <LibraryRecords kind="certificates" resources={resources.data?.resources} />
-  return <>
+  return <div className="learning-personal-grid">
     {view === 'notebooks' && <LibraryRecords kind="notebooks" onChange={() => {
       notebooks.reload()
       setRevision((value) => value + 1)
@@ -134,5 +134,5 @@ export default function PersonalLibrary({ view }) {
       notebooks.setData({ ...next, notebooks: [...notebooks.data.notebooks, ...next.notebooks] })
     })}>{t('Load more notebook choices', '加载更多笔记本选项')}</button>}
     <LibraryRecords key={revision} kind="notes" notebooks={notebooks.data?.notebooks} resources={resources.data?.resources} quick={view === 'notes'} />
-  </>
+  </div>
 }
