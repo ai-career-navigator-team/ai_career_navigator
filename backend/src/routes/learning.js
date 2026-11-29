@@ -28,14 +28,15 @@ export default function createLearningRouter(database) {
     try {
       const { userId } = request.auth;
       const { language: override, status = 'all' } = request.query;
-      if (!['all', 'bookmarked', 'completed'].includes(status)) throw skillsError(400, 'Invalid learning status');
+      if (!['all', 'bookmarked', 'completed', 'scheduled'].includes(status)) throw skillsError(400, 'Invalid learning status');
       const { rows } = await database.query(
-        `SELECT l.resource_id, l.bookmarked_at, l.completed_at, u.preferred_language FROM users u
+        `SELECT l.resource_id, l.bookmarked_at, l.completed_at, l.remind_at, u.preferred_language FROM users u
          LEFT JOIN learning_resource_progress l ON l.user_id = u.id
-           AND (($2 <> 'completed' AND l.bookmarked_at IS NOT NULL)
-             OR ($2 <> 'bookmarked' AND l.completed_at IS NOT NULL))
+           AND (($2 IN ('all', 'bookmarked') AND l.bookmarked_at IS NOT NULL)
+             OR ($2 IN ('all', 'completed') AND l.completed_at IS NOT NULL)
+             OR ($2 IN ('all', 'scheduled') AND l.remind_at IS NOT NULL))
          WHERE u.id = $1
-         ORDER BY GREATEST(l.bookmarked_at, l.completed_at) DESC NULLS LAST, l.resource_id`,
+         ORDER BY GREATEST(l.bookmarked_at, l.completed_at, l.remind_at) DESC NULLS LAST, l.resource_id`,
         [userId, status],
       );
       const language = catalogLanguage(override === undefined ? rows[0]?.preferred_language : override);
@@ -51,27 +52,43 @@ export default function createLearningRouter(database) {
   router.patch('/progress/:resourceId', async (request, response, next) => {
     try {
       const { resourceId } = request.params;
-      const { bookmarked, completed } = skillsBody(request.body, ['bookmarked', 'completed']);
-      if ([bookmarked, completed].every((value) => value === undefined) ||
+      const { bookmarked, completed, remind_at: remindAt } = skillsBody(request.body, ['bookmarked', 'completed', 'remind_at']);
+      const reminder = remindAt === undefined || remindAt === null ? null : parseReminder(remindAt);
+      if (completed === true && reminder) throw skillsError(400, 'Completed resources cannot have a reminder');
+      if ([bookmarked, completed, remindAt].every((value) => value === undefined) ||
           [bookmarked, completed].some((value) => value !== undefined && typeof value !== 'boolean')) {
-        throw skillsError(400, 'Supply bookmarked or completed as a boolean');
+        throw skillsError(400, 'Supply a reminder or boolean progress fields');
       }
       if (!learningResource(resourceId, 'en')) throw skillsError(404, 'Learning resource not found');
       const { rows: [progress] } = await database.query(
-        `INSERT INTO learning_resource_progress AS l (user_id, resource_id, bookmarked_at, completed_at)
-         VALUES ($1, $2, CASE WHEN $3 THEN clock_timestamp() END, CASE WHEN $4 THEN clock_timestamp() END)
+        `INSERT INTO learning_resource_progress AS l (user_id, resource_id, bookmarked_at, completed_at, remind_at)
+         VALUES ($1, $2, CASE WHEN $3 THEN clock_timestamp() END, CASE WHEN $4 THEN clock_timestamp() END, $5::timestamptz)
          ON CONFLICT (user_id, resource_id) DO UPDATE SET
            bookmarked_at = CASE WHEN $3 THEN COALESCE(l.bookmarked_at, EXCLUDED.bookmarked_at)
                                 WHEN NOT $3 THEN NULL ELSE l.bookmarked_at END,
            completed_at = CASE WHEN $4 THEN COALESCE(l.completed_at, EXCLUDED.completed_at)
-                               WHEN NOT $4 THEN NULL ELSE l.completed_at END
-         RETURNING resource_id, bookmarked_at, completed_at`,
-        [request.auth.userId, resourceId, bookmarked ?? null, completed ?? null],
+                               WHEN NOT $4 THEN NULL ELSE l.completed_at END,
+           remind_at = CASE WHEN $4 THEN NULL WHEN $6 THEN EXCLUDED.remind_at ELSE l.remind_at END
+         WHERE EXCLUDED.remind_at IS NULL OR l.completed_at IS NULL OR $4 IS FALSE
+         RETURNING resource_id, bookmarked_at, completed_at, remind_at`,
+        [request.auth.userId, resourceId, bookmarked ?? null, completed ?? null, reminder, remindAt !== undefined],
       );
+      if (!progress) throw skillsError(409, 'Mark the resource incomplete before scheduling a reminder');
       response.json({ progress });
     } catch (error) {
       next(error);
     }
   });
   return router;
+}
+
+function parseReminder(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
+    throw skillsError(400, 'remind_at must be a UTC timestamp or null');
+  }
+  const date = new Date(value);
+  if (!Number.isFinite(+date) || date.toISOString().slice(0, 19) !== value.slice(0, 19) || +date <= Date.now()) {
+    throw skillsError(400, 'remind_at must be a future UTC timestamp');
+  }
+  return date;
 }

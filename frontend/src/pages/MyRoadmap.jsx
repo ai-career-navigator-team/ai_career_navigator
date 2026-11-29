@@ -6,6 +6,9 @@ import { ExternalLink, MutationStatus } from '../components/connected/ConnectedC
 import { pathId, useMutation } from '../components/connected/requests'
 import { careerText } from '../lib/careers'
 import { useLocale } from '../lib/locale'
+import ResumeConsent from '../components/ai-assistant/ResumeConsent'
+import ResumeGuidance from '../components/connected/ResumeGuidance'
+import { emptyResumeSelection, resumeContext } from '../components/connected/resumeContext'
 import CareerRoadmapHome from './CareerRoadmapHome'
 import '../styles/career-roadmap-home.css'
 
@@ -19,6 +22,8 @@ function RoadmapList() {
   const mutation = useMutation()
   const [profession, setProfession] = useState('')
   const [minutes, setMinutes] = useState('180')
+  const [resume, setResume] = useState(emptyResumeSelection)
+  const [created, setCreated] = useState(null)
 
   return <>
     <section id="roadmap-generator">
@@ -28,10 +33,18 @@ function RoadmapList() {
       {matches.data?.professions.length > 0 && <form className="connected-form" onSubmit={(event) => {
         event.preventDefault()
         void mutation.run(async (request) => {
+          const context = resumeContext(resume)
+          setResume(emptyResumeSelection)
+          setCreated(null)
           const { roadmap } = await request(endpoint, { method: 'POST', body: {
-            language: locale, weekly_study_minutes: Number(minutes), ...(profession && { profession_slug: profession })
+            language: locale, weekly_study_minutes: Number(minutes), ...(profession && { profession_slug: profession }),
+            ...context
           } })
-          navigate('/roadmap/' + roadmap.id)
+          if (!roadmap.resume_guidance) navigate('/roadmap/' + roadmap.id)
+          else {
+            setCreated({ id: roadmap.id, guidance: roadmap.resume_guidance })
+            plans.reload()
+          }
         })
       }}>
         <label>{t('Matched profession', '匹配职业')}
@@ -43,8 +56,13 @@ function RoadmapList() {
         <label>{t('Study minutes per week', '每周学习分钟数')}
           <input type="number" min="30" max="2400" step="1" required value={minutes} onChange={(event) => setMinutes(event.target.value)} />
         </label>
+        <ResumeConsent schema="RoadmapCreate" selection={resume} onChange={setResume} disabled={mutation.busy} />
         <button disabled={mutation.busy}>{t('Create roadmap', '创建路线图')}</button>
       </form>}
+      {created && <>
+        <ResumeGuidance guidance={created.guidance} />
+        <Link to={'/roadmap/' + created.id}>{t('Open your new roadmap', '打开新的路线图')}</Link>
+      </>}
       <MutationStatus mutation={mutation} />
     </section>
     <section id="saved-roadmaps">

@@ -3,7 +3,7 @@ import { apiErrorText, useLocale } from '../../lib/locale.js'
 import { useSession } from '../../session/session.js'
 import { listAssistantResumes, supportsResumeContext } from '../../services/assistantService.js'
 
-export default function ResumeConsent({ selection, onChange, disabled }) {
+export default function ResumeConsent({ selection, onChange, disabled, schema = 'AssistantMessage' }) {
   const { request } = useSession()
   const { locale, t } = useLocale()
   const [open, setOpen] = useState(false)
@@ -23,7 +23,7 @@ export default function ResumeConsent({ selection, onChange, disabled }) {
     setStatus('loading')
     setError(null)
     try {
-      if (next === 0 && !await supportsResumeContext(request, signal)) {
+      if (next === 0 && !await supportsResumeContext(request, signal, schema)) {
         if (!signal.aborted) setStatus('unsupported')
         return
       }
@@ -83,8 +83,8 @@ export default function ResumeConsent({ selection, onChange, disabled }) {
                 <input type="checkbox" checked={selection.consent}
                   disabled={disabled || status !== 'ready' || !selection.id}
                   onChange={(event) => onChange({ id: selection.id, consent: event.target.checked })} />
-                {t('I agree to share excerpts from this resume with the AI provider for this message only.',
-                  '我同意仅在本条消息中向 AI 服务提供方分享这份简历的摘录。')}
+                {t('I agree to share excerpts from this resume with the AI provider for this request only.',
+                  '我同意仅在本次请求中向 AI 服务提供方分享这份简历的摘录。')}
               </label>
               {offset !== null && <button type="button" disabled={disabled || status === 'loading'} onClick={() => load(offset)}>
                 {t('Load more resumes', '加载更多简历')}

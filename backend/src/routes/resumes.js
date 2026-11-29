@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import createCvAnalysisRouter from './cv-analysis.js';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
+import { translateResumeExcerpt } from '../services/resume-translation.js';
 import { resumeAdvice } from '../services/resume-ai.js';
 import { resumeFileLimit, resumeMediaTypes } from '../services/resume-extraction.js';
 import {
@@ -41,6 +42,14 @@ export default function createResumesRouter(database) {
   router.post('/', async (request, response, next) => {
     try {
       response.status(201).json({ resume: await createResume(database, request.auth.userId, request.body) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/translate', async (request, response, next) => {
+    try {
+      response.json(await translateResumeExcerpt(database, request.auth.userId, request.body));
     } catch (error) {
       next(error);
     }

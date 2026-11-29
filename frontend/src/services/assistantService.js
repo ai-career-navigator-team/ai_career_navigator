@@ -33,9 +33,9 @@ export function conversationTitle(item, locale, t) {
   return t(`Conversation from ${date}`, `${date}的对话`)
 }
 
-export async function supportsResumeContext(request, signal) {
+export async function supportsResumeContext(request, signal, schema = 'AssistantMessage') {
   const spec = await request('/api-docs/openapi.json', { signal })
-  return Boolean(spec.components?.schemas?.AssistantMessage?.properties?.resume_context)
+  return Boolean(spec.components?.schemas?.[schema]?.properties?.resume_context)
 }
 
 export function listAssistantResumes(request, offset, signal) {

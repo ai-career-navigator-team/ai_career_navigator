@@ -31,7 +31,10 @@ export default function createDashboardRouter(database) {
            (SELECT count(*)::int FROM interview_sessions WHERE user_id = $1) AS interviews_started,
            (SELECT count(*)::int FROM interview_sessions WHERE user_id = $1 AND evaluation->>'status' = 'ai') AS interviews_evaluated,
            (SELECT count(*)::int FROM learning_resource_progress WHERE user_id = $1 AND completed_at IS NOT NULL) AS resources_completed,
-           (SELECT count(*)::int FROM learning_resource_progress WHERE user_id = $1 AND bookmarked_at IS NOT NULL) AS resources_bookmarked
+           (SELECT count(*)::int FROM learning_resource_progress WHERE user_id = $1 AND bookmarked_at IS NOT NULL) AS resources_bookmarked,
+           (SELECT count(*)::int FROM saved_careers WHERE user_id = $1) AS saved_careers,
+           (SELECT count(*)::int FROM learning_notebooks WHERE user_id = $1) AS learning_notebooks,
+           (SELECT count(*)::int FROM learning_certificates WHERE user_id = $1) AS learning_certificates
          FROM users WHERE id = $1`, [userId],
       );
       if (!summary) throw skillsError(404, 'User not found');

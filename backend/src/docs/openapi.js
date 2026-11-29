@@ -1,6 +1,7 @@
 import { QUESTIONS } from '../services/assessment.js';
 import { assistantPaths, assistantSchemas } from './career-assistant.js';
 import { cvAnalysisPaths, cvAnalysisSchemas } from './cv-analysis.js';
+import { finalWorkflowPaths, finalWorkflowSchemas } from './final-workflows.js';
 import { supportAndJobsPaths } from './support-and-jobs.js';
 import { array, ref, schemas, string } from './schemas.js';
 
@@ -74,7 +75,7 @@ const protectedOperation = (tag, operationId, summary, schema, options = {}) => 
     ...errors({ 400: 'Invalid request.', 401: 'A valid bearer token is required.', 404: 'Owned record not found.' }),
   },
 });
-const learningProgress = object({ resource_id: string, bookmarked_at: nullableTimestamp, completed_at: nullableTimestamp });
+const learningProgress = object({ resource_id: string, bookmarked_at: nullableTimestamp, completed_at: nullableTimestamp, remind_at: nullableTimestamp });
 const assessmentReads = {
   '/drafts': ['listAssessmentDrafts', 'List your 20 most recently updated drafts', object({
     drafts: array(object({
@@ -292,6 +293,7 @@ export const openapi = {
     ...assistantPaths,
     ...cvAnalysisPaths,
     ...supportAndJobsPaths,
+    ...finalWorkflowPaths,
     '/api/dashboard': { get: protectedOperation('Dashboard', 'readDashboard', 'Read account progress and recent activity',
       object({
         language: catalogLanguage.schema,
@@ -571,6 +573,14 @@ export const openapi = {
       security: requireBearer, parameters: [resumeId],
       responses: { 200: { description: 'Private original document.', content: resumeBinary }, ...errors(resumeErrors) },
     } },
+    '/api/resumes/translate': { post: {
+      tags: ['My Resume'], operationId: 'translateResumeExcerpt', summary: 'Translate a consented résumé excerpt',
+      security: requireBearer,
+      requestBody: body('ResumeTranslationInput', { excerpt: example('Translate a draft excerpt', {
+        text: 'Reviewed inventory reports for 2 stores.', target_language: 'zh-CN', consent: true,
+      }) }),
+      responses: { 200: response('Request-scoped translation or an explicit unavailable status.', ref('ResumeTranslationResult')), ...errors(resumeErrors) },
+    } },
     '/api/resumes/{id}/analyze': { post: {
       tags: ['My Resume'], operationId: 'analyzeResume', summary: 'Analyze a resume with consent',
       description: 'Explicit consent allows the configured AI provider to process selected resume excerpts for this request. Suggestions link to source excerpts as resume claims and use rule-based advice if the provider is unavailable.',
@@ -760,12 +770,12 @@ export const openapi = {
         language: catalogLanguage.schema,
         progress: array(object({ ...learningProgress.properties, resource: { type: 'object', nullable: true } })),
       }), { parameters: [catalogLanguage, catalogQuery('status', 'Filter learning progress.', {
-        ...string, enum: ['all', 'bookmarked', 'completed'], default: 'all',
+        ...string, enum: ['all', 'bookmarked', 'completed', 'scheduled'], default: 'all',
       })] }) },
     '/api/learning/progress/{resourceId}': { patch: protectedOperation('Learning Hub', 'updateLearningProgress',
-      'Update a resource bookmark or completion', object({ progress: learningProgress }), {
+      'Update a resource bookmark, completion or reminder', object({ progress: learningProgress }), {
         parameters: [{ name: 'resourceId', in: 'path', required: true, schema: string }],
-        requestBody: jsonPatch({ bookmarked: flag, completed: flag }, []),
+        requestBody: jsonPatch({ bookmarked: flag, completed: flag, remind_at: nullableTimestamp }, []),
       }) },
     '/api/interviews': {
       post: {
@@ -867,6 +877,6 @@ export const openapi = {
         description: 'Paste the access_token returned by guest creation, assessment start, registration, or login.',
       },
     },
-    schemas: { ...schemas, ...assistantSchemas, ...cvAnalysisSchemas },
+    schemas: { ...schemas, ...assistantSchemas, ...cvAnalysisSchemas, ...finalWorkflowSchemas },
   },
 };

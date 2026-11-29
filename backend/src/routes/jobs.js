@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { httpsUrl, inputText, pageOffset, recordId } from '../services/account-input.js';
+import { calendarDate, httpsUrl, inputText, pageOffset, recordId } from '../services/account-input.js';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
 import { activeCareerBySlug } from '../services/career-catalog.js';
+import { analyzeOpportunity } from '../services/opportunity-analysis.js';
+import { searchOrganizations } from '../services/opportunity-providers.js';
 import { searchVacancies } from '../services/job-search.js';
 import { skillsBody, skillsError } from '../services/user-skills.js';
 
@@ -10,17 +12,7 @@ const statuses = ['saved', 'applied', 'interviewing', 'offer', 'rejected', 'with
 const fields = 'id, url, title, employer, location, status, notes, applied_on::text AS applied_on, created_at, updated_at';
 const optionalText = (value, field, limit) => value == null ? null : inputText(value, field, limit);
 
-function appliedDate(value) {
-  if (value == null) return null;
-  if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) {
-    throw skillsError(400, 'applied_on must be a calendar date in YYYY-MM-DD format');
-  }
-  const date = new Date(value + 'T00:00:00Z');
-  if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== value) throw skillsError(400, 'Invalid applied_on date');
-  return value;
-}
-
-export default function createJobsRouter(database, provider) {
+export default function createJobsRouter(database, provider, organizationProvider) {
   const router = Router();
   router.get('/search', async (request, response, next) => {
     try {
@@ -36,6 +28,15 @@ export default function createJobsRouter(database, provider) {
     }
   });
 
+  router.get('/organizations', async (request, response, next) => {
+    try {
+      response.json(await searchOrganizations(request.query, organizationProvider));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.use('/analyze', optionalAuthentication(database), requireAuthentication);
   router.use('/saved', optionalAuthentication(database), requireAuthentication);
   function handle(operation) {
     return async (request, response, next) => {
@@ -47,6 +48,10 @@ export default function createJobsRouter(database, provider) {
       }
     };
   }
+
+  router.post('/analyze', handle(async (request, response, userId) => {
+    response.json(await analyzeOpportunity(database, userId, request.body));
+  }));
 
   router.post('/saved', handle(async (request, response, userId) => {
     const { url, title, employer, location, notes } = skillsBody(request.body, ['url', 'title', 'employer', 'location', 'notes']);
@@ -111,7 +116,7 @@ export default function createJobsRouter(database, provider) {
        )
        SELECT * FROM changed`,
       [userId, recordId(request.params.id), status ?? null, notes !== undefined, optionalText(notes, 'notes', 4000),
-        appliedOn !== undefined, appliedDate(appliedOn)],
+        appliedOn !== undefined, calendarDate(appliedOn ?? null, 'applied_on')],
     );
     if (!job) throw skillsError(404, 'Saved job not found');
     response.json({ job });

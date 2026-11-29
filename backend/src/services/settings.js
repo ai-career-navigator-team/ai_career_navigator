@@ -8,6 +8,9 @@ export const notificationFields = [
   'cv_analysis_completed',
 ];
 const notificationCopy = {
+  support_update: ['Your support ticket was updated.', '你的支持工单已更新。'],
+  job_status_changed: ['A saved application changed status.', '已保存的申请状态已更新。'],
+  learning_reminder: ['A learning reminder is due.', '学习提醒时间已到。'],
   career_recommendations: ['Your career recommendations are ready.', '你的职业推荐已生成。'],
   roadmap_created: ['Your career roadmap is ready.', '你的职业路线图已生成。'],
   roadmap_completed: ['You completed a roadmap milestone.', '你已完成一个路线图里程碑。'],
@@ -55,14 +58,35 @@ export async function updateSettings(database, userId, raw) {
 }
 
 export async function listNotifications(database, userId, before) {
+  if (before === null) {
+    await database.query(
+      `WITH due AS (
+         UPDATE learning_resource_progress p SET remind_at = NULL FROM users u
+         WHERE p.user_id = $1 AND u.id = p.user_id AND p.remind_at <= clock_timestamp()
+           AND u.notification_settings->'learning_reminders' = 'true'::jsonb
+         RETURNING p.resource_id
+       ), reminders AS (
+         INSERT INTO user_notifications (user_id, kind, related_id)
+         SELECT $1, 'learning_reminder', resource_id FROM due
+       )
+       INSERT INTO user_notifications (user_id, kind, related_id)
+       SELECT $1, 'platform_update', a.id::text FROM platform_announcements a JOIN users u ON u.id = $1
+       WHERE u.notification_settings->'platform_updates' = 'true'::jsonb
+         AND a.published_at <= clock_timestamp()
+       ON CONFLICT (user_id, related_id) WHERE kind = 'platform_update' DO NOTHING`, [userId],
+    );
+  }
   const { rows } = await database.query(
-    'SELECT n.id, n.kind, n.related_id, n.created_at, n.read_at, u.preferred_language FROM user_notifications n ' +
-    'JOIN users u ON u.id = n.user_id WHERE n.user_id = $1 AND ($2::integer IS NULL OR n.id < $2) ' +
-    'ORDER BY n.id DESC LIMIT 21', [userId, before],
+    `SELECT n.id, n.kind, n.related_id, n.created_at, n.read_at, u.preferred_language,
+       CASE WHEN u.preferred_language = 'zh-CN' THEN a.message_zh ELSE a.message_en END AS announcement
+     FROM user_notifications n JOIN users u ON u.id = n.user_id
+     LEFT JOIN platform_announcements a ON n.kind = 'platform_update' AND n.related_id = a.id::text
+     WHERE n.user_id = $1 AND ($2::integer IS NULL OR n.id < $2)
+     ORDER BY n.id DESC LIMIT 21`, [userId, before],
   );
   return {
-    notifications: rows.slice(0, 20).map(({ preferred_language, ...row }) => ({
-      ...row, message: notificationCopy[row.kind][Number(preferred_language === 'zh-CN')],
+    notifications: rows.slice(0, 20).map(({ preferred_language, announcement, ...row }) => ({
+      ...row, message: announcement ?? notificationCopy[row.kind]?.[Number(preferred_language === 'zh-CN')] ?? '',
     })),
     next_before: rows.length > 20 ? rows[19].id : null,
   };

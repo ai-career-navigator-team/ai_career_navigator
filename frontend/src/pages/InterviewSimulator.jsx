@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
+import ResumeConsent from '../components/ai-assistant/ResumeConsent'
+import ResumeGuidance from '../components/connected/ResumeGuidance'
+import { emptyResumeSelection, resumeContext } from '../components/connected/resumeContext'
 import { careerText } from '../lib/careers'
 import { apiErrorText, useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
@@ -179,6 +182,8 @@ function Interview({ id, results }) {
   const [error, setError] = useState(null)
 
   const [draft, setDraft] = useState(null)
+  const [resume, setResume] = useState(emptyResumeSelection)
+  const [resumeGuidance, setResumeGuidance] = useState(null)
   const [confirmation, setConfirmation] = useState(null)
 
   async function submit(action, body) {
@@ -186,7 +191,14 @@ function Interview({ id, results }) {
     setBusy(true)
     setError(null)
     try {
-      resource.setData(await request(path + '/' + action, { method: 'POST', body }))
+      const context = action === 'evaluate' ? resumeContext(resume) : {}
+      if (action === 'evaluate') {
+        setResume(emptyResumeSelection)
+        setResumeGuidance(null)
+      }
+      const result = await request(path + '/' + action, { method: 'POST', body: action === 'evaluate' ? context : body })
+      resource.setData(result)
+      if (result.session?.resume_guidance) setResumeGuidance(result.session.resume_guidance)
       setConfirmation(null)
       if (action === 'answers' || action === 'skip' || action === 'complete') setDraft(null)
     } catch (failure) {
@@ -264,6 +276,14 @@ function Interview({ id, results }) {
       {results && !complete && <Link className="interview-primary" to={sessionUrl(session.id)}>{t('Resume Interview', '继续面试')}</Link>}
       {results && complete && <section className="interview-results-panel">
         <h2>{t('Interview Results', '面试结果')}</h2>
+        {session.progress.answered > 0 && <>
+          <ResumeConsent schema="InterviewEvaluate" selection={resume} onChange={setResume} disabled={busy || processing} />
+          {evaluation?.status === 'ai' && resume.consent &&
+            <button className="interview-secondary" disabled={busy || processing} onClick={() => submit('evaluate')}>
+              {t('Request résumé guidance', '请求简历建议')}
+            </button>}
+          <ResumeGuidance guidance={resumeGuidance} />
+        </>}
         {evaluation?.status === 'ai' ? <>
           <div className="interview-score"><h3>{t('Practice score', '练习评分')}</h3>
             <strong>{evaluation.points}/{evaluation.max_points}</strong>
@@ -298,7 +318,7 @@ function Interview({ id, results }) {
             '反馈暂不可用。您的面试及答案已保存。'
           )}</p>}
           {evaluation?.retry_at && <p>{t('Earliest retry', '最早重试时间')} · {new Date(evaluation.retry_at).toLocaleString(locale)}</p>}
-          {evaluation?.reason !== 'no_answers' && <button className="interview-primary" disabled={session.processing || busy} onClick={() => submit('evaluate', {})}>
+          {evaluation?.reason !== 'no_answers' && <button className="interview-primary" disabled={session.processing || busy} onClick={() => submit('evaluate')}>
             {busy ? t('Requesting feedback…', '正在请求反馈…') : t('Request feedback', '请求反馈')}
           </button>}
         </>}

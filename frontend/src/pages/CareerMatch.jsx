@@ -2,6 +2,9 @@ import { AcademicExplorer, SavedCareers, SaveCareerButton } from '../components/
 import CareerMatchHome from '../features/career-match/CareerMatchHome'
 import { careerText, searchCareers } from '../lib/careers'
 import '../features/career-match/my-matches/my-matches.css'
+import ResumeConsent from '../components/ai-assistant/ResumeConsent'
+import ResumeGuidance from '../components/connected/ResumeGuidance'
+import { emptyResumeSelection, resumeContext } from '../components/connected/resumeContext'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
@@ -17,13 +20,16 @@ function CareerMatchResults() {
   const { request, user } = useSession()
   const resource = useDemoResource(endpoint)
   const [busy, setBusy] = useState(false)
+  const [resume, setResume] = useState(emptyResumeSelection)
   const [error, setError] = useState(null)
 
   async function refresh() {
     setBusy(true)
     setError(null)
+    const context = resumeContext(resume)
+    setResume(emptyResumeSelection)
     try {
-      resource.setData(await request(endpoint + '/refresh', { method: 'POST', body: { language: locale } }))
+      resource.setData(await request(endpoint + '/refresh', { method: 'POST', body: { language: locale, ...context } }))
     } catch (failure) {
       setError(failure)
       if (failure.status === 409) resource.reload()
@@ -43,9 +49,13 @@ function CareerMatchResults() {
     <RequestState error={error} />
     {data && <>
       {data.language !== locale && <p>{t('Saved recommendations keep their original language until refreshed.', '已保存的建议会保留原语言，直到更新为止。')}</p>}
-      {!user.is_guest && <button disabled={busy} onClick={refresh}>
-        {busy ? t('Updating…', '正在更新…') : t('Update recommendations', '更新职业建议')}
-      </button>}
+      {!user.is_guest && <>
+        <ResumeConsent schema="CareerMatchRefresh" selection={resume} onChange={setResume} disabled={busy} />
+        <button disabled={busy} onClick={refresh}>
+          {busy ? t('Updating…', '正在更新…') : t('Update recommendations', '更新职业建议')}
+        </button>
+      </>}
+      <ResumeGuidance guidance={data.resume_guidance} />
       <h2>{t('Recommended professions', '推荐职业')}</h2>
       <div lang={data.language}><Recommendations data={data} cardLayout careerAction={(career) => <SaveCareerButton career={career} />} /></div>
       <CareerMatchDetails data={data} />

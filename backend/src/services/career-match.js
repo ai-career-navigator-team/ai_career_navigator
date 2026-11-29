@@ -1,3 +1,4 @@
+import { academicDirections } from './academic-directions.js';
 import { reserveDailyAiRequest } from './ai-limits.js';
 import { evaluateAnswers, loadActiveCareers } from './assessment.js';
 import { catalogLanguage, challengePracticeDetails } from './challenge-catalog.js';
@@ -64,7 +65,8 @@ export async function getCareerMatch(database, userId) {
   const match = requireAssessment(await getSavedCareerMatch(database, userId));
   const skills = await listUserSkills(database, userId);
   const history = await challengeProgress(database, userId);
-  return { ...match, ...matchDetails(match.professions, skills, history, match.language) };
+  return { ...match, ...matchDetails(match.professions, skills, history, match.language),
+    academic_directions: await academicDirections(database, match.language, { professions: match.professions }) };
 }
 
 function enrichmentEvidence({ skills, skill_gaps: skillGaps, challenge_practice: practice }) {
@@ -135,5 +137,6 @@ export async function refreshCareerMatch(database, userId, raw) {
       professions: result.professions.map(({ title }) => title),
     }, selectedLanguage, false);
   }
+  result.academic_directions = await academicDirections(database, result.language, { professions: result.professions });
   return result;
 }
