@@ -4,7 +4,8 @@ import { Bell, CheckCheck, Trash2, X } from 'lucide-react'
 import { useUser } from '../../context/UserContext'
 import { cvRepository } from '../../services/cvRepository'
 import { isCVWorkspaceActive } from '../../services/cvWorkspace'
-import { getCVNotificationTarget, unavailableCVMessage } from '../cv-builder/cvNotificationNavigation'
+import { analysisRepository } from '../cv-builder/analyze-cv/actions/analysisRepository'
+import { getCVNotificationTarget, resolveCVNotificationTarget, unavailableNotificationMessage } from '../cv-builder/cvNotificationNavigation'
 import { useNotifications } from '../../context/useNotifications'
 import DeleteNotificationsDialog from './DeleteNotificationsDialog'
 import NotificationItem from './NotificationItem'
@@ -35,15 +36,19 @@ export default function NotificationCenter({ onClose }) {
     const target = getCVNotificationTarget(item)
     if (!target || pendingResource.current) return
 
-    const request = { workspaceId, notificationId: item.id, target }
+    const request = { workspaceId, notificationId: item.id, type: item.type, target }
     pendingResource.current = request
     setResourceError('')
     try {
-      const cv = await cvRepository.get(workspaceId, target.id)
-      if (pendingResource.current !== request || !isCVWorkspaceActive(workspaceId)) return
-      if (!cv?.data) {
-        setResourceError(unavailableCVMessage)
-        return
+      if (target.kind !== 'analysis-result' || pathname !== '/resume') {
+        const record = await resolveCVNotificationTarget(target, workspaceId, {
+          authorize: isCVWorkspaceActive, getCV: cvRepository.get, getAnalysis: analysisRepository.getAnalysis
+        })
+        if (pendingResource.current !== request || !isCVWorkspaceActive(workspaceId)) return
+        if (!record) {
+          setResourceError(unavailableNotificationMessage(target))
+          return
+        }
       }
 
       // Use the router for same-route openings too so the editor's blocker can intervene.
@@ -53,7 +58,7 @@ export default function NotificationCenter({ onClose }) {
       })
     } catch {
       if (pendingResource.current === request && isCVWorkspaceActive(workspaceId)) {
-        setResourceError(unavailableCVMessage)
+        setResourceError(unavailableNotificationMessage(target))
       }
     } finally {
       if (pendingResource.current === request) pendingResource.current = null

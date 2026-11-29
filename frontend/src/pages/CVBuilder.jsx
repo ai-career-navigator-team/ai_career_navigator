@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
 import { useNotifications } from '../context/useNotifications'
-import { getCVNotificationTarget, unavailableCVMessage } from '../components/cv-builder/cvNotificationNavigation'
+import { analysisRepository } from '../components/cv-builder/analyze-cv/actions/analysisRepository'
+import { getCVNotificationTarget, resolveCVNotificationTarget, unavailableNotificationMessage } from '../components/cv-builder/cvNotificationNavigation'
 import { isCVWorkspaceActive } from '../services/cvWorkspace'
 import { createCVNotification } from '../components/cv-builder/cvNotificationEvents'
 import CVBuilderHeader from '../components/cv-builder/CVBuilderHeader'
@@ -27,6 +28,8 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
   const notificationRequest = location.state?.cvNotification
   const handledNotification = useRef(null)
   const workspace = useRef(null)
+  const analysisView = useRef(null)
+  const [initialReport, setInitialReport] = useState(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notificationEditKey, setNotificationEditKey] = useState(null)
   const [notificationError, setNotificationError] = useState('')
@@ -65,22 +68,39 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
     return () => { mounted = false }
   }, [loadAttempt, workspaceId])
 
-  const finishNotificationOpen = useEffectEvent((record, notificationId, navigationKey) => {
-    if (!notifications.some(item => item.id === notificationId && getCVNotificationTarget(item)?.id === record.id)) return
+  const finishNotificationOpen = useEffectEvent((record, target, request, navigationKey) => {
+    const item = notifications.find(entry => entry.id === request.notificationId && entry.type === request.type)
+    const destination = getCVNotificationTarget(item)
+    if (!destination || destination.kind !== target.kind || destination.id !== target.id) return
+
+    if (!record || (target.kind === 'analysis-result' && !analysisView.current?.openCurrent(target.id))) {
+      setNotificationError(unavailableNotificationMessage(target))
+      setNotificationsOpen(true)
+      return
+    }
 
     setNotificationError('')
     setMessage('')
-    setNotificationsOpen(false)
-
-    if (record.status === 'draft') {
-      openEditor(record, 'my-cvs', navigationKey)
-    } else {
-      setActiveView('my-cvs')
-      setDialog({ record, action: 'view', fromNotification: true })
-      window.scrollTo(0, 0)
+    if (target.kind === 'saved-analysis') {
+      setDialog(null)
+      if (analysisView.current) analysisView.current.openSaved(record)
+      else {
+        setInitialReport(record)
+        setFeatureCV(null)
+        setReturnView('home')
+        setActiveView('analyze')
+      }
+    } else if (target.kind === 'cv') {
+      if (record.status === 'draft') openEditor(record, 'my-cvs', navigationKey)
+      else {
+        setActiveView('my-cvs')
+        setDialog({ record, action: 'view', fromNotification: true })
+        window.scrollTo(0, 0)
+      }
     }
 
-    markAsRead(notificationId)
+    markAsRead(request.notificationId)
+    setNotificationsOpen(false)
   })
 
   useEffect(() => {
@@ -94,18 +114,17 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
     async function open() {
       let record
       try {
-        record = await cvRepository.get(workspaceId, target.id)
+        record = await resolveCVNotificationTarget(target, workspaceId, {
+          authorize: isCVWorkspaceActive, getCV: cvRepository.get, getAnalysis: analysisRepository.getAnalysis,
+          getCurrent: id => analysisView.current?.getCurrent(id)
+        })
       } catch {
         record = null
       }
 
       if (cancelled || !isCVWorkspaceActive(workspaceId)) return
       handledNotification.current = location.key
-      if (!record?.data) {
-        setNotificationError(unavailableCVMessage)
-        return
-      }
-      finishNotificationOpen(record, notificationRequest.notificationId, location.key)
+      finishNotificationOpen(record, target, notificationRequest, location.key)
     }
     open()
     return () => { cancelled = true }
@@ -182,6 +201,7 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
   }
 
   function openFeature(action, record = null) {
+    setInitialReport(null)
     setFeatureCV(record)
     setReturnView(activeView)
     setActiveView(action)
@@ -248,7 +268,12 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
             onCreate={() => openEditor()} {...cardActions} />
         )}
         {activeView === 'analyze' && (
-          <AnalyzeCV profile={profile} onCopySaved={upsert} savedCVId={featureCV?.id} onBack={() => setActiveView(returnView)}
+          <AnalyzeCV notificationView={analysisView} initialReport={initialReport} profile={profile}
+            onCopySaved={record => {
+              upsert(record)
+              const type = record.status === 'draft' ? 'cv.draftSaved' : 'cv.created'
+              publish({ ...createCVNotification(type, record.id), eventId: type + ':analysis-copy:' + record.id })
+            }} savedCVId={featureCV?.id} onBack={() => setActiveView(returnView)}
             onHome={() => setActiveView('home')} onCreate={() => openEditor(null, returnView)} />
         )}
         {activeView === 'optimize' && (

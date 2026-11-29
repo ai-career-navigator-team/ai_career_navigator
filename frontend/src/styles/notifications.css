@@ -456,3 +456,15 @@
 .notification-bell-panel .notification-item-open:hover:enabled {
   background: rgb(41 135 245 / 8%);
 }
+
+.notification-bell-panel .notification-item-open-labeled {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  margin-top: 4px;
+  padding: 3px 5px;
+  font-size: .8125rem;
+  font-weight: 650;
+}

@@ -69,10 +69,10 @@ export function createAnalysisRepository(operation, authorize, provenance = 'liv
     if (!record || !read(record, workspaceId, provenance)) return Promise.reject(new Error('Invalid analysis data.'))
     return run(store, workspaceId, 'readwrite', (rows, add) => {
       const current = rows.find(row => row.identity === record.identity)
-      if (!current) { add(record); return record }
+      if (!current) { add(record); return { record, created: true } }
       const existing = read(current, workspaceId, provenance)
       if (!existing) throw new Error('Existing record is unavailable.')
-      return existing
+      return { record: existing, created: false }
     })
   }
   function remove(store, workspaceId, id) {
@@ -81,17 +81,25 @@ export function createAnalysisRepository(operation, authorize, provenance = 'liv
       if (record) removeKey(record.identity)
     })
   }
+  async function saveAnalysisWithOutcome(workspaceId, result) {
+    const report = cleanReport(result, provenance)
+    return save('analyses', readAnalysis, workspaceId, report && analysisRecord(report, workspaceId, new Date().toISOString(), crypto.randomUUID()))
+  }
+
   return {
     listAnalyses: workspaceId => list('analyses', readAnalysis, workspaceId),
     listSuggestions: workspaceId => list('suggestions', readSuggestion, workspaceId),
+    getAnalysis: (workspaceId, id) => run('analyses', workspaceId, 'readonly', rows =>
+      readAnalysis(rows.find(row => row.id === id), workspaceId, provenance)),
+    saveAnalysisWithOutcome,
     async saveAnalysis(workspaceId, result) {
-      const report = cleanReport(result, provenance)
-      return save('analyses', readAnalysis, workspaceId, report && analysisRecord(report, workspaceId, new Date().toISOString(), crypto.randomUUID()))
+      return (await saveAnalysisWithOutcome(workspaceId, result)).record
     },
     async saveSuggestion(workspaceId, result, id, edited) {
       const report = cleanReport(result, provenance)
-      return save('suggestions', readSuggestion, workspaceId,
+      const outcome = await save('suggestions', readSuggestion, workspaceId,
         report && suggestionRecord(report, id, edited, workspaceId, new Date().toISOString(), crypto.randomUUID()))
+      return outcome.record
     },
     removeAnalysis: (workspaceId, id) => remove('analyses', workspaceId, id),
     removeSuggestion: (workspaceId, id) => remove('suggestions', workspaceId, id)

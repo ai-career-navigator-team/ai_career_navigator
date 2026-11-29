@@ -1,3 +1,4 @@
+import { createAnalysisNotification, isAnalysisNotification } from '../components/cv-builder/cvNotificationEvents.js'
 import { isCVWorkspaceActive } from './cvWorkspace.js'
 
 const storagePrefix = 'ai-career.notifications.v1.'
@@ -10,10 +11,20 @@ function normalizeTarget(target) {
   return hasText(target?.kind) && hasText(target?.id) ? { kind: target.kind, id: target.id } : null
 }
 
+function analysisEvent(record) {
+  const canonical = createAnalysisNotification(record.type, record.target?.id)
+  return canonical && canonical.target.kind === record.target?.kind &&
+    ['title', 'description', 'eventId'].every(key => canonical[key] === record[key]) ? canonical : null
+}
+
 function normalizeRecord(record) {
   if (!record || ![record.id, record.type, record.title, record.description, record.eventId].every(hasText) ||
       !isTimestamp(record.createdAt) || (record.readAt !== null && !isTimestamp(record.readAt))) {
     return null
+  }
+  if (isAnalysisNotification(record.type)) {
+    const event = analysisEvent(record)
+    return event && { ...event, id: record.id, createdAt: record.createdAt, readAt: record.readAt }
   }
   const { id, type, title, description, createdAt, readAt, eventId } = record
   return { id, type, title, description, createdAt, readAt, target: normalizeTarget(record.target), eventId }
@@ -74,7 +85,8 @@ export const notificationRepository = {
 
   publish(workspaceId, input) {
     return update(workspaceId, current => {
-      const { type, title, description, target, eventId } = input ?? {}
+      const validated = isAnalysisNotification(input?.type) ? analysisEvent(input) : input
+      const { type, title, description, target, eventId } = validated ?? {}
       if (![type, title, description].every(hasText) || (eventId != null && !hasText(eventId))) {
         throw new TypeError('A notification requires a type, title, and description, and any event ID must be non-empty.')
       }

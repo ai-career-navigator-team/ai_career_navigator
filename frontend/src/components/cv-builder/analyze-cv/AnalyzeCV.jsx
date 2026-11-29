@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, ScanText } from 'lucide-react'
+import { useNotifications } from '../../../context/useNotifications'
 import { useUser } from '../../../context/UserContext'
 import useCVExitProtection from '../create-cv/useCVExitProtection'
 import CreateCV from '../create-cv/CreateCV'
 import { isCVWorkspaceActive } from '../../../services/cvWorkspace'
 import { cvRepository } from '../../../services/cvRepository'
+import { isAuthoritativeAnalysis, notifyAnalysisCompleted, saveAnalysisAndNotify } from './actions/analysisNotifications'
 import { analysisRepository } from './actions/analysisRepository'
 import { prepareEditableCopy } from './actions/editableCopy'
 import { AgainDialog } from './actions/AnalysisActions'
@@ -75,8 +77,12 @@ function AnalysisNavigationGuard({ active, dirty }) {
   return null
 }
 
-export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile, onCopySaved }) {
+export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile, onCopySaved, initialReport, notificationView }) {
   const heading = useRef(null)
+  const currentResults = useRef(null)
+  const historicalResults = useRef(null)
+  const activeResult = useRef(null)
+  const { publish } = useNotifications()
   const demoButton = useRef(null)
   const sourceActions = useRef(null)
   const { cvWorkspace: workspaceId } = useUser()
@@ -89,7 +95,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
   const simulateCopyFailure = showActionFixtures && new URLSearchParams(search).get('actionCopyFailure') === '1'
   const [actionDemo, setActionDemo] = useState(null)
   const [library, setLibrary] = useState(null)
-  const [historical, setHistorical] = useState(null)
+  const [historical, setHistorical] = useState(initialReport ?? null)
   const [editor, setEditor] = useState(null)
   const [again, setAgain] = useState(null)
   const [againError, setAgainError] = useState('')
@@ -120,6 +126,42 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
   const repository = simulated ? actionDemo.repository : analysisRepository
   const visibleHistory = Boolean(historical)
   const guard = useRef(null)
+
+  useLayoutEffect(() => {
+    activeResult.current = result
+    return () => { activeResult.current = null }
+  }, [result])
+
+  function notificationScope(report) {
+    return { workspaceId, authorize: isCVWorkspaceActive, publish,
+      isCurrent: () => activeResult.current === report }
+  }
+
+  const publishCompletion = useEffectEvent(report => notifyAnalysisCompleted(report, notificationScope(report)))
+  useEffect(() => {
+    if (result && result.operationId === state.id) publishCompletion(result)
+  }, [result, state.id, workspaceId])
+
+  useImperativeHandle(notificationView, () => ({
+    getCurrent(id) {
+      return isAuthoritativeAnalysis(activeResult.current, id) ? activeResult.current : null
+    },
+    openCurrent(id) {
+      if (!isCVWorkspaceActive(workspaceId) || !isAuthoritativeAnalysis(activeResult.current, id)) return false
+      setLibrary(null)
+      setHistorical(null)
+      setEditor(null)
+      requestAnimationFrame(() => currentResults.current?.querySelector('h1')?.focus())
+      return true
+    },
+    openSaved(record) {
+      setLibrary(null)
+      setEditor(null)
+      setHistorical(record)
+      requestAnimationFrame(() => historicalResults.current?.querySelector('h1')?.focus())
+    }
+  }), [workspaceId])
+
 
   useEffect(() => {
     guard.current = {}
@@ -239,7 +281,9 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
       resolveApplication: live && !isHistory && copyDocument.source === 'saved' ? resolveApplication : undefined,
       historical: isHistory, simulated: !live && simulated, copyDocument,
       back: () => { if (canLeave()) onBack() }, openAgain, openLibrary,
-      saveAnalysis: saveAllowed ? () => repository.saveAnalysis(workspaceId, storedReport) : undefined,
+      saveAnalysis: saveAllowed ? () => live
+        ? saveAnalysisAndNotify(analysisRepository, storedReport, notificationScope(report))
+        : repository.saveAnalysis(workspaceId, storedReport) : undefined,
       saveSuggestion: saveAllowed ? (id, edited) => repository.saveSuggestion(workspaceId, storedReport, id, edited) : undefined,
       openCopy: !isHistory && (source || live && copyDocument.source === 'saved' && copyDocument.revision) ? async (title, workingCopy) => {
         const token = guard.current
@@ -272,8 +316,9 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
       await actionDemo.saveCopy(workspaceId, record)
       setEditorNotice('Simulated copy saved in memory.')
     } else {
+      const token = guard.current
       const saved = await cvRepository.saveAnalysisCopy(workspaceId, editor.sourceId, editor.revision, record)
-      if (!isCVWorkspaceActive(workspaceId)) throw new Error()
+      if (!token || guard.current !== token || !isCVWorkspaceActive(workspaceId)) return
       onCopySaved(saved)
       setEditorNotice('Editable copy saved in My CVs.')
     }
@@ -355,7 +400,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
           </div>
         )}
       </div>
-      {result && <div hidden={Boolean(library || historical)}>
+      {result && <div ref={currentResults} hidden={Boolean(library || historical)}>
         <p role="status">{editorNotice}</p>
         <AnalysisResults key={result.operationId} result={result} workspaceId={workspaceId} actions={actionsFor(result)}
           onRecommendationDirty={setRecommendationDirty} />
@@ -365,7 +410,7 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
           reportTrigger.current = trigger
           setHistorical(row)
         }} /></div>}
-      {visibleHistory && <div>
+      {visibleHistory && <div ref={historicalResults}>
         <button className="analyze-cv-button" type="button" onClick={() => {
           setHistorical(null)
           setLibrary('analyses')

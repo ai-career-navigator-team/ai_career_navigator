@@ -1,3 +1,4 @@
+import { getAnalysisNotificationAction } from '../cv-builder/cvNotificationEvents'
 import { Bell, Briefcase, ChevronRight, FileText, GraduationCap, Mail, MailOpen, Shield, Trash2 } from 'lucide-react'
 
 const categoryIcons = {
@@ -12,6 +13,7 @@ const categoryIcons = {
 const timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export default function NotificationItem({ item, onReadChange, onDelete, onOpen }) {
+  const action = getAnalysisNotificationAction(item.type)
   const unread = item.readAt === null
   const readAction = unread ? 'Mark as read' : 'Mark as unread'
   const ReadIcon = unread ? MailOpen : Mail
@@ -29,7 +31,9 @@ export default function NotificationItem({ item, onReadChange, onDelete, onOpen 
           {unread && <span className="notification-item-unread">Unread</span>}
         </div>
         {onOpen && (
-          <button type="button" className="notification-item-open" onClick={onOpen} aria-label={`Open CV: ${item.title}`}>
+          <button type="button" className={action ? 'notification-item-open notification-item-open-labeled' : 'notification-item-open'} onClick={onOpen}
+            aria-label={action ? `${action}: ${item.title}` : `Open CV: ${item.title}`}>
+            {action && <span>{action}</span>}
             <ChevronRight size={15} aria-hidden="true" />
           </button>
         )}
