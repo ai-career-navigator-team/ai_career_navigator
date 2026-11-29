@@ -592,14 +592,14 @@ export const openapi = {
       post: {
         tags: ['My Roadmap'], operationId: 'createRoadmap', summary: 'Generate and save a learning roadmap',
         security: requireBearer,
-        description: 'Defaults to the top profession in your latest Career Match and your profile language. Uses current skills and practice history. A new roadmap preserves earlier plans and progress. The saved response shows whether guidance used AI or fallback.',
+        description: 'Defaults to the top profession in your latest Career Match and your profile language. Uses saved recommendations, current skills, profile and study time. Consented resume excerpts can inform generation. Existing roadmaps and progress are preserved. The response identifies AI versus rule-based fallback.',
         requestBody: body('RoadmapCreate', {
           defaults: example('Use the top career and default study time', {}),
           chinese: example('Plan for three hours a week in Simplified Chinese', { language: 'zh-CN', weekly_study_minutes: 180 }),
-          resume: example('Add resume guidance for this request', { resume_context: resumeConsentExample }),
+          resume: example('Personalize the plan with consented resume excerpts', { resume_context: resumeConsentExample }),
         }, false),
         responses: {
-          201: response('Saved roadmap with three milestones.', ref('RoadmapResponse')),
+          201: response('Saved roadmap with 5–12 ordered milestones.', ref('RoadmapResponse')),
           ...errors({ ...roadmapErrors, 400: 'Invalid roadmap options.', 404: 'No completed assessment, matched profession, or owned resume.' }),
         },
       },

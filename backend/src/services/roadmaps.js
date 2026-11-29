@@ -117,7 +117,7 @@ export async function createRoadmap(database, userId, raw) {
     .map(({ key, name, priority, status, evidence, current_level }) =>
       ({ key, name, priority, status, evidence, current_level }));
   const plan = await planRoadmap(database, {
-    userId, role, profession, language: selectedLanguage, weeklyMinutes, profile, match, skills: match.skills, prioritizedSkills,
+    userId, role, profession, language: selectedLanguage, weeklyMinutes, profile, match, recommendation, skills: match.skills, prioritizedSkills, resume,
   });
   const id = randomUUID();
   await database.query(
@@ -128,10 +128,10 @@ export async function createRoadmap(database, userId, raw) {
        RETURNING id
      )
      INSERT INTO roadmap_milestones
-       (id, roadmap_id, position, title, action, outcome, estimated_minutes, resources, challenges, skill_keys)
-     SELECT m.id, saved.id, m.position, m.title, m.action, m.outcome, m.estimated_minutes, m.resources, m.challenges, m.skill_keys
+       (id, roadmap_id, position, title, objective, action, outcome, estimated_minutes, resources, challenges, skill_keys)
+     SELECT m.id, saved.id, m.position, m.title, m.objective, m.action, m.outcome, m.estimated_minutes, m.resources, m.challenges, m.skill_keys
      FROM saved CROSS JOIN jsonb_to_recordset($9::jsonb) AS m(
-       id uuid, position smallint, title text, action text, outcome text, estimated_minutes integer,
+       id uuid, position smallint, title text, objective text, action text, outcome text, estimated_minutes integer,
        resources jsonb, challenges jsonb, skill_keys text[]
      )`,
     [id, userId, match.assessment_session_id, selectedLanguage, JSON.stringify(profession),
@@ -144,7 +144,7 @@ export async function createRoadmap(database, userId, raw) {
       profession: profession.title,
       weekly_study_minutes: weeklyMinutes,
       prioritized_skills: prioritizedSkills.map(({ name }) => name),
-    }, selectedLanguage);
+    }, selectedLanguage, false);
   }
   return roadmap;
 }

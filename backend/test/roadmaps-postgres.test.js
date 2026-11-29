@@ -66,16 +66,20 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       let calls = 0;
       let input;
       setAiProvidersForTests([{
-        id: 'gemini', model: 'roadmap-fixture',
+        id: 'openrouter', model: 'roadmap-fixture',
         async generate({ contents }) {
           calls += 1;
           input = JSON.parse(contents.split('\n').at(-1));
           return JSON.stringify({
-            milestones: [
-              { position: 1, action: '为一份模拟公交数据写出筛选路线的查询。', outcome: '一条可重跑的查询。' },
-              { position: 2, action: '使用模拟借阅任务检查分组统计和空结果。', outcome: '查询和分组统计结果。' },
-              { position: 3, action: '写一段说明，比较两种公交准点率算法。', outcome: '一份有改进记录的说明。' },
-            ],
+            milestones: Array.from({ length: 7 }, (_, i) => ({
+              title: `公交练习第 ${i + 1} 阶段`,
+              objective: `掌握公交数据分析第 ${i + 1} 个方法。`,
+              action: `用模拟公交数据完成第 ${i + 1} 个查询。`,
+              outcome: `一条可重跑的查询及第 ${i + 1} 项检查结果。`,
+              estimated_minutes: 30 + i * 5, skill_keys: [input.prioritized_skills[0].key],
+              resource_ids: i === 0 ? [input.resources[0].id] : [],
+              challenge_ids: i === 1 ? [input.challenges.find(({ id }) => id === 'sc-ta-query-library').id] : [],
+            })),
           });
         },
       }]);
@@ -85,9 +89,15 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(roadmap.assessment_session_id, assessment.id);
       assert.equal(roadmap.language, 'zh-CN');
       assert.match(roadmap.profession.title, /\p{Script=Han}/u);
-      assert.deepEqual(roadmap.personalization, { status: 'ai', provider: 'gemini', cached: false });
-      assert.equal(roadmap.milestones.length, 3);
+      assert.deepEqual(roadmap.personalization, { status: 'ai', provider: 'openrouter', cached: false });
+      assert.equal(roadmap.milestones.length, 7);
       assert.match(roadmap.milestones[0].action, /公交/);
+      assert.match(roadmap.milestones[0].objective, /公交/);
+      assert.equal(roadmap.milestones[6].position, 7);
+      assert.equal(roadmap.milestones[6].estimated_minutes, 60);
+      assert.equal(input.weekly_study_minutes, 60);
+      assert.equal(input.assessment.reason, 'You enjoy finding patterns in data.');
+      assert.equal(input.resume_excerpts, undefined);
       assert.ok(roadmap.milestones.some(({ resources }) => resources.length));
       const [practice] = roadmap.milestones[1].challenges;
       assert.equal(practice.id, 'sc-ta-query-library');
@@ -116,7 +126,7 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(updated.data.roadmap.milestones[0].notes, '使用模拟数据');
       assert.ok(updated.data.roadmap.milestones[0].completed_at);
       assert.deepEqual(updated.data.roadmap.progress, {
-        completed_milestones: 1, total_milestones: 3, completed_estimated_minutes: 40,
+        completed_milestones: 1, total_milestones: 7, completed_estimated_minutes: 40,
       });
       const repeatedCompletion = await request(milestone, 'PATCH', { completed: true });
       assert.equal(repeatedCompletion.data.roadmap.milestones[0].completed_at, updated.data.roadmap.milestones[0].completed_at);
@@ -142,11 +152,12 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(usage.rows[0].request_count, 1);
       await database.query('UPDATE ai_usage_daily SET request_count = request_limit WHERE user_id = $1', [owner.id]);
       resetGeminiStateForTests();
-      setAiProvidersForTests([{ id: 'gemini', model: 'roadmap-fixture', async generate() { calls += 1; } }]);
+      setAiProvidersForTests([{ id: 'openrouter', model: 'roadmap-fixture', async generate() { calls += 1; } }]);
       const fallback = await request(path, 'POST', { profession_slug: 'data-analyst', language: 'en' });
       assert.equal(fallback.status, 201);
       assert.equal(fallback.data.roadmap.language, 'en');
       assert.deepEqual(fallback.data.roadmap.personalization, { status: 'fallback', reason: 'daily_limit' });
+      assert.equal(fallback.data.roadmap.milestones.length, 5);
       assert.equal(fallback.data.roadmap.milestones[0].title, 'Build foundations');
       assert.match(fallback.data.roadmap.milestones[1].action, /^Revisit /);
       assert.equal(calls, 1);
@@ -154,6 +165,61 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
         fallback.data.roadmap.id, cached.data.roadmap.id, roadmap.id,
       ]);
       assert.deepEqual((await request(path, 'GET', undefined, other)).data.roadmaps, []);
+
+      await database.query('UPDATE ai_usage_daily SET request_count = 0 WHERE user_id = $1', [owner.id]);
+      resetGeminiStateForTests();
+      const createdResume = await request('/api/resumes', 'POST', {
+        title: 'Planning résumé', language: 'en',
+        contact: { full_name: 'Test Private Name', email: 'private-owner@example.test' },
+        sections: { projects: [{ name: 'Transit timetable audit', details: 'Test Private Name private-owner@example.test' }] },
+      });
+      assert.equal(createdResume.status, 201);
+      const resume_context = { resume_id: createdResume.data.resume.id, consent: true };
+      setAiProvidersForTests([{
+        id: 'openrouter', model: 'consented-roadmap-fixture',
+        async generate({ contents }) {
+          input = JSON.parse(contents.split('\n').at(-1));
+          return JSON.stringify({ milestones: Array.from({ length: 12 }, (_, i) => ({
+            title: `Transit study stage ${i + 1}`, objective: `Learn data analysis technique ${i + 1}.`,
+            action: `Try technique ${i + 1} on a fictional timetable.`,
+            outcome: `Record an example and the expected result for check ${i + 1}.`,
+            estimated_minutes: 45, skill_keys: [input.prioritized_skills[0].key],
+            resource_ids: [], challenge_ids: [],
+          })) });
+        },
+      }]);
+      const consented = await request(path, 'POST', { resume_context, language: 'en' });
+      assert.equal(consented.status, 201);
+      const longPlan = consented.data.roadmap;
+      assert.equal(longPlan.personalization.status, 'ai');
+      assert.equal(longPlan.milestones.length, 12);
+      assert.ok(input.resume_excerpts.some(({ text }) => text.includes('Transit timetable audit')));
+      assert.doesNotMatch(JSON.stringify(input.resume_excerpts), /Test Private Name|private-owner@example.test/u);
+      assert.equal(longPlan.resume_guidance.status, 'fallback');
+      const longDetail = path + '/' + longPlan.id;
+      const last = longDetail + '/milestones/' + longPlan.milestones.at(-1).id;
+      assert.equal((await request(last, 'PATCH', { completed: true })).data.roadmap.progress.total_milestones, 12);
+      assert.equal((await request(longDetail)).data.roadmap.resume_guidance, undefined);
+      assert.ok((await request(longDetail, 'PATCH', { archived: true })).data.roadmap.archived_at);
+      assert.equal((await request(longDetail, 'PATCH', { archived: false })).data.roadmap.archived_at, null);
+
+      resetGeminiStateForTests();
+      await database.query('UPDATE ai_usage_daily SET request_count = 0 WHERE user_id = $1', [owner.id]);
+      setAiProvidersForTests([{
+        id: 'openrouter', model: 'invalid-catalog-fixture',
+        async generate() {
+          return JSON.stringify({ milestones: Array.from({ length: 5 }, (_, i) => ({
+            title: `Stage ${i}`, objective: 'Learn to analyze data.', action: `Analyze sample ${i}.`,
+            outcome: `Produce artifact ${i}.`, estimated_minutes: 45,
+            skill_keys: ['sql'], resource_ids: ['invented-resource'], challenge_ids: [],
+          })) });
+        },
+      }]);
+      const rejected = await request(path, 'POST', { language: 'en' });
+      assert.equal(rejected.status, 201);
+      assert.deepEqual(rejected.data.roadmap.personalization, { status: 'fallback', reason: 'invalid_response' });
+      assert.equal(rejected.data.roadmap.milestones.length, 5);
+      assert.ok(rejected.data.roadmap.milestones.every(({ resources }) => resources.every(({ id }) => id !== 'invented-resource')));
     } finally {
       resetGeminiStateForTests();
       if (server) await new Promise((resolve) => server.close(resolve));

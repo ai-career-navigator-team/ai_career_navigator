@@ -173,8 +173,8 @@ export async function generateAiJson(options) {
     quotaReason: 'daily_limit',
     ...options,
     limits: {
-      taskTimeoutMs: aiInteger('AI_TASK_TIMEOUT_MS', TASK_TIMEOUT_MS, 1, 90_000),
-      attemptTimeoutMs: aiInteger('AI_ATTEMPT_TIMEOUT_MS', ATTEMPT_TIMEOUT_MS, 1, 90_000),
+      taskTimeoutMs: aiInteger('AI_TASK_TIMEOUT_MS', options.defaultTaskTimeoutMs ?? TASK_TIMEOUT_MS, 1, 90_000),
+      attemptTimeoutMs: aiInteger('AI_ATTEMPT_TIMEOUT_MS', options.defaultAttemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS, 1, 90_000),
       attemptsPerMinute: aiInteger('AI_MAX_ATTEMPTS_PER_MINUTE', 10, 1),
       attemptsPerDay: aiInteger('AI_MAX_ATTEMPTS_PER_DAY', 450, 1),
       requestIntervalMs: aiInteger('AI_MIN_REQUEST_INTERVAL_MS', 3_000, 0, 30_000),
