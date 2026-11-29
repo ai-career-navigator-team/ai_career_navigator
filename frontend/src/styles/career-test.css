@@ -1297,7 +1297,7 @@
   }
 }
 
-html:has(.career-test-recommendation-dialog[open]) {
+html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-dialog)[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
@@ -1723,7 +1723,7 @@ html:has(.career-test-recommendation-dialog[open]) {
 .career-test .career-test-assessment-delete {
   flex: none;
   margin-inline-start: auto;
-  color: #b42318;
+  color: #dc2626;
 }
 
 .career-test .career-test-assessment-delete-trigger {
@@ -1749,8 +1749,45 @@ html:has(.career-test-recommendation-dialog[open]) {
   cursor: not-allowed;
 }
 
-.career-test .career-test-assessment-delete-dialog .career-test-save-exit-content > svg {
-  color: #b42318;
+.career-test .career-test-assessment-delete-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+
+.career-test .career-test-assessment-delete-icon,
+.career-test .career-test-assessment-delete-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.career-test .career-test-assessment-delete-icon {
+  color: #dc2626;
+  background: #fff1f0;
+}
+
+.career-test .career-test-assessment-delete-close {
+  cursor: pointer;
+}
+
+.career-test .career-test-assessment-delete-close:enabled:hover {
+  background: #f5f7ff;
+}
+
+.career-test .career-test-assessment-delete-close:focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-test-assessment-delete-dialog :is(p[id], p[role="status"]) {
+  color: var(--text-secondary);
+}
+
+.career-test .career-test-assessment-delete-dialog .career-test-save-exit-actions button:first-child {
+  border-color: var(--ct-text);
 }
 
 .career-test .career-test-assessment-delete-dialog .career-test-save-exit-actions button:last-child:not(:first-child) {

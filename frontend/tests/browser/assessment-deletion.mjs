@@ -27,7 +27,8 @@ function connect(url) {
     if(call){pending.delete(msg.id);if(msg.error) call.reject(Error(msg.error.message));else call.resolve(msg.result)}
     if(msg.method==='Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog',{accept:true})
     if(msg.method==='Runtime.exceptionThrown'||(msg.method==='Runtime.consoleAPICalled'&&msg.params.type==='error')||
-        (msg.method==='Log.entryAdded'&&msg.params.entry.level==='error')) errors.push(msg.params)
+        (msg.method==='Log.entryAdded'&&msg.params.entry.level==='error' &&
+          !/^WebSocket connection to .+ failed: Page entered Back-Forward Cache\.$/.test(msg.params.entry.text))) errors.push(msg.params)
   }
   return {send,close:()=>ws.close()}
 }
@@ -111,7 +112,7 @@ try {
   assert.equal(await js("document.activeElement.textContent"),'Cancel')
   assert.equal(await js(`${modal}.querySelector('h2').textContent`),'Delete Assessment?')
   await screenshot('session-delete-mobile',390,844)
-  for(const [width,height] of [[320,240],[375,568],[390,844],[768,1024],[1440,900]]){
+  for(const [width,height] of [[320,240],[375,568],[390,844],[768,1024],[1440,900],[1920,1080]]){
     await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
     assert.ok(await js(`(() => {const d=${modal},r=d.getBoundingClientRect(); return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth===innerWidth})()`))
   }
@@ -119,6 +120,12 @@ try {
   await until('!'+modal+' && document.activeElement==='+trigger)
   await bodyTitle('Question 2 of 20')
   assert.ok(await js(text('5%')))
+  await open()
+  assert.equal(await js("getComputedStyle(document.documentElement).overflow"), 'hidden')
+  assert.ok(await js(`${modal}.innerText.includes('This action cannot be undone.') && ${modal}.innerText.includes('Your previous completed assessments and results will not be affected.')`))
+  await js(`${modal}.querySelector('[aria-label="Close delete confirmation"]').click()`)
+  await until('!'+modal+' && document.activeElement==='+trigger)
+  await bodyTitle('Question 2 of 20')
   await open()
   await click('Cancel')
   await until('!'+modal)
@@ -216,6 +223,66 @@ try {
   page=intro
   assert.equal(await js("repo.getSessionStatus(workspace,'delete-check-storage-event')"),'deleted')
   console.log('PASS storage-event fallback synchronizes another tab after confirmed deletion')
+  await js("repo.save(workspace,make('delete-resumed-direct'))")
+  await go(base+'/session?resume=delete-resumed-direct','Question 1 of 20')
+  await js(repoSetup)
+  await open()
+  await click('Delete Assessment')
+  await until("location.pathname==="+JSON.stringify(base)+" && !document.querySelector('dialog:modal')")
+  await js('history.back()')
+  await until("location.pathname==="+JSON.stringify(base)+" && !location.search.includes('delete-resumed-direct')")
+  await js(repoSetup)
+  assert.equal(await js("repo.getSessionStatus(workspace,'delete-resumed-direct')"), 'deleted')
+  console.log('PASS resumed session header deletion and browser Back cannot restore its progress')
+
+  await js("repo.save(workspace,make('delete-uncertain-test'))")
+  await go(base+'/session?resume=delete-uncertain-test','Question 1 of 20')
+  await js(repoSetup)
+  await js(`(() => {
+    const commit=repo.deleteInProgress
+    const read=repo.getSessionStatus
+    repo.deleteInProgress=async (...args)=>{
+      await commit(...args)
+      repo.getSessionStatus=async (...readArgs)=>{
+        repo.getSessionStatus=read
+        throw Error('Injected status read failure')
+      }
+      throw Error('Injected loss of deletion acknowledgment')
+    }
+  })()`)
+  await open()
+  await click('Delete Assessment')
+  await bodyTitle('Unable to confirm whether this assessment was deleted.')
+  await click('Check Status')
+  await until("location.pathname==="+JSON.stringify(base)+" && !document.querySelector('dialog:modal')")
+  assert.equal(await js("repo.getSessionStatus(workspace,'delete-uncertain-test')"), 'deleted')
+  console.log('PASS uncertain outcome reconciles the committed marker before reporting success')
+
+  const revoked = await js("repo.save(workspace,make('delete-revocation-test'))")
+  await go(base+'/session?resume=delete-revocation-test','Question 1 of 20')
+  await js(repoSetup)
+  await js(`(() => {
+    const commit=repo.deleteInProgress
+    repo.deleteInProgress=async (...args)=>{
+      await new Promise(resolve=>{window.releaseDelete=resolve})
+      try { return await commit(...args) }
+      finally { repo.deleteInProgress=commit }
+    }
+  })()`)
+  await open()
+  await click('Delete Assessment')
+  await until("typeof releaseDelete==='function'")
+  await js(`(() => {
+    const key='ai-career.cv-workspace-ended.'+sessionStorage.getItem('ai-career.cv-workspace')
+    localStorage.setItem(key,'1')
+    dispatchEvent(new StorageEvent('storage',{key,newValue:'1'}))
+  })()`)
+  await until("!document.querySelector('dialog:modal') && !document.querySelector('fieldset')")
+  await js('releaseDelete()')
+  const remaining=await js('readAll()')
+  assert.deepEqual(remaining.find(x=>x.session.id==='delete-revocation-test'), revoked)
+  assert.equal(await js("repo.deleteInProgress(workspace,'delete-revocation-test',null).then(()=>false,()=>true)"), true)
+  console.log('PASS workspace revocation and unauthorized deletion preserve the draft')
   sessionTab.close()
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {

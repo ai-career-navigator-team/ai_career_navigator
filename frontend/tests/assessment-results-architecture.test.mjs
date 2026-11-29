@@ -875,7 +875,7 @@ test('the delete confirmation has an accessible name and a cancel action before 
     '/src/components/career-test/assessment/AssessmentDeleteControl.jsx'
   )
   const markup = renderToStaticMarkup(createElement(DeleteControl, { workspaceId: owner, sessionId: 'session-a', draft: null }))
-  assert.match(markup, /aria-label="Delete Assessment" aria-haspopup="dialog"/)
+  assert.match(markup, /aria-label="Delete Assessment" title="Delete Assessment" aria-haspopup="dialog"/)
   assert.match(markup, /<dialog[^>]*aria-labelledby="([^"]+)"[\s\S]*<h2 id="\1">Delete Assessment\?<\/h2>/)
   assert.match(markup, /<button type="button">Cancel<\/button><button type="button">Delete Assessment<\/button>/)
 })

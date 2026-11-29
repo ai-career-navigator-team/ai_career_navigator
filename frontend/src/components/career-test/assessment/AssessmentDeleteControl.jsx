@@ -1,5 +1,5 @@
 import { useLayoutEffect, useId, useRef, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { isCVWorkspaceActive } from '../../../services/cvWorkspace'
 import { publishAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 import { AssessmentDraftChangedError, assessmentRepository } from '../../../services/assessment/assessmentRepository'
@@ -8,6 +8,7 @@ import { restoreAssessmentDraft } from '../../../services/assessment/assessmentD
 export default function AssessmentDeleteControl({ workspaceId, sessionId, draft, onDeleted, disabled = false }) {
   const titleId = useId()
   const descriptionId = useId()
+  const noticeId = useId()
   const dialog = useRef(null)
   const cancelButton = useRef(null)
   const operation = useRef(null)
@@ -30,10 +31,24 @@ export default function AssessmentDeleteControl({ workspaceId, sessionId, draft,
     const modal = dialog.current
     operation.current = controller
     setStatus(checkOnly ? 'checking' : 'deleting')
+    const isCurrent = () => modal.isConnected && modal.open && !controller.signal.aborted &&
+      isCVWorkspaceActive(workspaceId)
+    function finish() {
+      publishAssessmentDeletion(workspaceId, sessionId)
+      if (isCurrent()) {
+        modal.close()
+        onDeleted()
+      }
+    }
+
     try {
       if (checkOnly) {
+        if (await assessmentRepository.getSessionStatus(workspaceId, sessionId) === 'deleted') {
+          if (isCurrent()) finish()
+          return
+        }
         const current = await assessmentRepository.get(workspaceId, sessionId)
-        if (!modal.isConnected || !modal.open || controller.signal.aborted) return
+        if (!isCurrent()) return
         if (current?.status === 'completed') {
           setStatus('completed')
           return
@@ -47,14 +62,20 @@ export default function AssessmentDeleteControl({ workspaceId, sessionId, draft,
         return
       }
       await assessmentRepository.deleteInProgress(workspaceId, sessionId, expected, controller.signal)
-      publishAssessmentDeletion(workspaceId, sessionId)
-      if (modal.isConnected && modal.open && !controller.signal.aborted && isCVWorkspaceActive(workspaceId)) {
-        modal.close()
-        onDeleted()
-      }
+      finish()
     } catch (error) {
-      if (modal.isConnected && modal.open && !controller.signal.aborted) {
-        setStatus(checkOnly ? 'check-failed' : error instanceof AssessmentDraftChangedError ? 'changed' : 'failed')
+      if (!isCurrent()) return
+      if (checkOnly || error instanceof AssessmentDraftChangedError) {
+        setStatus(checkOnly ? (status === 'uncertain' ? 'uncertain' : 'check-failed') : 'changed')
+        return
+      }
+      try {
+        const storedStatus = await assessmentRepository.getSessionStatus(workspaceId, sessionId)
+        if (!isCurrent()) return
+        if (storedStatus === 'deleted') finish()
+        else setStatus(storedStatus === 'completed' ? 'completed' : 'failed')
+      } catch {
+        if (isCurrent()) setStatus('uncertain')
       }
     } finally {
       operation.current = null
@@ -62,22 +83,44 @@ export default function AssessmentDeleteControl({ workspaceId, sessionId, draft,
   }
 
   const busy = status === 'checking' || status === 'deleting'
-  const needsCheck = status === 'changed' || status === 'check-failed'
+  const needsCheck = ['changed', 'check-failed', 'uncertain'].includes(status)
   const cannotDelete = status === 'completed' || status === 'missing'
+
+  function containTab(event) {
+    if (event.key !== 'Tab') return
+    const buttons = [...event.currentTarget.querySelectorAll('button:enabled')]
+    const first = buttons[0]
+    const last = buttons.at(-1)
+    if (!first || (event.shiftKey ? event.target === first : event.target === last)) {
+      event.preventDefault()
+      const target = event.shiftKey ? last : first
+      target?.focus()
+    }
+  }
+
   return (
     <div className="career-test-assessment-delete">
       <button className="career-test-assessment-delete-trigger" type="button" aria-label="Delete Assessment"
-        aria-haspopup="dialog" disabled={disabled} onClick={open}>
+        title="Delete Assessment" aria-haspopup="dialog" disabled={disabled} onClick={open}>
         <Trash2 size={20} aria-hidden="true" />
       </button>
       <dialog ref={dialog} className="career-test-assessment-delete-dialog"
-        aria-labelledby={titleId} aria-describedby={descriptionId}
+        aria-labelledby={titleId} aria-describedby={`${descriptionId} ${noticeId}`}
+        onKeyDown={containTab}
         onCancel={event => { if (operation.current) event.preventDefault() }}>
         <div className="career-test-save-exit-content">
-          <Trash2 size={24} aria-hidden="true" />
+          <div className="career-test-assessment-delete-heading">
+            <span className="career-test-assessment-delete-icon"><Trash2 size={24} aria-hidden="true" /></span>
+            <button type="button" className="career-test-assessment-delete-close" aria-label="Close delete confirmation"
+              disabled={busy} onClick={() => dialog.current.close()}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
           <h2 id={titleId}>Delete Assessment?</h2>
-          <p id={descriptionId}>This removes the answers and progress for this in-progress assessment.</p>
+          <p id={descriptionId}>Your current assessment and all its answers will be deleted. This action cannot be undone.</p>
+          <p id={noticeId}>Your previous completed assessments and results will not be affected.</p>
           {status === 'failed' && <p role="alert">Unable to delete this assessment. You can try again.</p>}
+          {status === 'uncertain' && <p role="alert">Unable to confirm whether this assessment was deleted. Check its status before trying again.</p>}
           {status === 'changed' && <p role="alert">Saved progress has changed. Check it again before deleting.</p>}
           {status === 'check-failed' && <p role="alert">Unable to check saved progress. You can try again.</p>}
           {status === 'completed' && <p role="alert">This assessment has been completed.</p>}
@@ -88,7 +131,7 @@ export default function AssessmentDeleteControl({ workspaceId, sessionId, draft,
             {!cannotDelete && (
               <button type="button" disabled={busy} onClick={() => run(needsCheck)}>
                 {busy ? <span role="status">{status === 'deleting' ? 'Deleting...' : 'Checking...'}</span>
-                  : needsCheck ? 'Check Again' : 'Delete Assessment'}
+                  : status === 'uncertain' ? 'Check Status' : needsCheck ? 'Check Again' : 'Delete Assessment'}
               </button>
             )}
           </div>
