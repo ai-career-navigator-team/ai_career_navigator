@@ -45,7 +45,7 @@ export function createCareerProfilePreview(scenario) {
       const index = records.findIndex(record => record.session.id === sessionId)
       const sections = {
         careerPersonality: { summary: scenario === 'multilingual'
-          ? 'ملف مهني توضيحي. Synthetic multilingual example. 日本語のプロフィール。 '.repeat(8).trim()
+          ? 'ملف مهني توضيحي. Synthetic multilingual example. 日本語のプロフィール。 '.repeat(8) + 'SyntheticProfileWithoutSpaces'.repeat(6)
           : 'Synthetic profile for someone who enjoys practical tasks.' },
         interestsAndStrengths: { interests: ['Systems design'], strengths: ['Structured problem-solving'] },
         workPreferences: { environments: ['Collaborative teams'], collaboration: ['Shared problem-solving'] },

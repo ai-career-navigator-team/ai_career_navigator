@@ -3,14 +3,6 @@ import { useParams } from 'react-router-dom'
 import { createCareerProfilePreview } from '../../../services/careerProfile/careerProfilePreviewAdapter'
 import { CareerProfileRequest } from './CareerProfile'
 
-const labels = {
-  careerPersonality: 'Career Personality',
-  riasecProfile: 'RIASEC Profile',
-  interestsAndStrengths: 'Interests & Strengths',
-  workPreferences: 'Work Preferences',
-  aiInsights: 'AI Insights'
-}
-
 function PreviewData({ response, service, workspaceId, signal }) {
   const [prepared, setPrepared] = useState(null)
   const entries = response.history?.entries
@@ -25,12 +17,6 @@ function PreviewData({ response, service, workspaceId, signal }) {
   }, [entries, service, signal, workspaceId])
   return (
     <>
-      {response.profile && Object.entries(response.profile.sections).map(([name, section]) => (
-        <details key={name}>
-          <summary>{labels[name]}</summary>
-          <p dir="auto">{section ? JSON.stringify(section) : 'Section unavailable.'}</p>
-        </details>
-      ))}
       {entries && <p>Verified history entries: {entries.length}</p>}
       {prepared?.error && <p>{prepared.error}</p>}
       {prepared?.comparison && <p>Comparison: {prepared.comparison.status}</p>}
@@ -47,7 +33,7 @@ export default function CareerProfilePreview() {
     <>
       <p className="career-test-results-demo-note">Development preview · synthetic career profile data</p>
       <CareerProfileRequest key={scenario} {...preview}>
-        {(response, signal) => response && <PreviewData key={response.selected?.sessionId} response={response}
+        {(response, signal) => response && <PreviewData key={`preview-history-${response.selected?.sessionId ?? 'none'}`} response={response}
           service={preview.service} workspaceId={preview.workspaceId} signal={signal} />}
       </CareerProfileRequest>
     </>

@@ -46,10 +46,13 @@ export function createCareerProfileService({
     isAuthorized: isWorkspaceActive,
     history,
     retrieve,
-    async current(workspaceId, signal) {
+    async current(workspaceId, signal, sessionId) {
       const listing = await history(workspaceId, signal)
+      const selected = sessionId === undefined ? listing.entries?.[0] : listing.entries?.find(entry => entry.sessionId === sessionId)
+      if (sessionId !== undefined && listing.entries && !selected) {
+        return { ...unavailable('missing-record'), history: listing }
+      }
       if (listing.status !== 'ready') return listing
-      const selected = listing.entries[0]
       const result = await retrieve(workspaceId, selected.sessionId, signal)
       if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
       return { ...result, history: listing, selected }

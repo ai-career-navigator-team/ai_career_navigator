@@ -1517,3 +1517,184 @@ html:has(.career-test-recommendation-dialog[open]) {
   background: var(--ct-completion-summary);
   font: var(--ct-type-caption);
 }
+
+.career-test .career-profile-panel {
+  display: grid;
+  gap: var(--ct-space-md);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow-card);
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-profile-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-heading {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.career-test .career-profile-information {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ct-space-sm);
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-history-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding-inline: var(--ct-space-sm);
+  border-radius: var(--ct-radius-card);
+}
+
+.career-test .career-profile-history-link:hover {
+  background: var(--ct-profile-surface);
+}
+
+.career-test .career-profile-status {
+  padding: var(--ct-space-sm) var(--ct-space-md);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-completion-summary, #f5f7ff);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-profile-panel > button {
+  justify-self: start;
+}
+
+.career-test .career-profile-sections {
+  display: grid;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-card,
+.career-test .career-profile-history {
+  min-width: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+}
+
+.career-test .career-profile-history {
+  padding: var(--ct-space-md);
+}
+
+.career-test .career-profile-card h2 button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ct-space-sm);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--ct-space-sm) var(--ct-space-md);
+  border-radius: var(--ct-radius-card);
+  color: var(--ct-text);
+  cursor: pointer;
+  text-align: start;
+}
+
+.career-test .career-profile-card h2 button:hover {
+  background: var(--ct-profile-surface);
+}
+
+.career-test .career-profile-card button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.career-test .career-profile-panel :is(h1, h2, button, a):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-profile-card h2 button:focus-visible {
+  outline-offset: -3px;
+}
+
+.career-test .career-profile-card-content:not([hidden]) {
+  display: grid;
+  gap: var(--ct-space-sm);
+  padding: 0 var(--ct-space-md) var(--ct-space-md);
+}
+
+.career-test .career-profile-card-content {
+  font: var(--ct-type-body);
+}
+
+.career-test .career-profile-card-content p {
+  white-space: pre-line;
+}
+
+.career-test .career-profile-card-content ul {
+  list-style: disc;
+  padding-inline-start: var(--ct-space-lg);
+}
+
+.career-test .career-profile-card-content h3,
+.career-test .career-profile-dimensions dt {
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-dimensions,
+.career-test .career-profile-groups {
+  display: grid;
+  gap: var(--ct-space-sm) var(--ct-space-lg);
+}
+
+.career-test .career-profile-dimensions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.career-test .career-profile-dimensions dd {
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-profile-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.career-test .career-profile-insight {
+  background: #f1edff;
+}
+
+.career-test .career-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-panel .career-profile-secondary {
+  border-color: var(--ct-text);
+  background: var(--ct-surface);
+  color: var(--ct-text);
+}
+
+.career-test .career-profile-panel .career-profile-secondary:enabled:hover,
+.career-test .career-profile-panel a.career-profile-secondary:hover {
+  background: var(--ct-accent);
+}
+
+.career-test .career-profile-panel .career-profile-secondary:disabled {
+  border-color: var(--ct-border);
+  color: #505a79;
+  cursor: not-allowed;
+}
+
+@media (max-width: 26.75rem) {
+  .career-test .career-profile-actions > .career-test-completion-button {
+    flex-basis: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+}

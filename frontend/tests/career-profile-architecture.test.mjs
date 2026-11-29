@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
+import react from '@vitejs/plugin-react'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
-const server = await createServer({ configFile: false, server: { middlewareMode: true, ws: false } })
+const server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, ws: false } })
 after(() => server.close())
 const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles }, { assessmentResultsPath }] = await Promise.all([
   server.ssrLoadModule('/src/services/careerProfile/careerProfilePreviewAdapter.js'),
@@ -122,4 +125,35 @@ test('comparison leaves absent and out-of-range dimensions out of the numeric re
   assert.deepEqual(compareCareerProfiles(a.profile, b.profile, scale).scores.map(({ id }) => id), ['realistic'])
   delete b.profile.sections.riasecProfile.scores.realistic
   assert.equal(compareCareerProfiles(a.profile, b.profile, scale).status, 'no-shared-scores')
+})
+
+test('explicit historical selection retains its completion identity and never falls back for an unknown ID', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('history')
+  const { entries } = await service.history(workspaceId)
+  const older = entries.at(-1)
+  const selected = await service.current(workspaceId, undefined, older.sessionId)
+  assert.equal(selected.selected.sessionId, older.sessionId)
+  assert.equal(selected.profile.completedAt, older.completedAt)
+  const missing = await service.current(workspaceId, undefined, 'not-a-verified-session')
+  assert.equal(missing.reason, 'missing-record')
+  assert.equal(missing.selected, undefined)
+  assert.equal(missing.retake, undefined)
+})
+
+test('profile sections render five expanded, accessible controls and preserve zero versus absent scores', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const markup = renderToStaticMarkup(createElement(Sections, {
+    sections: {
+      careerPersonality: { summary: '<img src=x> العربية' },
+      riasecProfile: { scores: { realistic: 0 } }
+    }
+  }))
+  assert.equal((markup.match(/aria-expanded="true"/g) ?? []).length, 5)
+  const controls = [...markup.matchAll(/aria-controls="([^"]+)"/g)].map(match => match[1])
+  assert.equal(new Set(controls).size, 5)
+  assert.ok(controls.every(id => markup.includes(`id="${id}" class="career-profile-card-content"`)))
+  assert.match(markup, /<dt>Realistic<\/dt><dd>0<\/dd>/)
+  assert.match(markup, /<dt>Investigative<\/dt><dd>Unavailable<\/dd>/)
+  assert.match(markup, /&lt;img src=x&gt; العربية/)
+  assert.doesNotMatch(markup, /<img| hidden=/)
 })
