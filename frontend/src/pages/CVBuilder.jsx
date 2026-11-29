@@ -69,7 +69,7 @@ export default function CVBuilder() {
   }
 
   async function saveCV(record) {
-    upsert(await repository.save(record, Boolean(editing)))
+    upsert(await repository.save(record, Boolean(editing?.id)))
     setActiveView('my-cvs')
     window.scrollTo(0, 0)
   }
@@ -181,7 +181,8 @@ export default function CVBuilder() {
           record={editing} onBack={() => setActiveView(returnView)} onSave={saveCV} />}
         {activeView === 'my-cvs' && <MyCVs cvs={cvs} loading={loadState === 'loading'} onBack={() => setActiveView('home')}
           onCreate={() => openEditor()} {...cardActions} />}
-        {activeView === 'analyze' && <ScoredCVAnalysis cvs={cvs} selected={featureCV} onBack={() => setActiveView(returnView)} />}
+        {activeView === 'analyze' && <ScoredCVAnalysis repository={repository} selected={featureCV} onBack={() => setActiveView(returnView)}
+          onCreate={() => openEditor()} onCopy={openEditor} />}
         {activeView === 'optimize' && <ResumeAnalysis cvs={cvs} selected={featureCV}
           repository={repository} onBack={() => setActiveView(returnView)} />}
         {dialog?.action === 'extraction' && <ResumeExtractionDialog extraction={dialog.extraction}

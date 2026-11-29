@@ -1,3 +1,5 @@
+import InterviewComparison from './progress/InterviewComparison'
+import { PerformanceEvolution } from './progress/PerformanceCharts'
 import { Link } from 'react-router-dom'
 import { RequestState } from '../career-demo/DemoPanel'
 import useDemoResource from '../career-demo/useDemoResource'
@@ -55,6 +57,12 @@ export default function InterviewAnalytics() {
             <Metrics values={values} />
           </article>)}</div>
       </section>}
+      {data.recent_scores.length > 0 && <PerformanceEvolution points={[...data.recent_scores].reverse().map((score) => ({
+        runningAverage: null,
+        record: { score: score.max_points > 0 ? Math.round(score.points / score.max_points * 100) : null, date: new Date(score.updated_at),
+          session: { id: score.id, interviewType: score.mode, configuration: { role: score.profession?.title ?? t('Practice interview', '练习面试') } } },
+      }))} />}
+      <InterviewComparison records={data.recent_scores} />
       <section className="progress-panel">
         <h3>{t('Recent scores', '最近评分')}</h3>
         <p>{t('Scores reflect the rubric for the main questions you answered. Answer coverage helps compare sessions.',

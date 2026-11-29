@@ -5,10 +5,14 @@ import { RequestState } from '../career-demo/DemoPanel'
 import useDemoResource from '../career-demo/useDemoResource'
 import { apiErrorText, useLocale } from '../../lib/locale'
 import { useSession } from '../../session/session'
+import ResultsFacts from './results/ResultsFacts'
+import HistoryControls from './history/HistoryControls'
 import InterviewConfirmation from './InterviewConfirmation'
 import { StartInterviewLink } from './InterviewHero'
 
 import { interviewEndpoint, interviewHome, interviewModes, resultsUrl, sessionUrl } from '../../services/interviewRoutes'
+
+const defaults = { search: '', type: 'all', status: 'all', period: 'all', evaluation: 'all', sort: 'newest', from: '', to: '' }
 
 export default function InterviewHistoryList({ recent = false }) {
   const { t, locale } = useLocale()
@@ -18,8 +22,22 @@ export default function InterviewHistoryList({ recent = false }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
+  const [filters, setFilters] = useState(defaults)
   const records = [...(resource.data?.sessions ?? []), ...(additional?.sessions ?? [])]
-  const visible = recent ? records.slice(0, 5) : records
+  const invalid = filters.period === 'custom' && filters.from && filters.to && filters.from > filters.to
+  const percent = record => record.score?.max_points > 0 ? record.score.points / record.score.max_points : null
+  const visible = recent ? records.slice(0, 5) : records.filter(record => {
+    const date = new Date(record.created_at)
+    const matchesDate = filters.period === 'custom'
+      ? !invalid && (!filters.from || date >= new Date(filters.from + 'T00:00:00')) && (!filters.to || date <= new Date(filters.to + 'T23:59:59.999'))
+      : filters.period === 'all' || Date.now() - +date <= Number(filters.period) * 86400000
+    return matchesDate && record.profession.title.toLowerCase().includes(filters.search.trim().toLowerCase())
+      && (filters.type === 'all' || record.mode === filters.type)
+      && (filters.status === 'all' || (filters.status === 'early' ? record.ended_early_at : record.status === filters.status))
+      && (filters.evaluation === 'all' || record.evaluation_status === filters.evaluation)
+  }).sort((a, b) => filters.sort === 'highest' ? (percent(b) ?? -1) - (percent(a) ?? -1)
+    : filters.sort === 'lowest' ? (percent(a) ?? 2) - (percent(b) ?? 2)
+      : filters.sort === 'oldest' ? new Date(a.created_at) - new Date(b.created_at) : new Date(b.created_at) - new Date(a.created_at))
   const next = (additional ?? resource.data)?.next_offset
 
   async function loadMore() {
@@ -59,6 +77,8 @@ export default function InterviewHistoryList({ recent = false }) {
         {t('View all', '查看全部')} <ArrowRight size={16} aria-hidden="true" />
       </Link>}
     </div>
+    {!recent && <HistoryControls filters={filters} range={{invalid}} count={visible.length}
+      onChange={(key, value) => setFilters(previous => ({...previous, [key]: value}))} onClear={() => setFilters(defaults)} />}
     <RequestState {...resource} retry={resource.reload} />
     {resource.data && (visible.length ? <ul className="interview-history-list">
       {visible.map((session) => {
@@ -72,11 +92,20 @@ export default function InterviewHistoryList({ recent = false }) {
               {session.status === 'paused' && ' · ' + t('Paused', '已暂停')}
               {session.ended_early_at && ' · ' + t('Ended early', '提前结束')}</p>
           </div>
+          {!recent && <ResultsFacts className="interview-history-facts" entries={[
+            [t('Difficulty','难度'), session.difficulty], [t('Language','语言'), session.language === 'zh-CN' ? '简体中文' : 'English'],
+            [t('Questions answered','已回答问题'), session.progress.answered + '/' + session.progress.total],
+            [t('Skipped','已跳过'), session.skipped],
+            [t('Score','评分'), session.score ? session.score.points + '/' + session.score.max_points : '—']
+          ]} />}
           <div className="interview-history-actions">
             {session.score && <span>{t('Practice score', '练习评分')} {session.score.points}/{session.score.max_points}</span>}
             <Link className="interview-secondary" to={complete ? resultsUrl(session.id) : sessionUrl(session.id)}>
               {complete ? t('View Results', '查看结果') : t('Resume Interview', '继续面试')}
             </Link>
+            {!recent && complete && <Link className="interview-secondary"
+              to={interviewHome + '/' + (mode?.[2] ?? 'general') + '?' + new URLSearchParams({ profession: session.profession.slug, difficulty: session.difficulty })}>
+              {t('Retake Interview','重新面试')}</Link>}
             {!recent && <button type="button" className="interview-secondary interview-history-delete"
               disabled={busy || session.processing} onClick={() => { setError(null); setSelected(session) }}>
               {t('Delete Interview', '删除面试')}
@@ -86,7 +115,7 @@ export default function InterviewHistoryList({ recent = false }) {
       })}
     </ul> : <div className="interview-empty">
       <span className="interview-empty-icon"><ClipboardList size={26} aria-hidden="true" /></span>
-      <h3>{t('No interviews yet', '暂无面试记录')}</h3>
+      <h3>{records.length ? t('No matching interviews', '没有符合条件的面试') : t('No interviews yet', '暂无面试记录')}</h3>
       <StartInterviewLink />
     </div>)}
     {!recent && next != null && <button className="interview-secondary" disabled={busy} onClick={loadMore}>

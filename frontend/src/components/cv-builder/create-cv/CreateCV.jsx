@@ -144,7 +144,7 @@ function CreateCV({
    const [title, setTitle] = useState(record?.title ?? '')
    const [sectionEditing, setSectionEditing] = useState(false)
    const [photoPending, setPhotoPending] = useState(false)
-   const identity = useRef(record ? { id: record.id, createdAt: record.createdAt } : null)
+   const identity = useRef(record?.id ? { id: record.id, createdAt: record.createdAt } : null)
    const saveLock = useRef(false)
    const initialSnapshot = useRef(null)
    const photoSource = cvData.design?.photo?.src

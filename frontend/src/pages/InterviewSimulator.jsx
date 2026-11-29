@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { RequestState } from '../components/career-demo/DemoPanel'
@@ -16,7 +17,15 @@ import InterviewAnalytics from '../components/interview-simulator/InterviewAnaly
 import InterviewHero from '../components/interview-simulator/InterviewHero'
 import InterviewHistoryList from '../components/interview-simulator/InterviewHistoryList'
 import { interviewEndpoint as endpoint, interviewHome as route, interviewModes, resultsUrl, sessionUrl } from '../services/interviewRoutes'
-import mascot from '../assets/mascot.png'
+import CustomQuestions, { emptyQuestionEditor } from '../components/interview-simulator/setup/CustomQuestions'
+import SetupOptions from '../components/interview-simulator/setup/SetupOptions'
+import SessionAnswer from '../components/interview-simulator/session/SessionAnswer'
+import SessionQuestion from '../components/interview-simulator/session/SessionQuestion'
+import ResultsFacts from '../components/interview-simulator/results/ResultsFacts'
+import QuestionReview from '../components/interview-simulator/results/QuestionReview'
+import InterviewReport from '../components/interview-simulator/results/InterviewReport'
+import { EvaluationBreakdown, EvaluationFeedback, PerformanceOverview } from '../components/interview-simulator/results/EvaluationSections'
+import { countAnswerWords, presentEvaluation } from '../services/interviewPresentation'
 import '../styles/interview-simulator.css'
 import '../styles/interview-history.css'
 import '../styles/interview-setup.css'
@@ -58,14 +67,16 @@ function InterviewSetup({ mode }) {
   const { request } = useSession()
   const navigate = useNavigate()
   const catalog = useDemoResource('/api/careers?view=picker')
-  const [profession, setProfession] = useState('')
+  const [params] = useSearchParams()
+  const [profession, setProfession] = useState(params.get('profession') ?? '')
+  const [language, setLanguage] = useState(locale)
   const [filter, setFilter] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [category, setCategory] = useState('')
-  const [difficulty, setDifficulty] = useState('beginner')
-  const [prompts, setPrompts] = useState(['', '', ''])
+  const [difficulty, setDifficulty] = useState(['beginner','intermediate','advanced'].includes(params.get('difficulty')) ? params.get('difficulty') : 'beginner')
+  const [bank, setBank] = useState({ questions: [], editor: emptyQuestionEditor })
   const custom = mode === 'custom'
-  const customQuestions = prompts.map((prompt) => prompt.trim()).filter(Boolean)
+  const customQuestions = bank.questions
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   useEffect(() => {
@@ -91,7 +102,7 @@ function InterviewSetup({ mode }) {
       const { session } = await request(endpoint, {
         method: 'POST',
         body: {
-          profession_slug: profession, difficulty, language: locale, mode,
+          profession_slug: profession, difficulty, language, mode,
           ...(custom ? { custom_questions: customQuestions } : {})
         }
       })
@@ -109,7 +120,8 @@ function InterviewSetup({ mode }) {
     <p>{t('Practice answering interview questions and follow-ups for a profession.', '练习回答指定职业的面试问题和追问。')}</p></div>
     <RequestState {...catalog} retry={catalog.reload} />
     {filter.trim() && <RequestState loading={searching} error={search.error} retry={search.reload} />}
-    <form className="interview-setup-form interview-setup-panel" onSubmit={start}>
+    <form className="interview-setup-form" onSubmit={start}>
+      <div className="interview-setup-panel interview-setup-fields">
       <div className="interview-history-filter-grid">
       <label>{t('Profession', '职业')}
         <select required disabled={!catalog.data || busy} value={profession} onChange={(event) => setProfession(event.target.value)}>
@@ -126,51 +138,31 @@ function InterviewSetup({ mode }) {
           {categories.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select>
       </label>
-      <label>{t('Difficulty', '难度')}
-        <select disabled={busy} value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
-          <option value="beginner">{t('Beginner', '入门')}</option>
-          <option value="intermediate">{t('Intermediate', '中级')}</option>
-          <option value="advanced">{t('Advanced', '高级')}</option>
-        </select>
-      </label>
+
       </div>
-      {custom && <fieldset className="interview-setup-fields" disabled={busy}>
-        <legend>{t('Your questions', '您的问题')}</legend>
-        <p>{t('Enter one to three questions in the language you want to practice.', '请使用要练习的语言填写一到三个问题。')}</p>
-        {prompts.map((prompt, index) => <div className="interview-setup-field" key={index}>
-          <label htmlFor={'custom-prompt-' + index}>{t('Question', '问题')} {index + 1}</label>
-          <textarea id={'custom-prompt-' + index} maxLength={500} value={prompt} onChange={(event) => {
-            const value = event.target.value
-            setPrompts((previous) => previous.map((entry, position) => position === index ? value : entry))
-          }} />
-        </div>)}
-      </fieldset>}
+      <SetupOptions name="difficulty" title={t('Interview difficulty', '面试难度')} value={difficulty}
+        options={[[ 'beginner', t('Beginner', '入门') ], ['intermediate', t('Intermediate', '中级')], ['advanced', t('Advanced', '高级')]]}
+        onChange={(_, value) => setDifficulty(value)} />
+      <SetupOptions name="language" title={t('Interview language', '面试语言')} value={language}
+        options={[['en','English'],['zh-CN','简体中文']]} onChange={(_, value) => setLanguage(value)} />
+      {custom && <CustomQuestions bank={bank} total={3} onChange={setBank} />}
       {catalog.data && !searching && (!filter.trim() || !search.error) && !careers.length && <p role="status">{t('No matching professions.', '没有匹配的职业。')}</p>}
-      <button className="interview-primary" disabled={!profession || busy || (custom && !customQuestions.length)}>{busy ? t('Starting…', '正在开始…') : t('Start interview', '开始面试')}</button>
+      </div>
+      <section className="interview-setup-panel interview-setup-summary">
+        <h3>{t('Configuration summary', '设置概览')}</h3>
+        <ResultsFacts entries={[
+          [t('Job role', '职业'), careerText(roles.find(role => role.slug === profession) ?? {}, locale).title ?? '—'],
+          [t('Main questions', '主问题'), custom ? customQuestions.length : 3],
+          [t('Follow-ups', '追问'), t('Up to one per main answer', '每个主问题最多一次')],
+          [t('Language', '语言'), language === 'zh-CN' ? '简体中文' : 'English']
+        ]} />
+        <button className="interview-primary" disabled={!profession || busy || (custom && !customQuestions.length)}>{busy ? t('Starting…', '正在开始…') : t('Start interview', '开始面试')}</button>
+      </section>
     </form>
     {error?.status === 409
       ? <p role="alert">{t('Questions are unavailable for this profession and difficulty. Choose another level.', '此职业与难度组合暂无题目，请选择其他难度。')}</p>
       : <RequestState error={error} />}
   </main>
-}
-
-function InterviewAnswer({ question, busy, submit, answer, onChange, onSkip }) {
-  const { t } = useLocale()
-  return <form className="interview-session-panel interview-session-answer" onSubmit={(event) => {
-    event.preventDefault()
-    void submit('answers', { question_id: question.id, answer: answer.trim() })
-  }}>
-    <label>{t('Your answer', '您的答案')}
-      <textarea required maxLength={1500} rows={6} value={answer} disabled={busy}
-        placeholder={t('Type your answer here…', '在此输入你的答案…')}
-        aria-describedby="interview-answer-length" onChange={(event) => onChange(event.target.value)} />
-    </label>
-    <p id="interview-answer-length">{t(`${answer.length} / 1500 characters`, `${answer.length} / 1500 字符`)}</p>
-    <div className="interview-session-actions">
-      <button className="interview-primary" disabled={busy || !answer.trim()}>{busy ? t('Saving…', '正在保存…') : t('Submit answer', '提交答案')}</button>
-      <button type="button" className="interview-secondary" disabled={busy} onClick={onSkip}>{t('Skip Question', '跳过问题')}</button>
-    </div>
-  </form>
 }
 
 function Interview({ id, results }) {
@@ -216,6 +208,18 @@ function Interview({ id, results }) {
   const evaluation = session?.evaluation
   const sessionMode = interviewModes[session?.mode ?? 'mixed']
   const question = session?.current_question
+  const transcript = session?.transcript ?? []
+  const presentation = presentEvaluation(evaluation, processing, transcript, t)
+  const report = {
+    overview: [[t('Profession', '职业'), session?.profession.title], [t('Mode', '模式'), t(...(sessionMode ?? interviewModes.mixed))]],
+    setup: [[t('Difficulty', '难度'), session?.difficulty], [t('Language', '语言'), session?.language]],
+    stats: [[t('Answered', '已回答'), session?.progress.answered], [t('Skipped', '已跳过'), session?.skipped],
+      [t('Words in submitted answers', '提交答案词数'), transcript.reduce((total, item) => total + countAnswerWords(item.answer, locale), 0)]],
+    review: transcript.map(({ question: delivered, answer }, index) => ({
+      id: delivered.id, number: index + 1, category: delivered.type === 'follow_up' ? t('Follow-up', '追问') : t('Main question', '主问题'),
+      content: delivered.text, status: 'Answered', answer
+    })), undelivered: 0
+  }
   return <main className={results ? 'interview-results' : 'interview-session'}>
     <Link className="interview-secondary" to={route}>{t('Back to Interview Simulator', '返回模拟面试')}</Link>
     <RequestState {...resource} retry={resource.reload} />
@@ -234,18 +238,16 @@ function Interview({ id, results }) {
       </section>
       {session.processing && <p role="status">{t('Processing your interview…', '正在处理面试…')}</p>}
       {!results && question && <>
-        <section className="interview-session-panel interview-session-question">
-          <img src={mascot} alt="" />
-          <div><h3>{t('AI Interviewer', 'AI 面试官')}</h3>
-            <p className="interview-session-category">{question.type === 'follow_up' ? t('Follow-up question', '追问')
-              : question.relevance === 'general' ? t('General practice question', '通用练习问题') : t('Interview question', '面试问题')}</p>
-            {question.type === 'follow_up' && question.source === 'fallback' && <p>{t('Question bank follow-up', '题库追问')}</p>}
-            <p className="interview-question-text" lang={session.language}>{question.text}</p>
-          </div>
-        </section>
-        <InterviewAnswer question={question} busy={busy} submit={submit}
+        <SessionQuestion question={{ content: question.text, language: session.language,
+          category: question.type === 'follow_up' ? t('Follow-up', '追问') : question.relevance === 'general' ? t('General practice', '通用练习') : t('Profession practice', '职业练习') }}
+          index={session.progress.answered + session.skipped} />
+        <SessionAnswer disabled={busy || processing} canSkip={!busy && !processing}
           answer={draft?.id === question.id ? draft.text : ''}
           onChange={(text) => setDraft({ id: question.id, text })}
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (draft?.id === question.id && draft.text.trim()) void submit('answers', { question_id: question.id, answer: draft.text.trim() })
+          }}
           onSkip={() => { setError(null); setConfirmation({ action: 'skip', questionId: question.id }) }} />
       </>}
       {!results && !complete && <section className="interview-session-panel">
@@ -284,46 +286,34 @@ function Interview({ id, results }) {
             </button>}
           <ResumeGuidance guidance={resumeGuidance} />
         </>}
-        {evaluation?.status === 'ai' ? <>
-          <div className="interview-score"><h3>{t('Practice score', '练习评分')}</h3>
-            <strong>{evaluation.points}/{evaluation.max_points}</strong>
-          </div>
-          <h3>{t('AI feedback', 'AI 反馈')}</h3>
-          {[
-            [evaluation.strengths, t('Strengths', '优势')],
-            [evaluation.mistakes, t('Areas to improve', '可改进之处')],
-            [evaluation.missing_knowledge, t('Knowledge gaps', '知识差距')],
-            [evaluation.suggestions, t('Suggestions', '建议')]
-          ].filter(([items]) => items?.length).map(([items, title]) => <section key={title}>
-            <h4>{title}</h4><ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
-          </section>)}
-          <ul className="interview-evaluation-categories" lang={session.language}>{evaluation.criteria?.map((item) =>
-            <li key={item.question_id + '/' + item.criterion_id}>
-              <strong>{item.points}/{item.max_points}</strong>
-              <div><p>{item.feedback}</p>{item.evidence && <blockquote>{item.evidence}</blockquote>}
-                {item.suggestion && <p>{item.suggestion}</p>}</div>
-            </li>)}</ul>
-          {evaluation.improved_answers?.length > 0 && <section>
-            <h4>{t('Practice answer examples', '练习答案示例')}</h4>
-            <ul>{evaluation.improved_answers.map((item) => <li key={item.question_id}>
-              <strong>{session.transcript.find(({ question }) => question.id === item.question_id)?.question.text}</strong>
-              <p>{item.example}</p>
-            </li>)}</ul>
-          </section>}
-        </> : <>
+        <PerformanceOverview overview={report.overview} evaluation={presentation} onRetry={resource.reload} />
+        <section className="interview-results-panel">
+          <h3>{t('Interview statistics', '面试统计')}</h3>
+          <ResultsFacts entries={report.stats} />
+        </section>
+        {presentation.status === 'completed' ? <div className="interview-results-analysis">
+          <EvaluationBreakdown evaluation={presentation} /><EvaluationFeedback evaluation={presentation} />
+        </div> : <>
           {evaluation?.reason === 'no_answers'
             ? <p role="status">{t('There are no submitted answers to evaluate.', '没有已提交的答案可供评估。')}</p>
-            : evaluation?.status === 'unavailable' && <p role="status">{t(
-            'Feedback is unavailable. Your interview and answers are saved.',
-            '反馈暂不可用。您的面试及答案已保存。'
-          )}</p>}
+            : evaluation?.status === 'unavailable' && <p role="status">{t('Feedback is unavailable. Your interview and answers are saved.', '反馈暂不可用。您的面试及答案已保存。')}</p>}
           {evaluation?.retry_at && <p>{t('Earliest retry', '最早重试时间')} · {new Date(evaluation.retry_at).toLocaleString(locale)}</p>}
-          {evaluation?.reason !== 'no_answers' && <button className="interview-primary" disabled={session.processing || busy} onClick={() => submit('evaluate')}>
+          {evaluation?.reason !== 'no_answers' && <button className="interview-primary" disabled={processing || busy} onClick={() => submit('evaluate')}>
             {busy ? t('Requesting feedback…', '正在请求反馈…') : t('Request feedback', '请求反馈')}
           </button>}
         </>}
+        <QuestionReview questions={report.review} undelivered={0} evaluation={presentation} />
+        <section className="interview-results-panel" aria-label={t('Results actions', '结果操作')}>
+          <div className="interview-results-actions">
+            <Link className="interview-primary" to={route + '/' + sessionMode[2] + '?' + new URLSearchParams({profession: session.profession.slug,difficulty: session.difficulty})}>{t('Retake Interview', '重新面试')}</Link>
+            <button type="button" className="interview-secondary" onClick={() => window.print()}>{t('Download Report', '下载报告')}</button>
+            <Link className="interview-secondary" to={route + '/history'}>{t('View History', '查看历史')}</Link>
+          </div>
+          <p className="interview-results-note">{t('Choose Save as PDF in the print dialog.', '在打印对话框中选择另存为 PDF。')}</p>
+        </section>
+        {createPortal(<InterviewReport results={report} evaluation={presentation} />, document.body)}
       </section>}
-      {session.transcript.length > 0 && <details className="interview-session-panel">
+      {!results && session.transcript.length > 0 && <details className="interview-session-panel">
         <summary>{t('Saved answers', '已保存的答案')}</summary>
         <ol lang={session.language}>{session.transcript.map(({ question, answer }) =>
           <li key={question.id}><strong>{question.text}</strong><p>{answer}</p></li>)}</ol>

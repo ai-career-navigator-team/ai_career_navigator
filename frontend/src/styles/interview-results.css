@@ -253,7 +253,7 @@
     background: #fff;
   }
 
-  .interview-report-page > :not(.interview-print-report) {
+  body:has(> .interview-print-report) > :not(.interview-print-report) {
     display: none;
   }
 

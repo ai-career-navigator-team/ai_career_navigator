@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { Brain, Compass, ListOrdered, Sparkles, Star, TrendingUp } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { RequestState } from '../career-demo/DemoPanel'
 import useDemoResource from '../career-demo/useDemoResource'
 import ResumeConsent from '../ai-assistant/ResumeConsent'
@@ -11,6 +13,7 @@ import '../../styles/connected-pages.css'
 
 export default function SkillComparison({ skills }) {
   const { t, locale } = useLocale()
+  const titleId = useId()
   const catalog = useDemoResource('/api/careers')
   const mutation = useMutation()
   const [selection, setSelection] = useState('')
@@ -22,8 +25,12 @@ export default function SkillComparison({ skills }) {
   const result = comparison?.skills === skills && comparison.locale === locale && comparison.selection === selection
     ? comparison.result : null
 
-  return <section id="skill-comparison" className="skill-profile__panel">
-    <h2>{t('Compare skills with a profession', '比较职业所需技能')}</h2>
+  return <section id="skill-comparison" className="skill-profile__panel skill-insights" aria-labelledby={titleId}>
+    <header className="skill-profile__feature">
+      <span className="skill-profile__icon"><Sparkles size={22} aria-hidden="true" /></span>
+      <div><h2 id={titleId}>{t('AI Insights', 'AI 洞察')}</h2>
+        <p>{t('Compare your skills with a profession and explore learning priorities.', '比较你的技能与职业要求，探索学习重点。')}</p></div>
+    </header>
     <RequestState {...catalog} retry={catalog.reload} />
     <form className="connected-form skill-comparison__form" onSubmit={(event) => {
       event.preventDefault()
@@ -48,21 +55,27 @@ export default function SkillComparison({ skills }) {
         if (!event.target.checked) setResume(emptyResumeSelection)
       }} /> {t('Request AI practice suggestions', '请求 AI 练习建议')}</label>
       {includeAi && <ResumeConsent schema="SkillCompare" selection={resume} onChange={setResume} disabled={mutation.busy} />}
-      <button disabled={!selection || mutation.busy}>{mutation.busy ? t('Comparing…', '正在比较…') : t('Compare skills', '比较技能')}</button>
+      <button className="skill-insights__generate" disabled={!selection || mutation.busy}>{mutation.busy ? t('Comparing…', '正在比较…') : t('Compare skills', '比较技能')}</button>
     </form>
     <RequestState error={mutation.error} />
     {result && <>
+      <div className="skill-insights__sections">
+        {[
+          [Brain, t('Skill Profile Analysis', '技能档案分析'), [t('The catalog uses planning targets. Review each role’s actual requirements.', '目录采用规划目标，请查看各岗位的实际要求。')]],
+          [Star, t('Key Strengths', '主要优势'), (result.careers[0]?.requirements ?? []).filter(item => item.status === 'meets_target').map(item => item.name)],
+          [TrendingUp, t('Areas for Improvement', '可改进之处'), result.prioritized_gaps.filter(item => item.current_level != null).map(item => item.name)],
+          [Compass, t('Skill Recommendations', '技能建议'), result.prioritized_gaps.filter(item => item.current_level == null).map(item => item.name)],
+          [ListOrdered, t('Learning Priorities', '学习重点'), result.guidance.recommendations.map(item => item.action)]
+        ].map(([Icon, title, items]) => <div className="skill-insights__section" key={title}>
+          <Icon size={17} aria-hidden="true" /><div><h3>{title}</h3>
+          {items.length ? <ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+            : <p>{t('No items identified.', '暂无相关项目。')}</p>}</div>
+        </div>)}
+      </div>
+      <p className="skill-insights__note">{result.guidance.status === 'ai' ? t('AI practice suggestions', 'AI 练习建议')
+        : result.guidance.status === 'fallback' ? t('Rule-based suggestions', '基于规则的建议') : null}</p>
       <ResumeGuidance guidance={result.resume_guidance} />
-      <p>{t('The catalog uses a planning target. Check the requirements for each role separately.', '目录使用规划目标。请确认各岗位的实际要求。')}</p>
-      {result.careers[0]?.requirements_status === 'unavailable' ? <p>{t('No skill requirements are available for this role.', '此职业暂无技能要求。')}</p>
-        : result.prioritized_gaps.length === 0 && <p>{t('No gaps in this comparison.', '此比较中没有发现技能差距。')}</p>}
-      {result.guidance.recommendations.length > 0 && <p>{result.guidance.status === 'ai' ? t('AI practice suggestions', 'AI 练习建议')
-        : t('Rule-based suggestions', '基于规则的建议')}</p>}
-      <ul className="skill-comparison__results">{result.prioritized_gaps.map((gap) => <li key={gap.key}>
-        <strong>{gap.name}</strong>
-        <p>{gap.current_level == null ? t('No level recorded', '尚未记录等级') : t(`Current level: ${gap.current_level}/5`, `当前等级：${gap.current_level}/5`)}</p>
-        <p>{result.guidance.recommendations.find((item) => item.skill_key === gap.key)?.action}</p>
-      </li>)}</ul>
     </>}
+    <div className="skill-insights__actions"><Link to="/learning-hub">{t('View Skill Development', '查看技能发展')}</Link></div>
   </section>
 }

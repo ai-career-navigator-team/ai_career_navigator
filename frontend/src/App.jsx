@@ -20,6 +20,10 @@ const Support = lazy(() => import('./pages/Support'))
 const MyProfile = lazy(() => import('./pages/MyProfile'))
 const Settings = lazy(() => import('./pages/Settings'))
 const MySkills = lazy(() => import('./pages/MySkills'))
+const MySkillProfile = lazy(() => import('./pages/MySkillProfile'))
+const SkillAssessmentLayout = lazy(() => import('./pages/SkillAssessmentLayout'))
+const SkillAssessment = lazy(() => import('./pages/SkillAssessment'))
+const SkillAssessmentSetup = lazy(() => import('./pages/SkillAssessmentSetup'))
 const CareerTest = lazy(() => import('./pages/CareerTest'))
 const CareerMatch = lazy(() => import('./pages/CareerMatch'))
 const InterviewSimulator = lazy(() => import('./pages/InterviewSimulator'))
@@ -72,7 +76,11 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/results/:id" element={<InterviewSimulator view="results" />} />
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
         <Route path="/my-skills" element={<MySkills />} />
-        <Route path="/my-skills/profile" element={<MySkills profile />} />
+        <Route path="/my-skills/profile" element={<MySkillProfile />} />
+        <Route path="/my-skills/profile/assessment" element={<SkillAssessmentLayout />}>
+          <Route index element={<SkillAssessment />} />
+          <Route path="setup" element={<SkillAssessmentSetup />} />
+        </Route>
         <Route path="/profile" element={<MyProfile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/resume" element={<CVBuilder />} />
