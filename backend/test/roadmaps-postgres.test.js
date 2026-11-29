@@ -133,6 +133,11 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(reopened.data.roadmap.milestones[0].completed_at, null);
       assert.equal(reopened.data.roadmap.milestones[0].notes, null);
       assert.equal(reopened.data.roadmap.progress.completed_milestones, 0);
+      await database.query('UPDATE career_roles SET is_active = false WHERE id = $1', [analyst.id]);
+      assert.equal((await request(path, 'POST', {})).status, 404);
+      assert.equal((await request(detail)).status, 200);
+      assert.equal(calls, 1);
+      await database.query('UPDATE career_roles SET is_active = true WHERE id = $1', [analyst.id]);
       const usage = await database.query('SELECT request_count FROM ai_usage_daily WHERE user_id = $1', [owner.id]);
       assert.equal(usage.rows[0].request_count, 1);
       await database.query('UPDATE ai_usage_daily SET request_count = request_limit WHERE user_id = $1', [owner.id]);

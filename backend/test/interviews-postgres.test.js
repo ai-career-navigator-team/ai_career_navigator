@@ -83,6 +83,12 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.equal((await start(settings, 2)).status, 401);
       assert.equal((await start(settings, 3)).status, 401);
       assert.equal((await start({ ...settings, difficulty: 'unknown' })).status, 400);
+      await database.query("UPDATE users SET preferred_language = 'zh-CN' WHERE id = $1", [identities[1].id]);
+      const localized = await start({ ...settings, language: undefined }, 1);
+      assert.equal(localized.status, 201);
+      assert.equal(localized.data.session.language, 'zh-CN');
+      assert.match(localized.data.session.current_question.text, /\p{Script=Han}/u);
+      assert.equal((await request(`${base}/${localized.data.session.id}`, { method: 'DELETE', identity: 1 })).status, 204);
       assert.equal((await start({ ...settings, language: 'fr' })).status, 400);
       assert.equal((await start({ ...settings, profession_slug: 'unknown-career' })).status, 404);
       const created = await start();
@@ -100,6 +106,7 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.equal((await request(path, { identity: 1 })).status, 404);
       assert.equal((await evaluate(1)).status, 404);
       assert.equal((await evaluate()).status, 409);
+      assert.equal((await request(`${path}/evaluate`, { method: 'POST', body: { unexpected: true } })).status, 400);
       assert.equal((await submit('out-of-order-id', '提交内容')).status, 409);
 
       let calls = 0;

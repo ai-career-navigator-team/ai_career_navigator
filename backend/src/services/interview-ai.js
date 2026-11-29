@@ -119,7 +119,7 @@ function evaluationSchema(items, rounds) {
 }
 
 function localizedText(value, language, allowEmpty = false, maxLength = 240) {
-  if (typeof value !== 'string') return undefined;
+  if (typeof value !== 'string' || value.includes('\0') || !value.isWellFormed()) return undefined;
   const text = value.trim().replace(/\s+/gu, ' ').replaceAll('<', '[').replaceAll('>', ']');
   if (!text) return allowEmpty ? '' : undefined;
   if (text.length > maxLength || (language === 'zh-CN' && !/\p{Script=Han}/u.test(text))) return undefined;

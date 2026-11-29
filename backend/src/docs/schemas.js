@@ -329,7 +329,7 @@ export const schemas = {
     ...object({
       profession_slug: { ...string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 100 },
       difficulty: challengeDifficulty,
-      language: { ...language, default: 'en' },
+      language: { ...language, description: 'Defaults to the account language.' },
       mode: { ...interviewMode, default: 'mixed' },
       custom_questions: {
         ...array({ ...untrimmed, maxLength: 500 }, { minItems: 1, maxItems: 3 }),
@@ -410,6 +410,9 @@ export const schemas = {
     anyOf: Object.keys(patchProperties).map((field) => ({ required: [field] })),
   },
   ProfileResponse: object({ profile: ref('UserProfile') }),
+  CareerPickerOption: object({
+    id, slug: string, title: string, category: nullableText, title_zh: nullableText, category_zh: nullableText,
+  }),
   Career: object({ ...career, tags: strings, is_active: { ...bool, enum: [true] } }),
   MarketPulse: {
     ...object({
@@ -629,8 +632,9 @@ export const schemas = {
   Challenge: object({
     id: string, career_field: string, profession_slugs: strings, skills: strings, difficulty: challengeDifficulty,
     estimated_minutes: integer, title: string, description: string, instructions: string, expected_deliverable: string,
+    match_basis: choices('shared_skill', 'career_field'),
     rubric: object({ max_points: integer, criteria: array(object({ ...criterion, full_credit_when: string })) }),
-  }),
+  }, ['id', 'career_field', 'profession_slugs', 'skills', 'difficulty', 'estimated_minutes', 'title', 'description', 'instructions', 'expected_deliverable', 'rubric']),
   ChallengeList: object({ language, challenges: array(ref('Challenge')) }),
   ChallengeDetail: object({
     language, challenge: ref('Challenge'), execution_guidance: string, rubric_interpretation: string,

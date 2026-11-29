@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
+import { activeCareerBySlug } from '../services/career-catalog.js';
 import { catalogLanguage, challengeDetail, discoverChallenges } from '../services/challenge-catalog.js';
 import { challengeProgress, evaluateSubmission, getSubmission, submitChallenge } from '../services/practical-challenges.js';
 import { skillsError } from '../services/user-skills.js';
@@ -15,7 +16,15 @@ export default function createChallengesRouter(database) {
   const router = Router();
   const account = [optionalAuthentication(database), requireAuthentication];
 
-  router.get('/', (request, response) => response.json(discoverChallenges(request.query)));
+  router.get('/', async (request, response, next) => {
+    try {
+      const slug = request.query.profession_slug;
+      const career = slug === undefined ? undefined : await activeCareerBySlug(database, slug);
+      response.json(discoverChallenges(request.query, career));
+    } catch (error) {
+      next(error);
+    }
+  });
 
   router.get('/progress', account, async (request, response, next) => {
     try {

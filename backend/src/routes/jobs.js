@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { httpsUrl, inputText, pageOffset, recordId } from '../services/account-input.js';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
+import { activeCareerBySlug } from '../services/career-catalog.js';
 import { searchVacancies } from '../services/job-search.js';
 import { skillsBody, skillsError } from '../services/user-skills.js';
 
@@ -23,7 +24,13 @@ export default function createJobsRouter(database, provider) {
   const router = Router();
   router.get('/search', async (request, response, next) => {
     try {
-      response.json(await searchVacancies(request.query, provider));
+      const { profession_slug: slug, ...query } = request.query;
+      if (slug !== undefined) {
+        if (query.q !== undefined) throw skillsError(400, 'Supply either q or profession_slug');
+        const role = await activeCareerBySlug(database, slug);
+        query.q = query.language === 'zh-CN' ? role.market_pulse.translations?.['zh-CN']?.title ?? role.title : role.title;
+      }
+      response.json(await searchVacancies(query, provider));
     } catch (error) {
       next(error);
     }

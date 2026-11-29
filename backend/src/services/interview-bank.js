@@ -53,7 +53,22 @@ export function customInterviewRounds(questions, language) {
   ));
 }
 
-export function interviewRounds(profession, difficulty, language, mode = 'mixed') {
+function catalogRound(focus, difficulty, language, mode) {
+  const behavioral = mode === 'behavioral';
+  const contexts = behavioral ? {
+    beginner: [`How would you ask for feedback after your first task in ${focus}?`, `第一次完成“${focus}”领域的任务后，你会如何请求反馈？`],
+    intermediate: [`Describe how you would resolve a disagreement about priorities on a ${focus} project.`, `在“${focus}”项目中，如果团队对优先事项有分歧，你会如何解决？`],
+    advanced: [`How would you align a team with conflicting expectations on a ${focus} project?`, `在“${focus}”项目中，如果团队成员的期望不同，你会如何协调？`],
+  } : {
+    beginner: [`What would you check when reviewing an example of work in ${focus}?`, `审阅一份“${focus}”领域的工作样例时，你会检查哪些内容？`],
+    intermediate: [`How would you compare two approaches to a typical task in ${focus}, and what evidence would you use?`, `针对“${focus}”领域的一项典型任务，你会如何比较两种方案，又会参考哪些证据？`],
+    advanced: [`How would you review a proposed change in ${focus} when accuracy, time and resources compete?`, `当准确性、时间与资源相互制约时，你会如何评审“${focus}”领域的一项拟议变更？`],
+  };
+  return practiceRound(`catalog-${mode}-${difficulty}`, behavioral ? 'situational' : 'problem-solving',
+    contexts[difficulty][Number(language === 'zh-CN')], language, 'bank', 'profession');
+}
+
+export function interviewRounds(profession, difficulty, language, mode = 'mixed', focus) {
   const rounds = bank.questions
     .filter((item) => item.careerField === profession.career_field && item.difficulty === difficulty)
     .filter((item) => mode === 'mixed' || modeTypes[mode].includes(item.type))
@@ -68,8 +83,12 @@ export function interviewRounds(profession, difficulty, language, mode = 'mixed'
       rubric: item.rubric.criteria.map(({ id, maxPoints, fullCreditWhen }) =>
         ({ id, max_points: maxPoints, full_credit_when: fullCreditWhen[language] })),
     }));
-  if (mode === 'mixed' || rounds.length === 3) return rounds;
-  const extra = supplemental[mode].slice(0, 3 - rounds.length).map((questions, index) => practiceRound(
+  if (focus && !rounds.some(({ question }) => question.relevance === 'profession')) {
+    rounds.unshift(catalogRound(focus, difficulty, language, mode));
+  }
+  if (rounds.length >= 3) return rounds.slice(0, 3);
+  const fallbackMode = mode === 'mixed' ? 'technical' : mode;
+  const extra = supplemental[fallbackMode].slice(0, 3 - rounds.length).map((questions, index) => practiceRound(
     `${mode}-${difficulty}-practice-${index + 1}`, mode,
     questions[difficulty][Number(language === 'zh-CN')], language, 'bank', 'general',
   ));

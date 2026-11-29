@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getCareerMatch } from './career-match.js';
+import { activeCareerBySlug } from './career-catalog.js';
 import { catalogLanguage } from './challenge-catalog.js';
 import { resumeAdvice } from './resume-ai.js';
 import { consentedResume } from './resumes.js';
@@ -102,18 +103,13 @@ export async function createRoadmap(database, userId, raw) {
   const resume = await consentedResume(database, userId, resumeContext);
 
   const match = await getCareerMatch(database, userId);
-  const role = slug === undefined ? match.professions[0] : match.professions.find((profession) => profession.slug === slug);
-  if (!role) throw skillsError(404, 'Profession not found in the latest Career Match');
+  const recommendation = slug === undefined ? match.professions[0] : match.professions.find((profession) => profession.slug === slug);
+  if (!recommendation) throw skillsError(404, 'Profession not found in the latest Career Match');
+  const role = await activeCareerBySlug(database, recommendation.slug);
   const { profile } = await buildUserContext(database, userId, { loadAssessment: false });
   const selectedLanguage = catalogLanguage(language ?? profile?.preferred_language ?? match.language);
   const translation = role.market_pulse?.translations?.[selectedLanguage];
   const profession = { id: role.id, slug: role.slug, title: translation?.title ?? role.title };
-  // A Chinese saved match already has localized top-level titles. Use the catalog
-  // title when a user requests English for that match.
-  if (selectedLanguage === 'en' && match.language === 'zh-CN') {
-    const { rows: [catalogRole] } = await database.query('SELECT title FROM career_roles WHERE id = $1', [role.id]);
-    profession.title = catalogRole?.title ?? profession.title;
-  }
   const comparison = compareSkillsToCareers(match.skills, [role], selectedLanguage);
   const prioritizedSkills = (comparison.prioritized_gaps.length
     ? comparison.prioritized_gaps

@@ -6,7 +6,7 @@ import {
   answerInterview, controlInterview, createInterview, deleteInterview, interviewAnalytics, interviewHistory,
   readInterview, requestInterviewEvaluation, skipInterviewQuestion,
 } from '../services/interviews.js';
-import { skillsError } from '../services/user-skills.js';
+import { skillsBody, skillsError } from '../services/user-skills.js';
 
 export default function createInterviewsRouter(database) {
   const router = Router();
@@ -98,7 +98,8 @@ export default function createInterviewsRouter(database) {
   router.post('/:id/evaluate', async (request, response, next) => {
     try {
       const { userId } = request.auth;
-      const resume = await consentedResume(database, userId, request.body?.resume_context);
+      const { resume_context: resumeContext } = skillsBody(request.body === undefined ? {} : request.body, ['resume_context']);
+      const resume = await consentedResume(database, userId, resumeContext);
       const session = await requestInterviewEvaluation(database, userId, request.params.id);
       if (resume && !session.processing && session.evaluation?.reason !== 'no_answers') {
         session.resume_guidance = await resumeAdvice(database, userId, resume, 'interview_simulator', {
