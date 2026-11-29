@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import DemoPanel, { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
+import { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
+import DashboardLayout from '../components/dashboard/DashboardLayout'
+import CareerTestHome from '../components/career-test/home/CareerTestHome'
+import '../styles/career-test.css'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
@@ -8,7 +11,7 @@ import { useSession } from '../session/session'
 const endpoint = '/api/assessment'
 const route = '/career-test'
 
-function AssessmentList() {
+function AssessmentList({ profile }) {
   const { t, locale } = useLocale()
   const { request } = useSession()
   const navigate = useNavigate()
@@ -31,9 +34,11 @@ function AssessmentList() {
   }
 
   return <>
+    {!profile && <>
     <p>{t('Answer questions about your interests and preferences to explore career options.', '回答关于兴趣和偏好的问题，探索适合您的职业方向。')}</p>
     <button disabled={busy} onClick={start}>{busy ? t('Starting…', '正在开始…') : t('Start career test', '开始职业测评')}</button>
     <RequestState error={error} />
+    </>}
     <h2>{t('Saved drafts', '已保存的草稿')}</h2>
     <RequestState {...drafts} retry={drafts.reload} />
     {drafts.data?.drafts.length === 0 && <p>{t('No drafts yet.', '暂无草稿。')}</p>}
@@ -105,7 +110,7 @@ function Assessment({ id }) {
   const data = resource.data
   const language = data?.result?.language ?? data?.language
   return <>
-    <Link to={route}>{t('Back to saved tests', '返回测评列表')}</Link>
+    <Link to={route + '/profile'}>{t('Back to saved tests', '返回测评列表')}</Link>
     <RequestState {...resource} retry={resource.reload} />
     <RequestState error={error} />
     {language && language !== locale && <p>{t('This test keeps the language selected when it started.', '此测评保留开始时所选的语言。')}</p>}
@@ -118,10 +123,19 @@ function Assessment({ id }) {
   </>
 }
 
-export default function CareerTest() {
+export default function CareerTest({ view }) {
   const { id } = useParams()
   const { t } = useLocale()
-  return <DemoPanel title={t('Career Test', '职业测评')}>
-    {id ? <Assessment key={id} id={id} /> : <AssessmentList />}
-  </DemoPanel>
+  const isHome = !view && !id
+  return <div className={isHome ? 'career-test career-test-home' : 'career-test'}>
+    <DashboardLayout>
+      <div className="career-test-content">
+        {isHome ? <CareerTestHome /> : <section className="career-demo">
+          <Link to={route}>{t('Back to Career Test', '返回职业测评')}</Link>
+          <h1>{view === 'profile' ? t('My Career Profile', '我的职业档案') : t('Assessment', '职业测评')}</h1>
+          {id ? <Assessment key={id} id={id} /> : <AssessmentList profile={view === 'profile'} />}
+        </section>}
+      </div>
+    </DashboardLayout>
+  </div>
 }

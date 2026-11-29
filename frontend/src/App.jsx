@@ -38,7 +38,10 @@ const router = createBrowserRouter(createRoutesFromElements(
       </RequireSession>
     }>
       <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/career-test/:id?" element={<CareerTest />} />
+      <Route path="/career-test" element={<CareerTest />} />
+      <Route path="/career-test/assessment" element={<CareerTest view="assessment" />} />
+      <Route path="/career-test/profile" element={<CareerTest view="profile" />} />
+      <Route path="/career-test/:id" element={<CareerTest />} />
       <Route path="/career-match" element={<CareerMatch />} />
       <Route element={<RequireSession registeredOnly />}>
         <Route path="/interview-simulator" element={<InterviewSimulator />} />
