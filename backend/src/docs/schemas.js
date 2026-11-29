@@ -586,6 +586,8 @@ export const schemas = {
     'specializations', 'professions', 'personalization', 'skill_gaps', 'skills', 'challenge_practice', 'academic_directions']),
   RoadmapCreate: {
     ...object({
+      career_source: { ...choices('top_match', 'match', 'catalog'),
+        description: 'Catalog mode requires a profession slug and does not require an assessment. If omitted, a slug selects a match and no slug selects the top match.' },
       profession_slug: { ...string, maxLength: 100, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' },
       language,
       weekly_study_minutes: { ...weeklyStudyMinutes, default: 180 },

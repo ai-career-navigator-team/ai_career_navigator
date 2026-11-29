@@ -83,6 +83,13 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
           });
         },
       }]);
+      assert.equal((await request(path, 'POST', { career_source: 'bad' })).status, 400);
+      assert.equal((await request(path, 'POST', { career_source: 'catalog' })).status, 400);
+      assert.equal((await request(path, 'POST', { career_source: 'match' })).status, 400);
+      assert.equal((await request(path, 'POST', { career_source: 'top_match', profession_slug: 'data-analyst' })).status, 400);
+      assert.equal((await request(path, 'POST', { career_source: 'match', profession_slug: 'software-engineer' })).status, 404);
+      assert.equal((await request(path, 'POST', { career_source: 'catalog', profession_slug: 'career-does-not-exist' }, other)).status, 404);
+
       const created = await request(path, 'POST', { weekly_study_minutes: 60 });
       assert.equal(created.status, 201);
       const { roadmap } = created.data;
@@ -132,7 +139,9 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(repeatedCompletion.data.roadmap.milestones[0].completed_at, updated.data.roadmap.milestones[0].completed_at);
       assert.deepEqual((await request(detail)).data, repeatedCompletion.data);
 
-      const cached = await request(path, 'POST', { weekly_study_minutes: 60 });
+      const cached = await request(path, 'POST', {
+        career_source: 'match', profession_slug: 'data-analyst', weekly_study_minutes: 60,
+      });
       assert.equal(cached.status, 201);
       assert.notEqual(cached.data.roadmap.id, roadmap.id);
       assert.equal(cached.data.roadmap.personalization.cached, true);
@@ -145,6 +154,7 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(reopened.data.roadmap.progress.completed_milestones, 0);
       await database.query('UPDATE career_roles SET is_active = false WHERE id = $1', [analyst.id]);
       assert.equal((await request(path, 'POST', {})).status, 404);
+      assert.equal((await request(path, 'POST', { career_source: 'catalog', profession_slug: 'data-analyst' }, other)).status, 404);
       assert.equal((await request(detail)).status, 200);
       assert.equal(calls, 1);
       await database.query('UPDATE career_roles SET is_active = true WHERE id = $1', [analyst.id]);
@@ -220,6 +230,46 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.deepEqual(rejected.data.roadmap.personalization, { status: 'fallback', reason: 'invalid_response' });
       assert.equal(rejected.data.roadmap.milestones.length, 5);
       assert.ok(rejected.data.roadmap.milestones.every(({ resources }) => resources.every(({ id }) => id !== 'invented-resource')));
+
+      resetGeminiStateForTests();
+      await database.query('UPDATE ai_usage_daily SET request_count = 0 WHERE user_id = $1', [owner.id]);
+      assert.equal((await request('/api/skills', 'POST', { name: 'JavaScript', self_assessed_level: 4 }, other)).status, 201);
+      assert.equal((await request('/api/profile', 'PATCH', { career_goals: '建立网页作品集', preferred_language: 'zh-CN' }, other)).status, 200);
+      setAiProvidersForTests([{
+        id: 'openrouter', model: 'independent-roadmap-fixture',
+        async generate({ contents }) {
+          input = JSON.parse(contents.split('\n').at(-1));
+          return JSON.stringify({ milestones: Array.from({ length: 5 }, (_, i) => ({
+            title: `软件工程阶段 ${i + 1}`, objective: `学习软件设计技巧 ${i + 1}。`,
+            action: `在模拟项目中练习技巧 ${i + 1}。`, outcome: `记录第 ${i + 1} 个自动化测试结果。`,
+            estimated_minutes: 60, skill_keys: [input.prioritized_skills[0].key],
+            resource_ids: [], challenge_ids: [],
+          })) });
+        },
+      }]);
+      const pick = { career_source: 'catalog', profession_slug: 'software-engineer' };
+      const withoutTest = await request(path, 'POST', pick, other);
+      assert.equal(withoutTest.status, 201);
+      const independent = withoutTest.data.roadmap;
+      assert.equal(independent.profession.slug, 'software-engineer');
+      assert.equal(independent.assessment_session_id, null);
+      assert.equal(independent.language, 'zh-CN');
+      assert.equal(independent.personalization.status, 'ai');
+      assert.equal(input.assessment, undefined);
+      assert.equal(input.profession.slug, 'software-engineer');
+      assert.equal(input.profile.career_goals, '建立网页作品集');
+      assert.equal(input.recorded_skills[0].self_reported_level, 4);
+      assert.equal((await request(path + '/' + independent.id, 'GET', undefined, other)).data.roadmap.profession.slug, 'software-engineer');
+      assert.equal((await request(path + '/' + independent.id)).status, 404);
+
+      const withTest = await request(path, 'POST', { ...pick, language: 'zh-CN', resume_context });
+      assert.equal(withTest.status, 201);
+      assert.equal(withTest.data.roadmap.profession.slug, 'software-engineer');
+      assert.equal(withTest.data.roadmap.assessment_session_id, assessment.id);
+      assert.equal(input.assessment.reason, undefined);
+      assert.deepEqual(input.assessment.trait_scores, {});
+      assert.ok(input.resume_excerpts.some(({ text }) => text.includes('Transit timetable audit')));
+
     } finally {
       resetGeminiStateForTests();
       if (server) await new Promise((resolve) => server.close(resolve));
