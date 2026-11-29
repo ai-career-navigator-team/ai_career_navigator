@@ -22,9 +22,14 @@ import Settings from './pages/Settings'
 
 import AIAssistant from './pages/AIAssistant'
 
+import CareerMatchHome from './features/career-match/CareerMatchHome'
+import MyMatchesPage from './features/career-match/my-matches/MyMatchesPage'
+
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
   { path: '/dashboard', element: <Dashboard /> },
+  { path: '/career-match', element: <CareerMatchHome /> },
+  { path: '/career-match/my-matches', element: <MyMatchesPage /> },
   {
     path: '/profile',
     lazy: async () => ({ Component: (await import('./pages/MyProfile')).default }),
