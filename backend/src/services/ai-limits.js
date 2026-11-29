@@ -2,9 +2,9 @@ import { aiInteger } from './ai-config.js';
 
 const MAX_SMALLINT = 32767;
 
-export async function reserveDailyAiRequest(database, userId) {
+export async function reserveDailyAiRequest(database, userId, { reserve = 0 } = {}) {
   const limit = aiInteger('AI_ACCOUNT_DAILY_LIMIT', 5, 0, MAX_SMALLINT);
-  if (limit === 0) return false;
+  if (limit <= reserve) return false;
   const result = await database.query(
     `INSERT INTO ai_usage_daily (user_id, usage_date, request_count, request_limit)
      SELECT id, CURRENT_DATE, 1, $2::smallint
@@ -12,9 +12,9 @@ export async function reserveDailyAiRequest(database, userId) {
      ON CONFLICT (user_id, usage_date) DO UPDATE
        SET request_count = ai_usage_daily.request_count + 1,
            request_limit = EXCLUDED.request_limit
-       WHERE ai_usage_daily.request_count < EXCLUDED.request_limit
+       WHERE ai_usage_daily.request_count < EXCLUDED.request_limit - $3::integer
      RETURNING request_count, request_limit`,
-    [userId, limit],
+    [userId, limit, reserve],
   );
   return result.rows.length > 0;
 }

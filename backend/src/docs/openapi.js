@@ -824,7 +824,7 @@ export const openapi = {
       'Closes an active or paused interview and preserves answered questions for a separate evaluation request.'),
     '/api/interviews/{id}/answers': { post: {
       tags: ['Interview Simulator'], operationId: 'answerInterview', summary: 'Answer the current interview question',
-      description: 'Copy current_question.id from the previous response and repeat until status is completed. A main answer prompts a relevant follow-up. If AI is unavailable, the bank supplies that follow-up.',
+      description: 'Copy current_question.id from the previous response and repeat until status is completed. A main answer prompts a follow-up. The bank supplies follow-ups if AI is unavailable or the remaining daily account allowance is reserved for feedback.',
       parameters: [submissionId],
       security: requireBearer,
       requestBody: body('InterviewAnswer', {
@@ -837,7 +837,7 @@ export const openapi = {
     } },
     '/api/interviews/{id}/evaluate': { post: {
       tags: ['Interview Simulator'], operationId: 'evaluateInterview', summary: 'Request rubric feedback for a completed interview',
-      description: 'After completion, request rubric feedback on answered rounds. An empty session returns unavailable with reason no_answers. A provider failure preserves the transcript for a later retry.',
+      description: 'After completion, request rubric feedback and example answers. Retry an unavailable evaluation on the same session. For daily_limit, retry_at gives the earliest account reset when available. Poll the session after a 202 response. Successful evaluations are reused.',
       parameters: [submissionId],
       security: requireBearer,
       requestBody: body('InterviewEvaluate', {

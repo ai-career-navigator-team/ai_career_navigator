@@ -202,7 +202,7 @@ const interviewQuestion = object({
   source: choices('bank', 'ai', 'fallback', 'custom'),
   relevance: choices('profession', 'career_field', 'general', 'custom'),
   provider,
-  reason: fallbackReason,
+  reason: choices(...fallbackReason.enum, 'interview_feedback_reserved'),
 }, ['id', 'type', 'text', 'source', 'relevance']);
 const submissionStatus = choices('submitted', 'evaluating', 'evaluated', 'unavailable');
 const practiceCounts = {
@@ -372,8 +372,12 @@ export const schemas = {
           status: choices('ai', 'unavailable'),
           scope: choices('practice_interview'),
           provider, cached: bool, reason: choices(...fallbackReason.enum, 'no_answers'),
+          retry_at: { ...dateTime, description: 'Earliest daily account allowance reset when the limit is enabled.' },
           ...interviewScore,
           strengths: strings, mistakes: strings, suggestions: strings,
+          improved_answers: array(object({
+            question_id: string, example: { ...string, maxLength: 480 },
+          }), { maxItems: 3 }),
           criteria: array(object({
             question_id: string, criterion_id: string,
             ...interviewScore,

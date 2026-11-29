@@ -169,13 +169,16 @@ Run `npm run migrate` from `backend` to create the interview history table. Sign
 | --- | --- |
 | `POST /api/interviews` | Start an interview with an active `profession_slug`, `difficulty` of `beginner`, `intermediate`, or `advanced`, and optional `language` of `en` or `zh-CN` |
 | `GET /api/interviews` | List your sessions with answer progress and available scores, 20 per page. Pass `next_offset` as `offset` to continue |
-| `GET /api/interviews/{id}` | Resume an interview or read its transcript and feedback |
+| `GET /api/interviews/{id}` | Read an interview, its transcript and feedback |
 | `POST /api/interviews/{id}/answers` | Submit the current `question_id` and up to 1500 characters of `answer` |
 | `POST /api/interviews/{id}/evaluate` | Evaluate a completed interview or retry an unavailable evaluation |
+| `POST /api/interviews/{id}/{pause,resume,skip,complete}` | Save or restore progress, skip the current question, or finish early |
+| `DELETE /api/interviews/{id}` | Delete an owned session and its transcript and evaluation |
+| `GET /api/interviews/analytics` | Read your practice activity and recent scores |
 
 Choose a slug returned by `GET /api/careers`. The simulator selects three questions at the chosen difficulty, prioritizing profession tags and filling from the same career field. After each main answer, the AI provider selects a follow-up from the bank and can personalize it with a quote from the answer. A bank follow-up is available when the provider is unavailable. Answer the `current_question` in each response until the session is `completed`.
 
-Request evaluation after all six answers. The evaluator applies the bank's 0–2 rubric to the main answers and follow-ups, returning criterion feedback, strengths, mistakes or omissions, and improvement suggestions. The score describes the practice transcript. Follow-ups and evaluation share the existing daily account allowance. While a request is processing, use `GET /api/interviews/{id}` to check progress. An unavailable evaluation saves the transcript and a failure reason. The scores and feedback become available after a successful evaluation.
+Request evaluation after the interview completes, including when you finish early. The evaluator applies the 0–2 rubric to answered rounds and returns criterion feedback, strengths, mistakes or omissions, and improvement suggestions. Follow-ups and evaluation share the daily account allowance. While a request is processing, use `GET /api/interviews/{id}` to check progress. See [the API integration guide](backend/API_INTEGRATION.md#interview-simulator) for modes, request fields and analytics.
 
 ## My Resume API
 

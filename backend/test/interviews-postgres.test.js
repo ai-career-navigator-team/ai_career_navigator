@@ -149,11 +149,39 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.equal((await evaluate()).data.session.evaluation.reason, 'invalid_response');
 
       resetGeminiStateForTests();
+      let missingExamplesCalls = 0;
+      setAiProvidersForTests([{
+        id: 'gemini', model: 'missing-examples-fixture', attemptLimit: 1,
+        async generate({ contents }) {
+          missingExamplesCalls += 1;
+          const { rounds } = JSON.parse(contents.split('\n').at(-1));
+          return JSON.stringify({ criteria: rounds.flatMap(({ criteria, answer }) => criteria.map(({ key }) => ({
+            key, points: 2, evidence: answer, feedback: '回答完整。', suggestion: '',
+          }))) });
+        },
+      }, {
+        id: 'secondary', model: 'interview-outage-fixture',
+        async generate() { throw Object.assign(new Error('Service unavailable'), { status: 503 }); },
+      }]);
+      const failed = (await evaluate()).data.session;
+      assert.equal(failed.evaluation.reason, 'service_unavailable');
+      assert.equal(failed.score, null);
+      assert.deepEqual(failed.transcript, session.transcript);
+      assert.equal(missingExamplesCalls, 1);
+
+      resetGeminiStateForTests();
       let beginEvaluation;
       let finishEvaluation;
       const started = new Promise((resolve) => { beginEvaluation = resolve; });
       const waiting = new Promise((resolve) => { finishEvaluation = resolve; });
+      let primaryCalls = 0;
       setAiProvidersForTests([{
+        id: 'primary', model: 'invalid-structured-feedback',
+        async generate() {
+          primaryCalls += 1;
+          return '{}';
+        },
+      }, {
         id: 'gemini', model: 'interview-fixture',
         async generate({ contents }) {
           calls += 1;
@@ -162,6 +190,9 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
           const { rounds } = JSON.parse(contents.split('\n').at(-1));
           return JSON.stringify({
             points: 999,
+            improved_answers: rounds.map(({ question_id }) => ({
+              question_id, example: '我记录了结果，并会用预先设定的标准核对这些结果。',
+            })),
             criteria: rounds.flatMap(({ criteria, follow_up_answer }) => criteria.map(({ key }, index) => ({
               key, points: index === 0 ? 2 : 1, evidence: follow_up_answer,
               feedback: index === 0 ? '说明了如何记录结果。' : '需要说明检查标准。',
@@ -170,6 +201,16 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
           });
         },
       }]);
+      const limited = (await evaluate()).data.session;
+      assert.equal(limited.evaluation.reason, 'daily_limit');
+      assert.ok(Date.parse(limited.evaluation.retry_at) > Date.now());
+      assert.deepEqual(limited.transcript, session.transcript);
+      assert.equal(calls, 1);
+      assert.equal(primaryCalls, 0);
+      await database.query(
+        'UPDATE ai_usage_daily SET usage_date = CURRENT_DATE - 1 WHERE user_id = $1',
+        [identities[0].id],
+      );
       const active = evaluate();
       const concurrent = await Promise.race([started.then(() => evaluate()), active]).finally(finishEvaluation);
       assert.equal(concurrent.status, 202);
@@ -180,16 +221,22 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.equal(evaluated.evaluation.strengths.length, 1);
       assert.equal(evaluated.evaluation.mistakes.length, 1);
       assert.equal(evaluated.evaluation.suggestions.length, 1);
+      assert.deepEqual(evaluated.evaluation.improved_answers.map(({ question_id }) => question_id),
+        evaluated.transcript.filter(({ question }) => question.type !== 'follow_up').map(({ question }) => question.id));
       assert.equal((await evaluate()).data.session.evaluation.points, 9);
       assert.equal(calls, 2);
+      assert.equal(primaryCalls, 1);
       assert.deepEqual((await request(path)).data.session, evaluated);
       const history = (await request(base)).data;
       assert.equal(history.sessions.length, 1);
       assert.deepEqual(history.sessions[0].progress, { answered: 6, total: 6 });
       assert.deepEqual(history.sessions[0].score, evaluated.score);
       assert.deepEqual((await request(base, { identity: 1 })).data.sessions, []);
-      const usage = await database.query('SELECT request_count FROM ai_usage_daily WHERE user_id = $1', [identities[0].id]);
-      assert.equal(usage.rows[0].request_count, 4);
+      const usage = await database.query(
+        'SELECT request_count FROM ai_usage_daily WHERE user_id = $1 AND usage_date = CURRENT_DATE',
+        [identities[0].id],
+      );
+      assert.equal(usage.rows[0].request_count, 2);
 
       const post = (target, body, identity = 0) => request(target, { method: 'POST', body, identity });
       assert.equal((await request(`${base}/analytics`, { identity: 2 })).status, 401);
@@ -255,11 +302,14 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
           const { rounds } = JSON.parse(contents.split('\n').at(-1));
           assert.equal(rounds.length, 1);
           assert.equal(rounds[0].follow_up_answer, null);
-          return JSON.stringify({ criteria: rounds[0].criteria.map(({ key }, index) => ({
-            key, points: index ? 0 : 1, evidence: index ? '' : 'verified the output',
-            feedback: 'The answer mentions verification.',
-            suggestion: 'Describe the expected output.',
-          })) });
+          return JSON.stringify({
+            improved_answers: [{ question_id: rounds[0].question_id, example: 'I compared actual and expected fixture output.' }],
+            criteria: rounds[0].criteria.map(({ key }, index) => ({
+              key, points: index ? 0 : 1, evidence: index ? '' : 'verified the output',
+              feedback: 'The answer mentions verification.',
+              suggestion: 'Describe the expected output.',
+            })),
+          });
         },
       }]);
       const partial = (await customAction('evaluate')).data.session;
@@ -299,6 +349,34 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
       assert.equal((await request(customPath, { method: 'DELETE' })).status, 404);
       assert.equal((await request(base)).data.sessions.some(({ id }) => id === custom.id), false);
       assert.equal((await request(analyticsPath)).data.totals.average_percent, 75);
+
+      const quotaSession = (await start({ ...settings, language: 'en' }, 1)).data.session;
+      let followUpCalls = 0;
+      const unavailableFollowUp = {
+        async generate() {
+          followUpCalls += 1;
+          throw Object.assign(new Error('Service unavailable'), { status: 503 });
+        },
+      };
+      resetGeminiStateForTests();
+      setAiProvidersForTests([
+        { id: 'primary', model: 'follow-up-unavailable', ...unavailableFollowUp },
+        { id: 'secondary', model: 'follow-up-unavailable', ...unavailableFollowUp },
+      ]);
+      await database.query(
+        'INSERT INTO ai_usage_daily (user_id, usage_date, request_count, request_limit) VALUES ($1, CURRENT_DATE, 2, 5)',
+        [identities[1].id],
+      );
+      const answerAsOwner = (question) => post(`${base}/${quotaSession.id}/answers`, {
+        question_id: question.id, answer: 'I verified the expected output against a fixture.',
+      }, 1);
+      const withFallback = (await answerAsOwner(quotaSession.current_question)).data.session;
+      assert.equal(withFallback.current_question.reason, 'service_unavailable');
+      assert.equal(followUpCalls, 1);
+      const afterFollowUp = (await answerAsOwner(withFallback.current_question)).data.session;
+      const reserved = (await answerAsOwner(afterFollowUp.current_question)).data.session;
+      assert.equal(reserved.current_question.reason, 'interview_feedback_reserved');
+      assert.equal(followUpCalls, 1);
     } finally {
       resetGeminiStateForTests();
       if (server) await new Promise((resolve) => server.close(resolve));
