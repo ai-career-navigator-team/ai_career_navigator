@@ -3,14 +3,16 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { careerText } from '../lib/careers'
-import { useLocale } from '../lib/locale'
+import { apiErrorText, useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 
 import { ArrowRight, BriefcaseBusiness, CodeXml, MessagesSquare, SlidersHorizontal } from 'lucide-react'
 import InterviewHeader from '../components/interview-simulator/InterviewHeader'
+import InterviewConfirmation from '../components/interview-simulator/InterviewConfirmation'
+import InterviewAnalytics from '../components/interview-simulator/InterviewAnalytics'
 import InterviewHero from '../components/interview-simulator/InterviewHero'
 import InterviewHistoryList from '../components/interview-simulator/InterviewHistoryList'
-import { interviewEndpoint as endpoint, interviewHome as route, resultsUrl, sessionUrl } from '../services/interviewRoutes'
+import { interviewEndpoint as endpoint, interviewHome as route, interviewModes, resultsUrl, sessionUrl } from '../services/interviewRoutes'
 import mascot from '../assets/mascot.png'
 import '../styles/interview-simulator.css'
 import '../styles/interview-history.css'
@@ -18,47 +20,46 @@ import '../styles/interview-setup.css'
 import '../styles/interview-session.css'
 import '../styles/interview-results.css'
 
-const modes = [
-  [CodeXml, 'blue', 'Technical Interview', '技术面试'],
-  [MessagesSquare, 'purple', 'Behavioral Interview', '行为面试'],
-  [BriefcaseBusiness, 'cyan', 'General Interview', '通用面试'],
-  [SlidersHorizontal, 'violet', 'Custom Interview', '自定义面试']
+const modeCards = [
+  ['technical', CodeXml, 'blue', 'Practice technical questions and explain how you solve problems.', '练习技术问题并说明解决问题的方法。'],
+  ['behavioral', MessagesSquare, 'purple', 'Practice sharing examples of teamwork and decision-making.', '练习讲述团队协作和决策的实例。'],
+  ['mixed', BriefcaseBusiness, 'cyan', 'Practice a mix of questions for your profession.', '练习与所选职业相关的各类问题。'],
+  ['custom', SlidersHorizontal, 'violet', 'Bring up to three questions you want to practice.', '添加最多三个想练习的问题。']
 ]
 
 function InterviewHome() {
   const { t } = useLocale()
   return <main className="interview-main">
+    <div className="interview-progress-navigation">
+      <Link className="interview-secondary" to={route + '/progress'}>{t('Progress & Performance', '进度与表现')}</Link>
+    </div>
     <InterviewHero />
     <section className="interview-section" aria-labelledby="interview-types">
       <h2 id="interview-types">{t('Choose an Interview Type', '选择面试类型')}</h2>
-      <ul className="interview-type-grid">
-        {modes.map(([Icon, color, name, zh]) => {
-          const available = color === 'cyan'
-          const content = <>
-            <span className="interview-type-icon"><Icon size={23} aria-hidden="true" /></span>
-            <span className="interview-type-title">{t(name, zh)}</span>
-            <span className="interview-type-description">{available
-              ? t('Practice questions and follow-ups for your chosen profession.', '练习所选职业的面试问题和追问。')
-              : t('This mode is unavailable with the current interview service.', '当前面试服务暂不支持此模式。')}</span>
-            {available && <ArrowRight className="interview-type-arrow" size={19} aria-hidden="true" />}
-          </>
-          return <li key={name}>{available
-            ? <Link to={route + '/general'} className="interview-type-card" data-color={color}>{content}</Link>
-            : <div className="interview-type-card" data-color={color} aria-disabled="true">{content}</div>}</li>
-        })}
-      </ul>
+      <ul className="interview-type-grid">{modeCards.map(([mode, Icon, color, en, zh]) => {
+        const [name, nameZh, segment] = interviewModes[mode]
+        return <li key={mode}><Link to={route + '/' + segment} className="interview-type-card" data-color={color}>
+          <span className="interview-type-icon"><Icon size={23} aria-hidden="true" /></span>
+          <span className="interview-type-title">{t(name, nameZh)}</span>
+          <span className="interview-type-description">{t(en, zh)}</span>
+          <ArrowRight className="interview-type-arrow" size={19} aria-hidden="true" />
+        </Link></li>
+      })}</ul>
     </section>
     <InterviewHistoryList recent />
   </main>
 }
 
-function InterviewSetup() {
+function InterviewSetup({ mode }) {
   const { t, locale } = useLocale()
   const { request } = useSession()
   const navigate = useNavigate()
   const catalog = useDemoResource('/api/careers')
   const [profession, setProfession] = useState('')
   const [difficulty, setDifficulty] = useState('beginner')
+  const [prompts, setPrompts] = useState(['', '', ''])
+  const custom = mode === 'custom'
+  const customQuestions = prompts.map((prompt) => prompt.trim()).filter(Boolean)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const careers = catalog.data?.map((career) => ({ slug: career.slug, ...careerText(career, locale) }))
@@ -66,11 +67,16 @@ function InterviewSetup() {
 
   async function start(event) {
     event.preventDefault()
+    if (busy || !profession || (custom && !customQuestions.length)) return
     setBusy(true)
     setError(null)
     try {
       const { session } = await request(endpoint, {
-        method: 'POST', body: { profession_slug: profession, difficulty, language: locale }
+        method: 'POST',
+        body: {
+          profession_slug: profession, difficulty, language: locale, mode,
+          ...(custom ? { custom_questions: customQuestions } : {})
+        }
       })
       navigate(sessionUrl(session.id))
     } catch (failure) {
@@ -82,7 +88,7 @@ function InterviewSetup() {
 
   return <main className="interview-setup">
     <Link className="interview-setup-back" to={route}>{t('Back to Interview Simulator', '返回模拟面试')}</Link>
-    <div className="interview-setup-heading"><h2>{t('General Interview', '通用面试')}</h2>
+    <div className="interview-setup-heading"><h2>{t(...interviewModes[mode])}</h2>
     <p>{t('Practice answering interview questions and follow-ups for a profession.', '练习回答指定职业的面试问题和追问。')}</p></div>
     <RequestState {...catalog} retry={catalog.reload} />
     <form className="interview-setup-form interview-setup-panel" onSubmit={start}>
@@ -101,7 +107,18 @@ function InterviewSetup() {
         </select>
       </label>
       </div>
-      <button className="interview-primary" disabled={!profession || busy}>{busy ? t('Starting…', '正在开始…') : t('Start interview', '开始面试')}</button>
+      {custom && <fieldset className="interview-setup-fields" disabled={busy}>
+        <legend>{t('Your questions', '您的问题')}</legend>
+        <p>{t('Enter one to three questions in the language you want to practice.', '请使用要练习的语言填写一到三个问题。')}</p>
+        {prompts.map((prompt, index) => <div className="interview-setup-field" key={index}>
+          <label htmlFor={'custom-prompt-' + index}>{t('Question', '问题')} {index + 1}</label>
+          <textarea id={'custom-prompt-' + index} maxLength={500} value={prompt} onChange={(event) => {
+            const value = event.target.value
+            setPrompts((previous) => previous.map((entry, position) => position === index ? value : entry))
+          }} />
+        </div>)}
+      </fieldset>}
+      <button className="interview-primary" disabled={!profession || busy || (custom && !customQuestions.length)}>{busy ? t('Starting…', '正在开始…') : t('Start interview', '开始面试')}</button>
     </form>
     {error?.status === 409
       ? <p role="alert">{t('Questions are unavailable for this profession and difficulty. Choose another level.', '此职业与难度组合暂无题目，请选择其他难度。')}</p>
@@ -109,17 +126,19 @@ function InterviewSetup() {
   </main>
 }
 
-function InterviewAnswer({ question, busy, submit }) {
+function InterviewAnswer({ question, busy, submit, answer, onChange, onSkip }) {
   const { t } = useLocale()
-  const [answer, setAnswer] = useState('')
   return <form className="interview-session-panel interview-session-answer" onSubmit={(event) => {
     event.preventDefault()
     void submit('answers', { question_id: question.id, answer: answer.trim() })
   }}>
     <label>{t('Your answer', '您的答案')}
-      <textarea required maxLength={1500} value={answer} disabled={busy} onChange={(event) => setAnswer(event.target.value)} />
+      <textarea required maxLength={1500} value={answer} disabled={busy} onChange={(event) => onChange(event.target.value)} />
     </label>
-    <button className="interview-primary" disabled={busy || !answer.trim()}>{busy ? t('Saving…', '正在保存…') : t('Submit answer', '提交答案')}</button>
+    <div className="interview-session-actions">
+      <button className="interview-primary" disabled={busy || !answer.trim()}>{busy ? t('Saving…', '正在保存…') : t('Submit answer', '提交答案')}</button>
+      <button type="button" className="interview-secondary" disabled={busy} onClick={onSkip}>{t('Skip Question', '跳过问题')}</button>
+    </div>
   </form>
 }
 
@@ -131,11 +150,17 @@ function Interview({ id, results }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
+  const [draft, setDraft] = useState(null)
+  const [confirmation, setConfirmation] = useState(null)
+
   async function submit(action, body) {
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
       resource.setData(await request(path + '/' + action, { method: 'POST', body }))
+      setConfirmation(null)
+      if (action === 'answers' || action === 'skip' || action === 'complete') setDraft(null)
     } catch (failure) {
       setError(failure)
       resource.reload()
@@ -146,18 +171,24 @@ function Interview({ id, results }) {
 
   const session = resource.data?.session
   const complete = session?.status === 'completed'
+  const paused = session?.status === 'paused'
+  const processing = Boolean(session?.processing)
   const evaluation = session?.evaluation
+  const sessionMode = interviewModes[session?.mode ?? 'mixed']
   const question = session?.current_question
   return <main className={results ? 'interview-results' : 'interview-session'}>
     <Link className="interview-secondary" to={route}>{t('Back to Interview Simulator', '返回模拟面试')}</Link>
     <RequestState {...resource} retry={resource.reload} />
-    <RequestState error={error} />
+    {!confirmation && <RequestState error={error} />}
     {session && <>
       <section className="interview-session-overview">
         <h2 lang={session.language}>{session.profession.title}</h2>
+        {sessionMode && <p>{t(...sessionMode)}</p>}
+        {session.ended_early_at && <p>{t('Ended early', '提前结束')}</p>}
         {session.language !== locale && <p>{t('This interview keeps the language selected when it started.', '此面试保留开始时所选的语言。')}</p>}
         <div className="interview-session-tracking"><div>
           <span id="interview-progress">{t('Answered', '已回答')} {session.progress.answered}/{session.progress.total}</span>
+          {session.skipped > 0 && <span>{t('Skipped', '已跳过')} {session.skipped}</span>}
           <progress value={session.progress.answered} max={session.progress.total} aria-labelledby="interview-progress" />
         </div></div>
       </section>
@@ -166,12 +197,37 @@ function Interview({ id, results }) {
         <section className="interview-session-panel interview-session-question">
           <img src={mascot} alt="" />
           <div><h3>{t('AI Interviewer', 'AI 面试官')}</h3>
-            <p className="interview-session-category">{question.type === 'follow_up' ? t('Follow-up question', '追问') : t('Interview question', '面试问题')}</p>
+            <p className="interview-session-category">{question.type === 'follow_up' ? t('Follow-up question', '追问')
+              : question.relevance === 'general' ? t('General practice question', '通用练习问题') : t('Interview question', '面试问题')}</p>
             <p className="interview-question-text" lang={session.language}>{question.text}</p>
           </div>
         </section>
-        <InterviewAnswer key={question.id} question={question} busy={busy} submit={submit} />
+        <InterviewAnswer question={question} busy={busy} submit={submit}
+          answer={draft?.id === question.id ? draft.text : ''}
+          onChange={(text) => setDraft({ id: question.id, text })}
+          onSkip={() => { setError(null); setConfirmation({ action: 'skip', questionId: question.id }) }} />
       </>}
+      {!results && !complete && <section className="interview-session-panel">
+        {paused && <p role="status">{t('Interview paused. Submitted answers are saved.', '面试已暂停。已提交的答案已保存。')}</p>}
+        <div className="interview-session-actions">
+          <button type="button" className="interview-secondary" disabled={busy || processing} onClick={() => submit(paused ? 'resume' : 'pause')}>
+            {paused ? t('Resume Interview', '继续面试') : t('Pause Interview', '暂停面试')}
+          </button>
+          <button type="button" className="interview-secondary" disabled={busy || processing}
+            onClick={() => { setError(null); setConfirmation({ action: 'complete' }) }}>{t('End Interview', '结束面试')}</button>
+        </div>
+      </section>}
+      {confirmation && <InterviewConfirmation
+        title={confirmation.action === 'skip' ? t('Skip this question?', '跳过此问题？') : t('End this interview early?', '提前结束此面试？')}
+        confirmLabel={confirmation.action === 'skip' ? t('Skip Question', '跳过问题') : t('End Interview', '结束面试')}
+        cancelLabel={t('Cancel', '取消')} busy={busy} confirmDisabled={processing || (confirmation.action === 'skip' && confirmation.questionId !== question?.id)}
+        error={error && (error.status === 409 ? t('The session changed. Check its current state before retrying.', '面试状态已变化，请检查当前状态后重试。') : apiErrorText(error, t))}
+        onCancel={() => { setConfirmation(null); setError(null) }}
+        onConfirm={() => confirmation.action === 'skip' ? submit('skip', { question_id: confirmation.questionId }) : submit('complete')}>
+        {confirmation.action === 'skip'
+          ? t('Skipping a main question also omits its follow-up.', '跳过主问题也会略过对应的追问。')
+          : t('Your submitted answers will remain available for review and feedback.', '已提交的答案将保留，供查看与获取反馈。')}
+      </InterviewConfirmation>}
       {!results && complete && <section className="interview-session-panel interview-session-completion">
         <h3>{t('Interview complete', '面试已完成')}</h3>
         <Link className="interview-primary" to={resultsUrl(session.id)}>{t('View Results', '查看结果')}</Link>
@@ -190,13 +246,15 @@ function Interview({ id, results }) {
               <div><p>{item.feedback}</p>{item.suggestion && <p>{item.suggestion}</p>}</div>
             </li>)}</ul>
         </> : <>
-          {evaluation?.status === 'unavailable' && <p role="status">{t(
+          {evaluation?.reason === 'no_answers'
+            ? <p role="status">{t('There are no submitted answers to evaluate.', '没有已提交的答案可供评估。')}</p>
+            : evaluation?.status === 'unavailable' && <p role="status">{t(
             'Feedback is unavailable. Your interview and answers are saved.',
             '反馈暂不可用。您的面试及答案已保存。'
           )}</p>}
-          <button className="interview-primary" disabled={session.processing || busy} onClick={() => submit('evaluate', {})}>
+          {evaluation?.reason !== 'no_answers' && <button className="interview-primary" disabled={session.processing || busy} onClick={() => submit('evaluate', {})}>
             {busy ? t('Requesting feedback…', '正在请求反馈…') : t('Request feedback', '请求反馈')}
-          </button>
+          </button>}
         </>}
       </section>}
       {session.transcript.length > 0 && <details className="interview-session-panel">
@@ -208,14 +266,15 @@ function Interview({ id, results }) {
   </main>
 }
 
-export default function InterviewSimulator({ view }) {
+export default function InterviewSimulator({ view, mode }) {
   const { id } = useParams()
   const [params] = useSearchParams()
   const { t } = useLocale()
   const sessionId = id ?? params.get('id')
   return <div className="interview-simulator">
     <InterviewHeader />
-    {view === 'setup' && <InterviewSetup />}
+    {view === 'setup' && <InterviewSetup key={mode} mode={mode} />}
+    {view === 'progress' && <InterviewAnalytics />}
     {view === 'history' && <main className="interview-history-page">
       <Link className="interview-secondary" to={route}>{t('Back to Interview Simulator', '返回模拟面试')}</Link>
       <InterviewHistoryList />

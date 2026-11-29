@@ -45,7 +45,11 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="/career-match" element={<CareerMatch />} />
       <Route element={<RequireSession registeredOnly />}>
         <Route path="/interview-simulator" element={<InterviewSimulator />} />
-        <Route path="/interview-simulator/general" element={<InterviewSimulator view="setup" />} />
+        <Route path="/interview-simulator/general" element={<InterviewSimulator view="setup" mode="mixed" />} />
+        <Route path="/interview-simulator/technical" element={<InterviewSimulator view="setup" mode="technical" />} />
+        <Route path="/interview-simulator/behavioral" element={<InterviewSimulator view="setup" mode="behavioral" />} />
+        <Route path="/interview-simulator/custom" element={<InterviewSimulator view="setup" mode="custom" />} />
+        <Route path="/interview-simulator/progress" element={<InterviewSimulator view="progress" />} />
         <Route path="/interview-simulator/history" element={<InterviewSimulator view="history" />} />
         <Route path="/interview-simulator/session" element={<InterviewSimulator view="session" />} />
         <Route path="/interview-simulator/results/:id" element={<InterviewSimulator view="results" />} />
