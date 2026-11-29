@@ -8,6 +8,7 @@
 import { useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
+import ThemeToggleButton from './ThemeToggleButton'
 
 // Import navigation styles
 import '../styles/navbar.css'
@@ -69,7 +70,7 @@ function Navbar() {
           Sign In
         </Link>
 
-      
+        <ThemeToggleButton />
 
       </div>
 

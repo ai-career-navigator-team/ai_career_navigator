@@ -26,6 +26,7 @@ import {
 import CommandBar from '../CommandBar'
 import DashboardMenuButton from './DashboardMenuButton'
 import NotificationBell from '../notifications/NotificationBell'
+import ThemeToggleButton from '../ThemeToggleButton'
 
 
 function DashboardHeader({ onMenuClick }) {
@@ -295,6 +296,8 @@ function DashboardHeader({ onMenuClick }) {
           )}
 
         </div>
+
+        <ThemeToggleButton />
 
       </div>
 

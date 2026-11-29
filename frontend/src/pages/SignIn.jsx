@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
+import ThemeToggleButton from '../components/ThemeToggleButton'
 
 // Import social authentication icons
 import { FcGoogle } from 'react-icons/fc'
@@ -75,17 +76,20 @@ function SignIn() {
         </Link>
 
         {/* Language selector */}
-        <div className="language-selector">
-          {['EN', 'CH'].map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              className={language === lang ? 'selected' : ''}
-              onClick={() => setLanguage(lang)}
-            >
-              {lang}
-            </button>
-          ))}
+        <div className="signin-header-actions">
+          <div className="language-selector">
+            {['EN', 'CH'].map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                className={language === lang ? 'selected' : ''}
+                onClick={() => setLanguage(lang)}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+          <ThemeToggleButton />
         </div>
 
       </header>

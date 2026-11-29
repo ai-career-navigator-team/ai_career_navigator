@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import brandLogo from '../../assets/mascot.png'
 import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
 import Sidebar from '../../components/dashboard/Sidebar'
+import ThemeToggleButton from '../../components/ThemeToggleButton'
 import mascot from './mascot.webp'
 import './learning-hub.css'
 
@@ -52,6 +53,7 @@ export default function LearningHubHome() {
               <img src={brandLogo} alt="" width="36" height="30" />
               <span>AI Learning Hub</span>
             </Link>
+            <ThemeToggleButton className="learning-hub-theme-toggle" />
           </header>
           <div className="learning-hub-hero-inner">
             <div className="learning-hub-hero-copy">

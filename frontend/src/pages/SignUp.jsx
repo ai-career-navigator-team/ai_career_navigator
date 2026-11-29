@@ -6,6 +6,7 @@
 // Import React and navigation tools
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import ThemeToggleButton from '../components/ThemeToggleButton'
 // Import social authentication icons
 import { FcGoogle } from 'react-icons/fc'
 import { FaApple } from 'react-icons/fa'
@@ -208,17 +209,20 @@ function handleSelectUsername(suggestion) {
           <span>AI CAREER</span>
         </Link>
         {/* Language selector */}
-        <div className="language-selector">
-          {['EN', 'CH'].map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              className={language === lang ? 'selected' : ''}
-              onClick={() => setLanguage(lang)}
-            >
-              {lang}
-            </button>
-          ))}
+        <div className="signin-header-actions">
+          <div className="language-selector">
+            {['EN', 'CH'].map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                className={language === lang ? 'selected' : ''}
+                onClick={() => setLanguage(lang)}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+          <ThemeToggleButton />
         </div>
       </header>
       {/* 02. MAIN CONTENT */}

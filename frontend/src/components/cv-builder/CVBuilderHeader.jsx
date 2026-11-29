@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react'
 import mascot from '../../assets/mascot.png'
 import Sidebar from '../dashboard/Sidebar'
 import NotificationBell from '../notifications/NotificationBell'
+import ThemeToggleButton from '../ThemeToggleButton'
 
 export default function CVBuilderHeader({ isHome, notificationsOpen, onNotificationsOpenChange }) {
   const drawer = useRef(null)
@@ -38,6 +39,7 @@ export default function CVBuilderHeader({ isHome, notificationsOpen, onNotificat
       </div>
 
       <NotificationBell open={notificationsOpen} onOpenChange={onNotificationsOpenChange} />
+      <ThemeToggleButton />
 
       <dialog id={drawerId} ref={drawer} className="cv-builder-drawer" aria-label="Navigation menu"
         onClick={event => { if (event.target === event.currentTarget) closeDrawer() }}

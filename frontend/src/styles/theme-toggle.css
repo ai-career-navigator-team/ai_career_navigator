@@ -1,0 +1,42 @@
+.theme-toggle-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-toggle-button:hover {
+  background: var(--app-surface-hover);
+}
+
+.theme-toggle-button:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 3px;
+}
+
+.about-page {
+  position: relative;
+  min-height: 100vh;
+  padding: 20px;
+  color: var(--app-text);
+}
+
+.about-page-theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.signin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

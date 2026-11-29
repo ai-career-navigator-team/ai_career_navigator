@@ -7,6 +7,7 @@
 // Import navigation tools
 import { Link } from 'react-router-dom'
 import mascot from '../../assets/mascot.png'
+import ThemeToggleButton from '../ThemeToggleButton'
 
 // Import navigation icons
 import {
@@ -111,6 +112,8 @@ function AssistantHeader({
           <SquarePen size={21} />
 
         </button>
+
+        <ThemeToggleButton />
 
       </div>
 
