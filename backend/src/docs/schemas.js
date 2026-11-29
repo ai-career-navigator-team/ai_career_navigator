@@ -599,7 +599,8 @@ export const schemas = {
   },
   RoadmapMilestone: object({
     id: uuid,
-    position: { ...integer, enum: [1, 2, 3] },
+    position: { ...integer, minimum: 1, maximum: 12 },
+    objective: { ...string, maxLength: 240, nullable: true },
     ...milestoneFields,
     skill_keys: strings,
     resources: array(object({
@@ -628,7 +629,7 @@ export const schemas = {
       object({ status: choices('ai'), provider, cached: bool }),
       object({ status: choices('fallback'), reason: fallbackReason }),
     ] },
-    milestones: array(ref('RoadmapMilestone'), { minItems: 3, maxItems: 3 }),
+    milestones: array(ref('RoadmapMilestone'), { minItems: 1, maxItems: 12 }),
     study_plan: object({ estimated_minutes: integer, estimated_weeks: integer }),
     progress: object({ completed_milestones: integer, total_milestones: integer, completed_estimated_minutes: integer }),
     created_at: dateTime,
