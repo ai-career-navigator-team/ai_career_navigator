@@ -276,7 +276,42 @@ test('non-ready lifecycle states retain verified response data and avoid analysi
   assert.equal(reads, 0)
 })
 
-for (const scenario of fixture.resultsPreviewScenarios) {
+const lifecyclePreviews = {
+  loading: ['ready'],
+  pending: ['pending', 'processing', 'ready'],
+  processing: ['processing', 'ready'],
+  unavailable: ['unavailable', 'ready'],
+  'network-retry': ['analysis-read-failure', 'ready'],
+  'repeated-failure': ['analysis-read-failure', 'analysis-read-failure'],
+  'analysis-failed': ['failed'],
+  'missing-assessment': ['missing-record'],
+  'incompatible-version': ['incompatible-record'],
+  'invalid-analysis': ['invalid-analysis'],
+  'storage-failure': ['storage-failure'],
+  unauthorized: ['workspace-unavailable'],
+  'revoked-during-loading': ['workspace-unavailable'],
+  'stale-session': ['ready']
+}
+
+for (const [scenario, outcomes] of Object.entries(lifecyclePreviews)) {
+  test(`isolated Results lifecycle: ${scenario}`, async () => {
+    const { service, workspaceId, sessionId } = fixture.createResultsPreview(scenario)
+    for (const outcome of outcomes) {
+      const response = await service.retrieve(workspaceId, sessionId)
+      assert.equal(response.reason ?? response.status, outcome)
+      if (response.reason) {
+        assert.equal(response.viewModel, undefined)
+        assert.equal(response.canExport, undefined)
+      } else {
+        assert.equal(response.viewModel.sessionId, sessionId)
+        assert.equal(response.viewModel.analysis.available, outcome === 'ready')
+        assert.equal(response.canExport(), true)
+      }
+    }
+  })
+}
+
+for (const scenario of fixture.resultsPreviewScenarios.filter(name => !Object.hasOwn(lifecyclePreviews, name))) {
   test(`isolated development scenario resolves via the Results boundary: ${scenario}`, async () => {
     const { service: demoService, sessionId, workspaceId } = fixture.createResultsPreview(scenario)
     const response = await demoService.retrieve(workspaceId, sessionId)
@@ -673,4 +708,36 @@ test('career destination resolution requires an explicit contract and matches st
   assert.deepEqual(response.viewModel, original)
   assert.equal((await demo.service.retrieve(owner, demo.sessionId)).canExport, undefined)
   assert.equal((await demo.service.retrieve(demo.workspaceId, 'different-session')).canExport, undefined)
+})
+
+test('abort discards late fulfilled analysis after a new session succeeds', async () => {
+  const controller = new AbortController()
+  let finishOld
+  const old = service({ getResults: () => new Promise(resolve => { finishOld = resolve }) })
+    .retrieve(owner, 'session-a', controller.signal)
+  while (!finishOld) await Promise.resolve()
+  controller.abort()
+  const next = snapshot()
+  next.session.id = 'session-new'
+  const { sections: _sections, ...status } = results(undefined, { sessionId: next.session.id })
+  const newer = await service({
+    readCompleted: async () => next,
+    getStatus: async () => status,
+    getResults: async () => results(undefined, { sessionId: next.session.id })
+  }).retrieve(owner, next.session.id)
+  assert.equal(newer.viewModel.sessionId, next.session.id)
+  finishOld(results({ aiInsights: { summary: 'Obsolete private insight' } }))
+  await assert.rejects(old, { name: 'AbortError' })
+})
+
+test('ready partial notice distinguishes omitted recommendations from an explicitly empty collection', async () => {
+  const { default: Dashboard } = await server.ssrLoadModule(
+    '/src/components/career-test/assessment/results/AssessmentResultsDashboard.jsx'
+  )
+  const render = sections => renderToStaticMarkup(createElement(Dashboard, {
+    viewModel: view.createAssessmentResultsViewModel(snapshot(), 'ready', results(sections))
+  }))
+  const sections = { careerPersonality: { summary: 'Verified profile' }, aiInsights: { summary: 'Verified insight' } }
+  assert.match(render(sections), /Partial Results\./)
+  assert.doesNotMatch(render({ ...sections, careerRecommendations: [] }), /Partial Results\./)
 })

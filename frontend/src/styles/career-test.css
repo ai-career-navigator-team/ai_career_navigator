@@ -1492,3 +1492,20 @@ html:has(.career-test-recommendation-dialog[open]) {
     max-height: none;
   }
 }
+
+.career-test .career-test-results-recovery {
+  max-width: 33rem;
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-test-results-verified {
+  text-align: start;
+}
+
+.career-test .career-test-results-partial {
+  margin-block: calc(-1 * var(--ct-space-sm));
+  padding: var(--ct-space-sm) var(--ct-space-md);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-completion-summary);
+  font: var(--ct-type-caption);
+}

@@ -33,6 +33,9 @@ export default function AssessmentResultsPreview() {
   return (
     <>
       <p className="career-test-results-demo-note">Development preview · synthetic demonstration data</p>
+      {scenario === 'stale-session' && (
+        <Link to="/career-test/assessment/results-preview/complete">Switch to a different demonstration session</Link>
+      )}
       {careerPreview && !destination.length && (
         <p className="career-test-results-demo-note">Career Match navigation simulation</p>
       )}

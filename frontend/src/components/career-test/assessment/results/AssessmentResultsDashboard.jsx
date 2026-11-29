@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, RotateCcw, Sparkles, UserRound } from 'lucide-react'
 
-import { assessmentResponseLabels } from '../../../../services/assessment/assessmentResponseDistribution'
+import AssessmentResultsResponses from './AssessmentResultsResponses'
 import AssessmentResultsDownload from './AssessmentResultsDownload'
 import { resolveCareerDestination } from '../../../../services/assessment/careerDestination'
 import CareerRecommendationDetails, { CareerMatchBadge } from './CareerRecommendationDetails'
@@ -16,13 +16,13 @@ function ResultsSection({ id, title, icon: Icon, children }) {
 }
 
 export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport, retakeAction, careerIntegration, canExplore }) {
-  const { profileSummary, responseDistribution, careerRecommendations, aiInsight } = viewModel
+  const { profileSummary, careerRecommendations, aiInsight } = viewModel
   const [selection, setSelection] = useState(null)
   if (selection && selection.model !== viewModel) setSelection(null)
   const selectedCareer = selection?.model === viewModel
     ? careerRecommendations?.find(career => career.careerId === selection.careerId)
     : undefined
-  const { available, answeredLikertQuestions, categories } = responseDistribution
+  const partial = [profileSummary, careerRecommendations, aiInsight].some(section => section === null)
 
   return (
     <section className="career-test-results-dashboard career-test-results-panel" aria-labelledby="assessment-results-title">
@@ -30,34 +30,18 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
         <h1 id="assessment-results-title" ref={headingRef} tabIndex={-1}>Your Assessment Results</h1>
         <p>Explore your career profile, response patterns, and recommended career paths.</p>
       </div>
+      {partial && (
+        <p className="career-test-results-partial">
+          <strong>Partial Results.</strong> Some analysis sections are not available yet. You can still view your available results.
+        </p>
+      )}
       <div className="career-test-results-grid">
         <div className="career-test-results-column">
           <ResultsSection id="assessment-results-profile" title="Your Profile" icon={UserRound}>
             <p dir="auto">{profileSummary ?? 'Your profile summary is not available yet.'}</p>
           </ResultsSection>
           <ResultsSection id="assessment-results-responses" title="Your Responses" icon={ChartNoAxesColumn}>
-            <p>{viewModel.answeredQuestions} of {viewModel.totalQuestions} questions answered</p>
-            <p className="career-test-results-caption">
-              {available
-                ? `Based on ${answeredLikertQuestions} valid rating-scale ${answeredLikertQuestions === 1 ? 'response' : 'responses'}.`
-                : 'No rating-scale responses are available.'}
-            </p>
-            <dl className="career-test-results-distribution">
-              {categories.map(({ category, count, percentage, displayPercentage }) => (
-                <div key={category} data-category={category}>
-                  <dt>{assessmentResponseLabels[category]}</dt>
-                  <dd>
-                    {count} {count === 1 ? 'response' : 'responses'}
-                    {displayPercentage !== null && ` · ${displayPercentage}%`}
-                  </dd>
-                  {percentage !== null && (
-                    <dd className="career-test-results-bar" aria-hidden="true">
-                      <span style={{ width: `${percentage}%` }} />
-                    </dd>
-                  )}
-                </div>
-              ))}
-            </dl>
+            <AssessmentResultsResponses viewModel={viewModel} />
           </ResultsSection>
         </div>
         <div className="career-test-results-column">

@@ -6,6 +6,8 @@ import AssessmentResultsDashboard from './AssessmentResultsDashboard'
 import AssessmentResultsRetake from './AssessmentResultsRetake'
 import AssessmentResultsStatus from './AssessmentResultsStatus'
 
+const unauthorizedResponse = { status: 'failed', reason: 'workspace-unavailable' }
+
 export default function AssessmentResults() {
   const { cvWorkspace: workspaceId } = useUser()
   const { sessionId } = useParams()
@@ -14,9 +16,11 @@ export default function AssessmentResults() {
 
 export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository, careerIntegration }) {
   const [attempt, setAttempt] = useState(0)
-  const [response, setResponse] = useState(null)
+  const [retrieved, setResponse] = useState(null)
   const request = useRef(null)
   const heading = useRef(null)
+  const authorized = service.isAuthorized?.(workspaceId) !== false
+  const response = authorized ? retrieved : unauthorizedResponse
 
   useEffect(() => {
     let active = true
@@ -31,8 +35,8 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
     const current = request.current
     current.active = true
     current.promise.then(
-      result => { if (active) setResponse(result) },
-      () => { if (active) setResponse({ status: 'failed', retryable: Boolean(workspaceId) }) }
+      result => { if (active && !current.controller.signal.aborted) setResponse(result) },
+      () => { if (active && !current.controller.signal.aborted) setResponse({ status: 'failed', retryable: true }) }
     )
     return () => {
       active = false
@@ -49,6 +53,8 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
   }, [response])
 
   function retry() {
+    if (!request.current || !response || !authorized) return
+    request.current.controller.abort()
     request.current = null
     setResponse(null)
     setAttempt(previous => previous + 1)
@@ -81,11 +87,13 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
   return (
     <AssessmentResultsStatus
       status={response?.status ?? 'loading'}
+      reason={response?.reason}
       headingRef={heading}
       viewModel={response?.viewModel}
       canExport={response?.canExport}
       retakeAction={retakeAction}
-      onRetry={response?.retryable ? retry : undefined}
+      onRetry={authorized && (response?.retryable ||
+        (response?.viewModel && ['pending', 'processing', 'unavailable'].includes(response.status))) ? retry : undefined}
     />
   )
 }

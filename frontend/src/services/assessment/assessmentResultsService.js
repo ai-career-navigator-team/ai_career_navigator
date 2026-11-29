@@ -25,6 +25,7 @@ export function createAssessmentResultsService(adapter, {
   }
 
   return {
+    isAuthorized: isWorkspaceActive,
     async retrieve(workspaceId, sessionId, signal) {
       if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable', Boolean(workspaceId))
       let completed

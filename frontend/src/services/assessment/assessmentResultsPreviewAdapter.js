@@ -1,12 +1,15 @@
 import { createPreviewAssessment } from './assessmentPreviewAdapter'
-import { AssessmentDraftChangedError, validateCompletedAssessment } from './assessmentRepository'
+import { AssessmentDraftChangedError, IncompatibleAssessmentCompletionError, validateCompletedAssessment } from './assessmentRepository'
 import { resultsSchemaVersion } from './assessmentResultsData'
 import { createAssessmentResultsService } from './assessmentResultsService'
 
 const workspaceId = 'isolated-results-demo'
 export const resultsPreviewScenarios = Object.freeze([
   'complete', 'partial', 'missing-profile', 'missing-insight', 'empty-recommendations',
-  'no-match-percentages', 'no-likert-answers', 'mixed-types', 'long-content', 'career-integration'
+  'no-match-percentages', 'no-likert-answers', 'mixed-types', 'long-content', 'career-integration',
+  'loading', 'pending', 'processing', 'unavailable', 'network-retry', 'repeated-failure', 'analysis-failed',
+  'missing-assessment', 'incompatible-version', 'invalid-analysis', 'storage-failure',
+  'unauthorized', 'revoked-during-loading', 'stale-session'
 ])
 
 export function createResultsPreview(scenario) {
@@ -124,14 +127,44 @@ export function createResultsPreview(scenario) {
     ]
   }
 
+  let active = scenario !== 'unauthorized'
+  let statusReads = 0
+  const transitions = {
+    pending: ['pending', 'processing'],
+    processing: ['processing'],
+    unavailable: ['unavailable']
+  }
+
   const service = createAssessmentResultsService({
-    getStatus: async () => metadata,
-    getResults: async () => ({ ...metadata, sections })
+    async getStatus() {
+      const index = statusReads++
+      if (scenario === 'repeated-failure' || (scenario === 'network-retry' && index === 0)) {
+        throw new Error('Synthetic Results service failure.')
+      }
+      if (scenario === 'loading' || scenario === 'revoked-during-loading') {
+        await new Promise(resolve => setTimeout(resolve, 1100))
+        if (scenario === 'revoked-during-loading') active = false
+      }
+      if (scenario === 'analysis-failed') return { ...metadata, status: 'failed', retryable: false }
+      const status = transitions[scenario]?.[index]
+      if (status === 'unavailable') {
+        const { schemaVersion, frameworkVersion, questionSetVersion } = metadata
+        return { sessionId, schemaVersion, frameworkVersion, questionSetVersion, status }
+      }
+      return status ? { ...metadata, status } : metadata
+    },
+    async getResults() {
+      if (scenario === 'stale-session') await new Promise(resolve => setTimeout(resolve, 1600))
+      return { ...metadata, sections: scenario === 'invalid-analysis' ? { aiInsights: { summary: 42 } } : sections }
+    }
   }, {
-    readCompleted: async (owner, id) => owner === workspaceId && id === sessionId
-      ? validateCompletedAssessment(snapshot, owner, id)
-      : undefined,
-    isWorkspaceActive: owner => owner === workspaceId,
+    async readCompleted(owner, id) {
+      if (owner !== workspaceId || id !== sessionId || scenario === 'missing-assessment') return undefined
+      if (scenario === 'storage-failure') throw new Error('Synthetic Results storage failure.')
+      if (scenario === 'incompatible-version') throw new IncompatibleAssessmentCompletionError()
+      return validateCompletedAssessment(snapshot, owner, id)
+    },
+    isWorkspaceActive: owner => owner === workspaceId && active,
     demonstration: true
   })
 
