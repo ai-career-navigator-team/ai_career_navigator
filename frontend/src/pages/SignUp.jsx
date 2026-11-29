@@ -382,13 +382,13 @@ function SignUp() {
           </form>
           {/* 04. SOCIAL AUTHENTICATION */}
           <div className="signin-divider">
-            <span>{t('or continue with', '或使用以下方式继续')}</span>
+            <span>{t('Social sign-up is unavailable', '社交账号注册暂不可用')}</span>
           </div>
           <div className="social-buttons">
             {/* Google authentication */}
             <button
               type="button"
-              onClick={() => setMessage(t('Google registration coming soon.', '暂不支持通过 Google 注册。'))}
+              disabled
             >
               <FcGoogle size={22} />
               Google
@@ -396,7 +396,7 @@ function SignUp() {
             {/* Apple authentication */}
             <button
               type="button"
-              onClick={() => setMessage(t('Apple registration coming soon.', '暂不支持通过 Apple 注册。'))}
+              disabled
             >
               <FaApple size={22} />
               Apple

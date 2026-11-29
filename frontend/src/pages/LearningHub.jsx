@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import PersonalLibrary from '../components/learning-hub/PersonalLibrary'
+import { useEffect, useState } from 'react'
 import LearningHubHome from '../features/learning-hub/LearningHubHome'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import DemoPanel, { RequestState } from '../components/career-demo/DemoPanel'
@@ -82,7 +83,7 @@ function Library() {
   const { user } = useSession()
   const [params, setParams] = useSearchParams()
   const view = params.get('view')
-  const mode = ['saved', 'completed', 'practice'].includes(view) ? view : 'catalog'
+  const mode = ['saved', 'completed', 'practice', 'scheduled'].includes(view) ? view : 'catalog'
   const setMode = (value) => setParams(value === 'catalog' ? {} : { view: value })
   const [field, setField] = useState('')
   const [query, setQuery] = useState('')
@@ -98,9 +99,15 @@ function Library() {
     .map((item) => ({ slug: item.slug, title: careerText(item, locale).title }))
     .sort((left, right) => left.title.localeCompare(right.title, locale))
   const progressById = new Map(progress.data?.progress.map((item) => [item.resource_id, item]))
+  function updateProgress(id, body) {
+    return mutation.run(async (request) => {
+      const { progress: updated } = await request(progressPath + '/' + pathId(id), { method: 'PATCH', body })
+      progress.setData({ ...progress.data, progress: [...progress.data.progress.filter((row) => row.resource_id !== id), updated] })
+    })
+  }
   const entries = reference.data?.resources.filter((item) => (!field || item.careerFields.includes(field)) &&
     (!query.trim() || [item.title, item.provider, ...item.skills].some((text) => text.toLowerCase().includes(query.trim().toLowerCase()))) &&
-    (mode === 'catalog' || Boolean(progressById.get(item.id)?.[mode === 'saved' ? 'bookmarked_at' : 'completed_at'])))
+    (mode === 'catalog' || Boolean(progressById.get(item.id)?.[({ saved: 'bookmarked_at', completed: 'completed_at', scheduled: 'remind_at' })[mode]])))
   const tasks = practice.data?.challenges.filter((item) => (!field || item.career_field === field) &&
     (!query.trim() || item.title.toLowerCase().includes(query.trim().toLowerCase())))
 
@@ -108,10 +115,12 @@ function Library() {
     <div className="connected-tools">
       {[
         ['catalog', t('Catalog', '资源目录')], ['saved', t('Saved resources', '已保存资源')],
-        ['completed', t('Completed resources', '已完成资源')], ['practice', t('Practical Challenges', '实践挑战')]
+        ['completed', t('Completed resources', '已完成资源')], ['scheduled', t('Scheduled reminders', '已安排的提醒')], ['practice', t('Practical Challenges', '实践挑战')]
       ].filter(([id]) => !user.is_guest || ['catalog', 'practice'].includes(id)).map(([id, label]) =>
         <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
     </div>
+    {mode === 'scheduled' && <p>{t('To receive scheduled reminders, enable Learning Reminders in Settings.', '请在设置中启用学习提醒，以接收已安排的提醒。')}{' '}
+      <Link to="/settings">{t('Open Settings', '打开设置')}</Link></p>}
     <div className="connected-tools connected-filters">
       <label>{t('Career field', '职业领域')} <select value={field} onChange={(event) => { setField(event.target.value); setProfession('') }}>
         <option value="">{t('All fields', '所有领域')}</option>
@@ -145,12 +154,30 @@ function Library() {
             {[
               ['bookmarked', status?.bookmarked_at, t('Save resource', '保存资源'), t('Remove bookmark', '移除收藏')],
               ['completed', status?.completed_at, t('Mark complete', '标记完成'), t('Mark incomplete', '标记未完成')]
-            ].map(([key, value, enable, disable]) => <button key={key} disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
-              const { progress: updated } = await request(progressPath + '/' + pathId(item.id), {
-                method: 'PATCH', body: { [key]: !value }
-              })
-              progress.setData({ ...progress.data, progress: [...progress.data.progress.filter((row) => row.resource_id !== item.id), updated] })
-            })}>{value ? disable : enable}</button>)}
+            ].map(([key, value, enable, disable]) => <button key={key} disabled={mutation.busy}
+              onClick={() => updateProgress(item.id, { [key]: !value })}>{value ? disable : enable}</button>)}
+            {!status?.completed_at && <details>
+              <summary>{t('Learning reminder', '学习提醒')}</summary>
+              {status?.remind_at && <p>{new Date(status.remind_at).toLocaleString(locale)}</p>}
+              <form className="connected-form" onSubmit={(event) => {
+                event.preventDefault()
+                const field = event.currentTarget.elements.namedItem('reminder')
+                const date = new Date(field.value)
+                if (!(+date > Date.now())) {
+                  field.setCustomValidity(t('Choose a future date and time.', '请选择未来的日期和时间。'))
+                  field.reportValidity()
+                  return
+                }
+                void updateProgress(item.id, { remind_at: date.toISOString() })
+              }}>
+                <label>{t('Remind me at (local time)', '提醒时间（本地时间）')}
+                  <input name="reminder" type="datetime-local" required onInput={(event) => event.currentTarget.setCustomValidity('')} />
+                </label>
+                <button disabled={mutation.busy}>{t('Schedule reminder', '安排提醒')}</button>
+                {status?.remind_at && <button type="button" disabled={mutation.busy}
+                  onClick={() => updateProgress(item.id, { remind_at: null })}>{t('Cancel reminder', '取消提醒')}</button>}
+              </form>
+            </details>}
           </div>}
         </li>
       })}</ul>
@@ -161,11 +188,16 @@ function Library() {
 export default function LearningHub() {
   const { t } = useLocale()
   const { challengeId } = useParams()
-  const [, setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view')
+  useEffect(() => {
+    if (view && !challengeId) document.getElementById('learning-library')?.scrollIntoView()
+  }, [view, challengeId])
   if (!challengeId) return <LearningHubHome onBrowse={(view) => {
     setParams(view === 'catalog' ? {} : { view })
     document.getElementById('learning-library')?.scrollIntoView()
-  }}><section className="career-demo"><Library /></section></LearningHubHome>
+  }}><section className="career-demo">{['notebooks', 'notes', 'certificates'].includes(view)
+    ? <PersonalLibrary key={view} view={view} /> : <Library />}</section></LearningHubHome>
   return <DemoPanel title={t('Learning Hub', '学习中心')}>
     <ChallengeDetail key={challengeId} id={challengeId} />
   </DemoPanel>

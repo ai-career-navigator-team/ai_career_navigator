@@ -33,7 +33,7 @@ const sections = [
   },
   {
     label: 'Saved Careers', zh: '已保存职业',
-    description: 'Career favorites are unavailable.',
+    description: 'Access and manage your favorite careers.', to: '/career-match/saved',
     icon: Bookmark
   }
 ]
@@ -197,7 +197,7 @@ function CareerMatchHome({ children }) {
                     <p className="career-match-card__description">
                       {t(description, [
                         '查看与你的个人资料匹配的职业。', '比较你的技能与职业要求。',
-                        '探索职业、行业与发展机会。', '暂无可使用的收藏服务。'
+                        '探索职业、行业与发展机会。', '查看和管理收藏的职业。'
                       ][index])}
                     </p>
                   </div>

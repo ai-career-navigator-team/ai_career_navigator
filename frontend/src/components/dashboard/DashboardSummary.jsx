@@ -14,7 +14,10 @@ const metrics = [
   ['interviews_started', 'Started interviews', '已开始面试'],
   ['interviews_evaluated', 'Evaluated interviews', '已评估面试'],
   ['resources_completed', 'Completed resources', '已完成学习资源'],
-  ['resources_bookmarked', 'Bookmarked resources', '已收藏学习资源']
+  ['resources_bookmarked', 'Bookmarked resources', '已收藏学习资源'],
+  ['saved_careers', 'Saved careers', '已收藏职业', '/career-match/saved'],
+  ['learning_notebooks', 'Learning notebooks', '学习笔记本', '/learning-hub?view=notebooks'],
+  ['learning_certificates', 'Recorded certificates', '已记录证书', '/learning-hub?view=certificates']
 ]
 
 export default function DashboardSummary() {
@@ -57,9 +60,9 @@ export default function DashboardSummary() {
       {summary && (
         <>
           <dl className="dashboard-summary-metrics">
-            {metrics.map(([key, en, zh]) => (
+            {metrics.filter(([key]) => summary.statistics[key] != null).map(([key, en, zh, to]) => (
               <div key={key}>
-                <dt>{t(en, zh)}</dt>
+                <dt>{to ? <Link to={to}>{t(en, zh)}</Link> : t(en, zh)}</dt>
                 <dd>{number.format(summary.statistics[key])}</dd>
               </div>
             ))}
@@ -81,7 +84,7 @@ export default function DashboardSummary() {
           {recommendations?.professions.length ? (
             <ul>{recommendations.professions.map((career) => (
               <li key={career.slug}>{careerText(career, locale).title}</li>
-            ))}<li><Link to="/career-match">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link></li></ul>
+            ))}<li><Link to="/career-match/my-matches">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link></li></ul>
           ) : <p>{t('No saved recommendations yet.', '暂无已保存的职业推荐。')}</p>}
           <h3>{t('Recent activity', '最近活动')}</h3>
           {summary.recent_activity.length ? (

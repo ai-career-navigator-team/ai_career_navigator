@@ -4,11 +4,12 @@ import { useLocale } from '../../lib/locale.js'
 
 const options = [
   ['career_recommendations', 'Career Recommendations', '职业推荐', 'Get notified when your career recommendations are ready.', '职业推荐生成后收到通知。'],
-  ['job_alerts', 'Job & Internship Alerts', '工作与实习提醒', 'Save your preference for job and internship alerts.', '保存工作和实习提醒偏好。'],
-  ['learning_reminders', 'Learning Reminders', '学习提醒', 'Save your preference for learning reminders.', '保存学习提醒偏好。'],
+  ['job_alerts', 'Job & Internship Alerts', '工作与实习提醒', 'Receive updates when a saved application changes status.', '已保存申请的状态变更时接收通知。'],
+  ['learning_reminders', 'Learning Reminders', '学习提醒', 'Receive the learning reminders you schedule.', '接收你安排的学习提醒。'],
   ['roadmap_updates', 'Career Roadmap Updates', '职业路线图更新', 'Get notified when a roadmap is ready or a milestone is completed.', '路线图生成或完成里程碑时收到通知。'],
-  ['platform_updates', 'Platform Updates', '平台更新', 'Save your preference for platform updates.', '保存平台更新偏好。'],
-  ['email_notifications', 'Email Notifications', '邮件通知', 'Save your email notification preference.', '保存邮件通知偏好。']
+  ['platform_updates', 'Platform Updates', '平台更新', 'Receive published platform announcements.', '接收已发布的平台公告。'],
+  ['cv_analysis_completed', 'CV Analysis Reports', '简历分析报告', 'Receive a notification when a CV analysis report is saved.', '简历分析报告保存后接收通知。'],
+  ['email_notifications', 'Email Notifications', '邮件通知', 'Receive account notifications at your verified email address when delivery is available.', '邮件服务启用后，通过已验证邮箱接收账户通知。']
 ]
 
 export default function NotificationSettings() {
@@ -25,7 +26,7 @@ export default function NotificationSettings() {
       </div>
       <div className="settings-divider" />
       <div className="settings-notification-list">
-        {options.map(([key, en, zh, description, descriptionZh]) => {
+        {options.filter(([key]) => key in settings.notification_settings).map(([key, en, zh, description, descriptionZh]) => {
           const enabled = settings.notification_settings[key]
           return (
             <div key={key} className="settings-notification-row">
@@ -43,7 +44,7 @@ export default function NotificationSettings() {
         })}
       </div>
       <p className="settings-privacy-disclaimer">
-        {t('Career recommendations and roadmap updates are delivered in the app. The other preferences are saved for future delivery.', '职业推荐和路线图更新通过应用内通知发送。其他偏好将保留，供未来启用通知时使用。')}
+        {t('In-app notifications appear in your inbox. Email delivery requires a verified address and a configured mail service.', '应用内通知会显示在收件箱中。邮件通知需要已验证的邮箱和已配置的邮件服务。')}
       </p>
     </section>
   )

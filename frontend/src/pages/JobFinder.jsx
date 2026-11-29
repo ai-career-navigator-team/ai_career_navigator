@@ -1,3 +1,4 @@
+import { OpportunityAnalysis, OrganizationSearch } from '../components/opportunity-hub/OpportunityTools'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import OpportunityHubHome from '../components/opportunity-hub/OpportunityHubHome'
@@ -80,7 +81,16 @@ export default function JobFinder() {
     })
   }
 
-  return <OpportunityHubHome search={<>
+  function loadMoreSavedJobs() {
+    void paging.run(async (request) => {
+      const next = await request(endpoint + '/saved?offset=' + saved.data.next_offset)
+      saved.setData({ ...next, jobs: [...saved.data.jobs, ...next.jobs] })
+    })
+  }
+
+  return <OpportunityHubHome analyzer={<OpportunityAnalysis jobs={saved.data?.jobs ?? []} professions={professions}
+    onLoadJobs={saved.data?.next_offset != null ? loadMoreSavedJobs : undefined} loadingJobs={paging.busy} />}
+    organizations={<OrganizationSearch />} search={<>
     <form className="connected-form" onSubmit={(event) => {
       event.preventDefault()
       const form = Object.fromEntries(new FormData(event.currentTarget))
@@ -146,10 +156,7 @@ export default function JobFinder() {
       <RequestState {...saved} retry={saved.reload} />
       {saved.data?.jobs.length === 0 && <p>{t('No saved jobs yet.', '暂无已保存职位。')}</p>}
       <ul className="career-demo-results">{saved.data?.jobs.map((job) => <SavedJob key={job.id} job={job} update={update} busy={mutation.busy} />)}</ul>
-      {saved.data?.next_offset != null && <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
-        const next = await request(endpoint + '/saved?offset=' + saved.data.next_offset)
-        saved.setData({ ...next, jobs: [...saved.data.jobs, ...next.jobs] })
-      })}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
+      {saved.data?.next_offset != null && <button disabled={mutation.busy} onClick={loadMoreSavedJobs}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
     </>}
   </>} />
 }

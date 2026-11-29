@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiErrorText, useLocale } from '../../lib/locale.js'
 import { useSession } from '../../session/session.js'
 
-export default function NotificationsMenu() {
+const destinations = {
+  career_recommendations: ['/career-match/my-matches', 'Open Career Match', '打开职业匹配'],
+  roadmap_created: ['/roadmap', 'Open Roadmap', '打开路线图'],
+  roadmap_completed: ['/roadmap', 'Open Roadmap', '打开路线图'],
+  cv_analysis_completed: ['/resume', 'Open My Resume', '打开我的简历'],
+  support_update: ['/support', 'Open Support', '打开支持中心'],
+  job_status_changed: ['/job-finder#my-activity', 'Open applications', '打开申请记录'],
+  learning_reminder: ['/learning-hub?view=scheduled', 'Open learning reminders', '打开学习提醒']
+}
+
+export default function NotificationsMenu({ onNavigate }) {
   const { user, request } = useSession()
   const { t } = useLocale()
   const [notifications, setNotifications] = useState([])
@@ -70,14 +81,18 @@ export default function NotificationsMenu() {
         </button>
         : <p>{t('No notifications yet.', '暂无通知。')}</p>)}
       <ul className="account-notification-list">
-        {notifications.map((item) => (
-          <li key={item.id}>
-            <p>{item.message}</p>
-            {!item.read_at && <button type="button" disabled={marking !== null} onClick={() => markRead(item.id)}>
-              {t('Mark as read', '标为已读')}
-            </button>}
-          </li>
-        ))}
+        {notifications.map((item) => {
+          const destination = destinations[item.kind]
+          return (
+            <li key={item.id}>
+              <p>{item.message}</p>
+              {destination && <Link to={destination[0]} onClick={onNavigate}>{t(destination[1], destination[2])}</Link>}
+              {!item.read_at && <button type="button" disabled={marking !== null} onClick={() => markRead(item.id)}>
+                {t('Mark as read', '标为已读')}
+              </button>}
+            </li>
+          )
+        })}
       </ul>
       {before !== null && <button type="button" disabled={busy} onClick={loadOlder}>{t('Load older', '加载更早通知')}</button>}
     </div>

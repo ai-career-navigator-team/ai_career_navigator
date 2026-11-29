@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useLocale } from '../../lib/locale'
 import {
   ArrowRight,
@@ -33,13 +35,15 @@ const modules = [
     title: 'Opportunity Analyzer',
     description: 'Review requirements and compare an opportunity with your goals.',
     icon: Sparkles,
-    status: 'Coming soon'
+    href: '#opportunity-analysis',
+    action: 'Analyze an opportunity'
   },
   {
     title: 'Explore Organizations',
-    description: 'Explore organizations, People & Contacts, recruiters, and an AI Networking Assistant.',
+    description: 'Look up research and educational organizations.',
     icon: Building2,
-    status: 'Coming soon'
+    href: '#organization-search',
+    action: 'Search the registry'
   },
   {
     title: 'My Opportunities',
@@ -65,8 +69,12 @@ const categories = [
 
 const categoryLabels = ['工作', '实习', '奖学金', '学术项目', '暑期与冬季学校', '活动与会议', '志愿服务', '竞赛与黑客松', '交换项目', '研究']
 
-function OpportunityHubHome({ search, searchResults, activity }) {
+function OpportunityHubHome({ search, searchResults, activity, analyzer, organizations }) {
   const { t } = useLocale()
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#my-activity') document.getElementById('my-activity')?.scrollIntoView()
+  }, [hash])
 
   return (
     <OpportunityHubLayout>
@@ -93,21 +101,17 @@ function OpportunityHubHome({ search, searchResults, activity }) {
         </section>
 
         <section className="opportunity-hub-modules" aria-label={t('Opportunity Hub sections', '机会中心栏目')}>
-          {modules.map(({ title, description, icon: Icon, href, action, status }, index) => (
+          {modules.map(({ title, description, icon: Icon, href, action }, index) => (
             <article className="opportunity-hub-module" key={title}>
               <div className="opportunity-hub-module-icon">
                 <Icon size={21} strokeWidth={2} aria-hidden="true" />
               </div>
               <h2>{t(title, ['探索机会', '机会分析', '探索组织', '我的机会'][index])}</h2>
-              <p>{t(description, ['查找职位、项目与体验。', '了解要求并与目标比较。', '探索组织及联系人。', '集中管理已保存的机会与申请。'][index])}</p>
-              {href ? (
-                <a className="opportunity-hub-module-link" href={href}>
-                  {t(action, index === 0 ? '浏览类别' : '查看活动')}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </a>
-              ) : (
-                <span className="opportunity-hub-module-status">{t(status, '暂不可用')}</span>
-              )}
+              <p>{t(description, ['查找职位、项目与体验。', '了解要求并与目标比较。', '查询科研和教育组织。', '集中管理已保存的机会与申请。'][index])}</p>
+              <a className="opportunity-hub-module-link" href={href}>
+                {t(action, ['浏览类别', '分析机会', '搜索注册库', '查看活动'][index])}
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
             </article>
           ))}
         </section>
@@ -116,6 +120,8 @@ function OpportunityHubHome({ search, searchResults, activity }) {
           {search}
           {searchResults}
         </section>
+        {analyzer}
+        {organizations}
         <section
           className="opportunity-hub-categories"
           id="browse-by-category"

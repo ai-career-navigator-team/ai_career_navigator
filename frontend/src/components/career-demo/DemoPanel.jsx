@@ -27,10 +27,11 @@ export default function DemoPanel({ title, children }) {
   </DashboardLayout>
 }
 
-export function Recommendations({ data, cardLayout = false }) {
+export function Recommendations({ data, cardLayout = false, careerAction }) {
   const { t } = useLocale()
   return <>
-    {data.personalization?.status === 'fallback' && <p>{t(
+    {data.personalization?.status === 'ai' && <p role="status">{t('AI-personalized recommendations', 'AI 个性化推荐')}</p>}
+    {data.personalization?.status === 'fallback' && <p role="status">{t(
       'These recommendations use your assessment results. AI personalization is unavailable.',
       '这些建议基于您的测评结果。AI 个性化分析暂不可用。'
     )}</p>}
@@ -48,6 +49,7 @@ export function Recommendations({ data, cardLayout = false }) {
           {career.reason && <p>{career.reason}</p>}
           {career.ai_explanation && <p>{career.ai_explanation}</p>}
           <ProfessionAnalysis career={career} />
+          {careerAction?.(career)}
         </li>
       })}
     </ul>

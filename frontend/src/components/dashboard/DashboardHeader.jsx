@@ -91,7 +91,7 @@ function DashboardHeader({ onMenuClick }) {
           >
             <Bell size={23} />
           </button>
-          {openMenu === 'notifications' && <NotificationsMenu key={language} />}
+          {openMenu === 'notifications' && <NotificationsMenu key={language} onNavigate={() => setOpenMenu(null)} />}
         </div>
 
         <div className="dashboard-profile" ref={profileRef}>

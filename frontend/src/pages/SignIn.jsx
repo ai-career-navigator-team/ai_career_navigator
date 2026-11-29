@@ -212,7 +212,7 @@ function SignIn() {
 
           {/* 04. SOCIAL AUTHENTICATION */}
           <div className="signin-divider">
-            <span>{t("or continue with", "或使用以下方式继续")}</span>
+            <span>{t("Social sign-in is unavailable", "社交账号登录暂不可用")}</span>
           </div>
 
           <div className="social-buttons">
@@ -220,9 +220,7 @@ function SignIn() {
             {/* Google authentication */}
             <button
               type="button"
-              onClick={() =>
-                setMessage(t("Google Sign In coming soon.", "暂不支持 Google 登录。"))
-              }
+              disabled
             >
               <FcGoogle size={22} />
               Google
@@ -231,9 +229,7 @@ function SignIn() {
             {/* Apple authentication */}
             <button
               type="button"
-              onClick={() =>
-                setMessage(t("Apple Sign In coming soon.", "暂不支持 Apple 登录。"))
-              }
+              disabled
             >
               <FaApple size={22} />
               Apple

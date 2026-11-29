@@ -1,3 +1,4 @@
+import { AcademicExplorer, SavedCareers, SaveCareerButton } from '../components/career-match/CareerLibrary'
 import CareerMatchHome from '../features/career-match/CareerMatchHome'
 import { careerText, searchCareers } from '../lib/careers'
 import '../features/career-match/my-matches/my-matches.css'
@@ -46,7 +47,7 @@ function CareerMatchResults() {
         {busy ? t('Updating…', '正在更新…') : t('Update recommendations', '更新职业建议')}
       </button>}
       <h2>{t('Recommended professions', '推荐职业')}</h2>
-      <div lang={data.language}><Recommendations data={data} cardLayout /></div>
+      <div lang={data.language}><Recommendations data={data} cardLayout careerAction={(career) => <SaveCareerButton career={career} />} /></div>
       <CareerMatchDetails data={data} />
     </>}
   </section>
@@ -56,6 +57,7 @@ function CareerMatchResults() {
 function CareerExplorer() {
   const { locale, t } = useLocale()
   const resource = useDemoResource('/api/careers?view=picker')
+  const [academic, setAcademic] = useState(false)
   const [query, setQuery] = useState('')
   const [visible, setVisible] = useState(24)
   const roles = resource.data ?? []
@@ -63,23 +65,32 @@ function CareerExplorer() {
   return <section className="career-demo">
     <Link to="/career-match">{t('Back to Career Match', '返回职业匹配')}</Link>
     <h1>{t('Explore Careers', '探索职业')}</h1>
+    <div className="connected-tools">
+      <button aria-pressed={!academic} onClick={() => setAcademic(false)}>{t('Professions', '职业')}</button>
+      <button aria-pressed={academic} onClick={() => setAcademic(true)}>{t('Academic fields', '大学专业领域')}</button>
+    </div>
+    {academic ? <AcademicExplorer /> : <>
     <label>{t('Search professions', '搜索职业')} <input value={query} onChange={(event) => {
       setQuery(event.target.value)
       setVisible(24)
     }} /></label>
     <RequestState {...resource} retry={resource.reload} />
     {resource.data && matches.length === 0 && <p>{t('No matching professions.', '没有匹配的职业。')}</p>}
-    <ul>{matches.slice(0, visible).map((role) => {
+    <ul className="career-demo-results">{matches.slice(0, visible).map((role) => {
       const { title, field } = careerText(role, locale)
-      return <li key={role.id}>{title} · {field}</li>
+      return <li key={role.id}><h2>{title}</h2>{field && <p>{field}</p>}<SaveCareerButton career={role} /></li>
     })}</ul>
     {matches.length > visible && <button onClick={() => setVisible((count) => count + 24)}>{t('Load more', '加载更多')}</button>}
+    </>}
   </section>
 }
 
 export default function CareerMatch({ view }) {
   if (!view) return <CareerMatchHome />
+  const content = {
+    explore: <CareerExplorer />, saved: <SavedCareers />, results: <CareerMatchResults />
+  }
   return <CareerMatchHome>
-    {view === 'explore' ? <CareerExplorer /> : <CareerMatchResults />}
+    {content[view]}
   </CareerMatchHome>
 }

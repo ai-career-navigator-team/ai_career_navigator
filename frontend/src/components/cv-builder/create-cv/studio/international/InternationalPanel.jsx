@@ -66,7 +66,7 @@ export default function InternationalPanel({ cvData, template, onChange }) {
       <FormatRecommendations guidelines={guidelines} locale={draft.locale} currentPageSize={currentPageSize} />
       <LocalizationSettings draft={draft} currentPageSize={currentPageSize} onChange={update} />
       <CountryGuidelines guidelines={guidelines} onChange={update} />
-      <AITranslationPanel cvData={cvData} locale={draft.locale} />
+      <AITranslationPanel cvData={cvData} />
 
       <section className="cv-international-card">
         <label className="cv-gallery-field">

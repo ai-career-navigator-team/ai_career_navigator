@@ -66,6 +66,11 @@ function Scores({ report, t }) {
         </div>
       </div>
     </section>
+    {report.ai && <p role="status">{report.ai.status === 'ai'
+      ? t('AI-assisted analysis', 'AI 辅助分析')
+      : report.ai.status === 'fallback'
+        ? t('AI is unavailable. This report uses local checks.', 'AI 暂不可用。本报告使用本地检查。')
+        : t('Local checks only. No AI analysis was used.', '仅使用本地检查，未使用 AI 分析。')}</p>}
     <h2>{t('Score breakdown', '评分明细')}</h2>
     <div className="analysis-category-grid">{report.categories.map((category) => {
       const label = languages.find(([id]) => id === category.id)

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award, X } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award } from 'lucide-react'
 import { useLocale } from '../../lib/locale'
 import { Link } from 'react-router-dom'
 import brandLogo from '../../assets/mascot.png'
@@ -16,31 +16,21 @@ const sections = [
   { title: 'Saved Resources', description: 'Find the courses and materials you saved.', icon: Bookmark, detail: 'Keep the resources you want to use later in one place.' },
   { title: 'Certificates', description: 'View and organize your earned certificates.', icon: Award, detail: 'Collect certificates and associate them with your skills.' },
 ]
-const myBook = { title: 'My Book', detail: 'Organize notebooks and write notes alongside your courses.' }
-const quickNote = { title: 'Quick Note', detail: 'Capture a thought and organize it into a notebook later.' }
-
 const translations = [
   ['探索学习', '发现课程、工作坊、书籍和实验。', 'catalog'],
   ['我的学习', '查看学习进度并继续学习。', 'completed'],
   ['学习路径', '制定目标职业的学习计划。', 'roadmap'],
   ['实践项目', '动手完成作品集项目。', 'practice'],
   ['已保存资源', '查找已保存的课程和资料。', 'saved'],
-  ['证书', '证书功能暂不可用。', null]
+  ['证书', '整理你获得的证书。', 'certificates']
 ]
 
 export default function LearningHubHome({ children, onBrowse }) {
   const { t } = useLocale()
-  const dialog = useRef(null)
-  const [preview, setPreview] = useState(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   function closeSidebar() {
     setSidebarOpen(false)
-  }
-
-  function openPreview(section) {
-    setPreview(section)
-    dialog.current.showModal()
   }
 
   return (
@@ -89,7 +79,7 @@ export default function LearningHubHome({ children, onBrowse }) {
                 <ArrowRight size={20} aria-hidden="true" />
               </>
               return mode === 'roadmap' ? <Link className="learning-hub-card" key={section.title} to="/roadmap">{content}</Link>
-                : <button className="learning-hub-card" key={section.title} onClick={() => mode ? onBrowse(mode) : openPreview(section)}>{content}</button>
+                : <button className="learning-hub-card" key={section.title} onClick={() => onBrowse(mode)}>{content}</button>
 
             })}
           </div>
@@ -101,21 +91,14 @@ export default function LearningHubHome({ children, onBrowse }) {
               <p>{t('Your notebooks and quick notes.', '你的笔记本与速记。')}</p>
             </div>
             <div className="learning-hub-actions">
-              <button className="learning-hub-blue" onClick={() => openPreview(myBook)}>{t('Open notebooks', '打开笔记本')}</button>
-              <button className="learning-hub-purple" onClick={() => openPreview(quickNote)}>{t('+ Quick Note', '添加速记')}</button>
+              <button className="learning-hub-blue" onClick={() => onBrowse('notebooks')}>{t('Open notebooks', '打开笔记本')}</button>
+              <button className="learning-hub-purple" onClick={() => onBrowse('notes')}>{t('+ Quick Note', '添加速记')}</button>
             </div>
           </section>
         </section>
         <section id="learning-library" className="learning-hub-content">{children}</section>
       </main>
 
-      <dialog className="learning-hub-dialog" ref={dialog} aria-labelledby="learning-hub-preview-title">
-        <form method="dialog">
-          <button aria-label={t('Close preview', '关闭预览')}><X size={22} aria-hidden="true" /></button>
-        </form>
-        <h2 id="learning-hub-preview-title">{t('Feature unavailable', '功能暂不可用')}</h2>
-        {preview && <p>{t('This section is a preview. Account storage is unavailable.', '此区域仅供预览，暂不支持账户存储。')}</p>}
-      </dialog>
     </div>
   )
 }
