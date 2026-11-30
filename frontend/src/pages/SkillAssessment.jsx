@@ -1,3 +1,4 @@
+import useDemoResource from '../components/career-demo/useDemoResource'
 import { useLocale } from '../lib/locale'
 import { useOutletContext } from 'react-router-dom'
 import { skillProfilePath } from '../components/my-skills/mySkillsSections.js'
@@ -9,6 +10,7 @@ import SkillCollectionStatus from '../components/my-skills/profile/SkillCollecti
 
 export default function SkillAssessment() {
   const { t } = useLocale()
+  const history = useDemoResource('/api/skills/assessments')
   const { skills, error, retry, selectedSkill, selectSkill, selectionUnavailable } = useOutletContext()
 
   return (
@@ -20,7 +22,7 @@ export default function SkillAssessment() {
         backLabel={t('Back to My Skill Profile','返回我的技能档案')}
       />
       {skills
-        ? <AssessmentOverview skills={skills} />
+        ? <AssessmentOverview skills={skills} attempts={history.data?.attempts} />
         : <SkillCollectionStatus error={error} retry={retry} />}
       <AssessmentStart
         skills={skills}
@@ -28,7 +30,7 @@ export default function SkillAssessment() {
         selectSkill={selectSkill}
         selectionUnavailable={selectionUnavailable}
       />
-      <AssessmentHistory skills={skills} />
+      <AssessmentHistory history={history} />
     </>
   )
 }

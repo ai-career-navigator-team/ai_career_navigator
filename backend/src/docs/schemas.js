@@ -138,7 +138,9 @@ const skillLevel = {
   ...integer, minimum: 1, maximum: 5,
   description: '1 = beginner, 2 = developing, 3 = independent, 4 = advanced, 5 = expert.',
 };
+const skillCategory = { ...choices('technical', 'soft', 'digital', 'language', 'management', 'creative', 'other', null), nullable: true };
 const skillInputFields = {
+  category: skillCategory,
   name: { ...untrimmed, maxLength: 100 },
   notes: optionalPatchText(1000),
   self_assessed_level: { ...skillLevel, nullable: true, description: skillLevel.description + ' Use null to clear your rating.' },
@@ -532,6 +534,7 @@ export const schemas = {
     id,
     name: string,
     key: string,
+    category: skillCategory,
     notes: nullableText,
     self_assessment: { ...object({ level: skillLevel, assessed_at: dateTime }), nullable: true },
     practical_assessment: {

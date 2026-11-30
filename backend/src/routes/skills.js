@@ -1,3 +1,4 @@
+import { createDevelopment, readAttempt, readDevelopment, saveAttemptDraft, skillHistory, startAttempt, submitAttempt, updateDevelopment } from '../services/skill-workspaces.js';
 import { Router } from 'express';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
 import { addChallengePractice } from '../services/practical-challenges.js';
@@ -8,6 +9,10 @@ function skillId(value) {
   const id = Number(value);
   if (!/^[1-9]\d*$/.test(value) || id > 2_147_483_647) throw skillsError(400, 'Skill ID must be a positive integer');
   return id;
+}
+
+function handle(handler) {
+  return (request, response, next) => handler(request, response).catch(next);
 }
 
 export default function createSkillsRouter(database) {
@@ -42,6 +47,23 @@ export default function createSkillsRouter(database) {
       return next(error);
     }
   });
+
+  router.get('/assessments', handle(async (request, response) =>
+    response.json({ attempts: await skillHistory(database, request.auth.userId) })));
+  router.get('/assessments/:attemptId', handle(async (request, response) =>
+    response.json({ attempt: await readAttempt(database, request.auth.userId, request.params.attemptId) })));
+  router.patch('/assessments/:attemptId', handle(async (request, response) =>
+    response.json({ attempt: await saveAttemptDraft(database, request.auth.userId, request.params.attemptId, request.body) })));
+  router.post('/assessments/:attemptId/submit', handle(async (request, response) =>
+    response.json({ attempt: await submitAttempt(database, request.auth.userId, request.params.attemptId, request.body) })));
+  router.post('/:id/assessments', handle(async (request, response) =>
+    response.status(201).json({ attempt: await startAttempt(database, request.auth.userId, skillId(request.params.id), request.body) })));
+  router.get('/:id/development', handle(async (request, response) =>
+    response.json(await readDevelopment(database, request.auth.userId, skillId(request.params.id), request.query.language))));
+  router.post('/:id/development', handle(async (request, response) =>
+    response.json(await createDevelopment(database, request.auth.userId, skillId(request.params.id), request.body))));
+  router.patch('/:id/development', handle(async (request, response) =>
+    response.json(await updateDevelopment(database, request.auth.userId, skillId(request.params.id), request.body))));
 
   router.patch('/:id', async (request, response, next) => {
     try {

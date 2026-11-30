@@ -9,12 +9,13 @@ export const ASSESSMENT_TYPES = Object.freeze([
 ])
 
 export const ASSESSMENT_DIFFICULTIES = Object.freeze(['Adaptive', 'Beginner', 'Intermediate', 'Advanced', 'Expert'])
-export const ASSESSMENT_QUESTION_COUNTS = Object.freeze([5, 10, 15, 20, 30])
+export const ASSESSMENT_QUESTION_COUNTS = Object.freeze([3, 5, 8])
+const legacyQuestionCounts = [10, 15, 20, 30]
 
 export const DEFAULT_ASSESSMENT_PREFERENCES = Object.freeze({
   type: 'mixed',
   difficulty: 'Adaptive',
-  questionCount: 10,
+  questionCount: 5,
 })
 
 export function getAssessmentType(id) {
@@ -43,5 +44,8 @@ export function restoreAssessmentConfiguration(skillId, draft) {
   if (draft?.version !== ASSESSMENT_CONFIGURATION_VERSION || draft.skillId !== skillId ||
       typeof draft.updatedAt !== 'string') return null
 
-  return createAssessmentConfiguration(skillId, draft, draft.updatedAt)
+  // Older drafts had larger counts. Preserve their other preferences under the new API limit.
+  const questionCount = legacyQuestionCounts.includes(draft.questionCount)
+    ? ASSESSMENT_QUESTION_COUNTS.at(-1) : draft.questionCount
+  return createAssessmentConfiguration(skillId, { ...draft, questionCount }, draft.updatedAt)
 }

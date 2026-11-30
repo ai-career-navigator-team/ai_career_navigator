@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { RequestState } from '../components/career-demo/DemoPanel'
@@ -19,35 +19,61 @@ import '../styles/career-roadmap-home.css'
 
 const endpoint = '/api/roadmaps'
 
-function RoadmapForm() {
+function RoadmapForm({ planType }) {
   const { t, locale } = useLocale()
   const navigate = useNavigate()
-  const matches = useDemoResource('/api/career-match')
+  const pathMode = planType === 'career-path'
+  const transition = planType === 'career-transition'
+  const growth = planType === 'career-growth'
+  const custom = planType === 'custom-roadmap'
+  const [params] = useSearchParams()
+  const fromCatalog = params.get('source') === 'catalog'
+  const matches = useDemoResource(pathMode ? '/api/career-match' : null)
   const mutation = useMutation()
   const [sourceChoice, setSourceChoice] = useState(null)
   const [query, setQuery] = useState('')
   const [profession, setProfession] = useState('')
   const [minutes, setMinutes] = useState('180')
+  const [currentCareer, setCurrentCareer] = useState('')
+  const [review, setReview] = useState(null)
+  const preview = useMutation()
   const [resume, setResume] = useState(emptyResumeSelection)
   const [created, setCreated] = useState(null)
 
   const matched = matches.data?.professions ?? []
   const hasMatches = matched.length > 0
-  const source = sourceChoice ?? (hasMatches ? 'top_match' : 'catalog')
+  const source = pathMode ? sourceChoice ?? (hasMatches && !fromCatalog ? 'top_match' : 'catalog') : 'catalog'
   const catalog = useDemoResource(source === 'catalog' ? '/api/careers?view=picker' : null)
   const entries = catalog.data ?? []
   const visible = query.trim() ? searchCareers(entries, query, locale, entries.length) : entries
-  const careers = visible.map((item) => ({ slug: item.slug, ...careerText(item, locale) }))
+  const careers = visible.filter(({ slug }) => !transition || slug !== currentCareer)
+    .map((item) => ({ slug: item.slug, ...careerText(item, locale) }))
     .sort((left, right) => left.title.localeCompare(right.title, locale))
-  const canCreate = source === 'catalog' ? careers.some(({ slug }) => slug === profession)
+  const needsConsent = Boolean(resume.id && resume.consent !== true)
+  const validTarget = source === 'catalog' ? careers.some(({ slug }) => slug === profession)
     : hasMatches && (source === 'top_match' || matched.some(({ slug }) => slug === profession))
+  const canCreate = validTarget && (!transition || Boolean(currentCareer)) && !needsConsent
+  const selected = entries.find(({ slug }) => slug === profession)
+  const current = entries.find(({ slug }) => slug === currentCareer)
+  const matchesReview = review?.profession === profession && review?.currentCareer === currentCareer && review?.locale === locale
+  const destination = (id) => '/roadmap/' + pathId(id) + (custom ? '?edit=1' : '')
+
+  function previewRequirements() {
+    if (!selected || (transition && !current)) return
+    void preview.run(async (request) => {
+      const result = await request('/api/skills/compare', { method: 'POST', body: {
+        career_ids: current ? [current.id, selected.id] : [selected.id], language: locale, include_ai: false
+      } })
+      setReview({ profession, currentCareer, locale, careers: result.careers })
+    })
+  }
 
   return <div className="app-workspace-surface career-path-setup-form" id="roadmap-generator">
-      {!hasMatches && !matches.loading && (!matches.error || matches.error.status === 404) &&
+      {pathMode && !hasMatches && !matches.loading && (!matches.error || matches.error.status === 404) &&
         <p>{t('You can create a roadmap from the career catalog now. Complete Career Test to use your matches.',
           '你现在可以从职业目录创建路线图。完成职业测评后可以使用匹配结果。')}{' '}
           <Link to="/career-test">{t('Open Career Test', '打开职业测评')}</Link></p>}
-      {matches.error?.status !== 404 && <RequestState {...matches} retry={matches.reload} />}
+      {pathMode && matches.error?.status !== 404 && <RequestState {...matches} retry={matches.reload} />}
       <form className="connected-form" onSubmit={(event) => {
         event.preventDefault()
         if (!canCreate) return
@@ -59,13 +85,13 @@ function RoadmapForm() {
             language: locale, weekly_study_minutes: Number(minutes), career_source: source,
             ...(source !== 'top_match' && { profession_slug: profession }), ...context
           } })
-          if (!roadmap.resume_guidance) navigate('/roadmap/' + roadmap.id)
+          if (!roadmap.resume_guidance) navigate(destination(roadmap.id))
           else {
-            setCreated({ id: roadmap.id, guidance: roadmap.resume_guidance })
+            setCreated({ id: roadmap.id, guidance: roadmap.resume_guidance, personalization: roadmap.personalization })
           }
         })
       }}>
-        <label>{t('Choose a career source', '选择职业来源')}
+        {pathMode && !fromCatalog && <label>{t('Choose a career source', '选择职业来源')}
           <select value={source} disabled={mutation.busy} onChange={(event) => {
             setSourceChoice(event.target.value)
             setProfession('')
@@ -75,11 +101,23 @@ function RoadmapForm() {
             <option value="match" disabled={!hasMatches}>{t('Select from career matches', '从匹配职业中选择')}</option>
             <option value="catalog">{t('Search the career catalog', '搜索职业目录')}</option>
           </select>
-        </label>
+        </label>}
+        {transition && <label>{t('Current profession', '当前职业')}
+          <select required value={currentCareer} disabled={!entries.length || mutation.busy || preview.busy}
+            onChange={(event) => {
+              setCurrentCareer(event.target.value)
+              if (profession === event.target.value) setProfession('')
+              setReview(null)
+            }}>
+            <option value="">{t('Choose your current profession', '选择当前职业')}</option>
+            {[...entries].sort((a, b) => careerText(a, locale).title.localeCompare(careerText(b, locale).title, locale)).map((item) =>
+              <option key={item.slug} value={item.slug}>{careerText(item, locale).title}</option>)}
+          </select>
+        </label>}
         {source === 'top_match' && hasMatches && <p>{careerText(matched[0], locale).title}</p>}
         {source === 'catalog' && <>
           <label>{t('Search professions', '搜索职业')}
-            <input type="search" value={query} maxLength={120} disabled={mutation.busy} onChange={(event) => {
+            <input type="search" value={query} maxLength={120} disabled={mutation.busy || preview.busy} onChange={(event) => {
               setSourceChoice('catalog')
               setQuery(event.target.value)
               setProfession('')
@@ -88,8 +126,8 @@ function RoadmapForm() {
           <RequestState {...catalog} retry={catalog.reload} />
           {catalog.data && careers.length === 0 && <p role="status">{t('No professions match your search.', '没有符合搜索条件的职业。')}</p>}
         </>}
-        {source !== 'top_match' && <label>{t('Profession', '职业')}
-          <select required value={profession} disabled={mutation.busy || (source === 'catalog' && !careers.length)}
+        {source !== 'top_match' && <label>{growth ? t('Current profession', '当前职业') : t('Target profession', '目标职业')}
+          <select required value={profession} disabled={mutation.busy || preview.busy || (source === 'catalog' && !careers.length)}
             onChange={(event) => {
               setSourceChoice(source)
               setProfession(event.target.value)
@@ -99,38 +137,72 @@ function RoadmapForm() {
               <option key={item.slug} value={item.slug}>{source === 'catalog' ? item.title : careerText(item, locale).title}</option>)}
           </select>
         </label>}
+        {(transition || growth) && <>
+          <button className="career-path-secondary-button" type="button" onClick={previewRequirements}
+            disabled={!validTarget || (transition && !current) || preview.busy || mutation.busy}>
+            {preview.busy ? t('Loading skill review…', '正在加载技能对照…')
+              : transition ? t('Compare role requirements', '比较职业要求') : t('Review my skill gaps', '查看我的技能差距')}
+          </button>
+          <RequestState error={preview.error} />
+          {matchesReview && <section className="career-path-feedback" aria-label={t('Skill review', '技能对照')}>
+            {review.careers.map((career) => <section key={career.id}>
+              <h3>{career.id === selected.id ? careerText(selected, locale).title : careerText(current, locale).title}</h3>
+              {growth && career.requirements.length > 0 && career.requirements.every(({ status }) => status === 'meets_target')
+                && <p>{t('All recorded levels meet the catalog planning targets.', '已记录的技能水平均达到目录规划目标。')}</p>}
+              {career.requirements.length ? <ul>{career.requirements.filter(({ status }) => !growth || status !== 'meets_target').slice(0, 8).map((skill) => <li key={skill.key}>
+                {skill.name} · {skill.status === 'meets_target' ? t('At planning target', '达到规划目标')
+                  : skill.status === 'below_target' ? t('Below planning target', '低于规划目标')
+                    : t('No level recorded', '未记录等级')}
+              </li>)}</ul> : <p>{t('No catalog skill requirements are available.', '目录暂无此职业的技能要求。')}</p>}
+            </section>)}
+          </section>}
+        </>}
         <label>{t('Study minutes per week', '每周学习分钟数')}
           <input type="number" min="30" max="2400" step="1" required value={minutes} onChange={(event) => setMinutes(event.target.value)} />
         </label>
         <ResumeConsent schema="RoadmapCreate" selection={resume} onChange={setResume} disabled={mutation.busy} />
-        <button disabled={mutation.busy || !canCreate}>{t('Create roadmap', '创建路线图')}</button>
+        {needsConsent && <p>{t('Confirm résumé consent or clear the résumé selection.', '请确认简历使用授权或清除简历选择。')}</p>}
+        <button className="career-path-primary-button" disabled={mutation.busy || preview.busy || !canCreate}>
+          {mutation.busy ? t('Creating roadmap…', '正在创建路线图…') : custom ? t('Create and edit milestones', '创建并编辑里程碑') : t('Create roadmap', '创建路线图')}
+        </button>
       </form>
       {created && <>
+        <p role="status">{created.personalization?.status === 'ai' ? t('AI-personalized plan saved.', 'AI 个性化路线图已保存。')
+          : t('Rule-based plan saved.', '已保存基于规则的路线图。')}</p>
         <ResumeGuidance guidance={created.guidance} />
-        <Link to={'/roadmap/' + created.id}>{t('Open your new roadmap', '打开新的路线图')}</Link>
+        <Link to={destination(created.id)}>{t('Open your new roadmap', '打开新的路线图')}</Link>
       </>}
-      <MutationStatus mutation={mutation} />
+      <RequestState error={mutation.error} />
+      {mutation.error?.status === 0 && <Link to="/roadmap#saved-roadmaps">
+        {t('Check saved roadmaps before trying again.', '重试前请检查已保存的路线图。')}
+      </Link>}
   </div>
 }
 
-function RoadmapList() {
+function RoadmapList({ progressView = false }) {
   const { t } = useLocale()
-  const plans = useDemoResource(endpoint + '?status=all')
+  const listPath = endpoint + (progressView ? '?status=active' : '?status=all')
+  const plans = useDemoResource(listPath)
   const mutation = useMutation()
   return <>
     <Link id="roadmap-generator" to="/roadmap/generator">{t('Create a roadmap', '创建路线图')}</Link>
     <section className="app-workspace-surface" id="saved-roadmaps">
-      <h2>{t('My Roadmaps', '我的路线图')}</h2>
+      <h2>{progressView ? t('My Progress', '我的进度') : t('My Roadmaps', '我的路线图')}</h2>
       <RequestState {...plans} retry={plans.reload} />
-      {plans.data?.roadmaps.length === 0 && <p>{t('No saved roadmaps yet.', '暂无已保存的路线图。')}</p>}
+      {plans.data?.roadmaps.length === 0 && <p>{progressView ? t('No active roadmaps yet.', '暂无进行中的路线图。') : t('No saved roadmaps yet.', '暂无已保存的路线图。')}</p>}
       {plans.data?.roadmaps.length === 0 && <Link to="/roadmap/generator">{t('Create your first roadmap', '创建你的第一份路线图')}</Link>}
       <ul className="career-demo-results">{plans.data?.roadmaps.map((plan) => <li key={plan.id}>
         <Link to={'/roadmap/' + plan.id}>{plan.profession.title}</Link>
         {' · '}{plan.progress.completed_milestones}/{plan.progress.total_milestones}
         {plan.archived_at && ' · ' + t('Archived', '已归档')}
+        {progressView && plan.progress.total_milestones > 0 && <div>
+          <progress aria-label={t('Milestone progress', '里程碑进度')} value={plan.progress.completed_milestones} max={plan.progress.total_milestones} />
+          <p>{t('Completed study minutes', '已完成学习分钟数')} · {plan.progress.completed_estimated_minutes}</p>
+        </div>}
       </li>)}</ul>
+      <RequestState error={mutation.error} />
       {plans.data?.next_offset != null && <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
-        const next = await request(endpoint + '?status=all&offset=' + plans.data.next_offset)
+        const next = await request(listPath + '&offset=' + plans.data.next_offset)
         plans.setData({ ...next, roadmaps: [...plans.data.roadmaps, ...next.roadmaps] })
       })}>{t('Load more', '加载更多')}</button>}
     </section>
@@ -140,6 +212,8 @@ function RoadmapList() {
 function RoadmapDetail({ id }) {
   const { t } = useLocale()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const edit = params.get('edit') === '1'
   const path = endpoint + '/' + pathId(id)
   const resource = useDemoResource(path)
   const mutation = useMutation()
@@ -177,7 +251,7 @@ function RoadmapDetail({ id }) {
               method: 'PATCH', body: { completed }
             })))
           }} /> {t('Mark milestone complete', '标记里程碑已完成')}</label>
-        <details>
+        <details open={edit || undefined}>
           <summary>{t('Edit milestone', '编辑里程碑')}</summary>
           <form className="connected-form" key={milestone.updated_at} onSubmit={(event) => {
             event.preventDefault()
@@ -212,6 +286,13 @@ const planTitles = {
   'custom-roadmap': ['Custom Roadmap', '自定义路线图']
 }
 
+const planDescriptions = {
+  'career-path': ['Choose a target from your matches or browse the career catalog.', '从匹配结果中选择目标，或浏览职业目录。'],
+  'career-transition': ['Compare your current and target professions. The comparison stays on this screen; the saved plan focuses on your target and recorded skills.', '比较当前职业和目标职业。对照仅在此展示，保存的计划以目标职业和已记录技能为准。'],
+  'career-growth': ['Choose your current profession and review gaps in your saved skill profile before planning what to learn next.', '选择当前职业，并在规划下一阶段学习前查看已保存技能档案中的差距。'],
+  'custom-roadmap': ['Choose a profession and study budget, then edit the tasks, outcomes, and time estimates in the saved plan.', '选择职业和学习时间，然后在保存的计划中编辑任务、成果和预计时间。']
+}
+
 function RoadmapSetup({ planType }) {
   const { t } = useLocale()
   const title = Object.hasOwn(planTitles, planType) ? planTitles[planType] : null
@@ -233,9 +314,9 @@ function RoadmapSetup({ planType }) {
             </ol></nav>
           </div>
           <header className="career-path-setup-intro"><h1 id="career-path-setup-title">{t(...title)}</h1>
-            <p>{t('Choose a target profession and set your weekly study time.', '选择目标职业并设置每周学习时间。')}</p>
+            <p>{t(...planDescriptions[planType])}</p>
           </header>
-          <RoadmapForm key={planType} />
+          <RoadmapForm key={planType} planType={planType} />
         </section>
       </div>
     </main>
@@ -244,8 +325,10 @@ function RoadmapSetup({ planType }) {
 
 export default function MyRoadmap({ setup = false }) {
   const { id, planType } = useParams()
+  const [params] = useSearchParams()
+  const progressView = params.get('view') === 'progress'
   if (setup) return <RoadmapSetup planType={planType} />
-  return <CareerRoadmapHome detail={Boolean(id)}>
-    {id ? <RoadmapDetail key={id} id={id} /> : <RoadmapList />}
+  return <CareerRoadmapHome detail={Boolean(id) || progressView}>
+    {id ? <RoadmapDetail key={id} id={id} /> : <RoadmapList key={String(progressView)} progressView={progressView} />}
   </CareerRoadmapHome>
 }

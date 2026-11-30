@@ -1,3 +1,5 @@
+import { useLocale } from '../../../lib/locale'
+import { skillLabel } from '../skillLabels'
 import { BookOpen, Briefcase, Layers, Wrench } from 'lucide-react'
 import { useId } from 'react'
 import { ASSESSMENT_DIFFICULTIES, ASSESSMENT_QUESTION_COUNTS, ASSESSMENT_TYPES } from './assessmentConfiguration.js'
@@ -10,12 +12,13 @@ const typeIcons = {
 }
 
 export default function AssessmentConfigurationFields({ configuration, onChange }) {
+  const { t } = useLocale()
   const groupName = useId()
 
   return (
     <section className="skill-profile__panel skill-assessment__setup">
       <fieldset className="skill-assessment__picker">
-        <legend>Assessment Type</legend>
+        <legend>{t('Assessment Type', '评估类型')}</legend>
         <div className="skill-assessment__options skill-assessment__types">
           {ASSESSMENT_TYPES.map(({ id, label, description }) => {
             const Icon = typeIcons[id]
@@ -32,8 +35,8 @@ export default function AssessmentConfigurationFields({ configuration, onChange 
                 />
                 <Icon size={20} aria-hidden="true" />
                 <span>
-                  <strong id={`${groupName}-${id}-label`}>{label}</strong>
-                  <span id={`${groupName}-${id}-description`} className="skill-assessment__details">{description}</span>
+                  <strong id={`${groupName}-${id}-label`}>{skillLabel(t, label)}</strong>
+                  <span id={`${groupName}-${id}-description`} className="skill-assessment__details">{skillLabel(t, description)}</span>
                 </span>
               </label>
             )
@@ -42,15 +45,15 @@ export default function AssessmentConfigurationFields({ configuration, onChange 
       </fieldset>
       <div className="skill-assessment__settings">
         <label className="skill-profile__field">
-          Difficulty Level
+          {t('Difficulty Level', '难度')}
           <select value={configuration.difficulty} onChange={event => onChange({ difficulty: event.target.value })}>
-            {ASSESSMENT_DIFFICULTIES.map(level => <option key={level}>{level}</option>)}
+            {ASSESSMENT_DIFFICULTIES.map(level => <option key={level} value={level}>{skillLabel(t, level)}</option>)}
           </select>
         </label>
         <label className="skill-profile__field">
-          Number of Questions
+          {t('Number of Questions', '题目数量')}
           <select value={configuration.questionCount} onChange={event => onChange({ questionCount: Number(event.target.value) })}>
-            {ASSESSMENT_QUESTION_COUNTS.map(count => <option key={count} value={count}>{count} questions</option>)}
+            {ASSESSMENT_QUESTION_COUNTS.map(count => <option key={count} value={count}>{t(`${count} questions`, `${count} 题`)}</option>)}
           </select>
         </label>
       </div>

@@ -54,7 +54,7 @@ export function skillMention(text, skill) {
     || (token.includes(' ') && (' ' + original.replace(/[^\p{L}\p{N}+#.]+/gu, ' ') + ' ').includes(' ' + token + ' '));
 }
 
-const skillColumns = `id, name, skill_key, notes, self_assessed_level, self_assessed_at,
+const skillColumns = `id, name, skill_key, category, notes, self_assessed_level, self_assessed_at,
   practical_level, practical_reference, practically_assessed_at, created_at, updated_at`;
 
 function publicSkill(row) {
@@ -62,6 +62,7 @@ function publicSkill(row) {
     id: row.id,
     name: row.name,
     key: row.skill_key,
+    category: row.category,
     notes: row.notes,
     self_assessment: row.self_assessed_level === null ? null : {
       level: row.self_assessed_level, assessed_at: row.self_assessed_at,
@@ -84,9 +85,13 @@ export async function listUserSkills(database, userId) {
 }
 
 function skillInput(raw) {
-  const body = skillsBody(raw, ['name', 'notes', 'self_assessed_level']);
+  const body = skillsBody(raw, ['name', 'notes', 'self_assessed_level', 'category']);
   if (!Object.keys(body).length) throw skillsError(400, 'Supply at least one skill field');
+  if (Object.hasOwn(body, 'category') && ![null, 'technical', 'soft', 'digital', 'language', 'management', 'creative', 'other'].includes(body.category)) {
+    throw skillsError(400, 'Unsupported skill category');
+  }
   return {
+    category: body.category,
     name: Object.hasOwn(body, 'name') ? text(body.name, 'name', 100) : undefined,
     notes: Object.hasOwn(body, 'notes') ? text(body.notes, 'notes', 1000, true) : undefined,
     selfLevel: Object.hasOwn(body, 'self_assessed_level') ? level(body.self_assessed_level, 'self_assessed_level', true) : undefined,
@@ -94,21 +99,21 @@ function skillInput(raw) {
 }
 
 export async function createUserSkill(database, userId, raw) {
-  const { name, notes = null, selfLevel = null } = skillInput(raw);
+  const { name, notes = null, selfLevel = null, category = null } = skillInput(raw);
   if (!name) throw skillsError(400, 'name is required');
   const { rows } = await database.query(
-    `INSERT INTO user_skills (user_id, name, skill_key, notes, self_assessed_level, self_assessed_at)
-     VALUES ($1, $2, $3, $4, $5::smallint, CASE WHEN $5 IS NOT NULL THEN CURRENT_TIMESTAMP END)
+    `INSERT INTO user_skills (user_id, name, skill_key, notes, self_assessed_level, self_assessed_at, category)
+     VALUES ($1, $2, $3, $4, $5::smallint, CASE WHEN $5 IS NOT NULL THEN CURRENT_TIMESTAMP END, $6)
      ON CONFLICT (user_id, skill_key) DO NOTHING
      RETURNING ${skillColumns}`,
-    [userId, name, skillKey(name), notes, selfLevel],
+    [userId, name, skillKey(name), notes, selfLevel, category],
   );
   if (!rows.length) throw skillsError(409, 'This skill already exists');
   return publicSkill(rows[0]);
 }
 
 export async function updateUserSkill(database, userId, skillId, raw) {
-  const { name, notes, selfLevel } = skillInput(raw);
+  const { name, notes, selfLevel, category } = skillInput(raw);
   try {
     const { rows } = await database.query(
       `UPDATE user_skills
@@ -119,11 +124,12 @@ export async function updateUserSkill(database, userId, skillId, raw) {
            self_assessed_at = CASE
              WHEN $7 THEN CASE WHEN $8::smallint IS NOT NULL THEN CURRENT_TIMESTAMP END
              WHEN $4 <> skill_key THEN NULL ELSE self_assessed_at END,
+           category = CASE WHEN $9 THEN $10 ELSE category END,
            updated_at = CURRENT_TIMESTAMP
        WHERE user_id = $1 AND id = $2 AND ($4::text IS NULL OR $4 = skill_key OR practical_level IS NULL)
        RETURNING ${skillColumns}`,
       [userId, skillId, name ?? null, name ? skillKey(name) : null,
-        notes !== undefined, notes ?? null, selfLevel !== undefined, selfLevel ?? null],
+        notes !== undefined, notes ?? null, selfLevel !== undefined, selfLevel ?? null, category !== undefined, category ?? null],
     );
     if (rows.length) return publicSkill(rows[0]);
     const existing = await database.query('SELECT 1 FROM user_skills WHERE user_id = $1 AND id = $2', [userId, skillId]);

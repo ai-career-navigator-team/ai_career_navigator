@@ -25,6 +25,9 @@ const MySkills = lazy(() => import('./pages/MySkills'))
 const MySkillProfile = lazy(() => import('./pages/MySkillProfile'))
 const SkillAssessmentLayout = lazy(() => import('./pages/SkillAssessmentLayout'))
 const SkillAssessment = lazy(() => import('./pages/SkillAssessment'))
+const SkillAttempt = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillAttempt })))
+const SkillDevelopment = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillDevelopment })))
+const ExploreSkills = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.ExploreSkills })))
 const SkillAssessmentSetup = lazy(() => import('./pages/SkillAssessmentSetup'))
 const CareerTest = lazy(() => import('./pages/CareerTest'))
 const CareerMatch = lazy(() => import('./pages/CareerMatch'))
@@ -94,12 +97,13 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
         <Route path="/my-skills" element={<MySkills />} />
         <Route path="/my-skills/comparison" element={<Navigate to="/my-skills/profile#skill-comparison" replace />} />
-        <Route path="/my-skills/development" element={<Navigate to="/learning-hub?view=catalog" replace />} />
-        <Route path="/my-skills/explore" element={<Navigate to="/career-match/explore" replace />} />
+        <Route path="/my-skills/development" element={<SkillDevelopment />} />
+        <Route path="/my-skills/explore" element={<ExploreSkills />} />
         <Route path="/my-skills/profile" element={<MySkillProfile />} />
         <Route path="/my-skills/profile/assessment" element={<SkillAssessmentLayout />}>
           <Route index element={<SkillAssessment />} />
           <Route path="setup" element={<SkillAssessmentSetup />} />
+          <Route path=":attemptId" element={<SkillAttempt />} />
         </Route>
         <Route path="/profile" element={<MyProfile />} />
         <Route path="/settings" element={<Settings />} />

@@ -1,3 +1,4 @@
+import { skillLabel } from '../skillLabels'
 import { useLocale } from '../../../lib/locale'
 import { useId, useRef, useState } from 'react'
 import SkillDialog from './SkillDialog'
@@ -33,10 +34,8 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
   const proficiency = getProficiencyDefinition(fields.proficiency)
   const effectiveProficiency = skill && getSkillProficiency(skill)
   const assessedLevel = effectiveProficiency?.source === 'Assessed' ? effectiveProficiency.level : null
-  const [duplicateName, setDuplicateName] = useState('')
-  const nameError = errors.name || (error?.code === 'duplicate' && fields.name === duplicateName
-    ? 'This skill is already on your list.' : null)
-  const storageMessage = getSkillMutationMessage(error, skill ? 'edit' : 'add')
+  const nameError = errors.name
+  const storageMessage = getSkillMutationMessage(error, skill ? 'edit' : 'add', t)
 
   function updateField(event) {
     const { name, value } = event.currentTarget
@@ -64,7 +63,6 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
       return
     }
 
-    setDuplicateName(fields.name)
     void perform(() => onSave(values), onDismiss)
   }
 
@@ -87,7 +85,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
       initialFocus={nameRef}
       onDismiss={dismiss}
     >
-      <h2 id={`${id}-title`}>{skill ? 'Edit Skill' : 'Add Skill'}</h2>
+      <h2 id={`${id}-title`}>{skill ? t('Edit Skill', '编辑技能') : t('Add Skill', '添加技能')}</h2>
 
       <form noValidate onSubmit={submit}>
         <div className="add-skill-dialog__field">
@@ -98,21 +96,21 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
             name="name"
             value={fields.name}
             onChange={updateField}
-            placeholder={hasAssessment ? undefined : 'Search suggestions or enter a custom skill'}
+            placeholder={hasAssessment ? undefined : t('Search suggestions or enter a custom skill', '搜索建议或输入自定义技能')}
             autoComplete="off"
             readOnly={pending}
             required
             {...fieldAttributes('name', hasAssessment && `${id}-assessment-name`)}
           />
           {hasAssessment && (
-            <p id={`${id}-assessment-name`}>Only capitalization or spacing can change for a skill with an assessment.</p>
+            <p id={`${id}-assessment-name`}>{t('Only capitalization or spacing can change for a skill with an assessment.', '已评估的技能名称仅可修改大小写或空格。')}</p>
           )}
-          <FieldError id={`${id}-name-error`}>{nameError}</FieldError>
+          <FieldError id={`${id}-name-error`}>{nameError && skillLabel(t, nameError)}</FieldError>
         </div>
 
         {showSuggestions && (
           <div className="add-skill-dialog__suggestions">
-            <p id={`${id}-suggestions`}>Skill Suggestions</p>
+            <p id={`${id}-suggestions`}>{t('Skill Suggestions', '技能建议')}</p>
             {suggestions.length ? (
               <ul role="list" aria-labelledby={`${id}-suggestions`}>
                 {suggestions.map(suggestion => (
@@ -124,69 +122,68 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
                 ))}
               </ul>
             ) : (
-              <p role="status">No matches. You can add this as a custom skill.</p>
+              <p role="status">{t('No matches. You can add this as a custom skill.', '没有匹配项，可添加自定义技能。')}</p>
             )}
           </div>
         )}
 
         <div className="add-skill-dialog__columns">
           <div className="add-skill-dialog__field">
-            <label htmlFor={`${id}-category`}>{t('Category','类别')} <small>· {t('Unassigned','未分配')}</small></label>
+            <label htmlFor={`${id}-category`}>{t('Category','类别')}</label>
             <select
               id={`${id}-category`}
               name="category"
               value={fields.category}
               onChange={updateField}
-              disabled
+              disabled={pending}
               {...fieldAttributes('category', category && `${id}-category-description`)}
             >
-              <option value="">Choose a category</option>
-              {SKILL_CATEGORIES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              <option value="">{t('Choose a category', '选择类别')}</option>
+              {SKILL_CATEGORIES.map(({ id, label }) => <option key={id} value={id}>{skillLabel(t, label)}</option>)}
             </select>
             {category && (
               <p id={`${id}-category-description`} className="skill-profile__category">
                 <CategoryIcon size={15} aria-hidden="true" />
-                {category.description}
+                {skillLabel(t, category.description)}
               </p>
             )}
-            <FieldError id={`${id}-category-error`}>{errors.category}</FieldError>
+            <FieldError id={`${id}-category-error`}>{errors.category && skillLabel(t, errors.category)}</FieldError>
           </div>
 
           <div className="add-skill-dialog__field">
-            <label htmlFor={`${id}-proficiency`}>Proficiency Level</label>
+            <label htmlFor={`${id}-proficiency`}>{t('Self-reported proficiency', '自评熟练度')}</label>
             <select
               id={`${id}-proficiency`}
               name="proficiency"
               value={fields.proficiency}
               onChange={updateField}
               disabled={pending}
-              required
               {...fieldAttributes('proficiency', (proficiency || assessedLevel) && `${id}-proficiency-description`)}
             >
-              <option value="">Choose a level</option>
-              {SKILL_PROFICIENCY_LEVELS.map(({ rank, label }) => <option key={rank}>{label}</option>)}
+              <option value="">{t('Choose a level', '选择等级')}</option>
+              {SKILL_PROFICIENCY_LEVELS.map(({ rank, label }) => <option key={rank} value={label}>{skillLabel(t, label)}</option>)}
             </select>
             {proficiency && <SkillProficiencyMeter level={proficiency.label} />}
             {(proficiency || assessedLevel) && (
               <div id={`${id}-proficiency-description`}>
-                {proficiency && <p>{proficiency.description}</p>}
-                {assessedLevel && <p>Assessed level: {assessedLevel}. This field edits your self-reported level.</p>}
+                {proficiency && <p>{skillLabel(t, proficiency.description)}</p>}
+                {assessedLevel && <p>{t(`Assessed level: ${assessedLevel}. This field edits your self-reported level.`, `实操等级：${skillLabel(t, assessedLevel)}。此字段用于编辑自评等级。`)}</p>}
               </div>
             )}
-            <FieldError id={`${id}-proficiency-error`}>{errors.proficiency}</FieldError>
+            <FieldError id={`${id}-proficiency-error`}>{errors.proficiency && skillLabel(t, errors.proficiency)}</FieldError>
           </div>
         </div>
 
         <div className="add-skill-dialog__field">
-          <label htmlFor={`${id}-description`}>Description <span>(optional)</span></label>
+          <label htmlFor={`${id}-description`}>{t('Description (optional)', '描述（选填）')}</label>
           <textarea id={`${id}-description`} name="description" maxLength={1000} value={fields.description} onChange={updateField} readOnly={pending} rows={2} />
         </div>
 
-        {pending && <p role="status">Saving changes…</p>}
+        {pending && <p role="status">{t('Saving changes…', '正在保存…')}</p>}
         {storageMessage && <p className="add-skill-dialog__error" role="alert">{storageMessage}</p>}
         <div className="skill-dialog__actions add-skill-dialog__actions">
           <button type="button" onClick={dismiss} aria-disabled={pending || undefined}>{t('Cancel','取消')}</button>
-          <button type="submit" aria-disabled={pending || undefined}>{skill ? 'Save Changes' : 'Add Skill'}</button>
+          <button type="submit" aria-disabled={pending || undefined}>{skill ? t('Save Changes', '保存更改') : t('Add Skill', '添加技能')}</button>
         </div>
       </form>
     </SkillDialog>

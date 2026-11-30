@@ -8,7 +8,7 @@ export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
   const id = useId()
   const cancelRef = useRef(null)
   const { pending, error, perform, isPending } = useSkillMutation()
-  const storageMessage = getSkillMutationMessage(error, 'remove')
+  const storageMessage = getSkillMutationMessage(error, 'remove', t)
 
   function dismiss() {
     if (!isPending()) onDismiss()
@@ -27,23 +27,16 @@ export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
       initialFocus={cancelRef}
       onDismiss={dismiss}
     >
-      <h2 id={`${id}-title`}>Remove Skill?</h2>
+      <h2 id={`${id}-title`}>{t('Remove Skill?', '移除技能？')}</h2>
       <form onSubmit={confirm}>
         <div id={`${id}-description`} className="remove-skill-dialog__description">
-          <p>Are you sure you want to remove <strong>{skill.name}</strong> from your skill profile?</p>
-          {skill.assessment && (
-            <p>
-              {skill.assessment.status === 'completed'
-                ? 'The completed assessment record for this skill will also be removed.'
-                : 'The in-progress assessment for this skill will also be removed.'}
-            </p>
-          )}
-          <p><strong>This action cannot be undone.</strong></p>
+          <p>{t(`Remove ${skill.name} from your skill profile?`, `要从技能档案中删除 ${skill.name} 吗？`)}</p>
+          <p>{t('This also deletes its saved assessments, drafts, and development progress.', '此操作也会删除此技能的已保存评估、草稿和发展进度。')}</p>
         </div>
-        {pending && <p role="status">Removing skill…</p>}
+        {pending && <p role="status">{t('Removing skill…', '正在移除技能…')}</p>}
         {storageMessage && <p className="add-skill-dialog__error" role="alert">{storageMessage}</p>}
         <div className="skill-dialog__actions">
-          <button ref={cancelRef} type="button" onClick={dismiss} aria-disabled={pending || undefined}>Cancel</button>
+          <button ref={cancelRef} type="button" onClick={dismiss} aria-disabled={pending || undefined}>{t('Cancel', '取消')}</button>
           <button type="submit" className="skill-dialog__destructive" aria-disabled={pending || undefined}>{t('Remove Skill','移除技能')}</button>
         </div>
       </form>
