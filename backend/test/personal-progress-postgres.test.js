@@ -158,7 +158,7 @@ test('personal progress survives restart and stays isolated across accounts',
       await pool.query("UPDATE users SET current_status = '大学生' WHERE id = $1", [owner.id]);
       const structured = await request('/assessment/start', 'POST', {});
       assert.equal(structured.status, 201, JSON.stringify(structured.data));
-      assert.equal(structured.data.question.id, 'everyday-about-you');
+      assert.match(structured.data.question.id, /^direction-(afternoon|curiosity|free-time)$/);
       assert.equal(structured.data.language, 'zh-CN');
       const structuredId = structured.data.assessment_id;
       const structuredPhases = ['getting_to_know_you', 'thinking', 'strengths', 'values', 'next_steps'];

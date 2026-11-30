@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
-import { aiInteger } from './ai-config.js';
-import { localOptionalAiHeadroom } from './ai-limits.js';
+import Ajv from 'ajv';
+import { aiInteger, localUnlimitedAi } from './ai-config.js';
 import { configuredAiProviders } from './ai-providers.js';
 
 const CACHE_TTL_MS = 5 * 60_000;
 const TASK_TIMEOUT_MS = 34_000;
 const ATTEMPT_TIMEOUT_MS = 15_000;
+const MAX_TASK_ATTEMPTS = 3;
+const responseSchemas = new Ajv({ addUsedSchema: false });
 const cache = new Map();
 const inFlight = new Map();
 const cooldowns = new Map();
@@ -18,15 +20,18 @@ function fallback(reason) {
   return { status: 'fallback', reason };
 }
 
-async function reserveAttempt(initial, options, deadline, spacingDeadline, provider, request) {
+async function reserveAttempt(initial, options, deadline, spacingDeadline, provider, request, active) {
   const { beforeRequest, quotaReason, limits } = options;
+  if (!active() || performance.now() >= deadline) return { reason: 'timeout' };
   const now = Date.now();
   const day = Math.floor(now / 86_400_000);
-  attempts = attempts.filter(({ time }) => time >= day * 86_400_000 || now - time < 60_000);
+  attempts = attempts.filter(({ time }) => now - time < 60_000 ||
+    (!limits.unlimited && time >= day * 86_400_000));
   const minuteCount = attempts.filter(({ time }) => now - time < 60_000).length;
-  const dayCount = attempts.filter(({ time }) => time >= day * 86_400_000).length;
-  if (minuteCount >= limits.attemptsPerMinute || dayCount >= limits.attemptsPerDay) return { reason: 'rate_limited' };
-  if (performance.now() >= deadline) return { reason: 'timeout' };
+  if (minuteCount >= limits.attemptsPerMinute ||
+      (!limits.unlimited && attempts.filter(({ time }) => time >= day * 86_400_000).length >= limits.attemptsPerDay)) {
+    return { reason: 'rate_limited' };
+  }
 
   const lastInitial = attempts.findLast((attempt) => attempt.initial);
   const delay = initial && lastInitial ? lastInitial.time + limits.requestIntervalMs - now : 0;
@@ -34,7 +39,7 @@ async function reserveAttempt(initial, options, deadline, spacingDeadline, provi
     const waitMs = delay + 5;
     if (performance.now() + waitMs >= Math.min(spacingDeadline, deadline)) return { reason: 'rate_limited' };
     await wait(waitMs);
-    return reserveAttempt(initial, options, deadline, spacingDeadline, provider, request);
+    return reserveAttempt(initial, options, deadline, spacingDeadline, provider, request, active);
   }
 
   const slot = { time: now, initial };
@@ -43,7 +48,7 @@ async function reserveAttempt(initial, options, deadline, spacingDeadline, provi
   let reason;
   try {
     if (provider.reserveSpend) {
-      spending = await provider.reserveSpend(request, localOptionalAiHeadroom(options.userId, options.finalResult));
+      spending = await provider.reserveSpend(request);
     }
     reason = spending?.reason;
   } catch {
@@ -51,15 +56,17 @@ async function reserveAttempt(initial, options, deadline, spacingDeadline, provi
   }
   if (!reason) {
     try {
-      if (performance.now() >= deadline) reason = 'timeout';
+      if (!active() || performance.now() >= deadline) reason = 'timeout';
       else if (beforeRequest && !(await beforeRequest())) reason = quotaReason;
+      else if (!active() || performance.now() >= deadline) reason = 'timeout';
     } catch {
       reason = 'daily_limit_unavailable';
     }
   }
   if (reason) {
     attempts = attempts.filter((entry) => entry !== slot);
-    await spending?.cancel?.().catch(() => {});
+    const cancellation = spending?.cancel?.().catch(() => {});
+    if (reason !== 'timeout') await cancellation;
   }
   return { reason, spending };
 }
@@ -78,6 +85,7 @@ function failureFor(error) {
     return { reason: 'timeout', retry: true };
   }
   if (status >= 500 && status <= 599) return { reason: 'service_unavailable', retry: true, retryAfter: retryAfterMs(error) };
+  if (status >= 400 && status <= 499) return { reason: 'unavailable' };
   const detail = `${error?.code || ''} ${error?.cause?.code || ''} ${error?.message || ''}`;
   if (/fetch failed|network error|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|UND_ERR/i.test(detail)) {
     return { reason: 'network_error', retry: true };
@@ -86,8 +94,27 @@ function failureFor(error) {
   return { reason: 'unavailable' };
 }
 
-async function generateWithTimeout(provider, request, timeoutMs) {
-  const controller = new AbortController();
+function logAttempt(provider, unlimited, usage, reason, error) {
+  if (unlimited) {
+    const status = Number(error?.status || error?.response?.status);
+    const { prompt_tokens, completion_tokens, cost } = usage ?? {};
+    console.info('Local AI provider attempt', {
+      provider: provider.id, model: provider.model, outcome: reason ?? 'success',
+      ...(status >= 400 && status <= 599 && { status }),
+      ...(Number.isSafeInteger(prompt_tokens) && prompt_tokens >= 0 && { prompt_tokens }),
+      ...(Number.isSafeInteger(completion_tokens) && completion_tokens >= 0 && { completion_tokens }),
+      ...(Number.isFinite(cost) && cost >= 0 && { provider_reported_cost: cost }),
+    });
+    return;
+  }
+  if (!reason) return;
+  if (process.env.AI_LOG_FAILURES !== 'true') return;
+  const status = Number(error?.status || error?.response?.status);
+  console.warn('AI provider attempt failed', { provider: provider.id, reason,
+    ...(status >= 400 && status <= 599 && { status }) });
+}
+
+async function withinTimeout(timeoutMs, operation, onTimeout) {
   let timer;
   try {
     return await Promise.race([
@@ -95,18 +122,26 @@ async function generateWithTimeout(provider, request, timeoutMs) {
         timer = setTimeout(() => {
           const error = new DOMException('AI provider timed out', 'TimeoutError');
           reject(error);
-          controller.abort(error);
+          onTimeout?.(error);
         }, timeoutMs);
       }),
-      provider.generate({ ...request, signal: controller.signal, timeoutMs }),
+      Promise.resolve().then(operation),
     ]);
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function settleUsage(spending, usage, deadline) {
+  if (!spending || !usage) return true;
+  // A delayed or failed settlement leaves the existing reservation in the ledger.
+  return withinTimeout(Math.max(1, Math.ceil(deadline - performance.now())), () => spending.settle(usage))
+    .then((accepted) => accepted !== false, () => true);
+}
+
 async function runProviders(providers, request, options) {
-  const { validate, maxAttempts = 3, waitForSlot = false, limits } = options;
+  const { validate, validatesSchema, waitForSlot = false, limits } = options;
+  const maxAttempts = Math.min(options.maxAttempts ?? MAX_TASK_ATTEMPTS, MAX_TASK_ATTEMPTS);
   const taskTimeoutMs = options.taskTimeoutMs ?? limits.taskTimeoutMs;
   const deadline = performance.now() + taskTimeoutMs;
   const spacingDeadline = waitForSlot ? performance.now() + limits.requestIntervalMs + 100 : 0;
@@ -114,6 +149,7 @@ async function runProviders(providers, request, options) {
   let reason = 'not_configured';
 
   for (const [index, provider] of providers.entries()) {
+    if (used >= maxAttempts) break;
     const cooldownKey = provider.cooldownKey ?? provider.id;
     const circuit = cooldowns.get(cooldownKey);
     if (circuit && circuit.until > Date.now()) {
@@ -121,44 +157,72 @@ async function runProviders(providers, request, options) {
       continue;
     }
     // Leave one attempt for a configured secondary provider.
-    const providerLimit = Math.min(
-      Math.max(1, maxAttempts - (providers.length - index - 1)),
-      used + (provider.attemptLimit ?? maxAttempts),
-    );
-    const providerDeadline = index === providers.length - 1 ? deadline : deadline - Math.min(8_000, taskTimeoutMs / 3);
+    const hasBackup = maxAttempts - used > 1 && index + 1 < providers.length;
+    const providerLimit = Math.min(maxAttempts - Number(hasBackup), used + (provider.attemptLimit ?? maxAttempts));
+    const providerDeadline = hasBackup ? deadline - Math.min(8_000, taskTimeoutMs / 3) : deadline;
     for (let retry = 0; used < providerLimit; retry += 1) {
       if (performance.now() >= providerDeadline) {
         reason = 'timeout';
         break;
       }
-      const reservation = await reserveAttempt(used === 0, options, providerDeadline, spacingDeadline, provider, request);
+      let active = true;
+      let reservation;
+      try {
+        reservation = await withinTimeout(Math.max(1, Math.ceil(providerDeadline - performance.now())),
+          () => reserveAttempt(used === 0, options, providerDeadline, spacingDeadline, provider, request, () => active),
+          () => { active = false; });
+      } catch (error) {
+        return fallback(failureFor(error).reason);
+      }
       if (reservation.reason) {
         reason = reservation.reason;
         if (['spending_limit', 'spending_limit_unavailable', 'provider_daily_limit'].includes(reason)) break;
         return fallback(reason);
       }
+      if (performance.now() >= providerDeadline) {
+        void reservation.spending?.cancel?.().catch(() => {});
+        return fallback('timeout');
+      }
       used += 1;
       let failure;
+      let usage;
+      let providerError;
       try {
         const timeoutMs = Math.min(limits.attemptTimeoutMs, Math.max(1, Math.floor(providerDeadline - performance.now())));
-        const response = await generateWithTimeout(provider, request, timeoutMs);
+        const controller = new AbortController();
+        const response = await withinTimeout(timeoutMs,
+          () => provider.generate({ ...request, signal: controller.signal, timeoutMs }),
+          (error) => controller.abort(error));
         const text = typeof response === 'string' ? response : response?.text;
-        if (reservation.spending && response?.usage) {
-          await reservation.spending.settle(response.usage).catch(() => {});
+        usage = response?.usage;
+        if (!(await settleUsage(reservation.spending, usage, deadline))) return fallback('spending_limit');
+        if (performance.now() >= deadline) throw new DOMException('AI task timed out', 'TimeoutError');
+        const parsed = typeof text === 'string' ? JSON.parse(text) : null;
+        const value = validatesSchema(parsed) && validate(parsed);
+        if (value) {
+          logAttempt(provider, limits.unlimited, usage);
+          return { ...value, status: 'ai', provider: provider.id,
+            ...(options.includeModel && provider.model && { model: provider.model }), cached: false };
         }
-        const value = validate(JSON.parse(text || 'null'));
-        if (value) return { ...value, status: 'ai', provider: provider.id, cached: false };
         failure = { reason: 'invalid_response', retry: true };
       } catch (error) {
+        providerError = error;
+        usage ??= error?.usage;
+        if (!(await settleUsage(reservation.spending, error?.usage, deadline))) return fallback('spending_limit');
         failure = failureFor(error);
       }
+      logAttempt(provider, limits.unlimited, usage, failure.reason, providerError);
 
       reason = failure.reason;
+      if (!failure.retry) return fallback(reason);
       if (failure.retryAfter) {
-        cooldowns.set(cooldownKey, { reason, until: Date.now() + failure.retryAfter });
+        cooldowns.set(cooldownKey, { reason, until: Date.now() + Math.min(failure.retryAfter, 86_400_000) });
+        break;
       }
-      const delay = Math.max(failure.retryAfter || 0, 250 * 2 ** retry + Math.random() * 100);
-      if (!failure.retry || used >= providerLimit || delay > 2_000 || delay >= providerDeadline - performance.now()) break;
+      // An alternate model gets the next attempt when the current output failed validation.
+      if (failure.reason === 'invalid_response' && hasBackup) break;
+      const delay = 250 * 2 ** retry + Math.random() * 100;
+      if (used >= providerLimit || delay >= providerDeadline - performance.now()) break;
       await wait(delay);
     }
   }
@@ -169,10 +233,13 @@ export async function generateAiJson(options) {
   const { userId, contents, systemInstruction, schema, maxOutputTokens } = options;
   const providers = injectedProviders ?? configuredAiProviders(injectedGemini);
   const request = { contents, systemInstruction, schema, maxOutputTokens };
+  if (!providers.length) return fallback('not_configured');
+  if (!schema || typeof options.validate !== 'function') return fallback('unavailable');
   const executionOptions = {
     quotaReason: 'daily_limit',
     ...options,
     limits: {
+      unlimited: localUnlimitedAi(),
       taskTimeoutMs: aiInteger('AI_TASK_TIMEOUT_MS', options.defaultTaskTimeoutMs ?? TASK_TIMEOUT_MS, 1, 90_000),
       attemptTimeoutMs: aiInteger('AI_ATTEMPT_TIMEOUT_MS', options.defaultAttemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS, 1, 90_000),
       attemptsPerMinute: aiInteger('AI_MAX_ATTEMPTS_PER_MINUTE', 10, 1),
@@ -180,22 +247,34 @@ export async function generateAiJson(options) {
       requestIntervalMs: aiInteger('AI_MIN_REQUEST_INTERVAL_MS', 3_000, 0, 30_000),
     },
   };
+  const run = () => {
+    try {
+      const validatesSchema = responseSchemas.compile(schema);
+      responseSchemas.removeSchema(schema);
+      return runProviders(providers, request, { ...executionOptions, validatesSchema });
+    } catch {
+      return fallback('unavailable');
+    }
+  };
   if (options.cache === false) {
-    return runProviders(providers, request, executionOptions);
+    return run();
   }
   const scope = providers.map(({ id, model, cacheScope }) => ({ id, model, cacheScope }));
-  const key = createHash('sha256').update(JSON.stringify({ userId, scope, request })).digest('hex');
+  const key = createHash('sha256').update(JSON.stringify({
+    userId, scope, request, quotaReason: executionOptions.quotaReason, includeModel: Boolean(options.includeModel),
+  })).digest('hex');
+  const flightKey = options.cacheResult === false ? key + ':transient' : key;
   const now = Date.now();
   for (const [id, entry] of cache) {
     if (now - entry.createdAt >= CACHE_TTL_MS) cache.delete(id);
   }
   const cached = cache.get(key);
-  if (cached) return { ...cached.value, cached: true };
+  if (options.cacheResult !== false && cached) return { ...cached.value, cached: true };
 
-  const pending = inFlight.get(key);
+  const pending = inFlight.get(flightKey);
   if (pending) return pending;
-  const operation = runProviders(providers, request, executionOptions);
-  inFlight.set(key, operation);
+  const operation = run();
+  inFlight.set(flightKey, operation);
   try {
     const result = await operation;
     if (options.cacheResult !== false && result.status === 'ai') {
@@ -203,7 +282,7 @@ export async function generateAiJson(options) {
     }
     return result;
   } finally {
-    inFlight.delete(key);
+    inFlight.delete(flightKey);
   }
 }
 

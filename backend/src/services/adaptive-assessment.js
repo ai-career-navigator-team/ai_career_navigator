@@ -6,6 +6,7 @@ import structured from '../../database/assessment-structured-questions.json' wit
 export const ADAPTIVE_VERSION = 2;
 export const PROGRESSIVE_QUESTION_SET = 'progressive';
 export const STRUCTURED_QUESTION_SET = 'structured';
+export const DIRECTION_QUESTION_SET = 'direction';
 export const LIFE_STAGES = ['school', 'university', 'graduate', 'working', 'career_changer'];
 const schedule = [
   'scenario', 'multiple_choice', 'yes_no_unsure', 'preference_scale', 'scenario',

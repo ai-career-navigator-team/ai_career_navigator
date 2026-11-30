@@ -6,7 +6,7 @@ import { interviewScale } from './interview-bank.js';
 function requestJson(database, session, options) {
   return generateAssessmentJson({
     userId: session.user_id,
-    beforeRequest: () => reserveDailyAiRequest(database, session.user_id, { finalResult: true }),
+    beforeRequest: () => reserveDailyAiRequest(database, session.user_id),
     maxAttempts: 2,
     waitForSlot: true,
     ...options,
@@ -180,7 +180,7 @@ export async function evaluateInterview(database, session) {
     criteria: items.filter((item) => item.round === round).map(({ key, full_credit_when }) => ({ key, full_credit_when })),
   }));
   const result = await requestJson(database, session, {
-    schema: evaluationSchema(items, answered), maxOutputTokens: 2800, finalResult: true,
+    schema: evaluationSchema(items, answered), maxOutputTokens: 2800,
     contents: assessmentPrompt(session.language, [
       'Evaluate this practice interview transcript using each supplied criterion independently.',
       'Apply the supplied 0–2 scale. Accept equivalent evidence and hypothetical examples when they answer the question.',
@@ -193,7 +193,7 @@ export async function evaluateInterview(database, session) {
     validate: (value) => validateEvaluation(value, items, answered, session.language),
   });
   if (result.status === 'ai') return { ...result, scope: 'practice_interview' };
-  if (result.reason === 'daily_limit' && accountDailyAiLimit(session.user_id) > 0) {
+  if (result.reason === 'daily_limit' && accountDailyAiLimit() > 0) {
     const { rows: [{ retry_at }] } = await database.query("SELECT (CURRENT_DATE + 1)::timestamptz AS retry_at");
     return { status: 'unavailable', reason: result.reason, scope: 'practice_interview', retry_at };
   }

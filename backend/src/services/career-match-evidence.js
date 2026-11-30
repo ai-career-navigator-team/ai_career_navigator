@@ -1,4 +1,5 @@
-import { getQuestion, scoringKeywords } from './assessment.js';
+import { getQuestion, roleEvidenceTags, scoringKeywords } from './assessment.js';
+import { reflectionDirectionFields } from './assessment-directions.js';
 import { localizeBankQuestion } from './assessment-language.js';
 import { compareSkillsToCareers } from './skill-comparison.js';
 
@@ -13,15 +14,16 @@ export function careerEvidence(answers, skills, language) {
       const tags = Object.keys(option.weights ?? {}).filter((tag) => option.weights[tag] > 0);
       const fields = Object.keys(option.fieldWeights ?? {});
       if (!tags.length && !fields.length) continue;
-      const kind = question.dimension === 'abilities' ? 'self_reported_ability'
-        : ['hobbies', 'interests'].includes(question.dimension) ? 'interest' : 'preference';
+      // Typed scenarios describe hypothetical choices, even in an abilities phase.
+      const kind = ['hobbies', 'interests'].includes(question.dimension) ? 'interest'
+        : question.dimension === 'abilities' && !question.type ? 'self_reported_ability' : 'preference';
       entries.push({ id: answer.question_id + ':' + option.id, source: 'assessment', kind,
         prompt: localized.text, text: option.label, tags, fields });
     }
     if (answer.custom_answer) {
       entries.push({ id: answer.question_id + ':text', source: 'assessment', kind: 'reflection',
         prompt: localized.text, text: answer.custom_answer.slice(0, 240),
-        tags: scoringKeywords(answer), fields: [] });
+        tags: scoringKeywords(answer), fields: reflectionDirectionFields(answer.custom_answer) });
     }
   }
   for (const skill of skills.slice(0, 20)) {
@@ -45,14 +47,24 @@ export function addCareerEvidence(recommendations, entries, skills, language, ro
     ...recommendations,
     professions: recommendations.professions.map((profession, index) => {
       const field = profession.market_pulse?.career_field;
-      const tags = byId.get(profession.id)?.tags ?? [];
+      const catalogRole = byId.get(profession.id);
+      const tags = new Set(catalogRole ? roleEvidenceTags(catalogRole) : []);
       const requirements = comparisons.careers[index].requirements;
       const relevantSkills = new Set(requirements.map(({ skill_id }) => skill_id).filter(Boolean).map(String));
       const relevant = entries.map((entry) => ({
         entry, weight: entry.source === 'skills' ? Number(relevantSkills.has(entry.id.split(':')[1])) * 3
-          : Number(entry.fields.includes(field)) * 2 + entry.tags.filter((tag) => tags.includes(tag)).length,
+          : Number(entry.fields.includes(field)) * (entry.id.startsWith('direction-try-') ? 4 : 3) +
+            entry.tags.filter((tag) => tags.has(tag)).length,
       })).filter(({ weight }) => weight > 0).sort((a, b) => b.weight - a.weight);
-      const evidence = relevant.slice(0, 3).map(({ entry: { tags: _tags, fields: _fields, ...entry } }) => entry);
+      const used = new Set();
+      const evidence = [];
+      for (const { entry: { tags: _tags, fields: _fields, ...entry } } of relevant) {
+        const key = entry.kind + ':' + entry.text.trim().toLowerCase();
+        if (used.has(key)) continue;
+        used.add(key);
+        evidence.push(entry);
+        if (evidence.length === 3) break;
+      }
       const skillGaps = requirements.filter(({ status }) => status !== 'meets_target').slice(0, 3);
       const first = skillGaps[0]?.name;
       const requirement = profession.market_pulse?.education_requirements;

@@ -1,32 +1,14 @@
-import { aiInteger, openRouterDailyLimit } from './ai-config.js';
+import { aiInteger, localUnlimitedAi } from './ai-config.js';
 
 const MAX_SMALLINT = 32767;
-const FINAL_RESULT_HEADROOM = 4;
 
-function localTestAccount(userId) {
-  const configuredId = process.env.AI_LOCAL_TEST_USER_ID?.trim();
-  if (process.env.NODE_ENV !== 'development' || !/^[1-9]\d*$/.test(configuredId ?? '') ||
-      configuredId !== String(userId)) return false;
-  try {
-    const { hostname } = new URL(process.env.DATABASE_URL);
-    return ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
-  } catch {
-    return false;
-  }
+export function accountDailyAiLimit() {
+  return aiInteger('AI_ACCOUNT_DAILY_LIMIT', 5, 0, MAX_SMALLINT);
 }
 
-export function accountDailyAiLimit(userId) {
-  const standard = aiInteger('AI_ACCOUNT_DAILY_LIMIT', 5, 0, MAX_SMALLINT);
-  return standard > 0 && localTestAccount(userId) ? openRouterDailyLimit() : standard;
-}
-
-export function localOptionalAiHeadroom(userId, finalResult) {
-  return !finalResult && localTestAccount(userId) ? FINAL_RESULT_HEADROOM : 0;
-}
-
-export async function reserveDailyAiRequest(database, userId, { reserve = 0, finalResult = false } = {}) {
-  const limit = accountDailyAiLimit(userId);
-  reserve = Math.max(reserve, localOptionalAiHeadroom(userId, finalResult));
+export async function reserveDailyAiRequest(database, userId, { reserve = 0 } = {}) {
+  if (localUnlimitedAi()) return true;
+  const limit = accountDailyAiLimit();
   if (limit <= reserve) return false;
   const result = await database.query(
     `INSERT INTO ai_usage_daily (user_id, usage_date, request_count, request_limit)
@@ -45,12 +27,12 @@ export async function reserveDailyAiRequest(database, userId, { reserve = 0, fin
 export function assessmentAiBudget(database, state, isGuest, stage) {
   const guestLimit = aiInteger('AI_GUEST_STAGE_ATTEMPTS', 2, 0, MAX_SMALLINT);
   return {
-    maxAttempts: isGuest ? Math.max(1, guestLimit) : undefined,
-    finalResult: stage === 'final',
+    // Retain bounded guest retries even when the daily session ledger is bypassed.
+    maxAttempts: isGuest ? localUnlimitedAi() ? 2 : Math.max(1, guestLimit) : undefined,
     quotaReason: isGuest ? 'session_limit' : 'daily_limit',
     beforeRequest: isGuest
-      ? () => guestLimit > 0 && reserveGuestAttempt(database, state, stage, guestLimit)
-      : () => reserveDailyAiRequest(database, state.userId, { finalResult: stage === 'final' }),
+      ? () => localUnlimitedAi() || (guestLimit > 0 && reserveGuestAttempt(database, state, stage, guestLimit))
+      : () => reserveDailyAiRequest(database, state.userId),
   };
 }
 

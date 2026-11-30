@@ -187,3 +187,73 @@ export function selectStructuredQuestion(state, previousBank, newBank, questionF
   }
   return best;
 }
+
+// Keep the five formats and phases. Give each phase a distinct job in the assessment.
+const directionSlots = [
+  [['multiple_choice', 'direction-free-time direction-curiosity direction-afternoon'],
+    ['multiple_choice', 'everyday-about-you everyday-free-time-interests v2-bank-hob-04 v2-bank-hob-10 v2-bank-hob-14'],
+    ['yes_no_unsure', 'phase'], ['preference_scale', 'phase'], ['open_ended', 'everyday-comes-naturally direction-personal-interest direction-curiosity-example']],
+  [['multiple_choice', 'everyday-learn-comfortably everyday-rules'],
+    ['yes_no_unsure', 'phase'], ['preference_scale', 'phase'],
+    ['multiple_choice', 'everyday-explaining-your-way everyday-talk-through'], ['open_ended', 'phase']],
+  [['scenario', 'life_stage'], ['scenario', 'field'], ['yes_no_unsure', 'phase'],
+    ['scenario', 'everyday'], ['scenario', 'catalog']],
+  [['scenario', 'everyday-worth-doing everyday-group-time'], ['preference_scale', 'phase'],
+    ['multiple_choice', 'phase'], ['yes_no_unsure', 'phase'], ['scenario', 'everyday-daily-rhythm everyday-different-priorities']],
+  [['preference_scale', 'phase'], ['multiple_choice', 'phase'], ['yes_no_unsure', 'phase'],
+    ['scenario', 'everyday-two-choices everyday-side-by-side'], ['open_ended', 'phase']],
+];
+
+export function selectDirectionQuestion(state, bank, questionFor, signals, keywordsFor) {
+  const index = state.answers.length;
+  const phase = Math.floor(index / 5) + 1;
+  const slot = directionSlots[phase - 1]?.[index % 5];
+  if (!slot) return undefined;
+  const [type, pool] = slot;
+  const shown = state.answers.map(({ question_id }) => questionFor(question_id));
+  const seen = new Set(shown.map(({ id }) => id));
+  const previous = new Map(Object.entries(state.questionExposure ?? {}));
+  const recent = shown.slice(-3);
+  const { conflicts, uncertain } = answerSignals(state.answers, shown, keywordsFor);
+  const { latest } = structuredSignals(state.answers, shown, keywordsFor);
+  const addressed = new Set(shown.map(({ clarifies }) => clarifies));
+  const profileFields = new Set(state.profileFields);
+  const hasFieldLead = profileFields.size > 0 || Object.values(signals.fields).some((weight) => weight >= 1);
+  const candidates = bank.filter((question) => {
+    if (question.type !== type || !question.phases.includes(phase) || seen.has(question.id)) return false;
+    if (question.clarifies) {
+      return pool === 'phase' && !addressed.has(question.clarifies) &&
+        (conflicts.has(question.clarifies) || uncertain.has(question.clarifies));
+    }
+    if (pool === 'field') {
+      return hasFieldLead ? Boolean(question.directionField) : offeredCrossFieldScenario(question);
+    }
+    if (pool === 'catalog') return !question.everyday && !question.directionField;
+    if (pool === 'life_stage') return question.lifeStage === (state.lifeStage ?? 'general');
+    if (pool === 'everyday') return question.everyday && !question.lifeStage;
+    return pool === 'phase' || pool.split(' ').includes(question.id);
+  });
+
+  return candidates.map((question) => {
+    const { focus, offeredFields, directionField, clarifies } = question;
+    const relevance = focus.map((tag) => Math.min(4, Math.max(0, signals.tags[tag] ?? 0)) +
+      (latest.has(tag) ? 0.5 : 0)).sort((a, b) => b - a);
+    const overlap = recent.reduce((sum, recentQuestion) => sum +
+      focus.filter((tag) => recentQuestion.focus.includes(tag)).length / Math.max(1, focus.length), 0);
+    const preference = focus.some((tag) => state.profileTopics?.includes(tag)) ? 0.55 : 0;
+    const fieldSupport = directionField
+      ? Math.max(0, signals.fields[directionField] ?? 0)
+      : Math.max(0, ...offeredFields.map((field) => signals.fields[field] ?? 0));
+    const pending = focus.some((tag) => uncertain.has(tag) || conflicts.has(tag));
+    const score = ((relevance[0] ?? 0) * 0.6 + (relevance[1] ?? 0) * 0.35) * (phase === 1 ? 0.6 : 1) +
+      Math.min(6, fieldSupport) * (directionField ? 2 : 0.5) + preference +
+      Number(offeredFields.some((field) => profileFields.has(field))) * 0.65 -
+      0.9 * overlap - (previous.get(question.id) ?? 0) * 0.8 +
+      (clarifies ? 5 : pending ? 0.8 : 0);
+    return { question, score };
+  }).sort((a, b) => b.score - a.score || a.question.id.localeCompare(b.question.id))[0]?.question;
+}
+
+function offeredCrossFieldScenario(question) {
+  return !question.everyday && !question.directionField && question.offeredFields.length > 1;
+}

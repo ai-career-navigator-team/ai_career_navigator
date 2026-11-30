@@ -18,7 +18,8 @@ import {
 } from '../services/assessment.js';
 import { prepareClarifications } from '../services/assessment-clarifications.js';
 import { addCareerEvidence, careerEvidence } from '../services/career-match-evidence.js';
-import { ADAPTIVE_VERSION, LIFE_STAGES, PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET } from '../services/adaptive-assessment.js';
+import { ADAPTIVE_VERSION, DIRECTION_QUESTION_SET, LIFE_STAGES, PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET } from '../services/adaptive-assessment.js';
+import { reflectionDirectionFields } from '../services/assessment-directions.js';
 import { profileLifeStage, questionPhases } from '../services/assessment-progression.js';
 import { localizeBankQuestion } from '../services/assessment-language.js';
 import { addEnrichment, enrichRecommendations } from '../services/gemini.js';
@@ -67,7 +68,8 @@ function publicProgress(state, question) {
     progress: { answered, target: assessmentTarget(state) },
     stage,
     ...(state.version === ADAPTIVE_VERSION && { assessment_version: ADAPTIVE_VERSION }),
-    ...([PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET].includes(state.questionSet) && { question_phase: questionPhases[Math.floor(answered / 5)] }),
+    ...([PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET, DIRECTION_QUESTION_SET].includes(state.questionSet) &&
+      { question_phase: questionPhases[Math.floor(answered / 5)] }),
     language: state.language,
     ...(state.clarificationPlan ? { clarifications: clarificationSummary(state.clarificationPlan) } : {}),
   };
@@ -101,6 +103,26 @@ async function createGuest(database) {
      RETURNING id`,
   );
   return result.rows[0].id;
+}
+
+async function recentQuestionExposure(database, userId) {
+  const { rows } = await database.query(
+    `SELECT answers FROM (
+       (SELECT answers, completed_at AS activity_at FROM quiz_sessions
+        WHERE user_id = $1 ORDER BY completed_at DESC, id DESC LIMIT 4)
+       UNION ALL
+       (SELECT state->'answers' || jsonb_build_array(jsonb_build_object('question_id', state->'question'->>'id')), updated_at
+        FROM assessment_drafts
+        WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT 4)
+     ) AS recent ORDER BY activity_at DESC LIMIT 4`, [userId],
+  );
+  const exposure = new Map();
+  for (const { answers } of rows) {
+    for (const { question_id: id } of answers ?? []) {
+      if (getQuestion(id)) exposure.set(id, (exposure.get(id) ?? 0) + 1);
+    }
+  }
+  return Object.fromEntries(exposure);
 }
 
 async function persistResult(database, state, evaluation, recommendations, result, claim = null) {
@@ -205,12 +227,15 @@ export default function createAssessmentRouter(database) {
       state.language = language;
       if (version === ADAPTIVE_VERSION) {
         state.version = version;
-        state.questionSet = STRUCTURED_QUESTION_SET;
+        state.questionSet = DIRECTION_QUESTION_SET;
         const profile = request.auth && !request.auth.isGuest
           ? (await database.query('SELECT current_status, interests, career_goals FROM users WHERE id = $1', [userId])).rows[0]
           : undefined;
         state.lifeStage = body.life_stage ?? profileLifeStage(profile);
-        state.profileTopics = reflectionKeywords([...(profile?.interests ?? []), profile?.career_goals].filter(Boolean).join('. '));
+        const profileInterests = [...(profile?.interests ?? []), profile?.career_goals].filter(Boolean).join('. ');
+        state.profileTopics = reflectionKeywords(profileInterests);
+        state.profileFields = reflectionDirectionFields(profileInterests);
+        if (request.auth) state.questionExposure = await recentQuestionExposure(database, userId);
       }
       state.question = localizeBankQuestion(
         state.version === ADAPTIVE_VERSION ? nextAdaptiveQuestion(state) : getQuestion(GENERAL_QUESTION_IDS[0]), language,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pool from '../src/db/pool.js';
 import { generateAiJson } from '../src/services/ai-service.js';
-import { OPENROUTER_DEFAULT_MODEL } from '../src/services/ai-usage.js';
+import { OPENROUTER_DEFAULT_MODEL, openRouterPricing } from '../src/services/ai-config.js';
 
 async function main() {
   if (process.env.RUN_OPENROUTER_LIVE_TEST !== '1') {
@@ -10,10 +10,15 @@ async function main() {
     return;
   }
   assert.ok(process.env.OPENROUTER_API_KEY?.trim(), 'Set OPENROUTER_API_KEY locally.');
+  const model = process.env.OPENROUTER_MODEL?.trim() || OPENROUTER_DEFAULT_MODEL;
+  const pricing = openRouterPricing(model);
+  assert.ok(pricing, 'Select a free model or configure the paid model ceilings and daily cap.');
+  const paid = !model.endsWith(':free');
+  assert.ok(!paid || process.env.RUN_OPENROUTER_PAID_LIVE_TEST === '1',
+    'Set RUN_OPENROUTER_PAID_LIVE_TEST=1 explicitly to allow a paid smoke request.');
   process.env.AI_PRIMARY_PROVIDER = 'openrouter';
   process.env.AI_SECONDARY_PROVIDER = 'none';
   process.env.OPENROUTER_FALLBACK_MODEL = 'none';
-  const model = process.env.OPENROUTER_MODEL?.trim() || OPENROUTER_DEFAULT_MODEL;
   const { rows: [{ started_at: startedAt }] } = await pool.query('SELECT clock_timestamp() AS started_at');
   const result = await generateAiJson({
     contents: 'Return Hello as en and 你好 as zh.',
@@ -35,7 +40,8 @@ async function main() {
     [model, startedAt],
   );
   assert.ok(usage, 'Expected persisted OpenRouter token usage.');
-  assert.equal(usage.actual_cost_micros, '0', 'Expected a zero-cost OpenRouter response.');
+  if (paid) assert.ok(usage.actual_cost_micros !== null, 'Expected reported OpenRouter cost.');
+  else assert.equal(usage.actual_cost_micros, '0', 'Expected a zero-cost OpenRouter response.');
   console.log(JSON.stringify({ model, bilingualJson: true, ...usage }));
 }
 

@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { geminiFetch } from './gemini-fetch.js';
-import { OPENROUTER_DEFAULT_MODEL, OPENROUTER_FALLBACK_MODEL } from './ai-usage.js';
+import { openRouterModels } from './ai-config.js';
 import { arkProvider, openAiCompatibleProvider, openRouterProvider } from './openai-compatible.js';
 
 export const GEMINI_DEFAULT_MODEL = 'gemini-3.1-flash-lite';
@@ -14,7 +14,7 @@ export function geminiProvider(injectedClient) {
     model,
     async generate({ contents, systemInstruction, schema, maxOutputTokens, signal, timeoutMs }) {
       let retryAfter;
-      const transport = geminiFetch() || fetch;
+      const transport = injectedClient ? undefined : geminiFetch() || fetch;
       const client = injectedClient || new GoogleGenAI({
         apiKey,
         httpOptions: {
@@ -39,7 +39,16 @@ export function geminiProvider(injectedClient) {
             httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } },
           },
         });
-        return response.text;
+        const finish = response.candidates?.[0]?.finishReason;
+        if (response.promptFeedback?.blockReason || ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII'].includes(finish)) {
+          throw Object.assign(new Error('Gemini blocked generation'), { status: 403 });
+        }
+        const usage = response.usageMetadata;
+        return {
+          text: !finish || finish === 'STOP' ? response.text : undefined,
+          usage: usage && { prompt_tokens: usage.promptTokenCount,
+            completion_tokens: usage.candidatesTokenCount, reasoning_tokens: usage.thoughtsTokenCount },
+        };
       } catch (error) {
         if (retryAfter) error.retryAfter = retryAfter;
         throw error;
@@ -79,7 +88,11 @@ export function ollamaProvider() {
           retryAfter: response.headers.get('retry-after'),
         });
       }
-      return (await response.json()).message?.content;
+      const result = await response.json();
+      return {
+        text: result.done === false || (result.done_reason && result.done_reason !== 'stop') ? undefined : result.message?.content,
+        usage: { prompt_tokens: result.prompt_eval_count, completion_tokens: result.eval_count },
+      };
     },
   };
 }
@@ -90,18 +103,13 @@ export function configuredAiProviders(injectedGemini) {
     ['gemini', () => geminiProvider(injectedGemini)],
     ['ollama', ollamaProvider],
     ['openai-compatible', openAiCompatibleProvider],
+    ['openrouter', () => openRouterModels().map(openRouterProvider)],
   ]);
   const primary = process.env.AI_PRIMARY_PROVIDER?.trim() || (injectedGemini ? 'gemini' : 'openrouter');
   const secondary = process.env.AI_SECONDARY_PROVIDER?.trim();
-  if (primary === 'openrouter' || secondary === 'openrouter') {
-    const models = [
-      process.env.OPENROUTER_MODEL?.trim() || OPENROUTER_DEFAULT_MODEL,
-      process.env.OPENROUTER_FALLBACK_MODEL?.trim() || OPENROUTER_FALLBACK_MODEL,
-    ];
-    const freeProviders = [...new Set(models)].filter((model) => model !== 'none').map(openRouterProvider);
-    const localProvider = [primary, secondary].includes('ollama') ? ollamaProvider() : undefined;
-    const ordered = primary === 'ollama' ? [localProvider, ...freeProviders] : [...freeProviders, localProvider];
-    return ordered.filter(Boolean);
-  }
-  return [...new Set([primary, secondary])].map((name) => registry.get(name)?.()).filter(Boolean);
+  const configured = [...new Set([primary, secondary])].map((name) => registry.get(name)?.());
+  const [first, second] = configured;
+  // Keep the explicit secondary reachable within the two-attempt workflows.
+  const [preferred, ...otherModels] = Array.isArray(first) ? first.filter(Boolean) : [first];
+  return [preferred, ...[second].flat(), ...otherModels].filter(Boolean);
 }

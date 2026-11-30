@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import questionBank from '../../database/assessment-question-bank.json' with { type: 'json' };
 import {
-  adaptiveQuestions, ADAPTIVE_TARGET, ADAPTIVE_VERSION, progressiveQuestions, PROGRESSIVE_QUESTION_SET, selectAdaptiveQuestion,
+  adaptiveQuestions, ADAPTIVE_TARGET, ADAPTIVE_VERSION, DIRECTION_QUESTION_SET, progressiveQuestions, PROGRESSIVE_QUESTION_SET, selectAdaptiveQuestion,
   structuredQuestions, STRUCTURED_QUESTION_SET,
 } from './adaptive-assessment.js';
-import { selectProgressiveQuestion, selectStructuredQuestion } from './assessment-progression.js';
+import { directionQuestions, reflectionDirectionFields } from './assessment-directions.js';
+import { selectDirectionQuestion, selectProgressiveQuestion, selectStructuredQuestion } from './assessment-progression.js';
 
 export const GENERAL_QUESTION_IDS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q19'];
 export const CLARIFICATION_START = GENERAL_QUESTION_IDS.length + 8;
@@ -274,9 +275,10 @@ const LEGACY_QUESTIONS = [
 const ADAPTIVE_QUESTIONS = questionBank.questions;
 const QUESTIONS = [...LEGACY_QUESTIONS, ...ADAPTIVE_QUESTIONS];
 const QUESTIONS_BY_ID = new Map(
-  [...QUESTIONS, ...adaptiveQuestions, ...progressiveQuestions, ...structuredQuestions]
+  [...QUESTIONS, ...adaptiveQuestions, ...progressiveQuestions, ...structuredQuestions, ...directionQuestions]
     .map((question) => [question.id, question]),
 );
+const directionBank = [...directionQuestions, ...structuredQuestions, ...progressiveQuestions];
 
 export function assessmentTarget(state) {
   return Number(state.version) === ADAPTIVE_VERSION ? ADAPTIVE_TARGET : MAX_QUESTIONS;
@@ -287,6 +289,9 @@ export function nextAdaptiveQuestion(state) {
     return selectStructuredQuestion(state, progressiveQuestions, structuredQuestions, getQuestion, scoringKeywords);
   }
   const signals = collectSignals(state.answers);
+  if (state.questionSet === DIRECTION_QUESTION_SET) {
+    return selectDirectionQuestion(state, directionBank, getQuestion, signals, scoringKeywords);
+  }
   return state.questionSet === PROGRESSIVE_QUESTION_SET
     ? selectProgressiveQuestion(state, progressiveQuestions, getQuestion, signals, scoringKeywords)
     : selectAdaptiveQuestion(state.answers, getQuestion, signals, state.lifeStage);
@@ -323,6 +328,7 @@ function addScores(target, source) {
 
 export function collectSignals(answers) {
   const signals = { fields: {}, tags: {} };
+  const direction = directionAssessment(answers);
 
   for (const answer of answers) {
     const question = getQuestion(answer.question_id);
@@ -330,6 +336,13 @@ export function collectSignals(answers) {
     const selected = answer.option_ids ?? [answer.option_id];
     const options = question.options.filter(({ id }) => selected.includes(id));
     const keywords = scoringKeywords(answer);
+    if (direction && answer.custom_answer) {
+      const fields = reflectionDirectionFields(answer.custom_answer);
+      for (const field of fields) addScores(signals.fields, { [field]: 0.6 / fields.length });
+    }
+    if (direction && question.directionField && answer.option_id === 'none') {
+      addScores(signals.fields, { [question.directionField]: -1.25 });
+    }
     for (const tag of keywords) {
       const weight = question.everyday ? 0.7 / keywords.length : question.type ? 0.7 : 1;
       addScores(signals.tags, { [tag]: weight });
@@ -337,6 +350,10 @@ export function collectSignals(answers) {
     for (const option of options) {
       for (const [tag, weight] of Object.entries(option.weights || {})) {
         addScores(signals.tags, { [tag]: weight / options.length });
+      }
+      if (question.directionField && option.fieldWeights) {
+        signals.activities ??= {};
+        addScores(signals.activities, option.weights);
       }
       for (const [field, weight] of Object.entries(option.fieldWeights || {})) {
         addScores(signals.fields, { [field]: weight / options.length });
@@ -351,6 +368,10 @@ export function collectSignals(answers) {
   }
 
   return signals;
+}
+
+function directionAssessment(answers) {
+  return answers[0]?.question_id.startsWith('direction-') ?? false;
 }
 
 const CHINESE_SIGNALS = [
@@ -449,11 +470,15 @@ function isInterdisciplinary(question) {
 
 function traitScores(signals) {
   const tag = (name) => signals.tags[name] || 0;
+  const activity = (name) => signals.activities?.[name] || 0;
   const raw = {
-    analytics: tag('analytics') + tag('statistics') + tag('research'),
-    creativity: tag('creativity') + tag('visual-design') + tag('storytelling'),
-    people: tag('people') + tag('communication') + tag('empathy'),
-    structure: tag('structure') + tag('quality') + tag('organization') + tag('operations'),
+    analytics: tag('analytics') + tag('statistics') + tag('research') +
+      activity('financial-modeling') + activity('investigation') + activity('technical-drawing'),
+    creativity: tag('creativity') + tag('visual-design') + tag('storytelling') +
+      activity('spatial-design') + activity('prototyping'),
+    people: tag('people') + tag('communication') + tag('empathy') +
+      activity('education') + activity('health-education') + activity('active-listening'),
+    structure: tag('structure') + tag('quality') + tag('organization') + tag('operations') + activity('testing'),
     autonomy: tag('autonomy') + tag('independence') + tag('experimentation'),
   };
   const max = Math.max(1, ...Object.values(raw));
@@ -464,31 +489,71 @@ function roleTags(role) {
   return Array.isArray(role.tags) ? role.tags.map((tag) => String(tag).toLowerCase()) : [];
 }
 
+const catalogTaskPatterns = {
+  coding: /\b(?:programming|software development|application development|code review)\b/i,
+  testing: /\b(?:automated testing|software testing|unit tests?|test cases)\b/i,
+  'financial-modeling': /\b(?:financial (?:modeling|modelling|forecasts?)|budget (?:modeling|modelling|forecasting))\b/i,
+  finance: /\b(?:financial (?:planning|analysis|reports?|results)|investment analysis|corporate finance)\b/i,
+  'spatial-design': /\b(?:spatial planning|floor plans?|architectural design|building information model\w*|designs (?:buildings|outdoor spaces))\b/i,
+  'technical-drawing': /\b(?:engineering drawings?|technical drawings?|architectural design|architectural drawings?|bim|building information model\w*)\b/i,
+  'instructional-design': /\b(?:instructional design|lesson planning|curriculum design|learning design)\b/i,
+  'legal-research': /\b(?:legal research|case law|litigation research|statutory research)\b/i,
+  'health-education': /\b(?:health educat\w*|patient education|health literacy)\b/i,
+};
+
+export function roleEvidenceTags(role) {
+  const skills = role.market_pulse?.key_skills ?? [];
+  const tasks = [role.title, role.summary, ...(role.market_pulse?.specializations ?? []), ...skills].join(' ');
+  const detailed = Object.entries(catalogTaskPatterns).filter(([, pattern]) => pattern.test(tasks)).map(([tag]) => tag);
+  return [...new Set([...roleTags(role), ...detailed, ...skills.map((skill) =>
+    skill.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))])].filter(Boolean);
+}
+
 function roleField(role) {
   return role.market_pulse?.career_field || role.market_pulse?.careerField || 'Other';
 }
 
-function roleScore(role, signals, adaptive) {
-  const tags = roleTags(role);
-  const tagScore = tags.reduce((total, tag) => total + (signals.tags[tag] || 0), 0);
-  const field = roleField(role);
-  const fieldScore = Object.entries(signals.fields).reduce((total, [signal, weight]) => {
+function fieldAlignment(field, signals) {
+  return Math.max(0, Object.entries(signals.fields).reduce((total, [signal, weight]) => {
     const matches = signal === field || FIELD_ALIASES[signal]?.includes(field);
     return total + (matches ? weight : 0);
-  }, 0);
+  }, 0));
+}
+
+function roleScore(role, tags, signals, adaptive, tagFrequency, catalogSize) {
+  const fieldScore = fieldAlignment(roleField(role), signals);
+  if (tagFrequency) {
+    const taskScore = tags.reduce((total, tag) => {
+      const frequency = tagFrequency.get(tag);
+      const specificity = 1 + Math.min(2.5, Math.log((catalogSize + 1) / (frequency + 1)));
+      return total + Math.sqrt(Math.max(0, signals.tags[tag] ?? 0)) * specificity;
+    }, 0) / Math.sqrt(Math.max(1, tags.length));
+    const directWork = tags.reduce((total, tag) => total + (signals.activities?.[tag] ?? 0), 0);
+    return taskScore + 3 * Math.sqrt(fieldScore) + (fieldScore > 0 ? 2.2 : 0.6) * directWork;
+  }
+  const tagScore = tags.reduce((total, tag) => total + (signals.tags[tag] || 0), 0);
   // Explicit field choices guide ranking while tag overlap keeps adjacent roles viable.
   if (!adaptive) return 1 + tagScore + fieldScore * 8;
   return 1 + tagScore / Math.sqrt(Math.max(1, tags.length)) + Math.sqrt(fieldScore) * 2;
 }
 
-function reasonForRole(role, signals, language) {
-  const matched = roleTags(role)
+function reasonForRole(role, signals, language, direction) {
+  const matched = (direction ? roleEvidenceTags(role) : roleTags(role))
     .map((tag) => ({ tag, score: signals.tags[tag] || 0 }))
     .filter(({ score }) => score > 0)
     .sort((left, right) => right.score - left.score)
     .slice(0, 3)
     .map(({ tag }) => tag.replaceAll('-', ' '));
   const field = roleField(role);
+  if (direction) {
+    const aligned = fieldAlignment(field, signals) > 0;
+    if (!aligned && !matched.length) {
+      return language === 'zh-CN' ? '现有回答中与此职业直接相关的线索有限，可以把它作为探索选项。'
+        : 'The answers offer limited direct evidence for this role. Treat it as an option to explore.';
+    }
+    if (!matched.length) return language === 'zh-CN' ? '你选择了此领域的活动，可以进一步了解该职业的具体任务。'
+      : 'You selected activities in this field. Explore the tasks specific to this role.';
+  }
   if (language === 'zh-CN') {
     const evidence = matched.length ? `你的回答中提到的相关方向（${matched.join('、')}）` : '你的总体偏好';
     return `此职业与${evidence}相符${signals.fields[field] ? `，也与你对 ${field} 的兴趣有关` : ''}。`;
@@ -497,14 +562,22 @@ function reasonForRole(role, signals, language) {
   return `This fits your signals around ${evidence}${signals.fields[field] ? ` and your interest in ${field}` : ''}.`;
 }
 
-function percent(score, scores) {
+function percent(score, scores, direction = false) {
+  if (direction && score === 0) return 0;
   const max = Math.max(...scores, 1);
   return Math.max(1, Math.round((score / max) * 100));
 }
 
-function recommendations(roles, signals, language, adaptive) {
+function recommendations(roles, signals, language, adaptive, direction) {
+  const catalogTags = roles.map((role) => direction ? roleEvidenceTags(role) : roleTags(role));
+  const tagFrequency = direction ? new Map() : undefined;
+  if (tagFrequency) {
+    for (const tags of catalogTags) {
+      for (const tag of tags) tagFrequency.set(tag, (tagFrequency.get(tag) ?? 0) + 1);
+    }
+  }
   const scored = roles
-    .map((role) => ({ role, score: roleScore(role, signals, adaptive) }))
+    .map((role, i) => ({ role, score: roleScore(role, catalogTags[i], signals, adaptive, tagFrequency, roles.length) }))
     .sort((left, right) => right.score - left.score || left.role.id - right.role.id);
   const scores = scored.map(({ score }) => score);
 
@@ -521,35 +594,42 @@ function recommendations(roles, signals, language, adaptive) {
       const scoresForDirection = adaptive ? value.scores.slice(0, 3) : value.scores;
       const score = scoresForDirection.reduce((total, item) => total + item, 0) / scoresForDirection.length;
       return {
-      name,
+        name: direction && language === 'zh-CN'
+          ? value.roles[0].market_pulse?.translations?.[language]?.career_field ?? name : name,
       score,
       score_basis: 'relative_to_top_direction',
-      reason: directionReason(name, value.roles, signals, language),
+        reason: directionReason(name, direction ? value.roles.slice(0, 3) : value.roles, signals, language, direction),
       };
     })
     .sort((left, right) => right.score - left.score)
     .slice(0, 3)
-    .map(({ score, ...direction }, index, ranked) => ({ ...direction, match_percent: percent(score, [ranked[0].score]) }));
+    .map(({ score, ...entry }, index, ranked) => ({ ...entry, match_percent: percent(score, [ranked[0].score], direction) }));
 
   const specializationMap = new Map();
-  for (const { role, score } of scored) {
+  for (const [rank, { role, score }] of scored.entries()) {
     const specializations = role.market_pulse?.specializations || [];
-    for (const name of specializations) {
-      const current = specializationMap.get(name) || { score: 0, role: role.title };
-      current.score = Math.max(current.score, score);
-      specializationMap.set(name, current);
+    const translation = direction && language === 'zh-CN' ? role.market_pulse?.translations?.[language] : undefined;
+    for (const [index, name] of specializations.entries()) {
+      // Roles are already ranked by raw score, so the first is the strongest source.
+      if (!specializationMap.has(name)) specializationMap.set(name, {
+        score, rank, role: translation?.title ?? role.title, label: translation?.specializations?.[index] ?? name,
+      });
     }
   }
   const specializations = [...specializationMap.entries()]
-    .map(([name, value]) => ({
-      name,
-      match_percent: percent(value.score, scores),
+    .sort(([leftName, left], [rightName, right]) => right.score - left.score ||
+      (direction && left.rank - right.rank) || leftName.localeCompare(rightName))
+    .slice(0, 5)
+    .map(([, value]) => ({
+      name: value.label,
+      match_percent: percent(value.score, scores, direction),
       score_basis: 'relative_to_top_profession',
-      reason: language === 'zh-CN' ? `此专业方向与你匹配度最高的职业之一（${value.role}）相关。`
-        : `This specialization connects to your strongest matching profession, ${value.role}.`,
-    }))
-    .sort((left, right) => right.match_percent - left.match_percent || left.name.localeCompare(right.name))
-    .slice(0, 5);
+      reason: direction
+        ? (language === 'zh-CN' ? `职业目录将此专业方向与${value.role}关联。`
+          : `The catalog lists this specialization under ${value.role}.`)
+        : (language === 'zh-CN' ? `此专业方向与你匹配度最高的职业之一（${value.role}）相关。`
+          : `This specialization connects to your strongest matching profession, ${value.role}.`),
+    }));
 
   const shortlist = scored.slice(0, 5);
   if (adaptive && shortlist.length === 5 && new Set(shortlist.map(({ role }) => roleField(role))).size < 2) {
@@ -565,19 +645,19 @@ function recommendations(roles, signals, language, adaptive) {
     summary: role.summary,
     niche_pivot_friendly: role.niche_pivot_friendly,
     market_pulse: role.market_pulse,
-    match_percent: percent(score, scores),
+    match_percent: percent(score, scores, direction),
     score_basis: 'relative_to_top_profession',
-    reason: reasonForRole(role, signals, language),
+    reason: reasonForRole(role, signals, language, direction),
   }));
 
   return { directions, specializations, professions };
 }
 
-function directionReason(field, roles, signals, language) {
+function directionReason(field, roles, signals, language, direction) {
   const matchedTags = new Map();
   for (const role of roles) {
-    for (const tag of roleTags(role)) {
-      if (signals.tags[tag]) matchedTags.set(tag, signals.tags[tag]);
+    for (const tag of direction ? roleEvidenceTags(role) : roleTags(role)) {
+      if (signals.tags[tag] > 0) matchedTags.set(tag, signals.tags[tag]);
     }
   }
   const evidence = [...matchedTags.entries()]
@@ -585,6 +665,12 @@ function directionReason(field, roles, signals, language) {
     .slice(0, 3)
     .map(([tag]) => tag.replaceAll('-', ' '));
   const reason = evidence.length ? evidence.join(', ') : 'your broad preferences';
+  if (direction && !evidence.length) {
+    if (fieldAlignment(field, signals) > 0) return language === 'zh-CN'
+      ? '你选择了此领域的活动。可以继续比较其中的职业。'
+      : 'You selected activities in this field. Compare the roles within it.';
+    return language === 'zh-CN' ? '你的回答中与此领域直接相关的线索有限。' : 'The answers offer limited direct evidence for this field.';
+  }
   if (language === 'zh-CN') {
     const preferences = evidence.length ? `相关方向（${evidence.join('、')}）` : '总体偏好';
     return `你的回答体现了${preferences}，与 ${field} 领域的职业相符。`;
@@ -597,7 +683,7 @@ export function evaluateAnswers(answers, roles, language = 'en') {
   const adaptive = answers.some(({ question_id }) => getQuestion(question_id)?.type);
   return {
     trait_scores: traitScores(signals),
-    recommendations: recommendations(roles, signals, language, adaptive),
+    recommendations: recommendations(roles, signals, language, adaptive, directionAssessment(answers)),
   };
 }
 

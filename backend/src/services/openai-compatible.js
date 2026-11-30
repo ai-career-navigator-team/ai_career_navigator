@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { isFreeOpenRouterModel, reserveArkSpend, reserveOpenRouterSpend } from './ai-usage.js';
+import { openRouterPricing } from './ai-config.js';
+import { reserveArkSpend, reserveOpenRouterSpend } from './ai-usage.js';
 
 export function openAiCompatibleProvider() {
   const baseUrl = process.env.AI_OPENAI_COMPATIBLE_BASE_URL?.trim();
@@ -20,14 +21,15 @@ export function arkProvider() {
 
 export function openRouterProvider(model) {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (!apiKey || !isFreeOpenRouterModel(model)) return undefined;
+  const pricing = openRouterPricing(model);
+  if (!apiKey || !pricing) return undefined;
   return chatCompletionsProvider({
     id: 'openrouter', apiKey, baseUrl: 'https://openrouter.ai/api/v1',
-    model,
+    model, pricing,
   });
 }
 
-function chatCompletionsProvider({ id, baseUrl, model, apiKey }) {
+function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
   if (!baseUrl || !model) return undefined;
 
   let endpoint;
@@ -42,16 +44,18 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey }) {
   const ark = id === 'ark';
   const openRouter = id === 'openrouter';
   endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/chat/completions';
+  const cacheScope = createHash('sha256').update(JSON.stringify([endpoint.href, apiKey,
+    ...(pricing ? Object.values(pricing).map(String) : [])])).digest('hex');
 
   return {
     id,
     model,
-    cacheScope: createHash('sha256').update(JSON.stringify([endpoint.href, apiKey])).digest('hex'),
+    cacheScope,
     ...(ark && { reserveSpend: (request) => reserveArkSpend(model, request) }),
     ...(openRouter && {
-      cooldownKey: 'openrouter:' + model,
+      cooldownKey: 'openrouter:' + model + ':' + cacheScope,
       attemptLimit: 1,
-      reserveSpend: (request, headroom) => reserveOpenRouterSpend(model, request, undefined, headroom),
+      reserveSpend: (request) => reserveOpenRouterSpend(model, request, undefined, 0, pricing),
     }),
     async generate({ contents, systemInstruction, schema, maxOutputTokens, signal }) {
       const response = await fetch(endpoint, {
@@ -67,7 +71,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey }) {
           ...(openRouter && {
             provider: {
               require_parameters: true, allow_fallbacks: false,
-              max_price: { prompt: 0, completion: 0, request: 0 },
+              max_price: { prompt: Number(pricing.inputRate) / 1_000_000, completion: Number(pricing.outputRate) / 1_000_000, request: 0 },
             },
             reasoning: { enabled: false },
           }),
@@ -94,18 +98,21 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey }) {
           retryAfter: response.headers.get('retry-after'),
         });
       }
-      const { choices, usage, error } = await response.json();
-      if (openRouter && error) {
-        throw Object.assign(new Error('OpenRouter request failed'), {
-          status: error.code,
-          retryAfter: response.headers.get('retry-after'),
+      const result = await response.json();
+      const { choices, usage, error } = result ?? {};
+      const choice = choices?.[0];
+      const blocked = choice?.finish_reason === 'content_filter' || Boolean(choice?.message?.refusal);
+      if (error || blocked) {
+        throw Object.assign(new Error('Chat completion was rejected'), {
+          status: blocked ? 403 : Number(error?.code) || Number(error?.status) || undefined,
+          retryAfter: response.headers.get('retry-after'), usage,
         });
       }
-      const unexpectedCharge = openRouter && Number(usage?.cost) > 0;
-      const text = unexpectedCharge || choices?.[0]?.finish_reason === 'length'
-        ? undefined
-        : choices?.[0]?.message?.content;
-      return ark || openRouter ? { text, usage } : text;
+      if (openRouter && model.endsWith(':free') && Number(usage?.cost) > 0) {
+        throw Object.assign(new Error('OpenRouter free request reported a charge'), { usage });
+      }
+      const text = !choice?.finish_reason || choice.finish_reason === 'stop' ? choice?.message?.content : undefined;
+      return { text, usage };
     },
   };
 }

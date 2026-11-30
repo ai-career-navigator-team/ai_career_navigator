@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import pool from '../db/pool.js';
-import { openRouterDailyLimit } from './ai-config.js';
+import { localUnlimitedAi, openRouterDailyLimit, openRouterPricing } from './ai-config.js';
+
+export { OPENROUTER_DEFAULT_MODEL, OPENROUTER_FALLBACK_MODEL } from './ai-config.js';
 
 function configuredInteger(name) {
   const raw = process.env[name]?.trim();
@@ -18,38 +20,39 @@ export function reserveArkSpend(model, request, database = pool) {
   });
 }
 
-export const OPENROUTER_DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
-export const OPENROUTER_FALLBACK_MODEL = 'baidu/ernie-5.5-flash-preview:free';
-
-export function isFreeOpenRouterModel(model) {
-  return typeof model === 'string' && /^[\w.-]+\/[\w.-]+:free$/.test(model);
-}
-
-export function reserveOpenRouterSpend(model, request, database = pool, headroom = 0) {
-  const limit = openRouterDailyLimit();
-  if (!limit || !isFreeOpenRouterModel(model)) return { reason: 'spending_limit' };
-  if (limit <= headroom) return { reason: 'provider_daily_limit' };
+export function reserveOpenRouterSpend(model, request, database = pool, headroom = 0, pricing = openRouterPricing(model)) {
+  if (!pricing) return { reason: 'spending_limit' };
+  if (localUnlimitedAi()) {
+    // The attempt ledger records every local request. The production counter has a 0–50 constraint.
+    return reserveSpend({ model, request, database, pricing, daily: 'openrouter_ai_daily_usage',
+      attempts: 'openrouter_ai_attempts', openRouter: true });
+  }
+  const requestLimit = openRouterDailyLimit();
+  if (!requestLimit) return { reason: 'spending_limit' };
+  if (requestLimit <= headroom) return { reason: 'provider_daily_limit' };
   return reserveSpend({
-    model, request, database, prefix: 'OPENROUTER', daily: 'openrouter_ai_daily_usage',
-    attempts: 'openrouter_ai_attempts', requestLimit: limit - headroom,
+    model, request, database, pricing, daily: 'openrouter_ai_daily_usage',
+    attempts: 'openrouter_ai_attempts', requestLimit: requestLimit - headroom, openRouter: true,
   });
 }
 
-async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit }) {
-  const limit = requestLimit ? null : configuredInteger(prefix + '_DAILY_SPEND_LIMIT_MICROS');
-  const { inputRate, outputRate } = requestLimit ? { inputRate: 0n, outputRate: 0n } : {
+async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit, pricing, openRouter = false }) {
+  const bypass = localUnlimitedAi();
+  const { inputRate, outputRate, limit: configuredLimit } = pricing ?? {
+    limit: configuredInteger(prefix + '_DAILY_SPEND_LIMIT_MICROS'),
     inputRate: configuredInteger(prefix + '_INPUT_COST_MICROS_PER_MILLION'),
     outputRate: configuredInteger(prefix + '_OUTPUT_COST_MICROS_PER_MILLION'),
   };
+  const limit = bypass ? null : configuredLimit;
   if (limit === 0n) return { reason: 'spending_limit' };
-  if ([limit, inputRate, outputRate].includes(undefined) ||
+  if (limit === undefined || (!bypass && [inputRate, outputRate].includes(undefined)) ||
       (limit !== null && (inputRate === null || outputRate === null))) {
     return { reason: 'spending_limit_unavailable' };
   }
 
   // Byte length plus message overhead conservatively estimates input tokens.
   const estimatedInput = Buffer.byteLength(JSON.stringify(request), 'utf8') + 256;
-  const priced = inputRate !== null && outputRate !== null;
+  const priced = typeof inputRate === 'bigint' && typeof outputRate === 'bigint';
   const reserved = priced ? tokenCost(estimatedInput, request.maxOutputTokens, inputRate, outputRate) : 0n;
   const id = randomUUID();
   const requestColumn = requestLimit ? ', request_count' : '';
@@ -70,13 +73,22 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
      SELECT $1, usage_date, $4, $2 FROM budget`,
     [id, reserved, limit, model, ...(requestLimit ? [requestLimit] : [])],
   );
-  if (!result.rowCount) return { reason: requestLimit ? 'provider_daily_limit' : 'spending_limit' };
+  if (!result.rowCount) {
+    if (!requestLimit || (limit !== null && reserved > limit)) return { reason: 'spending_limit' };
+    if (limit === null) return { reason: 'provider_daily_limit' };
+    const { rows: [usage] } = await database.query(
+      `SELECT request_count FROM ${daily} WHERE usage_date = (clock_timestamp() AT TIME ZONE 'UTC')::date`,
+    );
+    return { reason: usage?.request_count >= requestLimit ? 'provider_daily_limit' : 'spending_limit' };
+  }
 
   return {
+    reservedCostMicros: reserved,
     async cancel() {
       await database.query(
         `WITH canceled AS (
-           DELETE FROM ${attempts} WHERE id = $1 AND prompt_tokens IS NULL RETURNING usage_date, reserved_cost_micros
+           DELETE FROM ${attempts} WHERE id = $1 AND prompt_tokens IS NULL AND actual_cost_micros IS NULL
+           RETURNING usage_date, reserved_cost_micros
          )
          UPDATE ${daily} AS daily
          SET accounted_cost_micros = daily.accounted_cost_micros - canceled.reserved_cost_micros
@@ -87,23 +99,26 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
     },
     async settle(usage) {
       const { prompt_tokens: input, completion_tokens: output } = usage ?? {};
-      if (![input, output].every((value) => Number.isSafeInteger(value) && value >= 0)) return;
-      const cost = usage.cost;
+      const hasTokens = [input, output].every((value) => Number.isSafeInteger(value) && value >= 0);
+      const cost = usage?.cost;
       const billedMicros = Math.ceil(cost * 1_000_000);
-      const actual = requestLimit && typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(billedMicros)
-        ? billedMicros
-        : priced ? tokenCost(input, output, inputRate, outputRate) : null;
+      const hasCost = openRouter && typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(billedMicros);
+      const actual = hasCost ? BigInt(billedMicros) : !openRouter && priced && hasTokens
+        ? tokenCost(input, output, inputRate, outputRate) : null;
+      if (!hasTokens && !hasCost) return;
+      // Retain the reservation when OpenRouter omits its bill. Token counts alone cannot confirm its price.
       await database.query(
         `WITH settled AS (
            UPDATE ${attempts}
            SET prompt_tokens = $2, completion_tokens = $3, actual_cost_micros = $4
-           WHERE id = $1 AND prompt_tokens IS NULL RETURNING usage_date, reserved_cost_micros
+           WHERE id = $1 AND prompt_tokens IS NULL AND actual_cost_micros IS NULL RETURNING usage_date, reserved_cost_micros
          )
          UPDATE ${daily} AS daily
-         SET accounted_cost_micros = daily.accounted_cost_micros + COALESCE($4, 0) - settled.reserved_cost_micros
+         SET accounted_cost_micros = daily.accounted_cost_micros + COALESCE($4, settled.reserved_cost_micros) - settled.reserved_cost_micros
          FROM settled WHERE daily.usage_date = settled.usage_date`,
-        [id, input, output, actual],
+        [id, hasTokens ? input : null, hasTokens ? output : null, hasCost ? billedMicros : actual],
       );
+      return bypass || actual === null || actual <= reserved;
     },
   };
 }

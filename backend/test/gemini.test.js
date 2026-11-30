@@ -225,10 +225,13 @@ test('Gemini caches duplicate profiles and applies request frequency limits', as
 test('Gemini coalesces concurrent requests for the same assessment', async () => {
   let calls = 0;
   let resolveResponse;
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
   setGeminiClientForTests({
     models: {
       generateContent() {
         calls += 1;
+        notifyStarted();
         return new Promise((resolve) => {
           resolveResponse = () => resolve({ text: JSON.stringify(validResponse) });
         });
@@ -238,7 +241,7 @@ test('Gemini coalesces concurrent requests for the same assessment', async () =>
 
   const first = enrichRecommendations(context);
   const second = enrichRecommendations(context);
-  await Promise.resolve();
+  await started;
   assert.equal(calls, 1);
 
   resolveResponse();
@@ -246,6 +249,13 @@ test('Gemini coalesces concurrent requests for the same assessment', async () =>
   assert.equal(firstResult.status, 'ai');
   assert.equal(secondResult.status, 'ai');
   assert.deepEqual(firstResult, secondResult);
+});
+
+test('Gemini rejects a valid-looking JSON object if generation was truncated', async () => {
+  setGeminiClientForTests({ models: { generateContent() {
+    return { text: JSON.stringify(validResponse), candidates: [{ finishReason: 'MAX_TOKENS' }] };
+  } } });
+  assert.equal((await enrichRecommendations({ ...context, maxAttempts: 1 })).reason, 'invalid_response');
 });
 
 test('daily allowance is reserved only for uncached model requests', async () => {

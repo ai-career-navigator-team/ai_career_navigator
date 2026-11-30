@@ -8,7 +8,7 @@ export default function createCareerMatchRouter(database) {
 
   router.get('/', async (request, response, next) => {
     try {
-      return response.json(await getCareerMatch(database, request.auth.userId));
+      return response.set('Cache-Control', 'private, no-store').json(await getCareerMatch(database, request.auth.userId));
     } catch (error) {
       return next(error);
     }
@@ -18,8 +18,7 @@ export default function createCareerMatchRouter(database) {
     try {
       const body = request.body === undefined ? {} : request.body;
       const match = await refreshCareerMatch(database, request.auth.userId, body);
-      if (match.resume_guidance) response.set('Cache-Control', 'private, no-store');
-      return response.json(match);
+      return response.set('Cache-Control', 'private, no-store').json(match);
     } catch (error) {
       return next(error);
     }

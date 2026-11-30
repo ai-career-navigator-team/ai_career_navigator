@@ -89,6 +89,79 @@ test('a timeout aborts a provider and returns deterministic fallback within the 
   assert.equal(signal.aborted, true);
 });
 
+test('malformed and schema-invalid output use at most three attempts and a valid backup can respond', async () => {
+  const calls = [];
+  setAiProvidersForTests([
+    { id: 'first', generate() { calls.push('first'); return '{"answer":'; } },
+    { id: 'second', generate() { calls.push('second'); return '{"answer":"blocked","extra":true}'; } },
+    { id: 'third', generate() { calls.push('third'); return '{"answer":"你好"}'; } },
+    { id: 'unreachable', generate() { calls.push('unexpected'); return '{"answer":"unexpected"}'; } },
+  ]);
+  const stricter = { ...request, schema: { ...schema, additionalProperties: false }, cache: false, maxAttempts: 200 };
+  assert.equal((await generateAssessmentJson(stricter)).answer, '你好');
+  assert.deepEqual(calls, ['first', 'second', 'third']);
+});
+
+test('permanent errors do not call the backup and a 503 cooldown applies immediately', async () => {
+  let backup = 0;
+  let primary = 0;
+  let status = 403;
+  setAiProvidersForTests([
+    { id: 'first', generate() {
+      primary += 1;
+      throw Object.assign(new Error('HTTP error'), { status, retryAfter: '0.1' });
+    } },
+    { id: 'second', generate() { backup += 1; return '{"answer":"English backup"}'; } },
+  ]);
+  assert.equal((await generateAssessmentJson({ ...request, cache: false })).reason, 'unavailable');
+  assert.equal(backup, 0);
+  status = 503;
+  const result = await generateAssessmentJson({ ...request, cache: false, waitForSlot: true });
+  assert.equal(result.provider, 'second');
+  assert.equal(primary, 2);
+  assert.equal(backup, 1);
+});
+
+test('an expired quota reservation never sends a request and eventually releases provider spend', async () => {
+  let allowAccount;
+  let markStarted;
+  let releaseSpend;
+  let calls = 0;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const released = new Promise(resolve => { releaseSpend = resolve; });
+  setAiProvidersForTests([{ id: 'slow-reservation', generate() { calls += 1; },
+    reserveSpend() { return { async cancel() { releaseSpend(); } }; },
+  }]);
+  const pending = generateAssessmentJson({ ...request, taskTimeoutMs: 80, cache: false,
+    beforeRequest() { markStarted(); return new Promise(resolve => { allowAccount = resolve; }); },
+  });
+  await started;
+  assert.deepEqual(await pending, { status: 'fallback', reason: 'timeout' });
+  allowAccount(true);
+  await released;
+  assert.equal(calls, 0);
+});
+
+test('request-scoped guidance does not join or read the persisted-result cache', async (t) => {
+  const prior = process.env.AI_MIN_REQUEST_INTERVAL_MS;
+  process.env.AI_MIN_REQUEST_INTERVAL_MS = '0';
+  t.after(() => {
+    if (prior === undefined) delete process.env.AI_MIN_REQUEST_INTERVAL_MS;
+    else process.env.AI_MIN_REQUEST_INTERVAL_MS = prior;
+  });
+  let calls = 0;
+  setAiProvidersForTests([{ id: 'fixture', generate() { return JSON.stringify({ answer: String(++calls) }); } }]);
+  const [cached, transient, duplicate] = await Promise.all([
+    generateAssessmentJson(request), generateAssessmentJson({ ...request, cacheResult: false }),
+    generateAssessmentJson({ ...request, cacheResult: false }),
+  ]);
+  assert.equal(cached.answer, '1');
+  assert.equal(transient.answer, '2');
+  assert.deepEqual(duplicate, transient);
+  assert.equal((await generateAssessmentJson(request)).cached, true);
+  assert.equal((await generateAssessmentJson({ ...request, cacheResult: false })).answer, '3');
+});
+
 test('a follow-up waits for process spacing and reserves a new attempt', async (t) => {
   let reservations = 0;
   setAiProvidersForTests([{ id: 'primary', async generate() { return '{"answer":"ok"}'; } }]);

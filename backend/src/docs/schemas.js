@@ -81,7 +81,7 @@ const career = {
 const range = object({ min: integer, max: integer });
 const score = { ...integer, minimum: 0, maximum: 100 };
 const matchFields = {
-  match_percent: { ...score, minimum: 1, description: 'Relative score normalized to the top result. Interpret it as a ranking score.' },
+  match_percent: { ...score, description: 'Score relative to the top result. Zero indicates no positive ranking evidence.' },
   reason: string,
 };
 const provider = choices('gemini', 'ollama', 'openai-compatible', 'ark', 'openrouter');
@@ -512,6 +512,7 @@ export const schemas = {
   AiPersonalization: object({
     status: choices('ai'),
     provider,
+    model: string,
     cached: bool,
     overview: string,
     ...guidance,
