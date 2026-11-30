@@ -1,6 +1,218 @@
 # AI Career Navigator
 
-AI-powered career guidance project.
+**English** · [简体中文](README.zh-CN.md)
+
+AI Career Navigator helps students and career explorers connect their interests and experience to occupational options, then decide what to learn or practise next. It supports English and Simplified Chinese and keeps assessment results, learning progress, and other saved work in one account.
+
+[Demo Video](#demo-video) · [Features](#features) · [Technology and architecture](#technology-and-architecture) · [AI workflow](#ai-workflow) · [Judge installation](#local-installation-for-competition-judges) · [Testing](#testing) · [Reference](#reference)
+
+## Demo Video
+
+Watch the 11-minute project demonstration for a walkthrough of AI Career Navigator and its career guidance workflows.
+
+**[Watch the demo on GitHub Release v1.0.0](https://github.com/jeren001/ai_career_navigator/releases/tag/v1.0.0)**
+
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| Career Test and Career Match | Complete the 25-question adaptive Career Test, explore roles from the career catalog, and review recommendations grounded in your answers. |
+| My Skills and My Roadmap | Record self-assessed skills and practical results, compare them with role requirements, and track milestones in a learning plan. |
+| Learning Hub and Practical Challenges | Find resources by skill or profession, save learning progress, and submit practice work for feedback. |
+| Interview Simulator | Practise interview questions, answer follow-ups, and review evidence-based evaluations and session history. |
+| Job and Internship Finder | Explore opportunities, save postings and track applications, and request guidance based on a job description. |
+| My Resume | Create, edit, and import résumés, review analysis, and translate selected text with explicit consent. |
+| AI Assistant | Discuss career decisions using selected context and return to saved conversations. |
+| Profile and account settings | Manage your profile, language, and account security. Email verification and password recovery require a configured mail service. |
+
+## Technology and architecture
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React, React Router, Vite, Tailwind CSS and project styles |
+| Backend | Node.js, Express, OpenAPI and Swagger UI |
+| Data | PostgreSQL via `pg`, SQL migrations, and a seeded career catalog |
+| AI | Groq `openai/gpt-oss-20b` as primary, Gemini as backup, and Ajv for JSON Schema validation |
+
+```mermaid
+flowchart LR
+    Browser["Browser · React and Vite"]
+    API["Express API · Authentication and workflows"]
+    DB[("PostgreSQL · Catalog, records and quotas")]
+    AI["AI service · Quotas, routing and validation"]
+    Groq["Groq · Primary"]
+    Gemini["Gemini · Backup"]
+
+    Browser <-->|HTTP JSON| API
+    API <-->|Read and save| DB
+    API <-->|Generate and validate| AI
+    AI <-->|Reserve quota| DB
+    AI -->|Primary request| Groq
+    AI -->|When fallback is allowed| Gemini
+```
+
+## AI workflow
+
+1. **Build the request.** The API uses the evidence relevant to the action, such as Career Test answers, catalog requirements, or interview excerpts. Features that use a saved résumé require explicit consent.
+2. **Check quotas and route the request.** The backend uses Groq first. Gemini can take over when the reason and the remaining attempt budget allow it.
+3. **Validate and save.** The backend checks the returned JSON against its schema and applies feature-specific checks, such as validating role slugs and evidence citations. It saves results for workflows that have a history, including Career Test, Career Match, and interview evaluations.
+4. **Report the outcome.** Career Test can still return rule-based rankings when AI is unavailable. The API reports the ranking source in `personalization.ranking_source`. AI-only actions can report that generation is unavailable.
+
+| Default limit | Scope |
+| --- | --- |
+| 30 actions per day | Each registered account |
+| 1 AI-enabled Career Test per day | Each guest identity, with up to 2 attempts per enabled AI stage |
+| 900 Groq and 100 Gemini requests per UTC day | Separate shared quotas that count retries, with 90 Groq and 10 Gemini requests reserved for priority actions |
+| 8,000 tokens per rolling minute | Groq reservation budget |
+
+Career Test, Career Match refresh, and final interview grading can use the reserved capacity. Viewing saved results does not use AI quota. Keep keys in the backend environment. Provider limits and deployment variables are documented in the [deployment guide](docs/DEPLOYMENT.md#ai-budgets).
+
+## Local installation for competition judges
+
+This setup uses a fresh clone, a separate PostgreSQL cluster, and loopback-only web servers. It needs no cloud services or AI credentials.
+
+### 1. Prerequisites
+
+- Linux with Bash. Windows judges can use WSL2 with a Linux distribution and run all commands inside it. The verification below was performed on Linux.
+- Git, curl, Node.js and npm. Use Node.js 22.12 or newer supported by Vite. The verified versions were Node.js 26.8.1 and npm 11.19.0.
+- PostgreSQL server and client tools, including `initdb`, `pg_ctl`, `createdb`, and `psql`. PostgreSQL 18.6 was verified. Run the database commands as your normal OS user.
+- For résumé imports, install Python 3 and Poppler’s `pdftotext`. For profile photo uploads, install ImageMagick 7 with the `magick` command. ImageMagick 6’s `convert` command does not satisfy this requirement.
+
+Run these commands to check the required tools. On Debian-based systems, if `psql` is available but `initdb` is missing from your PATH, install the server package and run `export PATH="$(pg_config --bindir):$PATH"` when `pg_config` points to the installed server version.
+
+```bash
+node --version
+npm --version
+psql --version
+command -v git curl initdb pg_ctl createdb
+# Optional upload features
+command -v python3 pdftotext magick
+```
+
+### 2. Clone and install dependencies
+
+Run in a Bash terminal. Keep it open for the database and backend commands.
+
+```bash
+JUDGE_ROOT="$(mktemp -d /tmp/career-judge.XXXXXX)"
+git clone --branch main --single-branch \
+  https://github.com/jeren001/ai_career_navigator.git "$JUDGE_ROOT/app"
+cd "$JUDGE_ROOT/app"
+pwd
+git rev-parse HEAD
+npm --prefix backend ci --no-audit --no-fund
+npm --prefix frontend ci --no-audit --no-fund
+```
+
+### 3. Initialize the isolated database and configure the backend
+
+Run from the root of the new clone in the same terminal. This creates a private Unix socket and does not start a PostgreSQL TCP listener. Your existing database can stay running.
+
+```bash
+JUDGE_PG="$(mktemp -d /tmp/career-judge-pg.XXXXXX)"
+initdb -D "$JUDGE_PG/data" --auth-local=trust \
+  --auth-host=scram-sha-256 --no-locale -E UTF8
+pg_ctl -D "$JUDGE_PG/data" -l "$JUDGE_PG/postgres.log" \
+  -o "-h '' -k $JUDGE_PG -p 55478" -w start
+createdb -h "$JUDGE_PG" -p 55478 career_judge
+
+export DATABASE_URL="postgresql://$(id -un)@localhost:55478/career_judge?host=$JUDGE_PG"
+export DOTENV_CONFIG_PATH=/dev/null NODE_ENV=development HOST=127.0.0.1 PORT=13000
+export AI_PRIMARY_PROVIDER=groq AI_SECONDARY_PROVIDER=gemini AI_LOCAL_UNLIMITED=false
+export CORS_ALLOWED_ORIGINS=http://127.0.0.1:15173
+export AUTH_TOKEN_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+unset GROQ_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY ARK_API_KEY OLLAMA_MODEL \
+  AI_OPENAI_COMPATIBLE_BASE_URL AI_OPENAI_COMPATIBLE_API_KEY ACCOUNT_EMAIL_PROVIDER RESEND_API_KEY
+export RUN_OPENROUTER_LIVE_TEST=0 RUN_ARK_LIVE_TEST=0
+
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+  -f backend/database/schema.sql \
+  -f backend/database/seed.sql \
+  -f backend/database/seed-expansion.sql
+npm --prefix backend run migrate
+psql "$DATABASE_URL" -X -At -c \
+  "SELECT current_database(), (SELECT count(*) FROM schema_migrations), (SELECT count(*) FROM career_roles WHERE is_active)"
+```
+
+The verified output was `career_judge|29|341`. The two migrations starting with `008` have different filenames and both run. Run the schema and seed files only on this fresh database. If you rerun setup in the same database, use only `npm --prefix backend run migrate` to apply pending migrations. Keep the generated signing secret private and retain it if you restart the backend in this shell.
+
+### 4. Start and check the application
+
+Start the backend in the first terminal.
+
+```bash
+npm --prefix backend start
+```
+
+Open a second Bash terminal. Substitute the absolute clone path printed by `pwd` in step 2.
+
+```bash
+cd /tmp/career-judge.REPLACE_ME/app
+export VITE_API_BASE_URL=http://127.0.0.1:13000
+npm --prefix frontend run build
+npm --prefix frontend run preview -- --host 127.0.0.1 --port 15173 --strictPort
+```
+
+Open [the app](http://127.0.0.1:15173/) or [the Career Test](http://127.0.0.1:15173/career-test). Keep the host as `127.0.0.1` in the browser so it matches the configured origin. From a third terminal, check the API and frontend:
+
+```bash
+curl -fsS http://127.0.0.1:13000/api/health
+curl -fsS http://127.0.0.1:13000/api/careers |
+  node -e 'const roles = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!Array.isArray(roles) || !roles.length) process.exit(1); console.log(roles.length)'
+curl -fsS -o /dev/null http://127.0.0.1:15173/career-test
+curl -fsSi -X OPTIONS \
+  -H 'Origin: http://127.0.0.1:15173' \
+  -H 'Access-Control-Request-Method: GET' \
+  http://127.0.0.1:13000/api/careers
+```
+
+Expect `{"status":"ok"}`, a catalog count of 341 at the verified commit, a successful frontend deep link, and HTTP 204 with `Access-Control-Allow-Origin: http://127.0.0.1:15173`.
+
+### 5. Stop the demo
+
+Press **Ctrl+C** in the frontend and backend terminals. In the first terminal, stop the temporary PostgreSQL cluster using the same `JUDGE_PG` variable:
+
+```bash
+pg_ctl -D "$JUDGE_PG/data" -m fast -w stop
+```
+
+### What judges should expect
+
+- The no-key setup supports the catalog and deterministic Career Test results. AI-only actions can return an unavailable message. The repository’s `scripts/local-app.sh` expects the `frontend-integration` branch and both provider keys, so use the commands above for a fresh `main` clone.
+- If an organizer separately authorizes a live demo, use their Groq and Gemini keys in the backend shell only. The provider names above already match the intended routing. Live AI, email delivery, and upload workflows were outside this installation check.
+- Vite reported a large-chunk warning and completed the build. If the browser cannot reach the API, verify both ports, then rebuild with the exact `VITE_API_BASE_URL` above. Changing a build-time value requires a rebuild.
+
+Verified on fresh remote `main` at `af9dbfc52069293982a2252620a66b4c5080469c`. Both installs, database initialization, migration rerun, frontend build and deep link, API health, database-backed catalog, and CORS preflight passed.
+
+## Testing
+
+Run the frontend and default backend regression suites from the repository root. Keep live provider smoke tests disabled.
+
+```bash
+npm --prefix frontend test
+DOTENV_CONFIG_PATH=/dev/null RUN_SKILLS_POSTGRES_TEST=0 \
+  RUN_OPENROUTER_LIVE_TEST=0 RUN_ARK_LIVE_TEST=0 npm --prefix backend test
+```
+
+To include the PostgreSQL regressions, use the seeded and migrated temporary database from the installation section. Run this command in the setup terminal so it inherits the disposable `DATABASE_URL`. The tests use simulated AI responses.
+
+```bash
+DOTENV_CONFIG_PATH=/dev/null RUN_SKILLS_POSTGRES_TEST=1 \
+  RUN_OPENROUTER_LIVE_TEST=0 RUN_ARK_LIVE_TEST=0 npm --prefix backend test
+```
+
+Verify the production frontend build with the judge API URL.
+
+```bash
+VITE_API_BASE_URL=http://127.0.0.1:13000 npm --prefix frontend run build
+```
+
+## Reference
+
+- [Swagger UI](http://127.0.0.1:13000/api-docs) and [OpenAPI JSON](http://127.0.0.1:13000/api-docs/openapi.json) in the judge environment
+- [API integration guide](backend/API_INTEGRATION.md) and [Career Test examples](backend/CAREER_TEST_EXAMPLES.md)
+- [Local integration guide](docs/LOCAL_INTEGRATION.md) and [production deployment guide](docs/DEPLOYMENT.md)
+- [Backend and provider configuration](#backend-and-local-postgresql) and [API walkthroughs](#interactive-api-documentation) below
 
 ## Backend and local PostgreSQL
 
@@ -40,7 +252,7 @@ If `career_compass` does not exist, create it. `createdb` will fail safely if th
 createdb career_compass
 ```
 
-Apply the schema and career seed from `backend/database/` to the intended database. Review both scripts before running them against a database with existing tables. The schema creates the project tables, and the seed adds the career catalog while preserving existing role IDs and catalog edits:
+Apply the schema and career seeds to a newly created, empty database. For an existing installation, use the versioned migrations below.
 
 ```sh
 psql -d career_compass -v ON_ERROR_STOP=1 -f backend/database/schema.sql
@@ -51,22 +263,22 @@ psql -d career_compass -v ON_ERROR_STOP=1 -f backend/database/seed-expansion.sql
 Copy the sample environment file only if `backend/.env` does not already exist, then set its `DATABASE_URL` to match your local PostgreSQL credentials:
 
 ```sh
-cp -n backend/.env.example backend/.env
+if [ ! -e backend/.env ]; then
+  (umask 077; cp backend/.env.example backend/.env)
+fi
 ```
 
-Set `AUTH_TOKEN_SECRET` to a private random value of at least 32 bytes. Run the additive, versioned migrations before starting the API:
+Generate a private signing secret with `openssl rand -hex 32` and set `AUTH_TOKEN_SECRET` in the ignored backend environment. Back up any existing database before applying versioned migrations.
 
 ```sh
-openssl rand -hex 32
 cd backend
 npm run migrate
 ```
 
-For a local role named `postgres` with no password, the sample URL is `postgresql://postgres@localhost:5432/career_compass`. Start the API and run its tests from `backend`:
+For a local role named `postgres` with no password, the sample URL is `postgresql://postgres@localhost:5432/career_compass`. Start the API from `backend`. For regression tests, see [Testing](#testing).
 
 ```sh
 npm start
-npm test
 ```
 
 Verify the seeded data with:
@@ -77,7 +289,7 @@ psql -d career_compass -c "SELECT count(*) AS active_careers, count(DISTINCT clu
 
 ## Interactive API documentation
 
-With the backend running on port 3000, open [Swagger UI](http://localhost:3000/api-docs). The [OpenAPI 3 document](http://localhost:3000/api-docs/openapi.json) is also available as JSON.
+The judge setup serves [Swagger UI](http://127.0.0.1:13000/api-docs) and the [OpenAPI JSON](http://127.0.0.1:13000/api-docs/openapi.json) on port 13000. The standard local backend serves the same paths on port 3000.
 
 The [frontend API integration guide](backend/API_INTEGRATION.md) lists module endpoints, persistence and language behavior, and the database upgrade path from `frontend-integration`.
 
@@ -111,7 +323,7 @@ An empty create request uses the top match, your profile language, and 180 minut
 
 Roadmaps use current skill gaps and practice history to select relevant catalog materials. Resource links include the actual learning language, which can differ from the roadmap language. Milestone estimates cover the suggested activity. Provider estimates, when available, refer to the listed resource. Progress reflects milestones you mark complete.
 
-Gemini personalizes the actions and outcomes within the shared account quota and cache. A roadmap using rule-based guidance exposes the reason in `personalization`. Reading a plan and updating a milestone require zero AI calls.
+The configured AI providers personalize the actions and outcomes within the shared account quota and cache. A roadmap using rule-based guidance exposes the reason in `personalization`. Reading a plan and updating a milestone require zero AI calls.
 
 ## Career Assistant API
 
@@ -127,7 +339,7 @@ Run `npm run migrate` from `backend`, then open **Career Assistant** in Swagger 
 
 A new conversation starts at revision `0`. If a message returns HTTP 409, reload the history before retrying. A duplicate submission rejected while the first reply is in progress does not spend another AI attempt. Omit `context` for general guidance. Select any of `profile`, `assessment`, `career_match`, `skills`, `roadmap`, and `practice` per turn. Roadmap context uses your latest saved My Roadmap, with milestone completion and progress totals. If you have no saved roadmap, it uses the learning steps saved in Career Match when available. Practice context includes challenge activity and interview metadata. Assessment context uses trait summaries. Email, raw assessment answers, skill and milestone notes, practice artifacts, and interview transcripts are excluded from the automatic context payload.
 
-The selected context summary, the message, and up to four previous exchanges go to the configured AI providers. To share limited excerpts from a saved résumé, send `"resume_context": {"resume_id": "<uuid>", "consent": true}` on that turn. The backend verifies ownership and filters common contact patterns. Replies generated with résumé context remain visible in saved history and are omitted from future AI prompts. Other prior replies can contain information shared in earlier turns. The application disables AI response caching for these conversations. Deletion removes local history and cannot retract requests already sent to a provider. The assistant uses the shared AI provider configuration. Provider attempts count against the shared daily account allowance, including retries and failover. The API saves a bilingual local fallback when generation is unavailable, and guidance has no live vacancy or salary source.
+The selected context summary, the message, and up to four previous exchanges go to the configured AI providers. To share limited excerpts from a saved résumé, send `"resume_context": {"resume_id": "<uuid>", "consent": true}` on that turn. The backend verifies ownership and filters common contact patterns. Replies generated with résumé context remain visible in saved history and are omitted from future AI prompts. Other prior replies can contain information shared in earlier turns. The application disables AI response caching for these conversations. Deletion removes local history and cannot retract requests already sent to a provider. The assistant uses the shared AI provider configuration. Generated actions count against the account allowance. Provider retries and failover consume the corresponding provider request budgets. The API saves a bilingual local fallback when generation is unavailable, and guidance has no live vacancy or salary source.
 
 Run `RUN_SKILLS_POSTGRES_TEST=1 npm test` against a disposable, migrated and seeded database to include the Assistant's HTTP/PostgreSQL tests.
 
@@ -151,7 +363,7 @@ Guidance covers up to five prioritized gaps. It defaults to the account language
 
 Career Match, My Roadmap, Learning Hub, and future Resume integration can reuse `listUserSkills(database, userId)` and `compareSkillsToCareers(skills, careers)` without making AI calls.
 
-After migrating and seeding the local database, run `RUN_SKILLS_POSTGRES_TEST=1 npm test` from `backend` to include the PostgreSQL integration tests. They roll back the fixtures and use simulated AI responses to verify the shared account allowance and evaluation handling.
+Use the disposable database and PostgreSQL test command in [Testing](#testing). They roll back the fixtures and use simulated AI responses to verify the shared account allowance and evaluation handling.
 
 ## Practical Challenges and Learning Hub
 
@@ -213,7 +425,7 @@ Original files and text are private PostgreSQL data. Resume excerpts and guidanc
 
 ## Profile, account security, and settings
 
-The frontend integration at `ed72a66` saves display name, country, and career goals through the existing profile API. The username, remaining personal details, photo, and settings currently live in browser state. Its password and email change and account deletion controls are placeholders. The backend contract below supports wiring those controls to PostgreSQL.
+The frontend connects profile edits, photos, and settings to the API. Account settings also call the backend for email verification, email and password changes, and account deletion.
 
 | Client area | Backend contract |
 | --- | --- |
@@ -240,7 +452,7 @@ For transactional email, configure `ACCOUNT_EMAIL_PROVIDER=resend`, `ACCOUNT_EMA
 
 ## Adaptive assessment API
 
-The hybrid assessment asks 6 general questions, 8 adaptive questions selected from the 105-question bilingual bank, and 4 personalized clarification questions. The adaptive stage covers all seven bank categories and at least two interdisciplinary questions. New bank options carry deterministic weights. Custom answers and notes on new items provide context for AI analysis. Gemini prepares the clarification batch after answer 14. Each clarification uses one distinct topic and a validated reference to a previous answer. The API supplies predefined clarification questions when AI cannot provide a valid question.
+The default version 2 Career Test asks 25 adaptive questions and can use AI to rank catalog candidates and explain the final recommendations. To request the older 18-question flow, send `"assessment_version": 1` when starting an assessment. Version 1 can also use AI to generate clarification questions and uses predefined questions when AI clarification is unavailable.
 
 Start an assessment. When no bearer token is supplied, the API creates a guest in `users` and returns a guest bearer token. A caller cannot select a user by sending `user_id`.
 
@@ -267,17 +479,15 @@ Authorization: Bearer <access_token>
 }
 ```
 
-Each in-progress response gives the next question, its `source` (`bank`, `ai`, or `fallback`), `allows_custom_answer`, and the current `stage` (`general`, `adaptive`, or `clarification`). During clarification and on completion, `clarifications.status` is `ai`, `mixed`, or `fallback` and `ai_questions` counts the personalized questions.
+Each in-progress response gives the next question, its `source`, `allows_custom_answer`, the current `stage`, and `progress`. For version 1, `clarifications.status` can be `ai`, `mixed`, or `fallback`, and `ai_questions` counts the AI-generated clarifications.
 
 The final response has `complete: true` and a `result` containing `trait_scores`, `directions`, `specializations`, and `professions`. PostgreSQL stores the answers, trait scores and ranked professions in `quiz_sessions`. Answer records for clarification questions include the displayed prompt, options, and source. Existing records remain readable.
 
-`custom_analysis` reports any Gemini-selected verbatim evidence and the deterministic keywords matched for each custom answer. The scorer uses up to three keyword signals per bank question with custom text. Clarification answers and AI evidence inform the guidance. The scorer applies preset option and keyword weights to compute rankings.
+`custom_analysis` reports matched scoring keywords and any validated AI evidence for custom answers. Deterministic `match_percent` values are relative to the strongest candidate in the relevant set. AI-ranked results use validated catalog roles. Check `personalization.ranking_source` for `ai` or `deterministic`.
 
-`match_percent` is a relative ranking score normalized to the strongest candidate in the returned set. A value of `100` means the top relative match for these answers, not a probability of success or an absolute measure of career suitability. `score_basis` states whether a value is relative to the top profession or direction. Gemini may add `ai_explanation` and a top-level `personalization` object, but cannot reorder careers or change scores.
+For clients that already collect the full answer list, `POST /api/quiz/evaluate` and `/api/assessment/evaluate` accept 15–18 bank answers and an optional `language`. Use the interactive endpoints for the current 25-question Career Test.
 
-For clients that already collect the full answer list, `POST /api/quiz/evaluate` and `/api/assessment/evaluate` accept 15–18 bank answers and an optional `language`. Use the interactive endpoints for the three-stage assessment.
-
-Example start response:
+Illustrative version 1 start response
 
 ```json
 {
@@ -302,7 +512,7 @@ Example start response:
 }
 ```
 
-Example answer response while the assessment is in progress:
+Illustrative version 1 answer response while the assessment is in progress
 
 ```json
 {
@@ -320,7 +530,7 @@ Example answer response while the assessment is in progress:
 }
 ```
 
-Example completed response shape:
+Illustrative version 1 completed response shape
 
 ```json
 {
@@ -372,7 +582,7 @@ The default v2 assessment uses AI for final enrichment. Legacy v1 can also use A
 
 Each backend process enforces `AI_MAX_ATTEMPTS_PER_MINUTE` per rolling minute (default 10) and `AI_MAX_ATTEMPTS_PER_DAY` per UTC day (default 1,000) across providers. Initial requests are spaced by `AI_MIN_REQUEST_INTERVAL_MS` (default 3000), and interactive final guidance can briefly wait for that window. Requests use bounded exponential backoff with jitter, honor provider `Retry-After` cooldowns, and have a 15-second attempt timeout within a 34-second task budget. Cache hits for the same user, providers, and request expire after five minutes and leave usage allowances available.
 
-When Gemini fails and the secondary provider is configured, it can use a remaining attempt. If both providers fail or a limit is reached, the API preserves assessment progress and uses predefined clarification questions or deterministic guidance. `personalization.status` and `personalization.reason` describe final guidance independently of `clarifications.status`. A guest who has exhausted the session budget receives `session_limit`.
+Eligible Groq failures can use a remaining attempt with configured Gemini fallback. If both providers fail or a limit is reached, the API preserves assessment progress and uses predefined clarification questions or deterministic guidance. `personalization.status` and `personalization.reason` describe final guidance independently of `clarifications.status`. A guest who has exhausted the session budget receives `session_limit`.
 
 When the backend removes an unsupported claim from the generated overview or a role explanation, `personalization.filtered_fields` identifies the replaced overview and counts the removed explanations. The response keeps the validated roadmap and rule-based role explanations.
 
