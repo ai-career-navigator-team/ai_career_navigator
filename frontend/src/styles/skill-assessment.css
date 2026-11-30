@@ -203,3 +203,33 @@ a.skill-assessment__continue:hover {
 .skill-assessment__summary dd {
   font-weight: 700;
 }
+
+.skill-workspace select,
+.skill-workspace input[type='search'],
+.skill-workspace textarea {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  margin-block: .35rem;
+  padding: .65rem;
+  border: 1px solid #99add0;
+  border-radius: .65rem;
+  background: #fff;
+  color: #17254f;
+  font: inherit;
+}
+
+.skill-workspace label > span,
+.skill-workspace label > small {
+  display: block;
+  margin-block: .35rem;
+}
+
+.skill-workspace__catalog li {
+  margin-block: .75rem;
+}
+
+.skill-assessment__continue:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}

@@ -162,3 +162,35 @@ Migrations 021–024 add the personal library, academic directions, notification
 `POST /api/resumes/translate` is authenticated and accepts `{text, target_language, consent: true}`. Text is an explicitly submitted excerpt of up to 2,400 characters. The endpoint uses one attempt from the existing shared AI quota and retains one account attempt for a final result. It returns `{status: "ai", target_language, translation, provider}` or `{status: "unavailable", target_language, translation: null, reason}`. The server validates output structure and preservation of numeric tokens. Translation is request-scoped and does not update a résumé or cache the excerpt. The frontend maps the Simplified Chinese document locale to `zh-CN`.
 
 Career Match refresh, Skills comparison with `include_ai: true`, Roadmap creation, and Interview evaluation accept `resume_context: {resume_id, consent: true}`. They return `resume_guidance` in the response containing the relevant result, roadmap, or interview. Resume guidance does not persist with those records. The integration prompts for consent on each request. See [local configuration](../docs/LOCAL_INTEGRATION.md) for external services.
+
+### My Skills workspaces
+
+Run `npm run migrate` in `backend/` before starting this version. Migration
+`026_skill_workspaces.sql` adds nullable skill categories, assessment attempts,
+and development plans. Existing inventory and ratings keep their IDs and values.
+
+All routes require a signed-in, non-guest user's bearer token.
+
+| Method and route | Request and result |
+| --- | --- |
+| `POST /api/skills/:id/assessments` | Send `type` (`knowledge`, `practical`, `scenario`, `mixed`), `difficulty` (`Adaptive`, `Beginner`, `Intermediate`, `Advanced`, `Expert`), `count` (3, 5, 8), and `language` (`en` or `zh-CN`). Returns `{ attempt }`. Every attempt includes written practical work. |
+| `GET /api/skills/assessments` | Returns `{ attempts }` with the 100 most recent attempts, including incomplete drafts. |
+| `GET /api/skills/assessments/:attemptId` | Returns `{ attempt }` with questions, saved answers and evaluation when available. |
+| `PATCH /api/skills/assessments/:attemptId` | Save ordered `{ answers }`. Empty strings are permitted for unanswered draft items. |
+| `POST /api/skills/assessments/:attemptId/submit` | Evaluate ordered `{ answers }`. Every answer is required. Completed attempts return the saved result on repeat submission. |
+| `GET /api/skills/:id/development?language=en` | Returns `{ plan, resources }`. Resources are existing Learning Hub records matched to the skill, and `plan` can be null. |
+| `POST /api/skills/:id/development` | Send `{ language }` to generate and save objectives, exercises and completion criteria for this skill. |
+| `PATCH /api/skills/:id/development` | Send `{ language, step, done }` with a zero-based step and a Boolean status. Returns the saved plan and resources. |
+
+Skill create and update accept a nullable `category`. Valid values are
+`technical`, `soft`, `digital`, `language`, `management`, `creative` and `other`.
+Removing a skill also removes its new attempts and development progress.
+Development plans and their progress are stored per skill and language.
+
+Evaluation uses rubric scores of 0–4 and requires a verbatim answer excerpt
+for positive scores. The assessed proficiency uses practical items and is capped
+by the selected difficulty. The app keeps the self-rating separately. A result
+with no positive practical evidence does not record a new proficiency.
+AI assessment and plan generation use the shared quota. A 429 indicates
+account quota exhaustion. An unavailable or invalid provider result returns
+503 and supplies no synthetic score or plan. Saved drafts remain available.

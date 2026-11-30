@@ -5,7 +5,7 @@ import { mySkillsSections } from '../components/my-skills/mySkillsSections'
 import { useLocale } from '../lib/locale'
 import '../styles/my-skills.css'
 
-const destinations = ['/my-skills/profile', '/my-skills/profile#skill-comparison', '/learning-hub', '/career-match/explore']
+const destinations = ['/my-skills/profile', '/my-skills/profile#skill-comparison', '/my-skills/development', '/my-skills/explore']
 const labels = [
   ['我的技能档案', '管理技能并查看技能反馈。'], ['技能比较', '比较技能并查找差距。'],
   ['技能发展', '发现学习资源并记录进度。'], ['探索技能', '通过职业目录探索所需技能。']

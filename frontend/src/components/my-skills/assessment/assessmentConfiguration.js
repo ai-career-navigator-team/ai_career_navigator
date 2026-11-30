@@ -9,12 +9,12 @@ export const ASSESSMENT_TYPES = Object.freeze([
 ])
 
 export const ASSESSMENT_DIFFICULTIES = Object.freeze(['Adaptive', 'Beginner', 'Intermediate', 'Advanced', 'Expert'])
-export const ASSESSMENT_QUESTION_COUNTS = Object.freeze([5, 10, 15, 20, 30])
+export const ASSESSMENT_QUESTION_COUNTS = Object.freeze([3, 5, 8])
 
 export const DEFAULT_ASSESSMENT_PREFERENCES = Object.freeze({
   type: 'mixed',
   difficulty: 'Adaptive',
-  questionCount: 10,
+  questionCount: 5,
 })
 
 export function getAssessmentType(id) {

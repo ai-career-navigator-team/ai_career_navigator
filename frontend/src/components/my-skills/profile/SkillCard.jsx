@@ -1,3 +1,4 @@
+import { skillLabel } from '../skillLabels'
 import { useLocale } from '../../../lib/locale'
 import SkillActionMenu from './SkillActionMenu'
 import SkillProficiencyMeter from './SkillProficiencyMeter'
@@ -25,7 +26,7 @@ export default function SkillCard({ skill, onEdit, onRemove }) {
         <h3>{skill.name}</h3>
         <p className="skill-profile__skill-detail skill-profile__category">
           {CategoryIcon && <CategoryIcon size={15} aria-hidden="true" />}
-          {category?.label ?? 'Uncategorized'}
+          {skillLabel(t, category?.label ?? 'Uncategorized')}
         </p>
         {skill.description && <p className="skill-profile__skill-detail">{skill.description}</p>}
       </div>
@@ -36,6 +37,9 @@ export default function SkillCard({ skill, onEdit, onRemove }) {
           {source && <span className="skill-profile__skill-detail">{t(source, copy[source] ?? source)}</span>}
         </p>
         {level && <SkillProficiencyMeter level={level} />}
+        {skill.assessment && skill.proficiency && <p className="skill-profile__skill-detail">
+          {t('Self-reported', '自评')} · {skillLabel(t, skill.proficiency)}
+        </p>}
       </div>
 
       <p className="skill-profile__assessment-status">{t(assessmentStatus, copy[assessmentStatus] ?? assessmentStatus)}</p>

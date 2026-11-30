@@ -39,10 +39,10 @@ export default function AssessmentSkillPicker({ skills, selectedId, onSelect, se
 
   return (
     <fieldset className="skill-assessment__picker">
-      <legend>Select a Skill</legend>
+      <legend>{t('Select a Skill', '选择技能')}</legend>
       <div className="skill-assessment__search">
         <label className="skill-profile__field">
-          Search skills by name
+          {t('Search skills by name', '按名称搜索技能')}
           <span className="skill-profile__search">
             <Search size={16} aria-hidden="true" />
             <input ref={searchInput} type="search" value={search} onChange={event => setSearch(event.target.value)} />
@@ -52,8 +52,8 @@ export default function AssessmentSkillPicker({ skills, selectedId, onSelect, se
       </div>
       <p className="skill-assessment__search-status" role="status">
         {visibleSkills.length
-          ? `${visibleSkills.length} ${visibleSkills.length === 1 ? 'skill' : 'skills'} available`
-          : 'No skills match your search.'}
+          ? t(`${visibleSkills.length} ${visibleSkills.length === 1 ? 'skill' : 'skills'} available`, `有 ${visibleSkills.length} 项技能可选`)
+          : t('No skills match your search.', '没有匹配的技能。')}
       </p>
       <div className="skill-assessment__options">
         {visibleSkills.map(skill => (

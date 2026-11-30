@@ -16,11 +16,13 @@ export default function SkillComparison({ skills }) {
   const titleId = useId()
   const catalog = useDemoResource('/api/careers')
   const mutation = useMutation()
+  const [search, setSearch] = useState('')
   const [selection, setSelection] = useState('')
   const [comparison, setComparison] = useState(null)
   const [includeAi, setIncludeAi] = useState(false)
   const [resume, setResume] = useState(emptyResumeSelection)
   const professions = catalog.data?.map((item) => ({ id: item.id, ...careerText(item, locale) }))
+    .filter(item => String(item.id) === selection || item.title.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => a.title.localeCompare(b.title, locale))
   const result = comparison?.skills === skills && comparison.locale === locale && comparison.selection === selection
     ? comparison.result : null
@@ -45,6 +47,8 @@ export default function SkillComparison({ skills }) {
         setComparison({ result, skills, selection, locale })
       })
     }}>
+      <label>{t('Search professions', '搜索职业')}<input type="search" value={search}
+        onChange={event => setSearch(event.target.value)} /></label>
       <label>{t('Profession', '职业')}<select value={selection} required disabled={mutation.busy || !professions}
         onChange={(event) => setSelection(event.target.value)}>
         <option value="">{t('Choose a profession', '选择职业')}</option>
@@ -64,7 +68,7 @@ export default function SkillComparison({ skills }) {
           [Brain, t('Skill Profile Analysis', '技能档案分析'), [t('The catalog uses planning targets. Review each role’s actual requirements.', '目录采用规划目标，请查看各岗位的实际要求。')]],
           [Star, t('Key Strengths', '主要优势'), (result.careers[0]?.requirements ?? []).filter(item => item.status === 'meets_target').map(item => item.name)],
           [TrendingUp, t('Areas for Improvement', '可改进之处'), result.prioritized_gaps.filter(item => item.current_level != null).map(item => item.name)],
-          [Compass, t('Skill Recommendations', '技能建议'), result.prioritized_gaps.filter(item => item.current_level == null).map(item => item.name)],
+          [Compass, t('Missing or Unrated Skills', '缺失或未评级的技能'), result.prioritized_gaps.filter(item => item.current_level == null).map(item => item.name)],
           [ListOrdered, t('Learning Priorities', '学习重点'), result.guidance.recommendations.map(item => item.action)]
         ].map(([Icon, title, items]) => <div className="skill-insights__section" key={title}>
           <Icon size={17} aria-hidden="true" /><div><h3>{title}</h3>
@@ -72,10 +76,24 @@ export default function SkillComparison({ skills }) {
             : <p>{t('No items identified.', '暂无相关项目。')}</p>}</div>
         </div>)}
       </div>
+      <ul className="skill-insights__sections">
+        {(result.careers[0]?.requirements ?? []).map(item => {
+          const saved = skills?.find(skill => skill.id === String(item.skill_id))
+          return <li key={item.key}>
+            {item.name} · {item.status === 'missing' ? t('Missing', '缺失') : item.current_level ?? t('Unrated', '未评级')}
+            {' · '}{t('Planning target', '规划目标')} {item.target_level}/5
+            {item.evidence === 'practical' && t(' · Assessed', ' · 实操评估')}
+            {item.evidence === 'self_reported' && t(' · Self-reported', ' · 自评')}
+            {saved && item.status !== 'meets_target' && <>{' '}<Link to={`/my-skills/development?skillId=${saved.id}`}>
+              {t('Develop this skill', '提升此技能')}
+            </Link></>}
+          </li>
+        })}
+      </ul>
       <p className="skill-insights__note">{result.guidance.status === 'ai' ? t('AI practice suggestions', 'AI 练习建议')
         : result.guidance.status === 'fallback' ? t('Rule-based suggestions', '基于规则的建议') : null}</p>
       <ResumeGuidance guidance={result.resume_guidance} />
     </>}
-    <div className="skill-insights__actions"><Link to="/learning-hub">{t('View Skill Development', '查看技能发展')}</Link></div>
+    <div className="skill-insights__actions"><Link to="/my-skills/development">{t('View Skill Development', '查看技能发展')}</Link></div>
   </section>
 }
