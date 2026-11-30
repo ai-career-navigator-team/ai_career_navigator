@@ -119,7 +119,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
     ...(groq && {
       cooldownKey: 'groq:' + cacheScope,
       attemptLimit: 1,
-      reserveSpend: (request) => reserveGroqTokens(cacheScope, payload(request)),
+      reserveSpend: (request) => reserveGroqTokens(cacheScope, payload(request), undefined, request.priority),
     }),
     ...(ark && { reserveSpend: (request) => reserveArkSpend(model, request) }),
     ...(openRouter && {

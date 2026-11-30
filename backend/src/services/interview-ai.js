@@ -180,7 +180,7 @@ export async function evaluateInterview(database, session) {
     criteria: items.filter((item) => item.round === round).map(({ key, full_credit_when }) => ({ key, full_credit_when })),
   }));
   const result = await requestJson(database, session, {
-    schema: evaluationSchema(items, answered), maxOutputTokens: 2800,
+    schema: evaluationSchema(items, answered), maxOutputTokens: 2800, priority: true,
     contents: assessmentPrompt(session.language, [
       'Evaluate this practice interview transcript using each supplied criterion independently.',
       'Apply the supplied 0–2 scale. Accept equivalent evidence and hypothetical examples when they answer the question.',

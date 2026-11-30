@@ -309,6 +309,8 @@ test('configurable account and guest AI quotas apply to PostgreSQL reservations'
       const clarification = assessmentAiBudget(database, state, true, 'clarification');
       assert.equal(await clarification.beforeRequest(), true);
       assert.equal(await clarification.beforeRequest(), false);
+      const retake = { ...state, id: '62e14918-932b-4785-9a35-08c49c037553' };
+      assert.equal(await assessmentAiBudget(database, retake, true, 'final').beforeRequest(), false);
     } finally {
       for (const [key, value] of Object.entries(prior)) {
         if (value === undefined) delete process.env[key];

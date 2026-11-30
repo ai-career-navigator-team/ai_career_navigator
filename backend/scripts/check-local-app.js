@@ -29,7 +29,7 @@ try {
     const { rows } = await pool.query('SELECT version FROM schema_migrations');
     applied = new Set(rows.map(({ version }) => version));
     const { rows: [schema] } = await pool.query(
-      "SELECT current_database() AS database, to_regclass('groq_token_reservations') IS NOT NULL AS budget",
+      "SELECT current_database() AS database, to_regclass('groq_token_reservations') IS NOT NULL AND to_regclass('ai_provider_daily_requests') IS NOT NULL AS budget",
     );
     connected = schema;
   } catch {
@@ -38,7 +38,7 @@ try {
   const files = await readdir(new URL('../database/migrations/', import.meta.url));
   const pending = files.filter(name => name.endsWith('.sql') && !applied.has(name)).sort();
   if (pending.length) throw new Error('Pending migrations. Back up the database before running npm run migrate: ' + pending.join(', '));
-  if (!connected.budget) throw new Error('Missing Groq token reservation table. Verify PostgreSQL migration 027.');
+  if (!connected.budget) throw new Error('Missing provider quota tables. Verify PostgreSQL migrations 027 and 028.');
   console.log(`PostgreSQL connected (${connected.database}); all migrations applied. Groq primary and Gemini backup configured.`);
 } catch (error) {
   console.error(error.message);

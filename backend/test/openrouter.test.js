@@ -242,15 +242,15 @@ const localSettings = {
   AI_MAX_ATTEMPTS_PER_DAY: '1', AI_MAX_ATTEMPTS_PER_MINUTE: '3', AI_MIN_REQUEST_INTERVAL_MS: '0',
 };
 
-test('unlimited mode applies to multiple local accounts and guests, and fails closed outside loopback development', async (t) => {
+test('unlimited mode applies to local accounts and preserves guest limits', async (t) => {
   withEnv(t, localSettings);
   const calls = [];
   const database = { query(_sql, params) { calls.push(params); return { rows: [] }; } };
   for (const userId of [42, 43]) {
     assert.equal(await reserveDailyAiRequest(database, userId, { reserve: 5 }), true);
     const guest = assessmentAiBudget(database, { userId }, true, 'final');
-    assert.equal(guest.maxAttempts, 2);
-    assert.equal(await guest.beforeRequest(), true);
+    assert.equal(guest.maxAttempts, 1);
+    assert.equal(await guest.beforeRequest(), false);
   }
   assert.equal(calls.length, 0);
   for (const url of ['postgresql://remote.example/test', 'postgresql://localhost/test?host=remote.example',

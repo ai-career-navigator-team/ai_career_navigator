@@ -110,7 +110,7 @@ export async function refreshCareerMatch(database, userId, raw) {
     userContext: context, language: selectedLanguage, matchEvidence: enrichmentEvidence(details),
     careerEvidence: [...evidence, ...cvEvidence],
     privateEvidence: cvEvidence.length > 0,
-    beforeRequest: accountAiBudget(database, userId), maxAttempts: 2, waitForSlot: true,
+    beforeRequest: accountAiBudget(database, userId), priority: true, maxAttempts: 2, waitForSlot: true,
   });
   const snapshot = {
     language: selectedLanguage,

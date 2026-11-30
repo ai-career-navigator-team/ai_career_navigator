@@ -3,7 +3,7 @@ import { aiInteger, localUnlimitedAi } from './ai-config.js';
 const MAX_SMALLINT = 32767;
 
 export function accountDailyAiLimit() {
-  return aiInteger('AI_ACCOUNT_DAILY_LIMIT', 5, 0, MAX_SMALLINT);
+  return aiInteger('AI_ACCOUNT_DAILY_LIMIT', 30, 0, MAX_SMALLINT);
 }
 
 export async function reserveDailyAiRequest(database, userId, { reserve = 0 } = {}) {
@@ -33,12 +33,13 @@ export function accountAiBudget(database, userId, options) {
 
 export function assessmentAiBudget(database, state, isGuest, stage) {
   const guestLimit = aiInteger('AI_GUEST_STAGE_ATTEMPTS', 2, 0, MAX_SMALLINT);
+  const guestEnabled = aiInteger('AI_GUEST_ASSESSMENTS_PER_DAY', 1, 0, 1) === 1;
   return {
-    // Retain bounded guest retries even when the daily session ledger is bypassed.
-    maxAttempts: isGuest ? localUnlimitedAi() ? 2 : Math.max(1, guestLimit) : undefined,
+    priority: true,
+    maxAttempts: isGuest ? Math.max(1, guestLimit) : undefined,
     quotaReason: isGuest ? 'session_limit' : 'daily_limit',
     beforeRequest: isGuest
-      ? () => localUnlimitedAi() || (guestLimit > 0 && reserveGuestAttempt(database, state, stage, guestLimit))
+      ? () => guestEnabled && guestLimit > 0 && reserveGuestAttempt(database, state, stage, guestLimit)
       : accountAiBudget(database, state.userId),
   };
 }

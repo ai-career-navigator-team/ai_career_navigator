@@ -95,7 +95,7 @@ test('My Skills ownership, assessment evidence and comparison work against Postg
       assert.equal((await request('/compare', 'POST', { career_ids: [2_147_483_647] })).status, 404);
 
       await database.query(`INSERT INTO ai_usage_daily (user_id, usage_date, request_count, request_limit)
-        VALUES ($1, CURRENT_DATE, 5, 5)`, [other.id]);
+        VALUES ($1, CURRENT_DATE, 30, 30)`, [other.id]);
       let providerCalls = 0;
       setAiProvidersForTests([{
         id: 'gemini',

@@ -349,6 +349,7 @@ export function enrichRecommendations(context) {
       : language === 'zh-CN' || context.answers.some(({ custom_answer }) => custom_answer) ? 900 : 600,
     ...(context.privateEvidence && { cache: false }),
     beforeRequest: context.beforeRequest,
+    priority: context.priority,
     maxAttempts: context.maxAttempts,
     quotaReason: context.quotaReason || 'daily_limit',
     waitForSlot: context.waitForSlot,

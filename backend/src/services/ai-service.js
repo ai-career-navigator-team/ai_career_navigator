@@ -274,7 +274,7 @@ async function runProviders(providers, request, options) {
 export async function generateAiJson(options) {
   const { userId, contents, systemInstruction, schema, maxOutputTokens } = options;
   const providers = injectedProviders ?? configuredAiProviders(injectedGemini);
-  const request = { contents, systemInstruction, schema, maxOutputTokens, careerRanking: options.careerRanking, groqContents: options.groqContents };
+  const request = { contents, systemInstruction, schema, maxOutputTokens, careerRanking: options.careerRanking, groqContents: options.groqContents, priority: options.priority };
   if (!providers.length) return fallback('not_configured');
   if (!schema || typeof options.validate !== 'function') return fallback('unavailable');
   const executionOptions = {
@@ -285,7 +285,7 @@ export async function generateAiJson(options) {
       taskTimeoutMs: aiInteger('AI_TASK_TIMEOUT_MS', options.defaultTaskTimeoutMs ?? TASK_TIMEOUT_MS, 1, 90_000),
       attemptTimeoutMs: aiInteger('AI_ATTEMPT_TIMEOUT_MS', options.defaultAttemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS, 1, 90_000),
       attemptsPerMinute: aiInteger('AI_MAX_ATTEMPTS_PER_MINUTE', 10, 1),
-      attemptsPerDay: aiInteger('AI_MAX_ATTEMPTS_PER_DAY', 450, 1),
+      attemptsPerDay: aiInteger('AI_MAX_ATTEMPTS_PER_DAY', 1000, 1),
       requestIntervalMs: aiInteger('AI_MIN_REQUEST_INTERVAL_MS', 3_000, 0, 30_000),
     },
   };

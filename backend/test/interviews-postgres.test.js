@@ -385,7 +385,7 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
         { id: 'secondary', model: 'follow-up-unavailable', ...unavailableFollowUp },
       ]);
       await database.query(
-        'INSERT INTO ai_usage_daily (user_id, usage_date, request_count, request_limit) VALUES ($1, CURRENT_DATE, 2, 5)',
+        'INSERT INTO ai_usage_daily (user_id, usage_date, request_count, request_limit) VALUES ($1, CURRENT_DATE, 27, 30)',
         [identities[1].id],
       );
       const answerAsOwner = (question) => post(`${base}/${quotaSession.id}/answers`, {

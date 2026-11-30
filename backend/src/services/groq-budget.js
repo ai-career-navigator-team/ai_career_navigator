@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { Tiktoken } from 'js-tiktoken/lite';
 import encoding from 'js-tiktoken/ranks/o200k_base';
 import pool from '../db/pool.js';
+import { reserveProviderRequest } from './provider-quota.js';
 
 const tokensPerMinute = 8000;
 let tokenizer;
 
-export async function reserveGroqTokens(scope, { messages, max_completion_tokens: output, response_format: format }, database = pool) {
+export async function reserveGroqTokens(scope, { messages, max_completion_tokens: output, response_format: format }, database = pool, priority = false) {
   tokenizer ??= new Tiktoken(encoding);
   // Count user and system text with the model's encoding. Reserve the full completion
   // allowance plus room for Groq's message framing and JSON mode instructions.
@@ -18,6 +19,7 @@ export async function reserveGroqTokens(scope, { messages, max_completion_tokens
 
   const id = randomUUID();
   const client = await database.connect();
+  let daily;
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [scope]);
@@ -32,8 +34,12 @@ export async function reserveGroqTokens(scope, { messages, max_completion_tokens
        WHERE $3::integer + (SELECT coalesce(sum(tokens), 0) FROM groq_token_reservations WHERE account_scope = $2) <= $4`,
       [id, scope, tokens, tokensPerMinute],
     );
+    if (result.rowCount) daily = await reserveProviderRequest('groq', priority, database, client);
+    if (!result.rowCount || daily.reason) {
+      await client.query('ROLLBACK');
+      return { reason: daily?.reason ?? 'provider_token_limit' };
+    }
     await client.query('COMMIT');
-    if (!result.rowCount) return { reason: 'provider_token_limit' };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
@@ -42,6 +48,10 @@ export async function reserveGroqTokens(scope, { messages, max_completion_tokens
   }
 
   return {
-    cancel: () => database.query('DELETE FROM groq_token_reservations WHERE id = $1', [id]),
+    async cancel() {
+      // The rolling token row may already have expired when a pre-flight check ends.
+      await daily.cancel();
+      await database.query('DELETE FROM groq_token_reservations WHERE id = $1', [id]);
+    },
   };
 }

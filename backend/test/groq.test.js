@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import pool from '../src/db/pool.js';
 import { configuredAiProviders } from '../src/services/ai-providers.js';
+import { reserveProviderRequest } from '../src/services/provider-quota.js';
 import { reserveGroqTokens } from '../src/services/groq-budget.js';
 import { generateAiJson, resetGeminiStateForTests, setAiProvidersForTests } from '../src/services/ai-service.js';
 
@@ -62,4 +63,41 @@ test('PostgreSQL serializes Groq token reservations and expires old holds', {
   assert.equal(typeof reservation.cancel, 'function');
   await reservation.cancel();
   assert.equal((await pool.query('SELECT tokens FROM groq_token_reservations WHERE account_scope = $1', [scope])).rowCount, 0);
+});
+
+test('shared daily quotas reserve priority slots and count attempts independently per provider', {
+  skip: process.env.RUN_SKILLS_POSTGRES_TEST !== '1',
+}, async (t) => {
+  const values = { GROQ_DAILY_REQUEST_LIMIT: '3', GROQ_DAILY_PRIORITY_RESERVE: '1',
+    GEMINI_DAILY_REQUEST_LIMIT: '1', GEMINI_DAILY_PRIORITY_RESERVE: '0' };
+  const old = Object.fromEntries(Object.keys(values).map(name => [name, process.env[name]]));
+  Object.assign(process.env, values);
+  t.after(() => {
+    for (const [name, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  const database = await pool.connect();
+  try {
+    await database.query('BEGIN');
+    await database.query('DELETE FROM ai_provider_daily_requests');
+    const requests = await Promise.all(Array.from({ length: 4 }, () =>
+      reserveProviderRequest('groq', false, database)));
+    assert.equal(requests.filter(({ cancel }) => cancel).length, 2);
+    assert.deepEqual(await reserveProviderRequest('groq', false, database), { reason: 'provider_daily_limit' });
+    const priority = await reserveProviderRequest('groq', true, database);
+    assert.equal(typeof priority.cancel, 'function');
+    assert.deepEqual(await reserveProviderRequest('groq', true, database), { reason: 'provider_daily_limit' });
+
+    const rejectedBeforeDispatch = requests.find(({ cancel }) => cancel);
+    await rejectedBeforeDispatch.cancel();
+    await rejectedBeforeDispatch.cancel();
+    assert.equal(typeof (await reserveProviderRequest('groq', true, database)).cancel, 'function');
+    assert.deepEqual(await reserveProviderRequest('groq', true, database), { reason: 'provider_daily_limit' });
+    assert.equal(typeof (await reserveProviderRequest('gemini', false, database)).cancel, 'function');
+    assert.deepEqual(await reserveProviderRequest('gemini', true, database), { reason: 'provider_daily_limit' });
+  } finally {
+    await database.query('ROLLBACK').finally(() => database.release());
+  }
 });

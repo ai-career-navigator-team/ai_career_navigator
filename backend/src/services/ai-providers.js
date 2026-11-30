@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { geminiFetch } from './gemini-fetch.js';
 import { openRouterModels } from './ai-config.js';
+import { reserveProviderRequest } from './provider-quota.js';
 import { arkProvider, groqProvider, openAiCompatibleProvider, openRouterProvider } from './openai-compatible.js';
 
 export const GEMINI_DEFAULT_MODEL = 'gemini-3.1-flash-lite';
@@ -21,6 +22,7 @@ export function geminiProvider(injectedClient) {
   return {
     id: 'gemini',
     model,
+    ...(!injectedClient && { reserveSpend: ({ priority }) => reserveProviderRequest('gemini', priority) }),
     async generate({ contents, systemInstruction, schema, maxOutputTokens, signal, timeoutMs, careerRanking }) {
       let retryAfter;
       // The ranking schema exceeds Gemini's structured decoding state limit.
