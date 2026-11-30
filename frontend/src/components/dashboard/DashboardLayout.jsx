@@ -5,7 +5,8 @@
 // ==========================================
 
 // Import React tools
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 // Import translation tools
 
@@ -17,7 +18,15 @@ import DashboardHeader from './DashboardHeader'
 import '../../styles/dashboard.css'
 
 
-function DashboardLayout({ children }) {
+function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
+  const sidebarDialog = useRef(null)
+  const sidebarDialogId = useId()
+  const location = useLocation()
+
+  useEffect(() => {
+    const dialog = sidebarDialog.current
+    if (dialog?.open) dialog.close()
+  }, [location.key])
 
   // 01. TRANSLATION TOOLS
 
@@ -39,6 +48,39 @@ function DashboardLayout({ children }) {
     setSidebarOpen(false)
   }
 
+
+  if (OverlayHeader) {
+    return (
+      <div className="dashboard-layout dashboard-layout-overlay">
+        <dialog
+          id={sidebarDialogId}
+          ref={sidebarDialog}
+          className="dashboard-sidebar-dialog"
+          aria-label="Dashboard navigation"
+          onClose={closeSidebar}
+          onClick={event => {
+            if (event.target === event.currentTarget) sidebarDialog.current.close()
+          }}
+        >
+          <Sidebar isOpen={sidebarOpen} onClose={() => sidebarDialog.current.close()} />
+        </dialog>
+
+        <div className="dashboard-workspace">
+          <OverlayHeader
+            menuId={sidebarDialogId}
+            menuOpen={sidebarOpen}
+            onMenuClick={() => {
+              const dialog = sidebarDialog.current
+              dialog.showModal()
+              dialog.querySelector('.sidebar-close-button')?.focus()
+              openSidebar()
+            }}
+          />
+          <main className="dashboard-main">{children}</main>
+        </div>
+      </div>
+    )
+  }
 
   // 04. DASHBOARD STRUCTURE
 

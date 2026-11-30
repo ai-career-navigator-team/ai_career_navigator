@@ -1,0 +1,290 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { createServer } from 'vite'
+import react from '@vitejs/plugin-react'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, ws: false } })
+after(() => server.close())
+const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles }, { assessmentResultsPath }] = await Promise.all([
+  server.ssrLoadModule('/src/services/careerProfile/careerProfilePreviewAdapter.js'),
+  server.ssrLoadModule('/src/services/careerProfile/careerProfileService.js'),
+  server.ssrLoadModule('/src/services/careerProfile/careerProfileComparison.js'),
+  server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js')
+])
+
+test('the shared Results boundary projects the five validated sections without exposing underlying assessment records', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('complete')
+  const result = await service.current(workspaceId)
+  assert.equal(result.status, 'ready')
+  assert.equal(result.profile.partial, false)
+  assert.equal(Object.keys(result.profile.sections).length, 5)
+  assert.equal(result.profile.sections.riasecProfile.scores.realistic, 0)
+  assert.equal(result.retake.canStart(), true)
+  assert.doesNotMatch(JSON.stringify(result), /Isolated profile fixture answer|isolated-career-profile-demo|profile-analysis-0|questionSet":/)
+  assert.equal(assessmentResultsPath('a/b + c'), '/career-test/assessment/results/a%2Fb%20%2B%20c')
+})
+
+test('history ordering is deterministic and current never silently substitutes older analysis', async () => {
+  const entries = [{ sessionId: 'b', completedAt: '2026-01-06T00:00:00Z' },
+    { sessionId: 'a', completedAt: '2026-01-06T00:00:00Z' }, { sessionId: 'c', completedAt: '2026-01-01T00:00:00Z' }]
+  const requested = []
+  const service = createCareerProfileService({
+    isWorkspaceActive: owner => owner === 'active',
+    listCompleted: async () => ({ assessments: entries, incompatibleCount: 1 }),
+    results: { async retrieve(_owner, id) { requested.push(id); return { status: 'unavailable' } } }
+  })
+  const response = await service.current('active')
+  assert.equal(response.selected.sessionId, 'a')
+  assert.deepEqual(response.history.entries.map(item => item.sessionId), ['a', 'b', 'c'])
+  assert.equal(response.history.incompatibleCount, 1)
+  assert.equal(response.status, 'unavailable')
+  assert.deepEqual(requested, ['a'])
+  assert.deepEqual(entries.map(item => item.sessionId), ['b', 'a', 'c'])
+})
+
+test('historical retrieval compares only recognized compatible dimensions and retains chronological gaps', async () => {
+  const preview = createCareerProfilePreview('compatible')
+  const { service, workspaceId } = preview
+  const { entries } = await service.history(workspaceId)
+  const ids = entries.map(entry => entry.sessionId)
+  const comparison = await service.compare(workspaceId, ids[2], ids[0])
+  assert.equal(comparison.status, 'comparable')
+  assert.deepEqual(comparison.scores[0], { id: 'realistic', before: 0, after: 2 })
+  assert.equal(compareCareerProfiles(comparison.left.profile, comparison.right.profile).status, 'incompatible')
+  assert.equal((await service.compare(workspaceId, ids[0], ids[0])).status, 'same-assessment')
+  assert.equal((await service.retrieve(workspaceId, 'different-session')).reason, 'missing-record')
+  const incompatible = createCareerProfilePreview('incompatible')
+  assert.equal((await incompatible.service.compare(incompatible.workspaceId, ids[2], ids[0])).status, 'incompatible')
+  const gaps = createCareerProfilePreview('gaps')
+  const evolution = await gaps.service.evolution(gaps.workspaceId, ids)
+  assert.deepEqual(evolution.points.map(point => point.sessionId), [...ids].reverse())
+  assert.deepEqual(evolution.points.map(point => point.scores.realistic), [0, null, 2])
+  assert.ok(evolution.points.every(point => point.scores.investigative === null))
+  assert.equal(evolution.points[1].status, 'unavailable')
+})
+
+test('partial, empty, incompatible, failed and unauthorized states preserve their distinctions', async () => {
+  const current = scenario => {
+    const { service, workspaceId } = createCareerProfilePreview(scenario)
+    return service.current(workspaceId)
+  }
+  assert.equal((await current('partial')).profile.partial, true)
+  assert.equal((await current('missing-riasec')).profile.sections.riasecProfile, null)
+  assert.equal((await current('empty')).status, 'empty')
+  assert.equal((await current('unavailable')).status, 'unavailable')
+  assert.equal((await current('unauthorized')).reason, 'workspace-unavailable')
+  const retry = createCareerProfilePreview('failure')
+  assert.equal((await retry.service.current(retry.workspaceId)).reason, 'storage-failure')
+  assert.equal((await retry.service.current(retry.workspaceId)).status, 'ready')
+  const incompatible = createCareerProfileService({
+    isWorkspaceActive: () => true,
+    listCompleted: async () => ({ assessments: [], incompatibleCount: 1 })
+  })
+  assert.equal((await incompatible.current('active')).status, 'incompatible')
+})
+
+test('revocation or cancellation during retrieval prevents returning private history or live actions', async () => {
+  let active = true
+  let finish
+  const service = createCareerProfileService({
+    isWorkspaceActive: owner => owner === 'active' && active,
+    listCompleted: async () => new Promise(resolve => { finish = resolve })
+  })
+  const delayed = service.history('active')
+  active = false
+  finish({ assessments: [{ sessionId: 'private' }], incompatibleCount: 0 })
+  assert.deepEqual(await delayed, { status: 'failed', reason: 'workspace-unavailable', retryable: false })
+  const controller = new AbortController()
+  active = true
+  const aborted = service.history('active', controller.signal)
+  controller.abort()
+  finish({ assessments: [], incompatibleCount: 0 })
+  await assert.rejects(aborted, { name: 'AbortError' })
+  const preview = createCareerProfilePreview('draft')
+  assert.equal((await preview.service.history('foreign')).reason, 'workspace-unavailable')
+  assert.equal((await preview.retakeRepository.getLatest(preview.workspaceId)).status, 'in_progress')
+  assert.equal(await preview.retakeRepository.getLatest('foreign'), undefined)
+})
+
+test('invalid current analysis keeps the verified identity and independent Retake eligibility', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('invalid')
+  const response = await service.current(workspaceId)
+  assert.equal(response.reason, 'invalid-analysis')
+  assert.equal(response.profile, undefined)
+  assert.equal(response.selected.sessionId, response.history.entries[0].sessionId)
+  assert.equal(response.retake.canStart(), true)
+})
+
+test('comparison leaves absent and out-of-range dimensions out of the numeric result', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('compatible')
+  const { entries } = await service.history(workspaceId)
+  const [a, b] = await Promise.all(entries.slice(0, 2).map(entry => service.retrieve(workspaceId, entry.sessionId)))
+  const scale = () => ({ unit: 'points', min: 0, max: 3 })
+  assert.deepEqual(compareCareerProfiles(a.profile, b.profile, scale).scores.map(({ id }) => id), ['realistic'])
+  delete b.profile.sections.riasecProfile.scores.realistic
+  assert.equal(compareCareerProfiles(a.profile, b.profile, scale).status, 'no-shared-scores')
+})
+
+test('explicit historical selection retains its completion identity and never falls back for an unknown ID', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('history')
+  const { entries } = await service.history(workspaceId)
+  const older = entries.at(-1)
+  const selected = await service.current(workspaceId, undefined, older.sessionId)
+  assert.equal(selected.selected.sessionId, older.sessionId)
+  assert.equal(selected.profile.completedAt, older.completedAt)
+  const missing = await service.current(workspaceId, undefined, 'not-a-verified-session')
+  assert.equal(missing.reason, 'missing-record')
+  assert.equal(missing.selected, undefined)
+  assert.equal(missing.retake, undefined)
+})
+
+const { prepareRiasecPresentation } = await server.ssrLoadModule('/src/services/careerProfile/riasecPresentation.js')
+
+test('profile sections render five expanded, accessible controls and preserve zero versus absent scores', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const markup = renderToStaticMarkup(createElement(Sections, {
+    sections: {
+      careerPersonality: { summary: '<img src=x> العربية' },
+    },
+    riasec: prepareRiasecPresentation({ scores: { realistic: 0 } })
+  }))
+  assert.equal((markup.match(/aria-expanded="true"/g) ?? []).length, 5)
+  const controls = [...markup.matchAll(/aria-controls="([^"]+)"/g)].map(match => match[1])
+  assert.equal(new Set(controls).size, 5)
+  assert.ok(controls.every(id => markup.includes(`id="${id}" class="career-profile-card-content"`)))
+  assert.match(markup, /Realistic<\/span><span><bdi>0<\/bdi>/)
+  assert.match(markup, /Investigative<\/span><span>Unavailable<\/span>/)
+  assert.match(markup, /&lt;img src=x&gt; العربية/)
+  assert.doesNotMatch(markup, /<img| hidden=/)
+})
+
+test('career personality renders the four validated fields in order and keeps interpretation copy separate', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const render = careerPersonality => renderToStaticMarkup(createElement(Sections, {
+    sections: { careerPersonality }
+  }))
+  const markup = render({
+    summary: 'العربية <img src=x>',
+    characteristics: ['First characteristic', 'Second characteristic'],
+    behavioralTendencies: ['Organizes tasks'],
+    explanations: ['This is the supplied explanation.']
+  })
+  assert.match(markup, /Personality Summary[\s\S]*dir="auto">العربية &lt;img src=x&gt;[\s\S]*Key Characteristics[\s\S]*First characteristic[\s\S]*Second characteristic[\s\S]*Behavioral Tendencies[\s\S]*Organizes tasks[\s\S]*Personality Explanation[\s\S]*This is the supplied explanation\.[\s\S]*Assessment interpretation\./)
+  assert.doesNotMatch(markup, /<img\b/)
+  const partial = render({ behavioralTendencies: ['Validated tendency'], characteristics: [] })
+  assert.match(partial, /A personality summary is not available yet\.[\s\S]*Key Characteristics[\s\S]*Not available yet\.[\s\S]*Behavioral Tendencies[\s\S]*Validated tendency/)
+  for (const empty of [null, {}, { explanations: [], characteristics: [] }]) {
+    const unavailable = render(empty)
+    assert.match(unavailable, /Career personality information is not available yet\./)
+    assert.doesNotMatch(unavailable, /Assessment interpretation\./)
+  }
+})
+
+test('historical personality preview returns only the selected assessment’s validated personality', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('personality-history')
+  const latest = await service.current(workspaceId)
+  const historical = await service.current(workspaceId, undefined, latest.history.entries.at(-1).sessionId)
+  assert.notEqual(latest.selected.completedAt, historical.selected.completedAt)
+  assert.match(historical.profile.sections.careerPersonality.summary, /Synthetic historical profile/)
+  assert.deepEqual(historical.profile.sections.careerPersonality.explanations, ['This explanation belongs to the earlier assessment.'])
+  assert.doesNotMatch(latest.profile.sections.careerPersonality.summary, /historical/)
+  const withoutSummary = createCareerProfilePreview('personality-no-summary')
+  const partial = await withoutSummary.service.current(withoutSummary.workspaceId)
+  assert.equal(partial.profile.sections.careerPersonality.summary, undefined)
+  assert.ok(partial.profile.sections.careerPersonality.characteristics.length)
+})
+
+test('RIASEC honors verified bounds and dominance policy and never fills missing axes', () => {
+  const scores = { realistic: -2, investigative: 0, artistic: 4, social: 1, enterprising: 4, conventional: 2 }
+  const resolve = (min = -2, max = 4, dominance) => () => ({ min, max, unit: 'points', dominance })
+  const project = (values, resolver) => prepareRiasecPresentation({ scores: values, methodology: 'known' }, 'v1', resolver)
+  const unknown = project(scores)
+  assert.deepEqual(unknown.dimensions.map(dimension => dimension.score), Object.values(scores))
+  assert.ok(unknown.dimensions.every(dimension => dimension.position === null))
+  assert.equal(unknown.chart, false)
+  assert.deepEqual(unknown.dominant, [])
+  const valid = project(scores, resolve(-2, 4, 'highest-score'))
+  assert.equal(valid.chart, true)
+  assert.deepEqual(valid.dominant.map(({ id }) => id), ['artistic', 'enterprising'])
+  assert.equal(valid.dimensions[0].position, 0)
+  assert.equal(valid.dimensions[1].position, 1 / 3)
+  assert.deepEqual(project(scores, resolve()).dominant, [])
+  const invalid = project(scores, resolve(0, 4, 'highest-score'))
+  assert.equal(invalid.chart, false)
+  assert.equal(invalid.dimensions[0].score, null)
+  assert.equal(invalid.dimensions[1].score, 0)
+  assert.equal(project({ realistic: 0 }, resolve()).chart, false)
+  const flat = Object.fromEntries(Object.keys(scores).map(key => [key, 0]))
+  assert.deepEqual(project(flat, resolve(-2, 4, 'highest-score')).dominant, [])
+})
+
+test('RIASEC historical profiles display only their own verified scores and interpretation', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('riasec-history')
+  const current = await service.current(workspaceId)
+  const earlier = await service.current(workspaceId, undefined, current.history.entries.at(-1).sessionId)
+  assert.deepEqual(current.profile.riasec.dominant.map(({ id }) => id), ['conventional'])
+  assert.deepEqual(earlier.profile.riasec.dominant.map(({ id }) => id), ['artistic', 'enterprising'])
+  assert.match(earlier.profile.riasec.interpretation, /earlier/)
+  assert.match(current.profile.riasec.interpretation, /later/)
+})
+
+test('RIASEC renders six disclosures, with charts and bars limited to supported inputs', async () => {
+  const { default: Riasec } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileRiasec.jsx')
+  const render = profile => renderToStaticMarkup(createElement(Riasec, { profile }))
+  const markup = render(prepareRiasecPresentation({
+    scores: { realistic: 0 }, interpretation: '<strong>تفسير</strong>', methodology: 'known'
+  }, 'v1', () => ({ min: 0, max: 5, unit: 'points' })))
+  assert.equal((markup.match(/<summary>/g) ?? []).length, 6)
+  assert.equal((markup.match(/class="career-profile-riasec-bar"/g) ?? []).length, 1)
+  assert.match(markup, /0 points/)
+  assert.match(markup, /&lt;strong&gt;تفسير&lt;\/strong&gt;/)
+  assert.doesNotMatch(markup, /RIASEC Radar Chart|Dominant Interests/)
+  assert.match(render(), /RIASEC scores are not available yet/)
+  assert.doesNotMatch(render(), /class="career-profile-riasec-bar"/)
+})
+
+test('interests and strengths render ordered, escaped content and preserve explanation paragraphs', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const markup = renderToStaticMarkup(createElement(Sections, { sections: { interestsAndStrengths: {
+    interests: ['First interest', '<img> العربية'],
+    strengths: ['Strength one', 'Strength two'],
+    explanations: ['First paragraph\n\nSecond paragraph', 'Second explanation']
+  } } }))
+  for (const [first, second] of [
+    ['First interest', '&lt;img&gt; العربية'],
+    ['Strength one', 'Strength two'],
+    ['First paragraph\n\nSecond paragraph', 'Second explanation']
+  ]) {
+    assert.ok(markup.indexOf(first) >= 0 && markup.indexOf(first) < markup.indexOf(second))
+  }
+  assert.match(markup, /dir="auto"/)
+  assert.match(markup, /Professional proficiency requires independent verification/)
+  assert.doesNotMatch(markup, /<img>/)
+})
+
+test('partial interest groups distinguish missing fields, empty lists and absent sections', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const render = interestsAndStrengths => renderToStaticMarkup(createElement(Sections, { sections: { interestsAndStrengths } }))
+  assert.match(render({ interests: ['Available interest'] }), /Available interest.*Personal strengths are unavailable.*An explanation is unavailable/s)
+  assert.match(render({ strengths: ['Available strength'] }), /Professional interests are unavailable.*Available strength/s)
+  assert.match(render({ explanations: ['Available explanation'] }), /Personal strengths are unavailable.*Available explanation/s)
+  assert.match(render({ interests: [], strengths: [], explanations: [] }), /No professional interests were identified.*No personal strengths were identified.*No explanations were provided/s)
+  assert.match(render(), /Interests and strengths are not available yet/)
+  assert.match(render({}), /Interests and strengths are not available yet/)
+})
+
+test('interests track verified historical selection and hide analysis after workspace revocation', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('interests-history')
+  const current = await service.current(workspaceId)
+  const dated = current.history.entries.at(-1)
+  const historical = await service.current(workspaceId, undefined, dated.sessionId)
+  assert.equal(historical.profile.completedAt, dated.completedAt)
+  assert.deepEqual(historical.profile.sections.interestsAndStrengths.interests, ['Earlier interest in prototyping'])
+  assert.deepEqual(current.profile.sections.interestsAndStrengths.interests, ['Designing systems', 'Exploring how people use technology'])
+  const revoked = createCareerProfilePreview('interests-revoked')
+  const response = await revoked.service.current(revoked.workspaceId)
+  assert.equal(response.reason, 'workspace-unavailable')
+  assert.equal(response.profile, undefined)
+})

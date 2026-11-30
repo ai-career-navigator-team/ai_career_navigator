@@ -1,0 +1,153 @@
+import { createPreviewAssessment } from '../assessment/assessmentPreviewAdapter'
+import { AssessmentDraftChangedError, validateCompletedAssessment } from '../assessment/assessmentRepository'
+import { createAssessmentResultsService } from '../assessment/assessmentResultsService'
+import { createCareerProfileService } from './careerProfileService'
+
+const workspaceId = 'isolated-career-profile-demo'
+const scenarios = new Set([
+  'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
+  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
+  'personality-no-summary', 'personality-unavailable', 'personality-history',
+  'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
+  'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
+  'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked'
+])
+
+const interestExamples = {
+  'interests-complete': {
+    interests: ['Designing systems', 'Exploring how people use technology'],
+    strengths: ['Structured problem-solving', 'Explaining complex ideas'],
+    explanations: ['This synthetic example connects curiosity about technology with an interest in systems design.\n\nIt also illustrates a preference for structured tasks.',
+      'The second example illustrates how an assessment might describe communication preferences.']
+  },
+  'interests-only': { interests: ['Exploring technology'] },
+  'strengths-only': { strengths: ['Organizing information'] },
+  'interests-explanations': { explanations: ['Synthetic explanation without separate item lists.'] },
+  'interests-empty': { interests: [], strengths: [], explanations: [] },
+  'interests-multilingual': {
+    interests: ['تصميم أنظمة تراعي احتياجات المستخدمين.', '日本語の資料を整理し、考えを共有する。'],
+    strengths: ['Síntese de informações complexas', 'SyntheticLongStrengthWithoutSpaces'.repeat(7)],
+    explanations: ['هذا مثال توضيحي مبني على بيانات اصطناعية.\n\nهذه فقرة ثانية توضّح التفاف النص.']
+  }
+}
+
+export function createCareerProfilePreview(scenario) {
+  if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
+
+  const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history'].includes(scenario) ? 3 : 1
+  }, (_, index) => {
+    const completedAt = `2026-01-0${index + 2}T12:00:00Z`
+    const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
+    return validateCompletedAssessment({
+      completionVersion: 1, status: 'completed', workspaceId, session, completedAt,
+      answers: session.questions.map(q => [q.id, q.type === 'open_ended' ? 'Isolated profile fixture answer' : [q.options[0].id]])
+    }, workspaceId, session.id)
+  })
+  let revoked = false
+  const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized' && !revoked
+  const metadata = (sessionId, versions) => {
+    const index = records.findIndex(record => record.session.id === sessionId)
+    const unavailable = scenario === 'unavailable' || (scenario === 'gaps' && index === 1)
+    const base = { sessionId, ...versions, schemaVersion: '1' }
+    return unavailable ? { ...base, status: 'unavailable' } : {
+      ...base, status: 'ready', resultId: `profile-analysis-${index}`,
+      methodologyVersion: scenario === 'incompatible' && index === 0 ? 'profile-fixture-alternate' : 'profile-fixture-v1',
+      createdAt: records[index].completedAt, completedAt: records[index].completedAt
+    }
+  }
+  let failOnce = scenario === 'failure'
+  let statusReads = 0
+  const results = createAssessmentResultsService({
+    async getStatus(sessionId, versions) {
+      const details = metadata(sessionId, versions)
+      const status = scenario === 'pending' && ['pending', 'processing'][statusReads++]
+      return status ? { ...details, status } : details
+    },
+    async getResults(sessionId, versions) {
+      const index = records.findIndex(record => record.session.id === sessionId)
+      const sections = {
+        careerPersonality: {
+          summary: scenario === 'multilingual'
+            ? 'ملف مهني توضيحي. Synthetic multilingual example. 日本語のプロフィール。 '.repeat(8) + 'SyntheticProfileWithoutSpaces'.repeat(6)
+            : 'Synthetic profile for someone who enjoys practical tasks.',
+          characteristics: ['Explores practical ways to solve problems.', 'Pays attention to details.'],
+          behavioralTendencies: scenario === 'multilingual'
+            ? ['يميل إلى تنظيم المهام قبل البدء.', '手順を整理してから作業を始める。']
+            : ['Tends to organize tasks before starting.'],
+          explanations: ['This synthetic example connects a pattern of responses with a preference for structured work.']
+        },
+        interestsAndStrengths: { interests: ['Systems design'], strengths: ['Structured problem-solving'] },
+        workPreferences: { environments: ['Collaborative teams'], collaboration: ['Shared problem-solving'] },
+        aiInsights: { summary: 'Synthetic insight about preferences for practical work.' }
+      }
+      if (scenario === 'personality-no-summary') delete sections.careerPersonality.summary
+      if (scenario === 'personality-unavailable') delete sections.careerPersonality
+      if (scenario === 'personality-history' && index === 0) sections.careerPersonality = {
+        summary: 'Synthetic historical profile focused on exploring new approaches.',
+        explanations: ['This explanation belongs to the earlier assessment.']
+      }
+      if (scenario !== 'missing-riasec') sections.riasecProfile = {
+        methodology: 'profile-fixture-axis',
+        scores: { realistic: index, ...(scenario !== 'gaps' && { investigative: 4 }) }
+      }
+      if (scenario.startsWith('riasec-')) sections.riasecProfile = {
+        methodology: scenario === 'riasec-unknown-scale' ? 'unrecognized-fixture-axis' : 'profile-fixture-axis',
+        scores: scenario === 'riasec-partial' ? { realistic: 0, investigative: 4 } : {
+          realistic: 0, investigative: 4, artistic: index === 0 ? 5 : 2,
+          social: 3, enterprising: index === 0 ? 5 : 3, conventional: index === 0 ? 1 : 5
+        },
+        interpretation: index === 0
+          ? 'Synthetic illustrative interpretation for the earlier score pattern.'
+          : 'Synthetic illustrative interpretation for the later score pattern.'
+      }
+      if (Object.hasOwn(interestExamples, scenario)) sections.interestsAndStrengths = interestExamples[scenario]
+      if (scenario === 'interests-unavailable') delete sections.interestsAndStrengths
+      if (scenario === 'interests-history') sections.interestsAndStrengths = index === 0
+        ? { interests: ['Earlier interest in prototyping'], strengths: ['Earlier strength in sketching'],
+          explanations: ['Synthetic interpretation from the earlier assessment.'] }
+        : interestExamples['interests-complete']
+      if (scenario === 'interests-revoked') revoked = true
+      if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
+      return { ...metadata(sessionId, versions), sections: scenario === 'partial'
+        ? { careerPersonality: { summary: sections.careerPersonality.summary } }
+        : sections }
+    }
+  }, {
+    readCompleted: async (owner, id) => owner === workspaceId ? records.find(record => record.session.id === id) : undefined,
+    isWorkspaceActive, demonstration: true
+  })
+  const service = createCareerProfileService({
+    results, isWorkspaceActive,
+    async listCompleted() {
+      if (failOnce) {
+        failOnce = false
+        throw new Error('Synthetic history read failure')
+      }
+      return { assessments: records.map(({ session, completedAt, progress }) => ({
+        sessionId: session.id, completedAt, ...progress, schemaVersion: session.schemaVersion,
+        frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion
+      })), incompatibleCount: 0 }
+    },
+    resolveScale: (version, methodology) => ['profile-fixture-v1', 'profile-fixture-alternate'].includes(version) &&
+      methodology === 'profile-fixture-axis' ? { unit: 'synthetic points', min: 0, max: 5, dominance: 'highest-score' } : undefined
+  })
+
+  function makeDraft(session) {
+    return {
+      draftVersion: 1, workspaceId, status: 'in_progress', session, questionIndex: 0,
+      currentQuestionId: session.questions[0].id, updatedAt: session.createdAt, answers: []
+    }
+  }
+  let draft = scenario === 'draft' ? makeDraft(createPreviewAssessment('profile-fixture-draft', '2026-01-06T12:00:00Z')) : undefined
+  const retakeRepository = {
+    async getLatest(owner) { return isWorkspaceActive(owner) ? draft : undefined },
+    async startRetake(owner, source, session, expected, signal) {
+      signal.throwIfAborted()
+      if (!isWorkspaceActive(owner) || !records.some(record => record.session.id === source)) throw new Error('Preview unavailable')
+      if (expected !== draft) throw new AssessmentDraftChangedError()
+      draft = makeDraft(session)
+    }
+  }
+  return { workspaceId, service, retakeRepository }
+}

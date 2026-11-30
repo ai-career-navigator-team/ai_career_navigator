@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import {setTimeout as delay} from 'node:timers/promises'
+const port=process.env.ASSESSMENT_CHROME_DEBUG_URL ?? 'http://127.0.0.1:9425'
+const origin=process.env.ASSESSMENT_DEV_URL ?? 'http://127.0.0.1:5233'
+const errors=[]
+function connect(url) {
+  const ws=new WebSocket(url), pending=new Map()
+  const ready=new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject})
+  let id=0
+  async function send(method,params={}) {
+    await ready
+    const key=++id
+    return new Promise((resolve,reject)=>{
+      pending.set(key,{resolve,reject})
+      ws.send(JSON.stringify({id:key,method,params}))
+    })
+  }
+  ws.onmessage=({data})=>{
+    const msg=JSON.parse(data)
+    const call=pending.get(msg.id)
+    if(call){pending.delete(msg.id);if(msg.error) call.reject(Error(msg.error.message));else call.resolve(msg.result)}
+    if(msg.method==='Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog',{accept:true})
+    if(msg.method==='Runtime.exceptionThrown'||(msg.method==='Runtime.consoleAPICalled'&&msg.params.type==='error')||
+        (msg.method==='Log.entryAdded'&&msg.params.entry.level==='error')) errors.push(msg.params)
+  }
+  return {send,close:()=>ws.close()}
+}
+const json=async path=>(await fetch(port+path,{headers:{Connection:'close'}})).json()
+const browser=connect((await json('/json/version')).webSocketDebuggerUrl)
+const {browserContextId}=await browser.send('Target.createBrowserContext')
+let page
+async function newTab(){
+  const {targetId}=await browser.send('Target.createTarget',{url:'about:blank',browserContextId})
+  const target=(await json('/json/list')).find(item=>item.id===targetId)
+  page=connect(target.webSocketDebuggerUrl)
+  for(const domain of ['Runtime','Page','Log','Accessibility']) await page.send(domain+'.enable')
+  return {page,targetId}
+}
+const js=async expression=>{
+  const response=await page.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true})
+  if(response.exceptionDetails) throw Error(response.exceptionDetails.exception?.description??expression)
+  return response.result.value
+}
+async function until(expression){
+  for(let n=0;n<150;n++){try{if(await js('Boolean('+expression+')'))return}catch{};await delay(30)}
+  throw Error(expression+' at '+await js("location.href+' '+document.body?.innerText.slice(0,300)"))
+}
+const text=phrase=>`document.body.innerText.includes(${JSON.stringify(phrase)})`
+async function go(path,phrase) {
+  const result=await page.send('Page.navigate',{url:origin+path})
+  assert.equal(result.errorText,undefined)
+  if(phrase) await until('location.pathname==='+JSON.stringify(path.split('?')[0])+'&&'+text(phrase))
+}
+
+const preview='/career-test/profile-preview/'
+const resize=(width,height)=>page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
+async function press(key) {
+ const payload={key,code:key===' '?'Space':key,windowsVirtualKeyCode:key===' '?32:13}
+ await page.send('Input.dispatchKeyEvent',{type:'keyDown',...payload,text:key==='Enter'?'\r':' ',unmodifiedText:key==='Enter'?'\r':' '})
+ await page.send('Input.dispatchKeyEvent',{type:'keyUp',...payload})
+}
+const layout = `(() => {
+  const panel=document.querySelector('.career-profile-panel')
+  const boxes=[...document.querySelectorAll('.career-profile-card')].map(card=>card.getBoundingClientRect())
+  return document.documentElement.scrollWidth===innerWidth && panel.scrollWidth<=panel.clientWidth &&
+    [...document.querySelectorAll('.career-profile-card,.career-profile-card-content,.career-profile-information,.career-profile-actions,.career-profile-breadcrumb')].every(e=>e.scrollWidth<=e.clientWidth+1) &&
+    boxes.every((box,i)=>box.left>=0&&box.right<=innerWidth+1&&(!i||boxes[i-1].bottom<=box.top)) &&
+    [...document.querySelectorAll('.career-profile-card h2 button,.career-profile-actions > .career-test-completion-button')].every(b=>b.getBoundingClientRect().height>=44)
+})()`
+
+
+try {
+  await newTab()
+  await go(preview+'interests-complete','Designing systems')
+  const databases=await js('indexedDB.databases()')
+  const section="document.querySelector('.career-profile-interests')"
+  const button=`${section}.closest('.career-profile-card').querySelector('h2 button')`
+  assert.equal(await js(button+".getAttribute('aria-expanded')"),'true')
+  await js(button+'.focus()')
+  await press('Enter')
+  await until(button+".getAttribute('aria-expanded')==='false'")
+  assert.equal(await js(button+'===document.activeElement'),true)
+  assert.equal(await js(button+".matches(':focus-visible')"),true)
+  assert.equal(await js("document.querySelectorAll('.career-profile-card h2 button[aria-expanded=true]').length"),4)
+  await press(' ')
+  await until(button+".getAttribute('aria-expanded')==='true'")
+  for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(layout)
+    const columns=await js(`getComputedStyle(${section}.querySelector('.career-profile-groups')).gridTemplateColumns.split(' ').filter(track=>parseFloat(track)>0).length`)
+    assert.equal(columns,width<500?1:2)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      const clip=await js(`(() => {
+        document.activeElement.blur()
+        const rect=${section}.closest('.career-profile-card').getBoundingClientRect()
+        return {x:0,y:Math.floor(rect.top+scrollY),width:innerWidth,height:Math.ceil(rect.height)+1,scale:1}
+      })()`)
+      const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/interests-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  assert.equal(await js(`Array.from(${section}.querySelectorAll('.career-profile-interest-panel')).every(panel=>{
+    const luminance=color=>{
+      const channels=color.match(/\\d+/g).slice(0,3).map(number=>{
+        const value=Number(number)/255
+        return value<=0.04045 ? value/12.92 : ((value+0.055)/1.055)**2.4
+      })
+      return channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722
+    }
+    const background=luminance(getComputedStyle(panel).backgroundColor)
+    return Array.from(panel.querySelectorAll('h3,li,p')).every(item=>{
+      const foreground=luminance(getComputedStyle(item).color)
+      return (Math.max(background,foreground)+0.05)/(Math.min(background,foreground)+0.05)>=4.5
+    })
+  })`),true)
+  console.log('PASS expandable card, keyboard focus and responsive panels from 320 to 1920 px')
+  for (const [scenario,phrase] of [
+    ['interests-only','Personal strengths are unavailable.'],
+    ['strengths-only','Professional interests are unavailable.'],
+    ['interests-explanations','Synthetic explanation without separate item lists.'],
+    ['interests-empty','No explanations were provided.'],
+    ['interests-unavailable','Interests and strengths are not available yet.']
+  ]) await go(preview+scenario,phrase)
+  await resize(320,640)
+  await go(preview+'interests-multilingual','SyntheticLongStrengthWithoutSpaces')
+  await until(layout)
+  assert.equal(await js(`getComputedStyle(${section}.querySelector('li')).direction`),'rtl')
+  assert.equal(await js(`Array.from(${section}.querySelectorAll('li,p')).every(el=>el.scrollWidth<=el.clientWidth+1)`),true)
+  console.log('PASS partial, empty, unavailable and multilingual content')
+  await go(preview+'interests-history?assessment=profile-fixture-1','Earlier interest in prototyping')
+  assert.equal(await js(text('Designing systems')),false)
+  assert.equal(await js(text('Selected assessment:')),true)
+  assert.equal(await js("document.querySelector('.career-profile-information time').dateTime"), '2026-01-02T12:00:00Z')
+  await go(preview+'interests-revoked','This career profile is unavailable in the current workspace.')
+  assert.equal(await js(text('Interests and strengths are not available yet.')),true)
+  assert.equal(await js(text('Earlier interest in prototyping')),false)
+  assert.equal(await js(text('Structured problem-solving')),false)
+  assert.deepEqual(await js('indexedDB.databases()'),databases)
+  assert.equal(errors.length,0)
+  console.log('PASS historical selection, mid-request workspace revocation and synthetic storage isolation')
+} finally {
+  page?.close()
+  await browser.send('Target.disposeBrowserContext',{browserContextId})
+  browser.close()
+}

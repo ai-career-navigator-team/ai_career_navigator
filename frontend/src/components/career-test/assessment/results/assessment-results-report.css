@@ -1,0 +1,94 @@
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+body {
+  margin: 0;
+  color: #1c2343;
+  font: 10.5pt/1.4 Arial, sans-serif;
+}
+
+.assessment-report {
+  overflow-wrap: anywhere;
+}
+
+.assessment-report header {
+  border-block-start: 3pt solid #d9a100;
+  padding-block-start: 8pt;
+}
+
+.assessment-report :is(h1, h2, h3, h4, .assessment-report-brand, .assessment-report-match) {
+  color: #07149c;
+}
+
+.assessment-report :is(h1, h2, h3, h4) {
+  break-after: avoid;
+  line-height: 1.25;
+}
+
+.assessment-report h1 { margin: 0 0 8pt; font-size: 23pt; }
+.assessment-report h2 { margin: 12pt 0 4pt; font-size: 15pt; }
+.assessment-report h3 { margin: 0; font-size: 12pt; }
+.assessment-report h4 { margin: 6pt 0 2pt; font-size: 11pt; }
+
+.assessment-report p {
+  margin: 0 0 5pt;
+  white-space: pre-line;
+  orphans: 2;
+  widows: 2;
+}
+
+.assessment-report :is(.assessment-report-brand, .assessment-report-demo, .assessment-report-match) {
+  font-weight: bold;
+}
+
+.assessment-report .assessment-report-demo {
+  border-inline-start: 2pt solid #d9a100;
+  padding-inline-start: 5pt;
+}
+
+.assessment-report dl { margin: 8pt 0; }
+.assessment-report dl div { display: flex; flex-wrap: wrap; gap: 0 5pt; }
+.assessment-report dt { font-weight: bold; }
+.assessment-report dd { margin: 0; }
+.assessment-report ul { margin: 0 0 5pt; padding-inline-start: 16pt; }
+
+.assessment-report table {
+  width: 100%;
+  border-collapse: collapse;
+  break-inside: avoid;
+}
+
+.assessment-report :is(td, th) {
+  padding: 2pt 6pt;
+  border-block-end: 0.5pt solid #c8d1ee;
+  text-align: start;
+}
+
+.assessment-report article + article {
+  margin-block-start: 7pt;
+  border-block-start: 0.5pt solid #c8d1ee;
+}
+
+.assessment-report-career-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8pt;
+  margin-block: 7pt 3pt;
+  break-after: avoid;
+}
+
+.assessment-report .assessment-report-match {
+  margin: 0;
+}
+
+@media screen {
+  .assessment-report {
+    box-sizing: border-box;
+    max-width: 210mm;
+    margin: auto;
+    padding: clamp(1rem, 5vw, 15mm);
+  }
+}

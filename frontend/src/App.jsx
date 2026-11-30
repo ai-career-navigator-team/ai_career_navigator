@@ -5,7 +5,7 @@
 // ==========================================
 
 // Import React Router
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, replace, RouterProvider } from 'react-router-dom'
 
 // Import global user context
 import { UserProvider } from './context/UserContext'
@@ -139,6 +139,65 @@ const router = createBrowserRouter([
       Component: (await import('./components/opportunity-hub/OpportunityHubDestination')).default
     }),
     hydrateFallbackElement: <p role="status">Loading Job and Internship Hub…</p>
+  },
+  {
+    path: '/career-test',
+    lazy: async () => ({ Component: (await import('./pages/CareerTest')).default }),
+    hydrateFallbackElement: <p role="status">Loading Career Test…</p>,
+    children: [
+      {
+        index: true,
+        lazy: async () => ({ Component: (await import('./components/career-test/home/CareerTestHome')).default })
+      },
+      {
+        path: 'assessment',
+        lazy: async () => ({ Component: (await import('./components/career-test/assessment/AssessmentLayout')).default }),
+        children: [
+          {
+            index: true,
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/Assessment')).default })
+          },
+          {
+            path: 'completed/:sessionId',
+            handle: { assessmentBreadcrumb: 'Completed' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/AssessmentCompletion')).default })
+          },
+          {
+            path: 'results/:sessionId',
+            handle: { assessmentBreadcrumb: 'Results' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/results/AssessmentResults')).default })
+          },
+          ...(import.meta.env.DEV ? [{
+            path: 'results-preview/:scenario?',
+            handle: { assessmentBreadcrumb: 'Results preview' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/results/AssessmentResultsPreview')).default })
+          }] : []),
+          {
+            path: 'session',
+            handle: { assessmentBreadcrumb: 'Session' },
+            lazy: async () => ({ Component: (await import('./components/career-test/assessment/session/AssessmentSession')).default })
+          }
+        ]
+      },
+      {
+        path: 'profile',
+        lazy: async () => ({ Component: (await import('./components/career-test/profile/CareerProfile')).default })
+      },
+      ...(import.meta.env.DEV ? [{
+        path: 'profile-preview/:scenario?',
+        lazy: async () => ({ Component: (await import('./components/career-test/profile/CareerProfilePreview')).default })
+      }] : []),
+      {
+        path: 'guidance',
+        lazy: async () => ({ Component: (await import('./components/career-test/guidance/CareerGuidance')).default })
+      }
+    ]
+  },
+  {
+    path: '/assessment',
+    element: null,
+    hydrateFallbackElement: <p role="status">Loading assessment…</p>,
+    loader: () => replace('/career-test/assessment')
   },
   { path: '*', element: null }
 ])

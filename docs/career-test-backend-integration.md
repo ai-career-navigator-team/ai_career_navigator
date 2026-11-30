@@ -1,0 +1,192 @@
+# Career Test backend integration
+
+The contracts below are provisional and subject to frontend and backend agreement. The current frontend uses a development-only question adapter, browser-local drafts and completed snapshots, and a local Results adapter that reports `unavailable`. The assessment has no established psychometric validation.
+
+## Assessment generation and session contract
+
+The frontend calls asynchronous `requestAssessment()` to obtain a session ID, then `getAssessment(id)` to retrieve its question set. The service checks that the returned ID matches and that the payload meets the session contract. The preview uses `preview-1` for `schemaVersion`, `frameworkVersion`, and `questionSetVersion`. A production build deliberately excludes the development adapter and reports generation as unavailable until an authenticated backend adapter is connected.
+
+A session includes `id`, the three versions, an ISO 8601 `createdAt`, `totalQuestionCount: 20`, and the original ordered `questions` array. The five dimensions are `career-personality`, `career-interests`, `skills-strengths`, `work-values`, and `work-preferences`, with four questions each. Every question includes a unique stable `id`, `dimension`, `constructId`, `type`, `statement`, and boolean `required`. `instructions` is optional. Choice options have stable IDs unique within their question and nonempty labels.
+
+| Question type | Options and answer value |
+| --- | --- |
+| `likert-5` | Exactly five ordered options. The answer contains one selected option ID. |
+| `single-choice` | At least two options. The answer contains one selected option ID. |
+| `multiple-choice` | At least two options. The answer contains distinct selected option IDs. |
+| `situational` | At least two predefined options. The answer contains one selected option ID. |
+| `open_ended` | No options. The answer is a plain string with original line breaks. The default limit is 2,000 UTF-16 code units. A question can supply a positive integer `maxResponseLength`. |
+
+The frontend validates answers against the original question IDs, option IDs, selection cardinality, and written length. An empty selection or whitespace-only response counts as unanswered. Optional unanswered questions do not block submission, while malformed supplied answers and unknown question IDs do. Progress is the proportion of questions with valid answers. Submission checks readiness independently and revalidates the answers before completion.
+
+## Draft persistence and recovery
+
+Save & Exit writes a `draftVersion: 1` record with `status: in_progress`, `workspaceId`, the original session, answer pairs, `currentQuestionId`, zero-based `questionIndex`, and `updatedAt`. Saves update the same workspace/session key. Resume checks compatibility and restores the original question order, answers, and position. If several drafts exist, the frontend selects the latest valid one, breaking ties by session ID. An all-invalid set surfaces recovery. Start New validates the replacement session before removing the selected draft and checks that the draft has not changed in the meantime.
+
+Generation or storage failures surface a recovery message. Retry repeats the failed operation. Failed saves or submissions preserve the stored draft and the current answers. Unsuccessful generation during Start New preserves the selected draft. Pending operations guard against duplicate confirmations, and obsolete requests cannot replace the active workspace's UI.
+
+Drafts and completed snapshots live in IndexedDB for the current browser origin and profile. Access also depends on the active workspace identifier and its revocation state. There is no autosave or cross-device sync. Clearing site data can remove saved drafts and completed records. Sign-out revokes workspace access, while the local records can remain in storage.
+
+## Completed assessment
+
+A completed snapshot uses `completionVersion: 1` and `status: completed`. Its `session` contains the original ID, creation time, schema version, framework version, question-set version, question count, and ordered questions with stable question and option IDs. Submitted answers are pairs of question IDs and option ID arrays or written strings, including original line breaks. The snapshot stores `completedAt`. Answer count and progress are derived from validated questions and answers.
+
+The local repository uses the workspace ID and original session ID as the key. Completion atomically replaces the matching draft or inserts a new snapshot. Repeated completion attempts return the first completed record. The Results route only reads the verified snapshot.
+
+## Analysis status and results
+
+Each adapter response identifies the original `sessionId`, result `schemaVersion` (currently the string `"1"`), `frameworkVersion`, and `questionSetVersion`. The frontend checks these against the completed session. It does not substitute versions or rewrite payloads.
+
+| Status | Meaning |
+| --- | --- |
+| `unavailable` | No analysis is available. The response contains session and version metadata. |
+| `pending` | The analysis exists and is queued. |
+| `processing` | The service is analyzing the completed assessment. |
+| `ready` | A validated results payload is available. |
+| `failed` | Analysis or retrieval failed. An optional `retryable: true` allows a user-initiated reread. |
+
+Analysis records include a stable `resultId`, an analysis `methodologyVersion`, and `createdAt`. Supply `completedAt` when available. Ready records require it. Both timestamps use ISO 8601 UTC with optional fractional seconds up to millisecond precision. The completion time must be at or after the creation time.
+
+A ready payload can include any of these optional `sections`. Text fields are plain text. Omitted sections and scores have no implied value.
+
+| Section | Optional fields |
+| --- | --- |
+| `careerPersonality` | Lists of `characteristics`, `behavioralTendencies`, and `explanations`. |
+| `riasecProfile` | `scores` keyed by `realistic`, `investigative`, `artistic`, `social`, `enterprising`, and `conventional`. Also accepts `methodology` and `interpretation` text. |
+| `interestsAndStrengths` | Lists of `interests`, `strengths`, and `explanations`. |
+| `workPreferences` | Lists of `environments`, `values`, `collaboration`, and `motivations`. |
+| `aiInsights` | Lists of `interpretations`, `developmentSuggestions`, and `limitations`. |
+| `careerRecommendations` | List of recommendations with unique stable `careerId` and `title`. Optional fields include `explanations`, `developmentAreas`, and `compatibility` with `value` and `interpretation`. |
+
+The frontend accepts finite numeric values for supplied scores and compatibility values. Scales, ranges, and interpretation rules depend on the backend methodology and require agreement before presentation.
+
+## Phase 03 Assessment Results
+
+The owner personally approved STEP 03.15 — Manual Acceptance Testing. STEP 03.16 records that approval and closes Phase 03 at the local documentation checkpoint. Live backend verification and the Career Match dependencies below remain open.
+
+### Results presentation and validation
+
+The Results service reads one verified completed snapshot per request and builds a presentation model from that snapshot and optional validated analysis. The model contains the original session ID, completion date, question and answered counts, response distribution, optional profile and insight text, ordered recommendations, analysis status and methodology, assessment versions, and action availability. Raw answers, workspace IDs, and internal analysis record IDs are excluded. The approved dashboard presents Your Profile and Your Responses alongside AI Career Recommendations and AI Insight on wider screens, with the same reading order in a single column on mobile. It renders validated analysis as plain text, with support for long, multilingual, and right-to-left content. Missing profile, insight, or recommendation sections remain unavailable. An explicitly empty recommendations list remains empty.
+
+The response distribution is a factual summary of the snapshot, separate from backend scoring. It counts only answered `likert-5` questions whose stable question and option IDs match a supported scale registry for the saved question-set version. For `preview-1`, the registry recognizes the five `preview-<dimension>-1` question IDs with matching construct IDs. It maps `option-1` through `option-5` to Strongly Disagree, Disagree, Neutral, Agree, and Strongly Agree respectively. A production question set needs its own agreed stable mapping. The five categories remain distinct in this order: Agree, Neutral, Disagree, Strongly Agree, Strongly Disagree. The denominator is the number of valid answered Likert items with a supported scale. The model keeps raw counts and unrounded percentages alongside independently rounded whole-number display values, which may sum to 99% or 101%. A zero denominator produces an unavailable distribution with zero counts and no percentage bars. The full assessment count remains separate.
+
+The frontend validator recognizes these **optional provisional additions** to Results schema `"1"`:
+
+| Field | Meaning |
+| --- | --- |
+| `careerPersonality.summary` | Concise professional profile supplied as plain text by the backend. Existing personality fields retain their original meaning. |
+| `aiInsights.summary` | Concise plain-text insight. Older results may use the first validated `interpretations` entry. |
+| Recommendation `shortDescription` and `relevantSkills` | Optional plain-text description of the profession and an optional list of relevant skills. Use `explanations` for why a career was recommended and `developmentAreas` for development areas. |
+| Recommendation `compatibility.unit` and `compatibility.scale` | Optional unit `percent` or `score` and an optional finite ordered `{ min, max }` scale. Existing `value` and `interpretation` retain their meanings. Scores without these additions remain valid. |
+
+The model exposes a match percentage only for a recognized methodology and a finite percentage on the 0–100 scale. An explicit scale must agree with that range. No production methodology has been agreed, so real payloads currently expose no match percentage. The isolated synthetic preview uses its own development-only methodology. These schema additions are implemented in the frontend validator. Backend adoption, methodology recognition, and any other conversion require agreement.
+
+Send recommendations in display order with stable `careerId` values unique within the collection. Results displays the entire collection in that order. Omit unavailable optional fields. An empty list indicates that the analysis returned no careers, while omission indicates that the recommendation section is unavailable. A valid career can be displayed with optional description and percentage fields absent. A supported 0% score is displayed when available. Each recommendation can include an ordered list of personalized plain-text `explanations`, a list of profession-specific `relevantSkills`, and a separate list of suggested `developmentAreas`. Relevant skills do not attest to the person’s proficiency. The details dialog reads these fields from the validated Results payload for the selected `careerId`. Omitted and empty optional lists show unavailable messages.
+
+### Results lifecycle and recovery
+
+The architecture retains distinct internal outcomes for missing records, incompatible snapshots, storage failures, invalid analysis, and revoked workspace access. The missing outcome is identical for records outside the active workspace. Results distinguishes missing and inaccessible assessments without revealing whether a record exists in another workspace. Unsupported stored versions are preserved without migration. Storage failures can be retried without clearing storage or replacing records. Invalid analysis is rejected and kept out of the dashboard and exports.
+
+The client initially displays Loading with actions unavailable, then presents the validated Pending, Processing, Ready, Unavailable, or Failed status. Ready analysis with omitted profile, recommendation, or insight content displays a Partial Results notice alongside any validated sections. An explicitly empty recommendation collection is available but empty. Unavailable analysis exposes the independently verified completion date and response summary. Pending and Processing offer Check Status, and Unavailable offers Check Again. Retryable failures offer Try Again and Back to Assessment. Missing and incompatible records offer Back to Assessment. Revocation clears the displayed Results and dismisses open dialogs while preserving stored records.
+
+Check Status, Check Again, and Try Again rerun verification for the current workspace and requested session. Retrieval reads analysis only when status reports Ready. The client deduplicates a request during Strict Mode effect replay, blocks repeated activation while loading, aborts obsolete requests, and ignores late responses. The previous view is cleared while rechecking. There is no Results cache, polling, automatic regeneration, or resubmission. Authenticated backend status and analysis retrieval and a migration strategy for legacy completed records remain future integration work.
+
+The development-only route `/career-test/assessment/results-preview/:scenario?` lazily loads labeled synthetic scenarios. Its adapter validates an in-memory snapshot and analysis through the same Results boundary. It never reads or writes genuine IndexedDB records, and the route and fixtures are excluded from production. The authoritative Results route continues to use the local unavailable adapter until backend integration.
+
+### Download Results and Retake eligibility
+
+Both actions require an independently verified completed assessment in the current authorized workspace and request context. Their eligibility differs when analysis fails validation.
+
+| Results condition | Download Results | Retake Assessment |
+| --- | --- | --- |
+| Verified Ready, including partial validated analysis | Available | Available |
+| Verified snapshot with a validated Pending, Processing, Unavailable, or Failed status | Available as a verified partial report | Available |
+| Invalid analysis with an independently verified completed snapshot | Blocked | Available while the original assessment and workspace remain current |
+| Missing, incompatible, or unreadable completion, or unauthorized, revoked, or stale context | Blocked | Blocked |
+| Analysis service read failure without a verified Results model | Blocked | Blocked until recovery |
+
+Download Results opens a dedicated A4 portrait report through the browser’s native Print / Save as PDF flow. The report uses the same validated model as Results and includes verified completion and progress, the Likert distribution, the available profile and insight, and all validated recommendations with their available details. It excludes raw answers, record and workspace IDs, navigation, and interactive controls. Synthetic reports carry the label `DEMONSTRATION REPORT — SYNTHETIC DATA`. The PDF is saved only after the user confirms through the native dialog. The report uses its own print document and stylesheet, preserving CV Builder printing.
+
+Retake uses the existing generation and draft recovery paths. When a draft exists, users can resume it, cancel, or explicitly confirm replacement. Generation and validation finish before the repository atomically replaces the unchanged draft and saves an independent session with unanswered questions and 0% progress. A concurrent draft change requires a fresh check. Cancellation or a failed write preserves the draft. Completed assessments and their Results remain intact. The development preview exercises Retake with in-memory drafts.
+
+### Career Match handoff
+
+**Status B — integration-ready frontend.** Explore Career is unavailable in genuine Results until the integrated app has an authorized Career Details route and a canonical career ID contract. The development preview includes a labeled navigation simulation.
+
+- **Verified in the separate `feature/career-match` worktree.** The router registers `/career-match` and `/career-match/my-matches`. Neither route is registered in this worktree. My Matches loads the demonstration catalog via `careerMatchService.listMatches({ profile })`. View Details selects an exact catalog `id` in local component state and displays a dismissible placeholder. There is no details route, parameter, deep-link lookup, dedicated return action, or missing-record route contract. Both routes are registered without a router-level authentication guard. My Matches reads UserContext and scopes saved records by profile email, username, or guest.
+- **Identity to agree.** Catalog `id` values such as `ai-engineer` are development data. Results `careerId` is a stable recommendation identifier with no agreed catalog namespace. Agree whether production `careerId` is the canonical catalog ID or whether the backend will supply a separate validated shared identifier. Publish the namespace and valid route parameter format. Resolve exact IDs through the destination catalog.
+- **Career Match agent handoff.** Register a real details route in the integrated router and provide its route builder, exact record lookup, missing-record behavior, and authorization requirements. Wire those through the Results integration adapter. A dedicated return action may use a typed, validated assessment Results reference; use browser history until that contract is agreed. Reject arbitrary return URLs and recheck workspace access when opening Results.
+- **Transfer boundary.** Send only the shared career ID and an agreed internal origin reference if needed. Assessment compatibility and Career Match scores are separate contracts. Raw responses, summaries, insights, score values and private metadata stay in Results. The existing development preview exercises synthetic identity resolution and browser history without using either module's persistent storage.
+
+## Service and ownership
+
+The frontend calls `retrieve(workspaceId, sessionId, signal)`. The service verifies the completed snapshot and workspace before calling the adapter. An authenticated adapter will implement asynchronous `getStatus(sessionId, versions, signal)` and `getResults(sessionId, versions, signal)`. The frontend reads results only after a ready status and checks that the result ID and methodology version match. The signal allows an adapter to abandon obsolete reads. Retry rereads status and results without creating an assessment or analysis. Transport errors and invalid payloads receive separate user-facing recovery messages without exposing raw responses. Missing and incomplete records cannot reach the adapter.
+
+The backend must independently validate authenticated identity, assessment ownership and completed status, question-set identity, framework and schema compatibility, analysis permissions, and results ownership. Local workspace isolation only controls access to browser data. The backend owns authoritative submission validation, validated scoring, analysis methodology, and the lifecycle of an analysis. Interpretations and recommendations must use actual assessment data. The application should render analysis text as text and avoid logging credentials or assessment content.
+
+Confirm the API and authentication scheme, error mapping, how analysis starts, idempotency keys for analysis creation and retries, result retention, version negotiation, and the presentation of scores and methodology before integration. A network retry or repeated route visit must never create duplicate analysis records.
+
+## Phase 02 verification and limitations
+
+The approved functional baseline recorded 247 passing checks, including isolated Chrome workflows, the eleven-width responsive matrix, and an Apple WebKit smoke test. The owner separately approved manual acceptance. The final checkpoint reran the 44 contract tests, production build, lint, and fixture exclusion. Direct Safari automation, Firefox, screen readers, physical devices, and mobile software keyboards were outside the verified coverage. Live authenticated generation, scoring, and results remain future integration work.
+
+The production build retains the existing Vite large-chunk warning. Lint succeeds with nine baseline warnings in the auth service, AI Assistant, and UserContext.
+
+## Phase 03 verification and limitations
+
+The STEP 03.16 checkpoint reran 110 automated tests, 93 Chrome functional regression checks, and 46 Phase 03 browser check groups. The production build, lint, Git whitespace check, and production fixture exclusion check passed. The build retained the existing chunk-size warning, and lint retained nine existing warnings.
+
+The functional audit passed 66 Results architecture tests, 44 assessment unit and validation tests, and the existing 93 Chrome functional checks. Chrome also verified the 18 responsive configurations and 200% page zoom. The WebKit check used WKWebView. The PDF audit checked A4 margins, pagination, selectable text, and report privacy, including a two-page report with 12 recommendations and the independent CV Builder format.
+
+Current lifecycle and recovery behavior can be exercised with isolated fixtures. The local workspace and multi-tab checks are client-side tests. Live status retrieval, analysis validation against real payloads, and server-side authorization depend on the authenticated adapter. Legacy records still require an agreed migration strategy. Career Match remains Status B. Browser automation verified print-engine output. Native save dialogs are platform dependent. Direct Safari and Firefox browser testing, physical-device testing, and assistive-technology testing remain outside the recorded automated coverage.
+
+## Phase 04 handoff — My Career Profile
+
+The existing My Career Profile entry is `/career-test/profile`. Phase 04 has its own scope and acceptance. The Phase 03 Results service and its validated view model are the available frontend boundary for assessment-derived presentation. Any Phase 04 use of Results must preserve the original completed session and workspace context, honor authorization and version checks, handle unavailable or partial analysis, and keep raw answers and private metadata inside the assessment boundary. Which completed assessment supplies a profile and how that profile is retained require an explicit product and backend agreement.
+
+Remaining backend work includes authenticated generation, submission and Results retrieval, authoritative validation and analysis, server-side authorization, durable draft storage with conditional replacement, and a legacy record migration strategy. Production scoring requires agreement on stable question and option mappings and compatibility methodology. The Career Details route and canonical catalog ID agreement remain a separate cross-module dependency under Status B.
+
+### STEP 04.02 Career Profile architecture
+
+- The repository reads completed history within the active workspace, verifies each snapshot, and returns completion metadata and derived progress. Raw answers remain inside the repository. Incompatible records contribute a count and remain stored. The current local query scans the workspace store. Large histories still need an ordered, paginated source.
+- The profile service sorts verified completions by date descending, with ascending stable session IDs for ties. The latest verified completion remains current when its analysis is pending, unavailable, or invalid. Historical analysis is fetched by an explicit session ID through the same Results service and validator. Profile projects the five validated sections without exposing private assessment records or analysis IDs. Initial loading reads analysis for the selected assessment only.
+- Numeric comparison requires matching assessment, analysis, and methodology versions and an explicitly recognized RIASEC scale shared by both records. Only in-range supplied scores qualify. Evolution reads a caller-selected window and uses the latest compatible numeric methodology in that window as its reference. Missing or incompatible points leave gaps. Validated qualitative sections remain associated with their original completion dates. The real adapter has no recognized production numeric scale.
+- The profile entry shares Results action boundaries. View Results uses the original encoded session ID. Retake reuses the approved eligibility and draft transaction. Invalid analysis can still allow Retake when the completion and workspace are independently verified. Verified history exposes session ID, completion date, and version metadata for future Delete Assessment selection. STEP 04.10 still owns explicit confirmation, authorization, deletion preconditions, atomic analysis removal, and stale-read invalidation.
+- The development-only profile preview uses isolated in-memory completed snapshots, analysis, and draft fixtures. The real profile route reads browser-local verified history and still depends on authenticated analysis and history adapters for production data. The final profile layout and history controls are separate steps.
+
+### STEP 04.03 shared My Career Profile layout
+
+The genuine profile route and synthetic preview share the approved Career Test shell, breadcrumb, compact panel, current assessment date, and five independently expandable section cards. Sections start expanded and render available validated fields as plain text. RIASEC shows supplied values and explicit unavailable entries for missing dimensions. Detailed section treatments remain scheduled for STEPs 04.04–04.08. The original visual reference was unavailable, so the layout follows the written brief and existing tokens.
+
+The History & Evolution entry switches to a reserved view with browser history support. Its layout and tools retain their scheduled steps. An explicit `assessment` query selects a verified assessment within the active workspace and labels its original date. Missing IDs enter recovery. The genuine footer uses the approved Results route and Retake eligibility. Preview Retake stays in memory and its View Results control is unavailable because synthetic profile IDs have no genuine Results entry.
+
+### STEP 04.04 Career Personality
+
+Career Personality presents the selected assessment's validated `careerPersonality.summary`, `characteristics`, `behavioralTendencies`, and `explanations` as four labeled groups. Supplied text is rendered in its original order as plain text with automatic text direction. Missing groups show an unavailable message when other personality content exists. When the whole section is absent or empty, the card shows one unavailable state. The assessment interpretation notice is fixed explanatory copy. The frontend derives no personality classification, score, or interpretation from raw answers or other sections.
+
+Historical selection uses the existing verified assessment ID and date, and the card displays personality content for that assessment only. Development previews cover complete, partial, missing-summary, unavailable, multilingual, and historical personality content using isolated in-memory fixtures.
+
+### STEP 04.04.01 Delete In-Progress Assessment
+
+The saved-draft card and active session header offer a separate Delete Assessment confirmation. Cancel and Escape before confirmation retain in-memory answers, position, and stored progress. Successful deletion returns to Assessment and refreshes the visible draft list. Transient failures can be retried, and a concurrent draft change requires rechecking saved progress and confirming again.
+
+The local read/write transaction authorizes the current workspace and operates on the exact session key. Saved deletion allows only an in-progress record with the confirmed timestamp and revision. Unsaved deletion requires an absent record. Confirmed deletion replaces the record with a minimal identity marker containing no answers, progress, or question data. Save and completion reject that marker, and resume and history exclude it. Completed assessments, associated Results, and unrelated drafts are preserved. Duplicate committed deletion is idempotent.
+
+Open views recheck storage after a workspace-scoped cross-tab notification or when the window regains focus. Tabs on the deleted session return to Assessment, and introduction cards refresh when their shown draft is deleted. Durable server-side deletion and authorization remain separate backend work. Completed Assessment History deletion remains scheduled for STEP 04.10.
+
+The browser regression script is `frontend/tests/browser/assessment-deletion.mjs`. Run it against a local Vite development server and Chrome with remote debugging enabled. Set `ASSESSMENT_DEV_URL` and `ASSESSMENT_CHROME_DEBUG_URL` if they differ from localhost ports 5173 and 9222. The script creates and disposes its own Chrome browser context. `ASSESSMENT_SCREENSHOT_DIR` optionally saves captures outside the repository.
+
+The confirmation uses the native modal with Cancel as initial focus, a close icon, keyboard focus containment, and background scroll locking. A failed acknowledgment triggers an authoritative status read. When that read also fails, the dialog offers Check Status and remains open without claiming success. A committed deletion marker resolves the uncertain outcome. Draft replacement or completion winning the transaction makes the previous deletion confirmation stale.
+
+### STEP 04.05 — RIASEC Profile
+
+The selected verified assessment supplies the RIASEC dimensions and interpretation through the existing Career Profile service. The section retains the canonical Realistic, Investigative, Artistic, Social, Enterprising, and Conventional order. Dimension disclosures provide general interest definitions. Assessment-specific interpretation comes from the validated analysis and renders as plain text. Historical selection uses the same authorization and completed-record checks, and each selection renders its own scores and interpretation.
+
+Finite supplied scores can appear as raw values when the scoring scale is unknown. A recognized scale enables bars for in-range scores and a radar chart only when all six scores are in range. Missing and out-of-range values on a recognized scale remain unavailable. Dominant Interests requires all six scores and a recognized methodology that explicitly authorizes using the highest score. Tied highest interests are shown together when at least one score is lower. A uniform profile receives no dominance label.
+
+Before enabling production charts and dominance, the backend partner must confirm the exact pairing of analysis `methodologyVersion` and RIASEC `methodology`, score bounds, units, and the rule for dominant interests, including ties. The production service currently has no approved scale or dominance mapping. The development-only profile previews exercise complete, partial, unknown-scale, missing, and historical cases through an isolated synthetic resolver and adapter.
+
+### STEP 04.06 — Interests & Strengths
+
+My Career Profile uses the validated optional `interestsAndStrengths.interests`, `strengths`, and `explanations` string arrays associated with the selected verified assessment. Professional Interests and Personal Strengths are display headings. Lists and explanation paragraphs retain their supplied order and render as direction-aware plain text. Each group distinguishes a missing field from an explicitly empty array. An absent or empty section shows an unavailable message.
+
+Historical selection preserves the assessment date and reads each section through the same workspace and cancellation checks as the rest of the profile. Assessment-derived strengths reflect responses and AI interpretation. Verified skills and professional proficiency require independent evidence. The section adds no skill records, network requests, or writes. Development previews use the isolated profile adapter, including a workspace authorization change during analysis retrieval.
