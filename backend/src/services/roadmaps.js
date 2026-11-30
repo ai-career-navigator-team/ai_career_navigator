@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { getCareerMatch } from './career-match.js';
-import { activeCareerBySlug } from './career-catalog.js';
+import { getSavedCareerMatch } from './career-match.js';
+import { activeCareerBySlug, validateCareerSlug } from './career-catalog.js';
 import { catalogLanguage } from './challenge-catalog.js';
+import { challengeProgress } from './practical-challenges.js';
 import { resumeAdvice } from './resume-ai.js';
 import { consentedResume } from './resumes.js';
 import { planRoadmap } from './roadmap-plan.js';
 import { compareSkillsToCareers } from './skill-comparison.js';
 import { buildUserContext } from './user-context.js';
-import { skillsBody, skillsError } from './user-skills.js';
+import { listUserSkills, skillsBody, skillsError } from './user-skills.js';
 
 const pageSize = 20;
 const readRoadmaps = `
@@ -93,31 +94,42 @@ function validateMinutes(value, minimum, maximum, field) {
 }
 
 export async function createRoadmap(database, userId, raw) {
-  const { profession_slug: slug, language, weekly_study_minutes: weeklyMinutes = 180, resume_context: resumeContext } =
-    skillsBody(raw, ['profession_slug', 'language', 'weekly_study_minutes', 'resume_context']);
-  if (slug !== undefined && (typeof slug !== 'string' || slug.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))) {
-    throw skillsError(400, 'profession_slug must be a career slug');
+  const { profession_slug: slug, career_source: source = slug === undefined ? 'top_match' : 'match',
+    language, weekly_study_minutes: weeklyMinutes = 180, resume_context: resumeContext } =
+    skillsBody(raw, ['profession_slug', 'career_source', 'language', 'weekly_study_minutes', 'resume_context']);
+  if (!['top_match', 'match', 'catalog'].includes(source)) {
+    throw skillsError(400, 'career_source must be top_match, match, or catalog');
+  }
+  if (source === 'top_match') {
+    if (slug !== undefined) throw skillsError(400, 'Omit profession_slug for top_match');
+  } else {
+    validateCareerSlug(slug);
   }
   validateMinutes(weeklyMinutes, 30, 2400, 'weekly_study_minutes');
   if (language !== undefined) catalogLanguage(language);
   const resume = await consentedResume(database, userId, resumeContext);
 
-  const match = await getCareerMatch(database, userId);
-  const recommendation = slug === undefined ? match.professions[0] : match.professions.find((profession) => profession.slug === slug);
-  if (!recommendation) throw skillsError(404, 'Profession not found in the latest Career Match');
-  const role = await activeCareerBySlug(database, recommendation.slug);
+  const match = await getSavedCareerMatch(database, userId);
+  const recommendation = source === 'top_match'
+    ? match?.professions[0] : match?.professions.find((profession) => profession.slug === slug);
+  if (source !== 'catalog' && !recommendation) {
+    throw skillsError(404, 'Profession not found in the latest Career Match');
+  }
+  const role = await activeCareerBySlug(database, source === 'catalog' ? slug : recommendation.slug);
   const { profile } = await buildUserContext(database, userId, { loadAssessment: false });
-  const selectedLanguage = catalogLanguage(language ?? profile?.preferred_language ?? match.language);
+  const skills = await listUserSkills(database, userId);
+  const practice = await challengeProgress(database, userId);
+  const selectedLanguage = catalogLanguage(language ?? profile?.preferred_language ?? match?.language);
   const translation = role.market_pulse?.translations?.[selectedLanguage];
   const profession = { id: role.id, slug: role.slug, title: translation?.title ?? role.title };
-  const comparison = compareSkillsToCareers(match.skills, [role], selectedLanguage);
+  const comparison = compareSkillsToCareers(skills, [role], selectedLanguage);
   const prioritizedSkills = (comparison.prioritized_gaps.length
     ? comparison.prioritized_gaps
     : comparison.careers[0].requirements).slice(0, 6)
     .map(({ key, name, priority, status, evidence, current_level }) =>
       ({ key, name, priority, status, evidence, current_level }));
   const plan = await planRoadmap(database, {
-    userId, role, profession, language: selectedLanguage, weeklyMinutes, profile, match, recommendation, skills: match.skills, prioritizedSkills, resume,
+    userId, role, profession, language: selectedLanguage, weeklyMinutes, profile, match, recommendation, skills, practice, prioritizedSkills, resume,
   });
   const id = randomUUID();
   await database.query(
@@ -134,7 +146,7 @@ export async function createRoadmap(database, userId, raw) {
        id uuid, position smallint, title text, objective text, action text, outcome text, estimated_minutes integer,
        resources jsonb, challenges jsonb, skill_keys text[]
      )`,
-    [id, userId, match.assessment_session_id, selectedLanguage, JSON.stringify(profession),
+    [id, userId, match?.assessment_session_id ?? null, selectedLanguage, JSON.stringify(profession),
       JSON.stringify(prioritizedSkills), JSON.stringify(plan.personalization), weeklyMinutes,
       JSON.stringify(plan.milestones.map((milestone) => ({ ...milestone, id: randomUUID() })))],
   );
