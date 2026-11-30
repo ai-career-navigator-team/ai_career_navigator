@@ -181,7 +181,7 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       const createdResume = await request('/api/resumes', 'POST', {
         title: 'Planning résumé', language: 'en',
         contact: { full_name: 'Test Private Name', email: 'private-owner@example.test' },
-        sections: { projects: [{ name: 'Transit timetable audit', details: 'Test Private Name private-owner@example.test' }] },
+        sections: { projects: [{ name: 'Transit timetable audit', details: 'Used SQL to review sample results. Wrote pytest unit tests. Test Private Name private-owner@example.test' }] },
       });
       assert.equal(createdResume.status, 201);
       const resume_context = { resume_id: createdResume.data.resume.id, consent: true };
@@ -190,10 +190,10 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
         async generate({ contents }) {
           input = JSON.parse(contents.split('\n').at(-1));
           return JSON.stringify({ milestones: Array.from({ length: 12 }, (_, i) => ({
-            title: `Transit study stage ${i + 1}`, objective: `Learn data analysis technique ${i + 1}.`,
+            title: `${input.prioritized_skills[i % input.prioritized_skills.length].name} transit study stage ${i + 1}`, objective: `Learn data analysis technique ${i + 1}.`,
             action: `Try technique ${i + 1} on a fictional timetable.`,
             outcome: `Record an example and the expected result for check ${i + 1}.`,
-            estimated_minutes: 45, skill_keys: [input.prioritized_skills[0].key],
+            estimated_minutes: 45, skill_keys: [input.prioritized_skills[i % input.prioritized_skills.length].key],
             resource_ids: [], challenge_ids: [],
           })) });
         },
@@ -203,8 +203,9 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       const longPlan = consented.data.roadmap;
       assert.equal(longPlan.personalization.status, 'ai');
       assert.equal(longPlan.milestones.length, 12);
-      assert.ok(input.resume_excerpts.some(({ text }) => text.includes('Transit timetable audit')));
-      assert.doesNotMatch(JSON.stringify(input.resume_excerpts), /Test Private Name|private-owner@example.test/u);
+      assert.ok(input.resume_context.required_focus_keys.length);
+      assert.equal(input.resume_excerpts, undefined);
+      assert.doesNotMatch(JSON.stringify(input), /Transit timetable audit|Test Private Name|private-owner@example.test/u);
       assert.equal(longPlan.resume_guidance.status, 'fallback');
       const longDetail = path + '/' + longPlan.id;
       const last = longDetail + '/milestones/' + longPlan.milestones.at(-1).id;
@@ -239,12 +240,14 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
         id: 'openrouter', model: 'independent-roadmap-fixture',
         async generate({ contents }) {
           input = JSON.parse(contents.split('\n').at(-1));
-          return JSON.stringify({ milestones: Array.from({ length: 5 }, (_, i) => ({
-            title: `软件工程阶段 ${i + 1}`, objective: `学习软件设计技巧 ${i + 1}。`,
-            action: `在模拟项目中练习技巧 ${i + 1}。`, outcome: `记录第 ${i + 1} 个自动化测试结果。`,
-            estimated_minutes: 60, skill_keys: [input.prioritized_skills[0].key],
-            resource_ids: [], challenge_ids: [],
-          })) });
+          return JSON.stringify({ milestones: Array.from({ length: 5 }, (_, i) => {
+            const skill = input.prioritized_skills[i % input.prioritized_skills.length];
+            return {
+              title: `${skill.name}实践阶段 ${i + 1}`, objective: `学习软件设计技巧 ${i + 1}。`,
+              action: `在模拟项目中练习技巧 ${i + 1}。`, outcome: `记录第 ${i + 1} 个自动化测试结果。`,
+              estimated_minutes: 60, skill_keys: [skill.key], resource_ids: [], challenge_ids: [],
+            };
+          }) });
         },
       }]);
       const pick = { career_source: 'catalog', profession_slug: 'software-engineer' };
@@ -268,7 +271,12 @@ test('My Roadmap saves bilingual plans and owner-only milestone progress in Post
       assert.equal(withTest.data.roadmap.assessment_session_id, assessment.id);
       assert.equal(input.assessment.reason, undefined);
       assert.deepEqual(input.assessment.trait_scores, {});
-      assert.ok(input.resume_excerpts.some(({ text }) => text.includes('Transit timetable audit')));
+      assert.equal(withTest.data.roadmap.personalization.status, 'ai');
+      assert.ok(input.resume_context.required_focus_keys.length);
+      assert.ok(input.prioritized_skills.some(({ key, resume_evidence }) =>
+        key === 'automated testing' && resume_evidence === 'described_use'));
+      assert.equal(input.resume_excerpts, undefined);
+      assert.doesNotMatch(JSON.stringify(input), /Transit timetable audit|Wrote pytest unit tests|private-owner@example.test/u);
 
     } finally {
       resetGeminiStateForTests();

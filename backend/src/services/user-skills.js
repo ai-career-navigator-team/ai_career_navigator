@@ -44,6 +44,16 @@ export function skillKey(name) {
   return aliases.get(key) || key;
 }
 
+export function skillMention(text, skill) {
+  const normalized = (value) => value.normalize('NFKC').toLowerCase().trim();
+  const token = normalized(skill);
+  if (!token) return false;
+  const original = normalized(text);
+  if (/\p{Script=Han}/u.test(token)) return original.includes(token);
+  return original.split(/[^\p{L}\p{N}+#.]+/u).some((part) => part.replace(/\.$/u, '') === token)
+    || (token.includes(' ') && (' ' + original.replace(/[^\p{L}\p{N}+#.]+/gu, ' ') + ' ').includes(' ' + token + ' '));
+}
+
 const skillColumns = `id, name, skill_key, notes, self_assessed_level, self_assessed_at,
   practical_level, practical_reference, practically_assessed_at, created_at, updated_at`;
 
