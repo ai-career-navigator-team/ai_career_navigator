@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Award, BookOpen, BriefcaseBusiness,
   CalendarDays, Code, FlaskConical, Globe, GraduationCap, HeartHandshake,
-  Plane, Search, SearchX, Snowflake, Sun, Trophy
+  Plane, Search, SearchX, Snowflake, Sun, Trophy, X
 } from 'lucide-react'
 import magnifier from '../../assets/opportunity-hub/opportunity-magnifier.png'
 import {
-  buildOpportunityExploreUrl, parseOpportunityExploreParams, validateOpportunityQuery
-} from '../../services/opportunityHubNavigation'
+  buildExploreCriteriaUrl, EXPLORE_FILTERS, normalizeExploreFilters, parseExploreCriteria, validateExploreQuery
+} from '../../services/opportunityExploreCriteria'
+import OpportunityExploreFilters from './OpportunityExploreFilters'
 import { buildOpportunitySearchUrl } from '../../services/opportunitySearchLinks'
 import OpportunityHubLayout from './OpportunityHubLayout'
 import '../../styles/opportunity-explore.css'
@@ -32,59 +33,81 @@ const legacyCategories = [
   ['summer-winter-schools', 'Summer & Winter Schools'],
   ['competitions-hackathons', 'Competitions & Hackathons']
 ]
-const workTypes = ['On-site', 'Hybrid', 'Remote']
-const experienceLevels = ['Entry level', 'Mid level', 'Senior level']
-const locationLimit = 100
+const locationLabels = { country: 'Country', city: 'City', location: 'Location' }
 
 function OpportunityExplore({ params }) {
   const navigate = useNavigate()
-  const { query, category, error } = parseOpportunityExploreParams(params)
+  const { query, categoryId, categoryTerms, filters, error } = parseExploreCriteria(params)
+  const [searchText, setSearchText] = useState(query)
   const [searchError, setSearchError] = useState('')
-  const location = (params.get('location') ?? '').trim().slice(0, locationLimit)
-  const workType = workTypes.find(type => type === params.get('workType')) ?? ''
-  const experience = experienceLevels.find(level => level === params.get('experience')) ?? ''
-  const categoryId = category?.id ?? ''
+  const [draftCategory, setDraftCategory] = useState(categoryId)
+  const [draftFilters, setDraftFilters] = useState(filters)
+  const categoryOptions = [...categories, ...legacyCategories.filter(([id]) => id === categoryId)]
+  const chips = Object.entries(filters).map(([key, value]) => [
+    key,
+    key === 'worldwide' ? 'Worldwide' : `${locationLabels[key] ?? EXPLORE_FILTERS[key].label}: ${value}`
+  ])
 
-  function exploreUrl(nextQuery, nextCategory, filters) {
-    const url = new URL(buildOpportunityExploreUrl({
-      query: nextQuery || undefined,
-      category: nextCategory || undefined
-    }), window.location.origin)
+  if (categoryId) {
+    chips.unshift(['category', categoryOptions.find(([id]) => id === categoryId)[1]])
+  }
 
-    for (const [name, value] of Object.entries(filters)) {
-      if (value) url.searchParams.set(name, value)
-    }
+  function updateCategory(nextCategory) {
+    setDraftCategory(nextCategory)
+    setDraftFilters(current => normalizeExploreFilters(nextCategory, current))
+  }
 
-    return url.pathname + url.search
+  function updateFilter(key, value) {
+    setDraftFilters(current => {
+      const next = { ...current, [key]: value }
+      if (key === 'worldwide' && value) {
+        delete next.country
+        delete next.city
+        delete next.location
+      }
+      if (key === 'country' || key === 'city') delete next.location
+      return next
+    })
+  }
+
+  function goTo(nextQuery, nextCategory, nextFilters) {
+    const url = buildExploreCriteriaUrl(nextQuery, nextCategory, nextFilters)
+    if (url !== window.location.pathname + window.location.search) navigate(url)
   }
 
   function submitSearch(event) {
     event.preventDefault()
-    const values = new FormData(event.currentTarget)
-    const nextQuery = values.get('q').trim()
-    const validation = nextQuery ? validateOpportunityQuery(nextQuery) : null
+    const validation = validateExploreQuery(searchText)
 
-    if (validation && !validation.isValid) {
+    if (!validation.isValid) {
       setSearchError(validation.error)
       return
     }
 
+    setSearchText(validation.value)
     setSearchError('')
-    const nextUrl = exploreUrl(nextQuery, values.get('category'), {
-      location: values.get('location').trim(),
-      workType: values.get('workType'),
-      experience: values.get('experience')
-    })
-    if (nextUrl !== window.location.pathname + window.location.search) navigate(nextUrl)
+    goTo(validation.value, draftCategory, draftFilters)
+  }
+
+  function applyFilters(event) {
+    event.preventDefault()
+    goTo(error ? '' : query, draftCategory, draftFilters)
+    return true
+  }
+
+  function removeFilter(key) {
+    const next = { ...filters }
+    delete next[key]
+    goTo(error ? '' : query, key === 'category' ? '' : categoryId, next)
   }
 
   const searchTerms = categoryId === 'research'
     ? 'research opportunities and fellowships'
-    : category?.terms ?? 'opportunities'
+    : categoryTerms ?? 'opportunities'
   const platformLinks = [
-    ['Google Search', 'Search the web using your selected keywords and filters.',
+    ['Google Search', 'Search the web using your keywords and category.',
       error ? buildOpportunitySearchUrl('opportunities') : buildOpportunitySearchUrl(
-        searchTerms, [query, location, workType, experience].filter(Boolean).join(' ')
+        searchTerms, query
       ), Search],
     ['LinkedIn Jobs', 'Browse job and internship listings on LinkedIn.',
       'https://www.linkedin.com/jobs/', BriefcaseBusiness],
@@ -100,69 +123,64 @@ function OpportunityExplore({ params }) {
           Back to Job and Internship Hub
         </Link>
 
-        <form onSubmit={submitSearch}>
-          <section className="opportunity-hub-hero opportunity-explore-hero" aria-labelledby="explore-title">
-            <div className="opportunity-hub-hero-copy">
-              <h1 id="explore-title">{title}</h1>
-              <p className="opportunity-hub-intro">Discover opportunities that match your ambitions.</p>
-              <div className="opportunity-hub-search">
-                <Search size={21} aria-hidden="true" />
-                <label className="opportunity-hub-visually-hidden" htmlFor="explore-search">
-                  Search opportunities
-                </label>
-                <input
-                  id="explore-search"
-                  type="search"
-                  name="q"
-                  defaultValue={query}
-                  placeholder="Roles or keywords"
-                  aria-invalid={Boolean(searchError)}
-                  aria-describedby={searchError ? 'explore-search-error' : undefined}
-                  onChange={() => setSearchError('')}
-                />
-                <button type="submit">Search <ArrowRight size={17} aria-hidden="true" /></button>
-              </div>
-              {(searchError || error) && (
-                <p id="explore-search-error" className="opportunity-hub-search-error" role="alert">
-                  {searchError || error}
-                </p>
+        <section className="opportunity-hub-hero opportunity-explore-hero" aria-labelledby="explore-title">
+          <div className="opportunity-hub-hero-copy">
+            <h1 id="explore-title">{title}</h1>
+            <p className="opportunity-hub-intro">Discover opportunities that match your ambitions.</p>
+            <form className="opportunity-hub-search" onSubmit={submitSearch}>
+              <Search size={21} aria-hidden="true" />
+              <label className="opportunity-hub-visually-hidden" htmlFor="explore-search">
+                Search opportunities
+              </label>
+              <input
+                id="explore-search"
+                type="text"
+                name="q"
+                value={searchText}
+                placeholder="Titles, skills, or keywords"
+                aria-invalid={Boolean(searchError)}
+                aria-describedby={searchError ? 'explore-search-error' : undefined}
+                onChange={event => {
+                  setSearchText(event.target.value)
+                  setSearchError('')
+                }}
+              />
+              {searchText && (
+                <button
+                  className="opportunity-explore-clear-search"
+                  type="button"
+                  aria-label="Clear search input"
+                  onClick={event => {
+                    setSearchText('')
+                    setSearchError('')
+                    event.currentTarget.form.elements.q.focus()
+                  }}
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
               )}
-            </div>
-            <img className="opportunity-hub-magnifier" src={magnifier} alt="" />
-          </section>
+              <button type="submit">Search <ArrowRight size={17} aria-hidden="true" /></button>
+            </form>
+            {(searchError || error) && (
+              <p id="explore-search-error" className="opportunity-hub-search-error" role="alert">
+                {searchError || error}
+              </p>
+            )}
+          </div>
+          <img className="opportunity-hub-magnifier" src={magnifier} alt="" />
+        </section>
 
-          <fieldset className="opportunity-explore-filters" aria-label="Search filters">
-            <label>
-              Location
-              <input name="location" placeholder="City or country" maxLength={locationLimit} defaultValue={location} />
-            </label>
-            <label>
-              Category
-              <select name="category" defaultValue={categoryId}>
-                <option value="">All categories</option>
-                {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                {legacyCategories.filter(([id]) => id === categoryId).map(([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Work Type
-              <select name="workType" defaultValue={workType}>
-                <option value="">Any work type</option>
-                {workTypes.map(type => <option key={type}>{type}</option>)}
-              </select>
-            </label>
-            <label>
-              Experience Level
-              <select name="experience" defaultValue={experience}>
-                <option value="">Any level</option>
-                {experienceLevels.map(level => <option key={level}>{level}</option>)}
-              </select>
-            </label>
-            <button type="submit">Apply filters</button>
-          </fieldset>
-        </form>
+        <OpportunityExploreFilters
+          categories={categoryOptions}
+          categoryId={draftCategory}
+          filters={draftFilters}
+          chips={chips}
+          onCategoryChange={updateCategory}
+          onFilterChange={updateFilter}
+          onApply={applyFilters}
+          onRemove={removeFilter}
+          onClear={() => goTo(error ? '' : query, '', {})}
+        />
 
         <section aria-labelledby="explore-categories">
           <h2 id="explore-categories">Browse by Category</h2>
@@ -171,7 +189,7 @@ function OpportunityExplore({ params }) {
               <Link
                 key={id}
                 className="opportunity-hub-category"
-                to={exploreUrl(error ? '' : query, id, { location, workType, experience })}
+                to={buildExploreCriteriaUrl(error ? '' : query, id, filters)}
                 aria-current={id === categoryId ? 'true' : undefined}
               >
                 <span className="opportunity-hub-category-icon"><Icon size={19} aria-hidden="true" /></span>
