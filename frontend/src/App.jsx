@@ -46,6 +46,13 @@ const router = createBrowserRouter([
     }),
     hydrateFallbackElement: <p role="status">Loading Job and Internship Hub…</p>
   },
+  {
+    path: '/job-finder/:destination',
+    lazy: async () => ({
+      Component: (await import('./components/opportunity-hub/OpportunityHubDestination')).default
+    }),
+    hydrateFallbackElement: <p role="status">Loading Job and Internship Hub…</p>
+  },
   { path: '*', element: null }
 ])
 
