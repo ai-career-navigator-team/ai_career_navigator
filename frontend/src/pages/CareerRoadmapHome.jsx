@@ -6,16 +6,14 @@ import {
   Route
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import DashboardMenuButton from '../components/dashboard/DashboardMenuButton'
-import Sidebar from '../components/dashboard/Sidebar'
+import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import { useLocale } from '../lib/locale'
-import { useState } from 'react'
 import careerMascot from '../assets/mascot.png'
 import careerRoadImage from '../assets/career-roadmap-road.png'
 import '../styles/career-roadmap-home.css'
 
 const roadmapCards = [
-  ['AI Roadmap Generator', 'AI 路线图生成器', 'Create a plan for a matched profession.', '为匹配的职业创建计划。', Route, '#roadmap-generator'],
+  ['AI Roadmap Generator', 'AI 路线图生成器', 'Create a plan for a career match or any active profession.', '为匹配的职业或目录中的任一职业创建计划。', Route, '/roadmap/generator'],
   ['My Roadmaps', '我的路线图', 'Open active and saved plans.', '打开进行中和已保存的计划。', Folder, '#saved-roadmaps'],
   ['Explore Roadmaps', '探索路线图', 'Explore professions from Career Match.', '通过职业匹配探索相关职业。', Compass, '/career-match'],
   ['My Progress', '我的进度', 'Track saved milestones.', '跟踪已保存的里程碑。', ChartNoAxesColumnIncreasing, '#saved-roadmaps']
@@ -45,12 +43,9 @@ function RoadmapNavigationCard({ title, description, Icon, href }) {
 
 function CareerRoadmapHome({ children, detail = false }) {
   const { t } = useLocale()
-  const [open, setOpen] = useState(false)
   return (
     <main className={detail ? "career-roadmap-shell career-roadmap-shell--detail" : "career-roadmap-shell"}>
     <div className="career-roadmap-page">
-      {open && <button type="button" className="sidebar-overlay" aria-label={t('Close navigation menu', '关闭导航菜单')} onClick={() => setOpen(false)} />}
-      <Sidebar isOpen={open} onClose={() => setOpen(false)} />
       {!detail && <div className="career-roadmap-visuals" aria-hidden="true">
         <div className="career-roadmap-road-viewport">
           <div className="career-roadmap-road-layer">
@@ -70,14 +65,7 @@ function CareerRoadmapHome({ children, detail = false }) {
         <img className="career-roadmap-mascot" src={careerMascot} alt="" />
       </div>}
 
-      <header className="career-roadmap-header">
-        <DashboardMenuButton onClick={() => setOpen((value) => !value)} isOpen={open} />
-        <img className="career-roadmap-header-logo" src={careerMascot} alt="" />
-        <p className="career-roadmap-brand">
-          <span>{t('AI Career', 'AI 职业')}</span>
-          <span className="career-roadmap-brand-highlight">{t('Roadmap', '路线图')}</span>
-        </p>
-      </header>
+      <CareerRoadmapHeader />
 
       {!detail && <div className="career-roadmap-main">
         <section className="career-roadmap-content" aria-labelledby="career-roadmap-title">

@@ -7,6 +7,7 @@ import { apiErrorText, useLocale } from '../../lib/locale.js'
 import { accountName, useSession } from '../../session/session.js'
 import NotificationsMenu from './NotificationsMenu'
 import CommandBar from '../CommandBar'
+import ThemeToggleButton from '../ThemeToggleButton'
 import '../../styles/dashboard-header.css'
 
 function DashboardHeader({ onMenuClick }) {
@@ -64,6 +65,7 @@ function DashboardHeader({ onMenuClick }) {
       </div>
 
       <div className="dashboard-header-actions">
+        <ThemeToggleButton />
         <div className="dashboard-language" role="group" aria-label={t('Display language', '显示语言')}>
           {['EN', 'CH'].map((option) => (
             <button

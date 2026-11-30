@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLocale } from '../../../lib/locale'
 import { validAnswer } from './answerValidation.js'
 
@@ -6,14 +7,14 @@ import { validAnswer } from './answerValidation.js'
 function ChoiceFields({ id, question, selection, onToggle, onCustom, custom }) {
   const { t } = useLocale()
   const multiple = question.kind === 'multiple'
-  return <div className={question.kind === 'scale' ? 'assessment-scale' : undefined}>
-    {question.options.map((option) => <label key={option.id}>
+  return <div className="career-test-session-options">
+    {question.options.map((option) => <label className="career-test-session-option" key={option.id}>
       <input type={multiple ? 'checkbox' : 'radio'} name={id} checked={!custom && selection.includes(option.id)}
         disabled={multiple && !selection.includes(option.id) && selection.length >= (question.max ?? question.options.length)}
         onChange={() => onToggle(option.id)} />
       <span lang={question.language}>{option.label}</span>
     </label>)}
-    {question.allowCustom && <label>
+    {question.allowCustom && <label className="career-test-session-option">
       <input type={multiple ? 'checkbox' : 'radio'} name={id} checked={custom} onChange={onCustom} />
       {t('Write my own answer', '填写自己的答案')}
     </label>}
@@ -21,7 +22,7 @@ function ChoiceFields({ id, question, selection, onToggle, onCustom, custom }) {
 }
 
 // This form uses view-model fields and emits UI values. The caller maps them to an API contract.
-export default function QuestionForm({ question, busy, onSubmit }) {
+export default function QuestionForm({ question, busy, onSubmit, saveExit }) {
   const { t } = useLocale()
   const id = useId()
   const [selection, setSelection] = useState([])
@@ -44,7 +45,7 @@ export default function QuestionForm({ question, busy, onSubmit }) {
     if (!busy && valid) void onSubmit(response)
   }}>
     {question.scenario && <p lang={question.language} id={id + '-scenario'}>{question.scenario}</p>}
-    <fieldset disabled={busy} aria-describedby={question.scenario ? id + '-scenario' : undefined}>
+    <fieldset className="career-test-session-question" disabled={busy} aria-describedby={question.scenario ? id + '-scenario' : undefined}>
       <legend lang={question.language}>{question.prompt}</legend>
       {question.kind === 'multiple' && <p>
         {min === max
@@ -56,11 +57,14 @@ export default function QuestionForm({ question, busy, onSubmit }) {
           setSelection([])
           setCustom((current) => question.kind === 'multiple' ? !current : true)
         }} />}
-      {custom && <label htmlFor={id + '-custom-answer'}>{t('Your answer', '您的答案')}
+      {custom && <label className="career-test-session-written" htmlFor={id + '-custom-answer'}>{t('Your answer', '您的答案')}
         <textarea id={id + '-custom-answer'} value={text} maxLength={textLimit}
           onChange={(event) => setText(event.target.value)} required />
       </label>}
     </fieldset>
-    <button disabled={busy || !valid}>{busy ? t('Saving…', '正在保存…') : t('Submit answer', '提交答案')}</button>
+    <div className="career-test-session-navigation">
+      {saveExit && !busy && <Link to={saveExit}>{t('Save & Exit', '保存并退出')}</Link>}
+      <button disabled={busy || !valid}>{busy ? t('Saving…', '正在保存…') : t('Submit answer', '提交答案')}</button>
+    </div>
   </form>
 }

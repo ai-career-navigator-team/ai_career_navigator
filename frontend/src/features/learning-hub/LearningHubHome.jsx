@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award } from 'lucide-react'
 import { useLocale } from '../../lib/locale'
+import ThemeToggleButton from '../../components/ThemeToggleButton'
 import { Link } from 'react-router-dom'
 import brandLogo from '../../assets/mascot.png'
 import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
@@ -56,6 +57,7 @@ export default function LearningHubHome({ children, view, title }) {
               <img src={brandLogo} alt="" width="36" height="30" />
               <span>{t('AI Learning Hub', 'AI 学习中心')}</span>
             </Link>
+            <ThemeToggleButton className="learning-hub-theme-toggle" />
           </header>
           {isHome && <div className="learning-hub-hero-inner">
             <div className="learning-hub-hero-copy">

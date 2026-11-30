@@ -19,7 +19,7 @@ export default function CareerTestHome() {
       accent: 'profile', icon: IdCard
     },
     {
-      to: '/career-match', title: t('Career Guidance', '职业指导'),
+      to: '/career-test/guidance', title: t('Career Guidance', '职业指导'),
       featureLabel: t('Career Match', '职业匹配'),
       description: t('Explore professions and skill gaps based on your completed assessment.', '根据已完成的测评探索职业和技能差距。'),
       accent: 'guidance', icon: Compass

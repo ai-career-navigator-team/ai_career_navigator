@@ -79,44 +79,6 @@
   height: auto;
 }
 
-.career-roadmap-header {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-height: 78px;
-  align-items: center;
-  gap: 14px;
-  padding: 0 clamp(24px, 3.8vw, 62px);
-}
-
-.career-roadmap-menu-icon {
-  flex: none;
-  color: #fff;
-}
-
-.career-roadmap-header-logo {
-  display: block;
-  width: 34px;
-  height: 26px;
-  flex: none;
-  object-fit: contain;
-}
-
-.career-roadmap-brand {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.2;
-}
-
-.career-roadmap-brand-highlight {
-  color: #ffcf38;
-}
-
 .career-roadmap-main {
   position: relative;
   z-index: 1;
@@ -318,10 +280,6 @@
     transform: none;
   }
 
-  .career-roadmap-header {
-    gap: 8px;
-  }
-
   .career-roadmap-header-logo {
     width: 34px;
     height: 26px;
@@ -335,27 +293,6 @@
 
   .career-roadmap-main {
     padding: max(0px, calc(31.5vw - 68px)) 16px 30px;
-  }
-
-  .career-roadmap-header {
-    min-height: 68px;
-    gap: 6px;
-    padding: 0 17px;
-  }
-
-  .career-roadmap-menu-icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .career-roadmap-header-logo {
-    width: 36px;
-    height: 26px;
-  }
-
-  .career-roadmap-brand {
-    gap: 5px;
-    font-size: 15px;
   }
 
   .career-roadmap-content {
@@ -424,24 +361,10 @@
   margin-block: 2rem;
 }
 
-.career-roadmap-header .mobile-menu-button {
-  display: inline-flex;
-  align-items: center;
-  color: inherit;
-}
-
-@media (width > 900px) {
-  .career-roadmap-shell .dashboard-sidebar { visibility: hidden; }
-  .career-roadmap-shell .dashboard-sidebar.sidebar-open { visibility: visible; }
-  .career-roadmap-shell .sidebar-close-button { display: flex; }
-  .career-roadmap-shell .sidebar-overlay { display: block; position: fixed; inset: 0; z-index: 90; background: rgb(7 27 96 / 35%); }
-}
-
 .career-roadmap-shell--detail .career-roadmap-page {
   min-height: auto;
   overflow: visible;
 }
-.career-roadmap-shell--detail .career-roadmap-header { position: relative; inset: auto; }
 .career-roadmap-controls.career-demo { display: grid; gap: 1rem; max-width: min(94%, 75rem); }
 .career-roadmap-controls #roadmap-generator { scroll-margin-top: 1rem; }
 .career-roadmap-controls .roadmap-milestones {

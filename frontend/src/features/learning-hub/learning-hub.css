@@ -254,3 +254,4 @@
 @media (max-width: 630px) {
   .learning-record-grid, .learning-workspace .connected-filters { grid-template-columns: minmax(0, 1fr); }
 }
+.learning-hub-theme-toggle { margin-inline-start: auto; }

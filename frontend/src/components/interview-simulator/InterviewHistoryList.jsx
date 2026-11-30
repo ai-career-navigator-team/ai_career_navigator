@@ -24,6 +24,7 @@ export default function InterviewHistoryList({ recent = false }) {
   const [selected, setSelected] = useState(null)
   const [filters, setFilters] = useState(defaults)
   const records = [...(resource.data?.sessions ?? []), ...(additional?.sessions ?? [])]
+  const unfinished = recent && records.find(session => session.status !== 'completed')
   const invalid = filters.period === 'custom' && filters.from && filters.to && filters.from > filters.to
   const percent = record => record.score?.max_points > 0 ? record.score.points / record.score.max_points : null
   const visible = recent ? records.slice(0, 5) : records.filter(record => {
@@ -70,7 +71,12 @@ export default function InterviewHistoryList({ recent = false }) {
     }
   }
 
-  return <section className="interview-section" aria-labelledby="interview-records-title">
+  return <>
+  {unfinished && <section className="interview-resume" aria-label={t('Unfinished interview', '未完成的面试')}>
+    <p>{t('Unfinished interview', '未完成的面试')} <strong lang={unfinished.language}>{unfinished.profession.title}</strong></p>
+    <Link className="interview-secondary" to={sessionUrl(unfinished.id)}>{t('Resume Interview', '继续面试')}</Link>
+  </section>}
+  <section className="interview-section" aria-labelledby="interview-records-title">
     <div className="interview-section-header">
       <h2 id="interview-records-title">{recent ? t('Recent Interviews', '最近的面试') : t('Interview History', '面试历史')}</h2>
       {recent && <Link to={interviewHome + '/history'} className="interview-view-all">
@@ -130,4 +136,5 @@ export default function InterviewHistoryList({ recent = false }) {
       {t('The session, answers and feedback will be removed from history and analytics.', '面试、答案和反馈将从历史记录和分析中移除。')}
     </InterviewConfirmation>}
   </section>
+  </>
 }

@@ -1,7 +1,10 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { ArrowRight, CircleCheck, Clipboard } from 'lucide-react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Recommendations, RequestState } from '../components/career-demo/DemoPanel'
 import CareerMatchDetails from '../components/career-match/CareerMatchDetails'
+import AssessmentBreadcrumb from '../components/career-test/assessment/AssessmentBreadcrumb'
+import AssessmentIntroduction from '../components/career-test/assessment/introduction/AssessmentIntroduction'
 import CareerTestHeader from '../components/career-test/layout/CareerTestHeader'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
 import { questionView, toAnswerFields } from '../components/career-test/assessment/assessmentContract.js'
@@ -9,16 +12,16 @@ import QuestionForm from '../components/career-test/assessment/QuestionForm'
 import CareerTestHome from '../components/career-test/home/CareerTestHome'
 import '../styles/career-test.css'
 import useDemoResource from '../components/career-demo/useDemoResource'
+import { useMutation } from '../components/connected/requests'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 
 const endpoint = '/api/assessment'
 const route = '/career-test'
+const assessmentPage = route + '/assessment'
 const lifeStages = [
-  ['school', 'School student', '中小学生'],
-  ['university', 'University student', '大学生'],
-  ['graduate', 'Recent graduate', '应届毕业生'],
-  ['working', 'Working', '在职'],
+  ['school', 'School student', '中小学生'], ['university', 'University student', '大学生'],
+  ['graduate', 'Recent graduate', '应届毕业生'], ['working', 'Working', '在职'],
   ['career_changer', 'Changing careers', '转行中']
 ]
 const phases = {
@@ -28,146 +31,228 @@ const phases = {
   values: ['What matters to you', '你重视什么'],
   next_steps: ['Next steps', '下一步']
 }
+const traits = {
+  analytics: ['Analytical', '分析能力'],
+  creativity: ['Creativity', '创造力'],
+  people: ['People and communication', '人际沟通'],
+  structure: ['Structure and organization', '组织规划'],
+  autonomy: ['Autonomy', '自主性']
+}
 
-function AssessmentList({ profile }) {
+const resultPath = id => assessmentPage + '/results/' + encodeURIComponent(id)
+const draftPath = id => route + '/' + encodeURIComponent(id)
+
+function AssessmentProgress({ progress }) {
+  const { t } = useLocale()
+  if (!progress?.target) return null
+  return <div className="career-test-session-progress">
+    <div className="career-test-session-progress-summary">
+      <span>{t('Questions answered', '已回答题目')} {progress.answered}/{progress.target}</span>
+      <span>{Math.round(100 * progress.answered / progress.target)}%</span>
+    </div>
+    <progress className="career-test-native-progress" aria-label={t('Assessment progress', '测评进度')}
+      value={progress.answered} max={progress.target} />
+  </div>
+}
+
+function StartAssessment() {
   const { t, locale } = useLocale()
-  const { request } = useSession()
   const navigate = useNavigate()
   const drafts = useDemoResource(endpoint + '/drafts')
-  const history = useDemoResource(endpoint + '/history')
+  const mutation = useMutation()
   const [lifeStage, setLifeStage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-
-  async function start() {
-    setBusy(true)
-    setError(null)
-    try {
-      const data = await request(endpoint + '/start', { method: 'POST', body: { language: locale, ...(lifeStage && { life_stage: lifeStage }) } })
-      navigate(route + '/' + data.assessment_id)
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return <>
-    {!profile && <>
-    <p>{t('Answer questions about your interests and preferences to explore career options.', '回答关于兴趣和偏好的问题，探索适合您的职业方向。')}</p>
-    <label>{t('Life stage (optional)', '人生阶段（选填）')}{' '}
-      <select value={lifeStage} onChange={(event) => setLifeStage(event.target.value)} disabled={busy}>
-        <option value="">{t('Use current profile or general questions', '使用当前资料或通用问题')}</option>
-        {lifeStages.map(([key, en, zh]) => <option key={key} value={key}>{t(en, zh)}</option>)}
-      </select>
-    </label>
-    <button disabled={busy} onClick={start}>{busy ? t('Starting…', '正在开始…') : t('Start career test', '开始职业测评')}</button>
-    <RequestState error={error} />
-    </>}
-    <h2>{t('Saved drafts', '已保存的草稿')}</h2>
+  return <AssessmentIntroduction>
     <RequestState {...drafts} retry={drafts.reload} />
-    {drafts.data?.drafts.length === 0 && <p>{t('No drafts yet.', '暂无草稿。')}</p>}
-    <ul>{drafts.data?.drafts.map((item) => <li key={item.assessment_id}>
-      <Link to={route + '/' + item.assessment_id}>{t('Resume test', '继续测评')} · {item.progress.answered}/{item.progress.target} · {item.language}</Link>
-    </li>)}</ul>
-    <h2>{t('Completed tests', '已完成的测评')}</h2>
-    <RequestState {...history} retry={history.reload} />
-    {history.data?.assessments.length === 0 && <p>{t('No completed tests yet.', '暂无已完成的测评。')}</p>}
-    <ul>{history.data?.assessments.map((item) => <li key={item.session_id}>
-      {item.assessment_id
-        ? <Link to={route + '/' + item.assessment_id}>{t('View result', '查看结果')}</Link>
-        : <Link to="/career-match/my-matches">{t('View latest career match', '查看最新职业匹配')}</Link>}
-      {' · '}{new Date(item.completed_at).toLocaleString(locale)}
-    </li>)}</ul>
-  </>
+    {drafts.data?.drafts.map((draft) => <section className="career-test-assessment-resume" key={draft.assessment_id}>
+      <div className="career-test-assessment-resume-heading">
+        <Clipboard size={24} aria-hidden="true" />
+        <div><h2>{t('Assessment in progress', '进行中的测评')}</h2>
+          <p>{t('Last saved', '上次保存')} <time dateTime={draft.updated_at}>{new Date(draft.updated_at).toLocaleString(locale)}</time></p></div>
+      </div>
+      <AssessmentProgress progress={draft.progress} />
+      <div className="career-test-assessment-resume-actions">
+        <Link className="career-test-introduction-start" to={draftPath(draft.assessment_id)}>{t('Resume', '继续测评')}</Link>
+      </div>
+    </section>)}
+    <form className="connected-form" onSubmit={event => {
+      event.preventDefault()
+      void mutation.run(async request => {
+        const data = await request(endpoint + '/start', {
+          method: 'POST', body: { language: locale, ...(lifeStage && { life_stage: lifeStage }) }
+        })
+        navigate(draftPath(data.assessment_id))
+      })
+    }}>
+      <label>{t('Life stage (optional)', '人生阶段（选填）')}
+        <select value={lifeStage} onChange={event => setLifeStage(event.target.value)} disabled={mutation.busy}>
+          <option value="">{t('Use current profile or general questions', '使用当前资料或通用问题')}</option>
+          {lifeStages.map(([key, en, zh]) => <option key={key} value={key}>{t(en, zh)}</option>)}
+        </select>
+      </label>
+      <button className="career-test-introduction-start" disabled={mutation.busy}>
+        {mutation.busy ? t('Starting…', '正在开始…') : drafts.data?.drafts.length ? t('Start a new assessment', '开始新的测评') : t('Start career test', '开始职业测评')}
+        <ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </form>
+    <RequestState error={mutation.error} />
+    <Link to={route + '/profile'}>{t('View assessment history', '查看测评历史')}</Link>
+  </AssessmentIntroduction>
 }
 
-function AssessmentQuestion({ data, submit, busy }) {
+function TraitScores({ result }) {
   const { t } = useLocale()
-  const { question, progress } = data
-  const view = questionView(question, data.language)
-  return <>
-    {phases[data.question_phase] && <p>{t(...phases[data.question_phase])}</p>}
-    <p id="assessment-progress">{t('Answered', '已回答')} {progress.answered}/{progress.target}</p>
-    {progress.target > 0 && <progress aria-labelledby="assessment-progress" value={progress.answered} max={progress.target} />}
-    {question.type === 'scenario' && <p>{t('Scenario', '情境题')}</p>}
-    <QuestionForm question={view} busy={busy} onSubmit={(response) => submit(question.id, toAnswerFields(view, response))} />
-  </>
+  const scores = Object.entries(result.trait_scores ?? {})
+  return <section className="career-test-results-section">
+    <h2>{t('Assessment traits', '测评特质')}</h2>
+    <p>{t('These are relative signals from your answers.', '这些分数表示从你的回答中提取的相对信号。')}</p>
+    {scores.length ? <dl className="career-test-trait-scores">
+      {scores.map(([trait, value]) => <div key={trait}>
+        <dt>{traits[trait] ? t(...traits[trait]) : trait}</dt>
+        <dd><meter min={0} max={100} value={value} />{' '}{value}</dd>
+      </div>)}
+    </dl> : <p>{t('No trait scores are available for this result.', '此结果没有可用的特质分数。')}</p>}
+  </section>
 }
 
-function Assessment({ id }) {
+function CareerProfile() {
+  const { t, locale } = useLocale()
+  const history = useDemoResource(endpoint + '/history')
+  const paging = useMutation()
+  const assessments = history.data?.assessments
+  return <div className="career-test-results-dashboard">
+    <header className="career-test-results-heading"><h1>{t('My Career Profile', '我的职业档案')}</h1></header>
+    <RequestState {...history} retry={history.reload} />
+    {assessments?.[0] && <TraitScores result={assessments[0]} />}
+    <section className="career-test-results-section">
+      <h2>{t('Assessment history', '测评历史')}</h2>
+      {assessments?.length === 0 && <p>{t('No completed assessments yet.', '暂无已完成的测评。')}</p>}
+      <ul>{assessments?.map(item => <li key={item.session_id}>
+        <Link to={item.assessment_id ? resultPath(item.assessment_id) : '/career-match/my-matches'}>
+          {item.assessment_id ? t('View result', '查看结果') : t('View latest career match', '查看最新职业匹配')}
+        </Link>{' · '}{new Date(item.completed_at).toLocaleString(locale)}
+      </li>)}</ul>
+      {history.data?.next_before != null && <button type="button" disabled={paging.busy} onClick={() => paging.run(async request => {
+        const next = await request(endpoint + '/history?before=' + history.data.next_before)
+        history.setData({ ...next, assessments: [...assessments, ...next.assessments] })
+      })}>{t('Load older assessments', '加载更早的测评')}</button>}
+      <RequestState error={paging.error} />
+      <Link to={assessmentPage}>{t('Start or resume an assessment', '开始或继续测评')}</Link>
+    </section>
+  </div>
+}
+
+function Guidance() {
+  const { t } = useLocale()
+  return <section className="career-test-introduction">
+    <h1>{t('Career Guidance', '职业指导')}</h1>
+    <ul>
+      <li><Link to="/career-match/my-matches">{t('Open your career matches', '查看职业匹配')}</Link></li>
+      <li><Link to="/roadmap">{t('Plan your next steps', '规划后续步骤')}</Link></li>
+      <li><Link to="/ai-assistant">{t('Ask the Career Assistant', '咨询职业助手')}</Link></li>
+    </ul>
+  </section>
+}
+
+function Assessment({ id, view }) {
   const { request } = useSession()
   const { t, locale } = useLocale()
-  const resource = useDemoResource(endpoint + '/' + encodeURIComponent(id))
+  const navigate = useNavigate()
+  const path = endpoint + '/' + encodeURIComponent(id)
+  const resource = useDemoResource(path)
+  const lock = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-
-  const [recoveryRequired, setRecoveryRequired] = useState(false)
-  const [recovering, setRecovering] = useState(false)
+  const [needsReload, setNeedsReload] = useState(false)
 
   async function restore() {
-    setRecovering(true)
     try {
-      resource.setData(await request(endpoint + '/' + encodeURIComponent(id)))
-      setRecoveryRequired(false)
-      return true
+      resource.setData(await request(path))
+      setNeedsReload(false)
     } catch (failure) {
       setError(failure)
-      return false
-    } finally {
-      setRecovering(false)
     }
   }
 
   async function submit(questionId, answer) {
-    if (busy || recoveryRequired || recovering) return
+    if (lock.current || needsReload) return
+    lock.current = true
     setBusy(true)
     setError(null)
     try {
-      resource.setData(await request(endpoint + '/answer', {
+      const saved = await request(endpoint + '/answer', {
         method: 'POST', body: { assessment_id: id, question_id: questionId, ...answer }
-      }))
+      })
+      resource.setData(saved)
+      if (saved.complete) navigate(assessmentPage + '/completed/' + encodeURIComponent(id), { replace: true })
     } catch (failure) {
       setError(failure)
-      setRecoveryRequired(true)
+      setNeedsReload(true)
       await restore()
     } finally {
+      lock.current = false
       setBusy(false)
     }
   }
 
   const data = resource.data
   const language = data?.result?.language ?? data?.language
+  const result = data?.result
   return <>
-    <Link to={route + '/profile'}>{t('Back to saved tests', '返回测评列表')}</Link>
     <RequestState {...resource} retry={resource.reload} />
-    <RequestState error={error} retry={recoveryRequired && !recovering ? async () => {
-      if (await restore()) setError(null)
-    } : undefined} />
-    {recovering && <p role="status">{t('Restoring saved progress…', '正在恢复已保存的进度…')}</p>}
+    <RequestState error={error} retry={needsReload && !busy ? restore : undefined} />
     {language && language !== locale && <p>{t('This test keeps the language selected when it started.', '此测评保留开始时所选的语言。')}</p>}
-    {data?.complete && <>
-      <h2>{t('Test complete', '测评已完成')}</h2>
-      <Link to="/career-match/my-matches">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link>
-      <Recommendations data={data.result} />
-      <CareerMatchDetails data={data.result} />
-    </>}
-    {data?.question && <AssessmentQuestion key={data.question.id} data={data} submit={submit} busy={busy || recoveryRequired || recovering} />}
+    {result && view === 'complete' && <section className="career-test-completion-panel career-test-assessment-completion">
+      <span className="career-test-completion-icon"><CircleCheck size={28} aria-hidden="true" /></span>
+      <h1>{t('Assessment completed!', '测评已完成！')}</h1>
+      <Link className="career-test-completion-button" to={resultPath(id)}>
+        {t('View results', '查看结果')} <ArrowRight size={16} aria-hidden="true" />
+      </Link>
+    </section>}
+    {result && view !== 'complete' && <div className="career-test-results-dashboard">
+      <header className="career-test-results-heading"><h1>{t('Assessment results', '测评结果')}</h1>
+        <p>{new Date(result.completed_at).toLocaleString(locale)}</p></header>
+      <div className="career-test-results-grid">
+        <div className="career-test-results-column"><TraitScores result={result} />
+          <section className="career-test-results-section"><CareerMatchDetails data={result} /></section></div>
+        <section className="career-test-results-section"><Recommendations data={result} /></section>
+      </div>
+      <div className="career-test-results-actions">
+        <Link to="/career-match/my-matches">{t('Open AI Career Match', '打开 AI 职业匹配')}</Link>
+        <Link to={assessmentPage}>{t('Take another assessment', '再次测评')}</Link>
+        <button type="button" onClick={() => window.print()}>{t('Print results', '打印结果')}</button>
+      </div>
+    </div>}
+    {data?.question && view !== 'session' && <section className="career-test-completion-panel">
+      <h1>{t('Assessment in progress', '测评仍在进行中')}</h1>
+      <Link to={draftPath(id)}>{t('Resume assessment', '继续测评')}</Link>
+    </section>}
+    {data?.question && view === 'session' && <section className="career-test-session">
+      <header className="career-test-session-heading"><h1>{t('Career Assessment', '职业测评')}</h1></header>
+      {phases[data.question_phase] && <p>{t(...phases[data.question_phase])}</p>}
+      <AssessmentProgress progress={data.progress} />
+      <QuestionForm key={data.question.id} question={questionView(data.question, data.language)} busy={busy || needsReload}
+        onSubmit={answer => submit(data.question.id, toAnswerFields(questionView(data.question, data.language), answer))}
+        saveExit={assessmentPage} />
+    </section>}
   </>
 }
 
 export default function CareerTest({ view }) {
   const { id } = useParams()
-  const { t } = useLocale()
+  const [search] = useSearchParams()
+  if (view === 'session' && !id) {
+    const resumeId = search.get('resume')
+    return <Navigate to={resumeId ? draftPath(resumeId) : assessmentPage} replace />
+  }
   const isHome = !view && !id
   return <div className={isHome ? 'career-test career-test-home' : 'career-test'}>
     <DashboardLayout overlayHeader={CareerTestHeader}>
       <div className="career-test-content">
-        {isHome ? <CareerTestHome /> : <section className="career-demo">
-          <Link to={route}>{t('Back to Career Test', '返回职业测评')}</Link>
-          <h1>{view === 'profile' ? t('My Career Profile', '我的职业档案') : t('Assessment', '职业测评')}</h1>
-          {id ? <Assessment key={id} id={id} /> : <AssessmentList profile={view === 'profile'} />}
-        </section>}
+        {isHome ? <CareerTestHome /> : <>
+          <AssessmentBreadcrumb currentPage={id ? view ?? 'session' : view} />
+          {id ? <Assessment key={id} id={id} view={view ?? 'session'} />
+            : view === 'profile' ? <CareerProfile /> : view === 'guidance' ? <Guidance /> : <StartAssessment />}
+        </>}
       </div>
     </DashboardLayout>
   </div>

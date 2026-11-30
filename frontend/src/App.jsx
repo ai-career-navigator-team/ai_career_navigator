@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import About from './pages/About'
@@ -11,9 +11,11 @@ import LocaleProvider from './lib/LocaleProvider'
 import SessionProvider from './session/SessionProvider'
 import RequireSession from './session/RequireSession'
 import { UserProvider } from './context/UserContext'
+import { ThemeProvider } from './context/ThemeContext'
 import './styles/integration.css'
 
 const MyRoadmap = lazy(() => import('./pages/MyRoadmap'))
+const CareerRoadmapGenerator = lazy(() => import('./pages/CareerRoadmapGenerator'))
 const LearningHub = lazy(() => import('./pages/LearningHub'))
 const JobFinder = lazy(() => import('./pages/JobFinder'))
 const Support = lazy(() => import('./pages/Support'))
@@ -35,6 +37,14 @@ function RouteLoading() {
   return <p className="integration-status" role="status">{t('Loading page…', '正在加载页面…')}</p>
 }
 
+function PageNotFound() {
+  const { t } = useLocale()
+  return <main className="integration-status">
+    <h1>{t('Page not found', '页面未找到')}</h1>
+    <Link to="/">{t('Return home', '返回首页')}</Link>
+  </main>
+}
+
 const router = createBrowserRouter(createRoutesFromElements(
   <Route>
     <Route path="/" element={<Home />} />
@@ -54,16 +64,23 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/career-test" element={<CareerTest />} />
       <Route path="/career-test/assessment" element={<CareerTest view="assessment" />} />
+      <Route path="/assessment" element={<Navigate to="/career-test/assessment" replace />} />
+      <Route path="/career-test/assessment/session" element={<CareerTest view="session" />} />
+      <Route path="/career-test/assessment/completed/:id" element={<CareerTest view="complete" />} />
+      <Route path="/career-test/assessment/results/:id" element={<CareerTest view="results" />} />
       <Route path="/career-test/profile" element={<CareerTest view="profile" />} />
+      <Route path="/career-test/guidance" element={<CareerTest view="guidance" />} />
       <Route path="/career-test/:id" element={<CareerTest />} />
       <Route path="/career-match" element={<CareerMatch />} />
       <Route path="/career-match/my-matches" element={<CareerMatch view="results" />} />
       <Route path="/career-match/saved" element={<CareerMatch view="saved" />} />
       <Route path="/career-match/explore" element={<CareerMatch view="explore" />} />
       <Route path="/learning-hub/:challengeId?" element={<LearningHub />} />
-      <Route path="/job-finder" element={<JobFinder />} />
+      <Route path="/job-finder/:destination?" element={<JobFinder />} />
       <Route element={<RequireSession registeredOnly />}>
         <Route path="/roadmap/:id?" element={<MyRoadmap />} />
+        <Route path="/roadmap/generator" element={<CareerRoadmapGenerator />} />
+        <Route path="/roadmap/generator/:planType" element={<MyRoadmap setup />} />
         <Route path="/support/:id?" element={<Support />} />
         <Route path="/interview-simulator" element={<InterviewSimulator />} />
         <Route path="/interview-simulator/general" element={<InterviewSimulator view="setup" mode="mixed" />} />
@@ -76,6 +93,9 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/results/:id" element={<InterviewSimulator view="results" />} />
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
         <Route path="/my-skills" element={<MySkills />} />
+        <Route path="/my-skills/comparison" element={<Navigate to="/my-skills/profile#skill-comparison" replace />} />
+        <Route path="/my-skills/development" element={<Navigate to="/learning-hub?view=catalog" replace />} />
+        <Route path="/my-skills/explore" element={<Navigate to="/career-match/explore" replace />} />
         <Route path="/my-skills/profile" element={<MySkillProfile />} />
         <Route path="/my-skills/profile/assessment" element={<SkillAssessmentLayout />}>
           <Route index element={<SkillAssessment />} />
@@ -87,15 +107,18 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/ai-assistant" element={<AIAssistant />} />
       </Route>
     </Route>
+    <Route path="*" element={<PageNotFound />} />
   </Route>
 ))
 
 export default function App() {
   return (
     <LocaleProvider>
-      <SessionProvider>
-        <RouterProvider router={router} />
-      </SessionProvider>
+      <ThemeProvider>
+        <SessionProvider>
+          <RouterProvider router={router} />
+        </SessionProvider>
+      </ThemeProvider>
     </LocaleProvider>
   )
 }

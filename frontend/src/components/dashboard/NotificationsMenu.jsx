@@ -9,9 +9,11 @@ const destinations = {
   roadmap_completed: ['/roadmap', 'Open Roadmap', '打开路线图'],
   cv_analysis_completed: ['/resume', 'Open My Resume', '打开我的简历'],
   support_update: ['/support', 'Open Support', '打开支持中心'],
-  job_status_changed: ['/job-finder#my-activity', 'Open applications', '打开申请记录'],
+  job_status_changed: ['/job-finder/my-opportunities', 'Open applications', '打开申请记录'],
   learning_reminder: ['/learning-hub?view=scheduled', 'Open learning reminders', '打开学习提醒']
 }
+
+const detailRoutes = { roadmap_created: '/roadmap/', roadmap_completed: '/roadmap/', support_update: '/support/' }
 
 export default function NotificationsMenu({ onNavigate }) {
   const { user, request } = useSession()
@@ -86,7 +88,9 @@ export default function NotificationsMenu({ onNavigate }) {
           return (
             <li key={item.id}>
               <p>{item.message}</p>
-              {destination && <Link to={destination[0]} onClick={onNavigate}>{t(destination[1], destination[2])}</Link>}
+              {destination && <Link to={detailRoutes[item.kind] && item.related_id
+                ? detailRoutes[item.kind] + encodeURIComponent(item.related_id) : destination[0]}
+              onClick={onNavigate}>{t(destination[1], destination[2])}</Link>}
               {!item.read_at && <button type="button" disabled={marking !== null} onClick={() => markRead(item.id)}>
                 {t('Mark as read', '标为已读')}
               </button>}

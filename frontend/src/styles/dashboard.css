@@ -13,7 +13,7 @@
   width: 100%;
   min-height: 100vh;
 
-  background: #fafbfe;
+  background: var(--app-background);
 }
 
 
@@ -39,7 +39,7 @@
 
   padding: 32px;
 
-  background: #fafbfe;
+  background: var(--app-background);
 }
 
 
@@ -48,7 +48,7 @@
 .dashboard-title {
   font-size: 28px;
   font-weight: 700;
-  color: #071b60;
+  color: var(--app-text);
 }
 
 

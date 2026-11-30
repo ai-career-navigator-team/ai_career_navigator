@@ -22,21 +22,51 @@
   --cyan: #00c9ef;
   --yellow: #ffbe00;
 
-  /* Background colors */
-  --background: #fafbfe;
-  --white: #ffffff;
+  /* Shared application surfaces */
+  --app-background: #fafbfe;
+  --app-surface: #ffffff;
+  --app-surface-subtle: #f5f8fc;
+  --app-surface-hover: #f0f5ff;
+  --app-selection: #e1efff;
+  --app-selection-hover: #d8ebff;
+  --app-selection-text: #071b60;
+  --app-text: #071b60;
+  --app-text-muted: #64748b;
+  --app-border: #e5eaf8;
+  --app-border-subtle: #f1f4fa;
+  --app-accent: #0055ff;
+  --app-accent-muted: #526ba8;
+  --app-accent-purple: #ad50ff;
+  --app-accent-purple-surface: #eadcff;
+  --app-danger: #dc2626;
+  --app-danger-surface: #fff1f2;
+  --app-danger-border: #f3cdd1;
+  --app-danger-hover: #c94c59;
+  --app-settings-primary: #385781;
+  --app-settings-muted: #8393ac;
+  --app-settings-border: #dce7f5;
+  --app-settings-selection: #eaf5ff;
+  --app-settings-active: #2987f5;
+  --app-settings-danger: #d65c65;
+  --app-settings-purple: #9a78f5;
+  --app-settings-purple-surface: #f0e9ff;
+  --app-settings-purple-hover: #f8f5ff;
+  --app-settings-purple-selection: #f3eeff;
+  --app-settings-row-border: #edf1f7;
+  --background: var(--app-background);
+  --white: var(--app-surface);
 
   /* Text colors */
-  --text-primary: #071b60;
-  --text-secondary: #64748b;
+  --text-primary: var(--app-text);
+  --text-secondary: var(--app-text-muted);
 
   /* Border color */
-  --border: #e5eaf8;
+  --border: var(--app-border);
 
   /* Default font */
   --font-main: Arial, sans-serif;
 
-  /* Keep the application in light mode */
+  /* Keep the default appearance unchanged for existing users. */
   color-scheme: light;
 
   /* Improve text rendering */
@@ -44,6 +74,40 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --app-background: #101521;
+  --app-surface: #181f2d;
+  --app-surface-subtle: #202a3a;
+  --app-surface-hover: #253249;
+  --app-selection: #263b59;
+  --app-selection-hover: #304a6d;
+  --app-selection-text: #e2edff;
+  --app-text: #e6ecf5;
+  --app-text-muted: #a7b3c5;
+  --app-border: #303b4d;
+  --app-border-subtle: #283344;
+  --app-accent: #80aaff;
+  --app-accent-muted: #a8b8d6;
+  --app-accent-purple: #c3a2ff;
+  --app-accent-purple-surface: #392e50;
+  --app-danger: #ff8e9b;
+  --app-danger-surface: #39262d;
+  --app-danger-border: #63404a;
+  --app-danger-hover: #ff7484;
+  --app-settings-primary: #e6ecf5;
+  --app-settings-muted: #a7b3c5;
+  --app-settings-border: #303b4d;
+  --app-settings-selection: #263b59;
+  --app-settings-active: #80aaff;
+  --app-settings-danger: #ff8e9b;
+  --app-settings-purple: #c3a2ff;
+  --app-settings-purple-surface: #392e50;
+  --app-settings-purple-hover: #29243a;
+  --app-settings-purple-selection: #332a47;
+  --app-settings-row-border: #303b4d;
 }
 
 

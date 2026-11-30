@@ -1,4 +1,5 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
@@ -10,15 +11,18 @@ import ResumeConsent from '../components/ai-assistant/ResumeConsent'
 import ResumeGuidance from '../components/connected/ResumeGuidance'
 import { emptyResumeSelection, resumeContext } from '../components/connected/resumeContext'
 import CareerRoadmapHome from './CareerRoadmapHome'
+import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
+import careerRoadmapBackground from '../assets/career-roadmap-background.png'
+import '../styles/career-roadmap-generator.css'
+import '../styles/career-path-setup.css'
 import '../styles/career-roadmap-home.css'
 
 const endpoint = '/api/roadmaps'
 
-function RoadmapList() {
+function RoadmapForm() {
   const { t, locale } = useLocale()
   const navigate = useNavigate()
   const matches = useDemoResource('/api/career-match')
-  const plans = useDemoResource(endpoint + '?status=all')
   const mutation = useMutation()
   const [sourceChoice, setSourceChoice] = useState(null)
   const [query, setQuery] = useState('')
@@ -38,9 +42,7 @@ function RoadmapList() {
   const canCreate = source === 'catalog' ? careers.some(({ slug }) => slug === profession)
     : hasMatches && (source === 'top_match' || matched.some(({ slug }) => slug === profession))
 
-  return <>
-    <section className="app-workspace-surface" id="roadmap-generator">
-      <h2>{t('Create a roadmap', '创建路线图')}</h2>
+  return <div className="app-workspace-surface career-path-setup-form" id="roadmap-generator">
       {!hasMatches && !matches.loading && (!matches.error || matches.error.status === 404) &&
         <p>{t('You can create a roadmap from the career catalog now. Complete Career Test to use your matches.',
           '你现在可以从职业目录创建路线图。完成职业测评后可以使用匹配结果。')}{' '}
@@ -60,7 +62,6 @@ function RoadmapList() {
           if (!roadmap.resume_guidance) navigate('/roadmap/' + roadmap.id)
           else {
             setCreated({ id: roadmap.id, guidance: roadmap.resume_guidance })
-            plans.reload()
           }
         })
       }}>
@@ -109,11 +110,20 @@ function RoadmapList() {
         <Link to={'/roadmap/' + created.id}>{t('Open your new roadmap', '打开新的路线图')}</Link>
       </>}
       <MutationStatus mutation={mutation} />
-    </section>
+  </div>
+}
+
+function RoadmapList() {
+  const { t } = useLocale()
+  const plans = useDemoResource(endpoint + '?status=all')
+  const mutation = useMutation()
+  return <>
+    <Link id="roadmap-generator" to="/roadmap/generator">{t('Create a roadmap', '创建路线图')}</Link>
     <section className="app-workspace-surface" id="saved-roadmaps">
       <h2>{t('My Roadmaps', '我的路线图')}</h2>
       <RequestState {...plans} retry={plans.reload} />
       {plans.data?.roadmaps.length === 0 && <p>{t('No saved roadmaps yet.', '暂无已保存的路线图。')}</p>}
+      {plans.data?.roadmaps.length === 0 && <Link to="/roadmap/generator">{t('Create your first roadmap', '创建你的第一份路线图')}</Link>}
       <ul className="career-demo-results">{plans.data?.roadmaps.map((plan) => <li key={plan.id}>
         <Link to={'/roadmap/' + plan.id}>{plan.profession.title}</Link>
         {' · '}{plan.progress.completed_milestones}/{plan.progress.total_milestones}
@@ -158,6 +168,7 @@ function RoadmapDetail({ id }) {
       </header>
       <ol className="roadmap-milestones">{plan.milestones.map((milestone) => <li className="app-workspace-surface" key={milestone.id}>
         <h3>{milestone.title}</h3>
+        {milestone.objective && <p>{milestone.objective}</p>}
         <p>{milestone.action}</p><p>{milestone.outcome}</p>
         <label><input type="checkbox" checked={Boolean(milestone.completed_at)} disabled={mutation.busy}
           onChange={(event) => {
@@ -194,8 +205,46 @@ function RoadmapDetail({ id }) {
   </>
 }
 
-export default function MyRoadmap() {
-  const { id } = useParams()
+const planTitles = {
+  'career-path': ['Career Path', '职业路径'],
+  'career-transition': ['Career Transition', '转行'],
+  'career-growth': ['Career Growth', '职业成长'],
+  'custom-roadmap': ['Custom Roadmap', '自定义路线图']
+}
+
+function RoadmapSetup({ planType }) {
+  const { t } = useLocale()
+  const title = Object.hasOwn(planTitles, planType) ? planTitles[planType] : null
+  if (!title) return <Navigate to="/roadmap/generator" replace />
+  return <div className="career-path-setup-page">
+    <CareerRoadmapHeader />
+    <main className="career-path-setup-main">
+      <div className="career-path-setup-layout">
+        <div className="career-path-setup-artwork" aria-hidden="true"><img src={careerRoadmapBackground} alt="" /></div>
+        <section className="career-path-setup-content" aria-labelledby="career-path-setup-title">
+          <div className="career-path-setup-navigation">
+            <Link className="career-roadmap-generator-back" to="/roadmap/generator">
+              <ArrowLeft size={17} aria-hidden="true" />{t('Back', '返回')}
+            </Link>
+            <nav aria-label={t('Breadcrumb', '页面路径')}><ol className="career-roadmap-generator-breadcrumb">
+              <li><Link to="/roadmap">{t('Career Roadmap', '职业路线图')}</Link></li>
+              <li><Link to="/roadmap/generator">{t('AI Roadmap Generator', 'AI 路线图生成器')}</Link></li>
+              <li aria-current="page">{t(...title)}</li>
+            </ol></nav>
+          </div>
+          <header className="career-path-setup-intro"><h1 id="career-path-setup-title">{t(...title)}</h1>
+            <p>{t('Choose a target profession and set your weekly study time.', '选择目标职业并设置每周学习时间。')}</p>
+          </header>
+          <RoadmapForm key={planType} />
+        </section>
+      </div>
+    </main>
+  </div>
+}
+
+export default function MyRoadmap({ setup = false }) {
+  const { id, planType } = useParams()
+  if (setup) return <RoadmapSetup planType={planType} />
   return <CareerRoadmapHome detail={Boolean(id)}>
     {id ? <RoadmapDetail key={id} id={id} /> : <RoadmapList />}
   </CareerRoadmapHome>

@@ -1,0 +1,80 @@
+.career-roadmap-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 clamp(24px, 3.8vw, 62px);
+}
+
+.career-roadmap-header-logo {
+  display: block;
+  width: 34px;
+  height: 26px;
+  flex: none;
+  object-fit: contain;
+}
+
+.career-roadmap-brand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.career-roadmap-brand-highlight {
+  color: #ffcf38;
+}
+
+@media (max-width: 1024px) {
+  .career-roadmap-header {
+    gap: 8px;
+  }
+
+  .career-roadmap-header-logo {
+    width: 34px;
+    height: 26px;
+  }
+}
+
+@media (max-width: 760px) {
+  .career-roadmap-header {
+    min-height: 68px;
+    gap: 6px;
+    padding: 0 17px;
+  }
+
+  .career-roadmap-header-logo {
+    width: 36px;
+    height: 26px;
+  }
+
+  .career-roadmap-brand {
+    gap: 5px;
+    font-size: 15px;
+  }
+}
+
+.career-roadmap-header .mobile-menu-button {
+  display: inline-flex;
+  align-items: center;
+  color: #fff;
+}
+
+@media (width > 900px) {
+  .career-roadmap-header .dashboard-sidebar { visibility: hidden; }
+  .career-roadmap-header .dashboard-sidebar.sidebar-open { visibility: visible; }
+  .career-roadmap-header .sidebar-close-button { display: flex; }
+  .career-roadmap-header .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgb(7 27 96 / 35%);
+  }
+}

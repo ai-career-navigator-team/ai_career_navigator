@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Bell,
   Globe,
+  Moon,
   Trash2
 } from 'lucide-react'
 
@@ -48,6 +49,13 @@ const settingsItems = [
     label: 'Language',
     labelZh: '语言',
     icon: Globe
+  },
+
+  {
+    id: 'appearance',
+    label: 'Appearance',
+    labelZh: '外观',
+    icon: Moon
   },
 
   {

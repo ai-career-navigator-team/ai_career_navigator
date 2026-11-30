@@ -31,6 +31,7 @@ import mascotImage from '../assets/mascot.png'
 import '../styles/signin.css'
 import { apiErrorText, useLocale } from '../lib/locale.js'
 import { useSession } from '../session/session.js'
+import { sessionReturnTo } from '../session/returnTo.js'
 
 function SignIn() {
 
@@ -62,10 +63,7 @@ function SignIn() {
         body: { email: fields.get('email').trim(), password: fields.get('password') },
         remember: fields.has('remember')
       })
-      if (signedIn) {
-        const search = state?.assistantSearch
-        navigate(typeof search === 'string' && search.startsWith('?') ? '/ai-assistant' + search : '/dashboard', { replace: true })
-      }
+      if (signedIn) navigate(sessionReturnTo(state?.returnTo), { replace: true })
     } catch (error) {
       setMessage(apiErrorText(error, t, 'login'))
     } finally {
@@ -249,7 +247,7 @@ function SignIn() {
           <div className="signin-register">
             {t("Don't have an account?", "还没有账户？")}{' '}
 
-            <Link to="/signup">
+            <Link to="/signup" state={state}>
               {t("Create an Account", "创建账户")}
             </Link>
 

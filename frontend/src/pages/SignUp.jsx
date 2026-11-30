@@ -31,6 +31,7 @@ import '../styles/signin.css'
 import '../styles/signup.css'
 import { apiErrorText, useLocale } from '../lib/locale.js'
 import { useSession } from '../session/session.js'
+import { sessionReturnTo } from '../session/returnTo.js'
 // Import reusable username utilities
 import {
   validateUsername,
@@ -46,9 +47,7 @@ function SignUp() {
   const { authenticate, status, user } = useSession()
   const navigate = useNavigate()
   const { state } = useLocation()
-  const returnTo = typeof state?.returnTo === 'string' &&
-    /^\/(?:resume|profile|settings|my-skills|roadmap|support|ai-assistant|interview-simulator)(?:[/?]|$)/.test(state.returnTo)
-    ? state.returnTo : '/dashboard'
+  const returnTo = sessionReturnTo(state?.returnTo)
   const [pending, setPending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -411,7 +410,7 @@ function SignUp() {
           {/* 05. EXISTING ACCOUNT */}
           <div className="signin-register">
             {t('Already have an account?', '已有账户？')}{' '}
-            <Link to="/signin">{t('Sign In', '登录')}</Link>
+            <Link to="/signin" state={state}>{t('Sign In', '登录')}</Link>
           </div>
         </section>
       </main>

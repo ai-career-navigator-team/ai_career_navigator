@@ -41,7 +41,7 @@ function Tickets({ staffView }) {
     {list.error?.status === 403 ? <p role="alert">{t('This queue is available only to authorized support staff.', '此队列仅供授权支持人员使用。')}</p>
       : <RequestState {...list} retry={list.reload} />}
     {list.data?.tickets.length === 0 && <p>{t('No support tickets yet.', '暂无支持工单。')}</p>}
-    <ul className="career-demo-results">{list.data?.tickets.map((ticket) => <li key={ticket.id}><Link to={'/support/' + ticket.id} state={staff ? { staff: true } : undefined}>{ticket.subject}</Link>
+    <ul className="career-demo-results">{list.data?.tickets.map((ticket) => <li key={ticket.id}><Link to={'/support/' + pathId(ticket.id) + (staff ? '?staff=1' : '')}>{ticket.subject}</Link>
       {' · '}{t(...statuses[ticket.status])}</li>)}</ul>
     {list.data?.next_offset != null && <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
       const next = await request(listPath + '?offset=' + list.data.next_offset)
@@ -50,20 +50,21 @@ function Tickets({ staffView }) {
   </>
 }
 
-function Ticket({ id }) {
+function Ticket({ id, staffView }) {
   const { t, locale } = useLocale()
   const resource = useDemoResource(endpoint + '/tickets/' + pathId(id))
   const ticket = resource.data?.ticket
   const { state } = useLocation()
+  const staff = staffView || state?.staff === true
   const mutation = useMutation()
   return <>
-    <Link to={state?.staff ? '/support?staff=1' : '/support'}>{t('Back to support', '返回支持')}</Link>
+    <Link to={staff ? '/support?staff=1' : '/support'}>{t('Back to support', '返回支持')}</Link>
     <RequestState {...resource} retry={resource.reload} />
     {ticket && <article className="app-workspace-surface">
       <h2>{ticket.subject}</h2>
       <p>{t(...statuses[ticket.status])}</p>
       <p>{ticket.message}</p>
-      {state?.staff && <form className="connected-form" key={ticket.updated_at} onSubmit={(event) => {
+      {staff && <form className="connected-form" key={ticket.updated_at} onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget
         const fields = new FormData(form)
@@ -97,6 +98,6 @@ export default function Support() {
   const [params] = useSearchParams()
   const staff = params.get('staff') === '1'
   return <DemoPanel title={t('Support', '帮助')}>
-    {id ? <Ticket key={id} id={id} /> : <Tickets key={staff ? 'staff' : 'account'} staffView={staff} />}
+    {id ? <Ticket key={id} id={id} staffView={staff} /> : <Tickets key={staff ? 'staff' : 'account'} staffView={staff} />}
   </DemoPanel>
 }

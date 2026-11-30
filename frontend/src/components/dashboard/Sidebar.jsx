@@ -108,8 +108,6 @@ const mainMenu = [
 // 02. ACCOUNT NAVIGATION
 // ==========================================
 
-const availableRoutes = new Set(['/dashboard', '/profile', '/settings', '/resume', '/ai-assistant', '/career-test', '/career-match', '/interview-simulator', '/my-skills', '/roadmap', '/learning-hub', '/job-finder', '/support'])
-
 const accountMenu = [
   {
     label: 'My Profile',
@@ -144,14 +142,6 @@ function SidebarItem({ item, onClose }) {
   const { user } = useSession()
   const { t } = useLocale()
   const content = <><Icon size={21} strokeWidth={2} /><span>{t(item.label, item.labelZh)}</span></>
-
-  if (!availableRoutes.has(item.path)) {
-    return (
-      <span className="sidebar-link" aria-disabled="true" title={t('Screen unavailable', '此页面暂不可用')}>
-        {content}
-      </span>
-    )
-  }
 
   if (item.registeredOnly && user.is_guest) {
     return <Link to="/signup" state={{ returnTo: item.path }} onClick={onClose} className="sidebar-link"

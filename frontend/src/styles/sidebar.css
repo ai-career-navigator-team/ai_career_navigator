@@ -20,8 +20,8 @@
   display: flex;
   flex-direction: column;
 
-  background: #ffffff;
-  border-right: 1px solid #e5eaf8;
+  background: var(--app-surface);
+  border-right: 1px solid var(--app-border);
 
   overflow-y: auto;
   overflow-x: hidden;
@@ -60,7 +60,7 @@
 .sidebar-brand span {
   font-size: 23px;
   font-weight: 800;
-  color: #071b60;
+  color: var(--app-text);
 
   white-space: nowrap;
 }
@@ -92,7 +92,7 @@
 
   border-radius: 13px;
 
-  color: #071b60;
+  color: var(--app-text);
   font-size: 13px;
   font-weight: 600;
 
@@ -119,7 +119,7 @@
 /* 06. HOVER EFFECT */
 
 .sidebar-link:hover {
-  background: #f0f5ff;
+  background: var(--app-surface-hover);
 }
 
 .sidebar-link:focus-visible {
@@ -131,8 +131,8 @@
 /* 07. SELECTED MENU ITEM */
 
 .sidebar-link.active {
-  background: #e1efff;
-  color: #071b60;
+  background: var(--app-selection);
+  color: var(--app-text);
 }
 
 .sidebar-link.active svg {
@@ -216,7 +216,7 @@
     background: transparent;
     border: none;
 
-    color: #071b60;
+    color: var(--app-text);
     cursor: pointer;
   }
 
@@ -258,7 +258,7 @@
     margin-top: 16px;
     padding: 16px 8px;
 
-    border-top: 1px solid #e5eaf8;
+    border-top: 1px solid var(--app-border);
   }
 
   .sidebar-language-label {
@@ -266,7 +266,7 @@
     align-items: center;
     gap: 10px;
 
-    color: #071b60;
+    color: var(--app-text);
     font-size: 13px;
     font-weight: 600;
   }
@@ -283,7 +283,7 @@
     padding: 4px;
     gap: 2px;
 
-    background: #e1efff;
+    background: var(--app-selection);
     border-radius: 30px;
   }
 
@@ -294,7 +294,7 @@
     border: none;
     border-radius: 30px;
 
-    color: #071b60;
+    color: var(--app-text);
     font-size: 12px;
     font-weight: 600;
 

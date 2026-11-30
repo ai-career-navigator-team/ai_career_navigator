@@ -5,6 +5,15 @@ import { careerText, searchCareers } from '../src/lib/careers.js'
 import { readSessionToken, storeSessionToken } from '../src/lib/storage.js'
 import { apiErrorText } from '../src/lib/locale.js'
 import { profileFromAccount, profilePatch } from '../src/lib/profile.js'
+import { sessionReturnTo } from '../src/session/returnTo.js'
+
+test('authentication can return to local deep links without allowing external destinations', () => {
+  assert.equal(sessionReturnTo('/roadmap/generator/career-path'), '/roadmap/generator/career-path')
+  assert.equal(sessionReturnTo('/my-skills/profile?tab=overview#skill-comparison'), '/my-skills/profile?tab=overview#skill-comparison')
+  for (const unsafe of [undefined, 'https://example.com', '//example.com', '/\\example.com', '/\n/example.com']) {
+    assert.equal(sessionReturnTo(unsafe), '/dashboard')
+  }
+})
 
 test('client sends JSON and bearer credentials only when requested', async () => {
   const request = createApiClient({
