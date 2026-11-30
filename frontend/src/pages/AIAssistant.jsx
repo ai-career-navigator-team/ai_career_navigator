@@ -254,12 +254,16 @@ if (!activeConversationId) {
         requestRef.current === controller
       ) {
 
+        const errorMessage = error instanceof Error
+          ? error.message
+          : 'Unknown assistant error.'
+
         setMessages((previousMessages) => [
           ...previousMessages,
           {
             id: crypto.randomUUID(),
             role: 'assistant',
-            content: 'Something went wrong. Please try again.',
+            content: `Assistant request failed: ${errorMessage}`,
             createdAt: new Date().toISOString()
           }
         ])

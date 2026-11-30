@@ -207,6 +207,32 @@
   border-color: #ffcf38;
 }
 
+.career-roadmap-generator-continue {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  padding: 0 20px;
+  border: 1px solid #ffcf38;
+  border-radius: 9px;
+  color: #fff;
+  background: rgb(255 207 56 / 14%);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.career-roadmap-generator-continue:hover {
+  background: rgb(255 207 56 / 24%);
+}
+
+.career-roadmap-generator-continue:focus-visible {
+  outline: 3px solid #ffcf38;
+  outline-offset: 3px;
+}
+
 @media (max-width: 1024px) {
   .career-roadmap-generator-main {
     display: block;

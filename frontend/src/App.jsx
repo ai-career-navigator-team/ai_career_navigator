@@ -23,12 +23,14 @@ import Settings from './pages/Settings'
 import AIAssistant from './pages/AIAssistant'
 import CareerRoadmapHome from './pages/CareerRoadmapHome'
 import CareerRoadmapGenerator from './pages/CareerRoadmapGenerator'
+import CareerPathSetup from './pages/CareerPathSetup'
 
 import CareerMatchHome from './features/career-match/CareerMatchHome'
 import MyMatchesPage from './features/career-match/my-matches/MyMatchesPage'
 
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
+  { path: '/roadmap/generator/career-path', element: <CareerPathSetup /> },
   { path: '/roadmap/generator', element: <CareerRoadmapGenerator /> },
   { path: '/roadmap', element: <CareerRoadmapHome /> },
   { path: '/dashboard', element: <Dashboard /> },
