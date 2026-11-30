@@ -15,6 +15,12 @@ import { ThemeProvider } from './context/ThemeContext'
 // Import application pages
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
+import MySkills from './pages/MySkills'
+import MySkillProfile from './pages/MySkillProfile'
+import SkillAssessment from './pages/SkillAssessment'
+import SkillAssessmentLayout from './pages/SkillAssessmentLayout'
+import SkillAssessmentSetup from './pages/SkillAssessmentSetup'
+import { assessmentSetupSegment, mySkillsSections, skillAssessmentSegment, skillProfilePath } from './components/my-skills/mySkillsSections'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
@@ -41,6 +47,25 @@ const router = createBrowserRouter([
     lazy: async () => ({ Component: (await import('./pages/MyProfile')).default }),
     hydrateFallbackElement: <p role="status">Loading profile…</p>
   },
+  { path: '/my-skills', element: <MySkills /> },
+  {
+    path: skillProfilePath,
+    children: [
+      { index: true, element: <MySkillProfile /> },
+      {
+        path: skillAssessmentSegment,
+        element: <SkillAssessmentLayout />,
+        children: [
+          { index: true, element: <SkillAssessment /> },
+          { path: assessmentSetupSegment, element: <SkillAssessmentSetup /> },
+        ],
+      },
+    ],
+  },
+  ...mySkillsSections.filter(section => section.path !== skillProfilePath).map(section => ({
+    path: section.path,
+    element: <MySkills section={section} />,
+  })),
   { path: '/about', element: <About /> },
   { path: '/signin', element: <SignIn /> },
   { path: '/signup', element: <SignUp /> },
