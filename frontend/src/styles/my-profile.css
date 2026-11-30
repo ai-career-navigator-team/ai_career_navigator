@@ -3,6 +3,10 @@
    PAGE: My Profile
    ========================================== */
 
+.dashboard-main:has(.my-profile-page) {
+  background: #E5E9F0;
+}
+
 
 /* 01. PROFILE COMPLETENESS */
 
@@ -108,14 +112,16 @@
 }
 
 .profile-overview-username {
-  color: #8393AC;
+  color: #334155;
   font-size: 14px;
+  font-weight: 500;
 }
 
 .profile-overview-details p {
   margin: 8px 0 0;
-  color: #526F96;
+  color: #334155;
   font-size: 15px;
+  font-weight: 500;
 }
 
 
@@ -207,7 +213,8 @@
 .my-profile-heading p {
   margin: 0;
   font-size: 15px;
-  color: #7185A3;
+  color: #334155;
+  font-weight: 500;
 }
 
 /* Profile sections */
@@ -284,7 +291,8 @@
 .personal-information-header p {
   margin: 5px 0 0;
   font-size: 14px;
-  color: #8393AC;
+  color: #334155;
+  font-weight: 500;
 }
 
 
@@ -313,7 +321,7 @@
 .profile-form-field label {
   font-size: 14px;
   font-weight: 500;
-  color: #526F96;
+  color: #334155;
 }
 
 
@@ -330,6 +338,7 @@
   color: #385781;
   font-family: inherit;
   font-size: 14px;
+  font-weight: 500;
   outline: none;
   box-sizing: border-box;
   transition: border-color 0.2s ease;
@@ -345,6 +354,13 @@
   resize: vertical;
 }
 
+.profile-form-field input::placeholder,
+.profile-form-field textarea::placeholder {
+  color: #334155;
+  font-weight: 500;
+  opacity: 1;
+}
+
 .profile-form-field input:focus,
 .profile-form-field select:focus,
 .profile-form-field textarea:focus {
@@ -358,8 +374,8 @@
   opacity: 1;
   cursor: default;
   background-color: #F5F8FC;
-  color: #7185A3;
-  -webkit-text-fill-color: #7185A3;
+  color: #334155;
+  -webkit-text-fill-color: #334155;
 }
 
 
@@ -368,7 +384,8 @@
 .profile-character-count {
   text-align: right;
   font-size: 12px;
-  color: #8393AC;
+  color: #334155;
+  font-weight: 500;
 }
 
 
@@ -380,7 +397,8 @@
   gap: 8px;
   margin-top: 22px;
   font-size: 13px;
-  color: #8393AC;
+  color: #334155;
+  font-weight: 500;
 }
 
 .profile-privacy-note svg {
@@ -482,7 +500,7 @@
   background-color: #FFFFFF;
   border: 1px solid #DCE7F5;
   border-radius: 10px;
-  color: #7185A3;
+  color: #334155;
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -704,8 +722,9 @@
 
 .profile-language-header p {
   font-size: 14px;
-  color: #8393ac;
+  color: #334155;
   margin: 0;
+  font-weight: 500;
 }
 
 
@@ -727,6 +746,28 @@
   gap: 20px;
 }
 
+.my-profile-page .custom-dropdown label,
+.my-profile-page .custom-dropdown-placeholder,
+.my-profile-page .custom-dropdown-search input::placeholder,
+.my-profile-page .custom-dropdown-empty {
+  color: #334155;
+  font-weight: 500;
+  opacity: 1;
+}
+
+.my-profile-page .custom-dropdown-search,
+.my-profile-page .custom-dropdown-arrow {
+  color: #334155;
+}
+
+.my-profile-page .custom-dropdown-trigger {
+  font-weight: 500;
+}
+
+.my-profile-page .custom-dropdown-trigger:disabled {
+  color: #334155;
+}
+
 .profile-current-language {
   display: flex;
   flex-direction: column;
@@ -735,7 +776,8 @@
 
 .profile-current-language span {
   font-size: 13px;
-  color: #8393ac;
+  color: #334155;
+  font-weight: 500;
 }
 
 .profile-current-language strong {

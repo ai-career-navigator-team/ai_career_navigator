@@ -23,6 +23,10 @@
   box-sizing: border-box;
 }
 
+.dashboard-main:has(.settings-page) {
+  background: #E5E9F0;
+}
+
 .settings-page * {
   box-sizing: border-box;
 }
@@ -263,7 +267,7 @@
 }
 
 .settings-action-button:disabled {
-  opacity: 0.55;
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -568,7 +572,7 @@
 }
 
 .settings-delete-button:disabled {
-  opacity: 0.45;
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -666,6 +670,39 @@
   outline-offset: 3px;
 }
 
+.settings-page p {
+  color: var(--settings-muted);
+  font-weight: 500;
+}
+
+.settings-page label,
+.settings-page input::placeholder,
+.settings-page textarea::placeholder,
+.settings-page .custom-dropdown label,
+.settings-page .custom-dropdown-placeholder,
+.settings-page .custom-dropdown-empty,
+.settings-page .custom-dropdown-search input::placeholder {
+  color: #334155;
+  font-weight: 500;
+  opacity: 1;
+}
+
+.settings-page .custom-dropdown-trigger {
+  font-weight: 500;
+}
+
+.settings-delete-button:disabled {
+  background: #A63C49;
+}
+
+.settings-page .custom-dropdown-search,
+.settings-page .custom-dropdown-arrow {
+  color: #334155;
+}
+
+.settings-page .custom-dropdown-trigger:disabled {
+  color: #334155;
+}
 
 /* ==========================================
    13. TABLET RESPONSIVE DESIGN
