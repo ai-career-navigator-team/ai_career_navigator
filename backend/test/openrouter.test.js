@@ -291,3 +291,65 @@ test('the DeepSeek route yields to MiniMax on a transient error using the same s
   assert.deepEqual(sent, [primary, backup]);
   assert.deepEqual(result, { en: 'Hello', zh: '你好', status: 'ai', provider: 'openrouter', model: backup, cached: false });
 });
+
+test('a missing OpenRouter model tries another route with one account reservation', async (t) => {
+  const { accountAiBudget } = await import('../src/services/ai-limits.js');
+  t.after(resetGeminiStateForTests);
+  const sent = [];
+  let accountCharges = 0;
+  let providerReservations = 0;
+  const database = { async query() { accountCharges += 1; return { rows: [{ request_count: 1 }] }; } };
+  function route(model, status) {
+    return {
+      id: 'openrouter', model, attemptLimit: 1, paid: true,
+      async reserveSpend() { providerReservations += 1; return {}; },
+      async generate() {
+        sent.push(model);
+        if (status) throw Object.assign(new Error('Synthetic route error'), { status });
+        return '{"en":"Hello"}';
+      },
+    };
+  }
+  setAiProvidersForTests([route('missing', 404), route('available')]);
+  const result = await generateAiJson({
+    userId: 42, contents: 'Fixture', systemInstruction: 'JSON only', maxOutputTokens: 64,
+    schema: { type: 'object', required: ['en'], properties: { en: { type: 'string' } } },
+    validate: value => value, maxAttempts: 2, beforeRequest: accountAiBudget(database, 42),
+  });
+  assert.equal(result.status, 'ai');
+  assert.deepEqual(sent, ['missing', 'available']);
+  assert.equal(accountCharges, 1);
+  assert.equal(providerReservations, 2);
+});
+
+test('ambiguous paid timeouts do not launch another completion', async (t) => {
+  t.after(resetGeminiStateForTests);
+  const backup = t.mock.fn(async () => '{"en":"Hello"}');
+  setAiProvidersForTests([{
+    id: 'openrouter', model: 'paid-primary', paid: true,
+    async generate() { throw new DOMException('Synthetic timeout', 'TimeoutError'); },
+  }, { id: 'openrouter', model: 'paid-backup', generate: backup }]);
+  const result = await generateAiJson({
+    userId: 42, contents: 'Fixture', systemInstruction: 'JSON only', maxOutputTokens: 64,
+    schema: { type: 'object', required: ['en'], properties: { en: { type: 'string' } } },
+    validate: value => value, maxAttempts: 2,
+  });
+  assert.deepEqual(result, { status: 'fallback', reason: 'timeout' });
+  assert.equal(backup.mock.callCount(), 0);
+});
+
+test('private concurrent duplicates share a request but never reuse its completed result', async (t) => {
+  withEnv(t, { AI_MIN_REQUEST_INTERVAL_MS: '0' });
+  t.after(resetGeminiStateForTests);
+  const generate = t.mock.fn(async () => '{"en":"Hello"}');
+  setAiProvidersForTests([{ id: 'openrouter', generate }]);
+  const request = {
+    userId: 42, contents: 'Fixture', systemInstruction: 'JSON only', maxOutputTokens: 64,
+    schema: { type: 'object', required: ['en'], properties: { en: { type: 'string' } } },
+    validate: value => value, maxAttempts: 1, cache: false, dedupe: true,
+  };
+  await Promise.all([generateAiJson(request), generateAiJson(request)]);
+  assert.equal(generate.mock.callCount(), 1);
+  await generateAiJson(request);
+  assert.equal(generate.mock.callCount(), 2);
+});

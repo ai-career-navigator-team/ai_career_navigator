@@ -80,6 +80,9 @@ function retryAfterMs(error) {
 
 function failureFor(error) {
   const status = Number(error?.status || error?.response?.status);
+  if (status === 401) return { reason: 'provider_authentication', retry: false };
+  if (status === 402) return { reason: 'provider_billing', retry: false };
+  if (status === 404) return { reason: 'model_unavailable', retry: false, tryBackup: true };
   if (status === 429) return { reason: 'quota_exceeded', retry: true, retryAfter: retryAfterMs(error) || 15_000 };
   if (status === 408 || error?.name === 'TimeoutError' || error?.name === 'AbortError') {
     return { reason: 'timeout', retry: true };
@@ -214,6 +217,9 @@ async function runProviders(providers, request, options) {
       logAttempt(provider, limits.unlimited, usage, failure.reason, providerError);
 
       reason = failure.reason;
+      // An interrupted paid request may already have been processed upstream.
+      if (provider.paid && ['timeout', 'network_error'].includes(reason)) return fallback(reason);
+      if (failure.tryBackup) break;
       if (!failure.retry) return fallback(reason);
       if (failure.retryAfter) {
         cooldowns.set(cooldownKey, { reason, until: Date.now() + Math.min(failure.retryAfter, 86_400_000) });
@@ -256,28 +262,27 @@ export async function generateAiJson(options) {
       return fallback('unavailable');
     }
   };
-  if (options.cache === false) {
-    return run();
-  }
   const scope = providers.map(({ id, model, cacheScope }) => ({ id, model, cacheScope }));
   const key = createHash('sha256').update(JSON.stringify({
     userId, scope, request, quotaReason: executionOptions.quotaReason, includeModel: Boolean(options.includeModel),
   })).digest('hex');
-  const flightKey = options.cacheResult === false ? key + ':transient' : key;
+  const retainResult = options.cache !== false && options.cacheResult !== false;
+  const flightKey = retainResult ? key : key + ':transient';
   const now = Date.now();
   for (const [id, entry] of cache) {
     if (now - entry.createdAt >= CACHE_TTL_MS) cache.delete(id);
   }
   const cached = cache.get(key);
-  if (options.cacheResult !== false && cached) return { ...cached.value, cached: true };
+  if (retainResult && cached) return { ...cached.value, cached: true };
 
+  if (options.cache === false && (options.dedupe !== true || userId == null)) return run();
   const pending = inFlight.get(flightKey);
   if (pending) return pending;
   const operation = run();
   inFlight.set(flightKey, operation);
   try {
     const result = await operation;
-    if (options.cacheResult !== false && result.status === 'ai') {
+    if (retainResult && result.status === 'ai') {
       cache.set(key, { value: result, createdAt: Date.now() });
     }
     return result;

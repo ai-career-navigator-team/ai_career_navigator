@@ -131,3 +131,43 @@ From `backend`, run `RUN_OPENROUTER_LIVE_TEST=1 npm run test:openrouter-live` on
 ## Follow-up
 
 For the current DeepSeek and MiniMax settings, local testing mode, and Career Test verification, see the [DeepSeek and Career Test report](DEEPSEEK_CAREER_TEST_REPORT.md).
+
+## Follow-up verification on frontend-integration
+
+The backend now loads its own `backend/.env` regardless of the launch directory.
+An exported variable still takes precedence. `DOTENV_CONFIG_PATH` can select a
+different file. The committed free defaults and paid-model safeguards are unchanged.
+
+A model-route HTTP 404 can advance to the next configured model. Authentication and
+billing failures have distinct reasons and stop the request. The account quota now
+reserves one unit per user action, including actions that need a backup model. Guest
+and upstream attempt limits still apply per attempt. Interrupted paid requests
+remain charged to the local budget if their outcome is unknown, and a paid timeout
+or network failure does not automatically trigger another potentially billable
+completion. OpenRouter still enforces price ceilings on every outbound request.
+
+Run the following from the checkout with the backend's existing credentials and
+PostgreSQL configuration. Each command sends at most one live completion. The
+fallback test simulates the initial 503 locally and sends the backup completion
+through OpenRouter. A fallback smoke test also independently exercises the backup
+model, so running both backup commands is optional when minimizing spend.
+
+```sh
+cd backend
+RUN_OPENROUTER_LIVE_TEST=1 RUN_OPENROUTER_PAID_LIVE_TEST=1 OPENROUTER_SMOKE_MODE=primary npm run test:openrouter-live
+RUN_OPENROUTER_LIVE_TEST=1 RUN_OPENROUTER_PAID_LIVE_TEST=1 OPENROUTER_SMOKE_MODE=backup npm run test:openrouter-live
+RUN_OPENROUTER_LIVE_TEST=1 RUN_OPENROUTER_PAID_LIVE_TEST=1 OPENROUTER_SMOKE_MODE=fallback npm run test:openrouter-live
+```
+
+This checkout did not have an OpenRouter key, and a public API request from the
+workspace failed at the outbound CONNECT proxy with HTTP 403. All three smoke
+modes stopped at the missing-key check. Upstream inference HTTP statuses, model
+access, billing eligibility, and live output quality remain unverified. The model
+IDs in the earlier catalog audit are candidates, subject to the current account's
+routing and billing access.
+
+Career Test and Career Match use AI to enrich deterministic rankings. My Skills,
+Skill Development, Interview Simulator, Roadmap, Assistant and résumé guidance,
+translation and CV analysis already invoke the shared provider service for
+their AI paths. Learning Hub's existing resource recommendations use catalog
+skills and profession filters. There is no AI generation path to restore there.

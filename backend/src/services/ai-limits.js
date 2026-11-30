@@ -24,6 +24,13 @@ export async function reserveDailyAiRequest(database, userId, { reserve = 0 } = 
   return result.rows.length > 0;
 }
 
+// One account unit per user action. Provider retries still reserve their own
+// request/spend slots, and an ambiguous timeout never refunds an outbound call.
+export function accountAiBudget(database, userId, options) {
+  let reservation;
+  return () => reservation ??= reserveDailyAiRequest(database, userId, options);
+}
+
 export function assessmentAiBudget(database, state, isGuest, stage) {
   const guestLimit = aiInteger('AI_GUEST_STAGE_ATTEMPTS', 2, 0, MAX_SMALLINT);
   return {
@@ -32,7 +39,7 @@ export function assessmentAiBudget(database, state, isGuest, stage) {
     quotaReason: isGuest ? 'session_limit' : 'daily_limit',
     beforeRequest: isGuest
       ? () => localUnlimitedAi() || (guestLimit > 0 && reserveGuestAttempt(database, state, stage, guestLimit))
-      : () => reserveDailyAiRequest(database, state.userId),
+      : accountAiBudget(database, state.userId),
   };
 }
 

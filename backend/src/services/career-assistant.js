@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { reserveDailyAiRequest } from './ai-limits.js';
+import { accountAiBudget } from './ai-limits.js';
 import { generateAiJson } from './ai-service.js';
 import { assistantContext, contextSources } from './career-assistant-context.js';
 import { consentedResume } from './resumes.js';
@@ -229,7 +229,7 @@ export async function addConversationTurn(database, userId, id, raw) {
       schema,
       maxOutputTokens: 900,
       validate: (value) => validateReply(value, language),
-      beforeRequest: () => reserveDailyAiRequest(database, userId),
+      beforeRequest: accountAiBudget(database, userId),
       maxAttempts: 2,
       waitForSlot: true,
       cache: false,

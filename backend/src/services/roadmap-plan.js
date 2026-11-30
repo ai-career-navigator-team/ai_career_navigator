@@ -1,4 +1,4 @@
-import { reserveDailyAiRequest } from './ai-limits.js';
+import { accountAiBudget } from './ai-limits.js';
 import { generateAssessmentJson } from './assessment-ai.js';
 import { assessmentPrompt } from './assessment-prompts.js';
 import { challengePracticeDetails, challengeSkillKey, discoverChallenges, discoverResources } from './challenge-catalog.js';
@@ -150,7 +150,7 @@ export async function planRoadmap(database, {
     userId, schema: planSchema(maxMinutes), maxOutputTokens: 4200, maxAttempts: 2, waitForSlot: true,
     defaultAttemptTimeoutMs: 45_000, defaultTaskTimeoutMs: 65_000,
     cache: !resumePlanning,
-    beforeRequest: () => reserveDailyAiRequest(database, userId),
+    beforeRequest: accountAiBudget(database, userId),
     contents: assessmentPrompt(language, [
       'Design a career development plan of 5–12 ordered milestones. Choose the count and progression from the profession, user goals, current skills and time. Combine study, realistic practice, feedback, revision and preparation for the next career step.',
       'The target profession is explicit. Use any assessed interests or directions only as background and never change the target to a recommendation.',

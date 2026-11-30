@@ -1,4 +1,4 @@
-import { reserveDailyAiRequest } from './ai-limits.js';
+import { accountAiBudget } from './ai-limits.js';
 import { generateAssessmentJson } from './assessment-ai.js';
 import { assessmentPrompt } from './assessment-prompts.js';
 import { resumeAdvice } from './resume-ai.js';
@@ -131,7 +131,7 @@ export async function compareUserSkills(database, userId, raw) {
   }
   const result = includeAi ? await generateAssessmentJson({
     userId,
-    beforeRequest: () => reserveDailyAiRequest(database, userId),
+    beforeRequest: accountAiBudget(database, userId),
     schema: guidanceSchema,
     maxOutputTokens: 600,
     contents: assessmentPrompt(selectedLanguage, [

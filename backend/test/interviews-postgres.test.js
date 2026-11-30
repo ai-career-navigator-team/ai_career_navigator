@@ -209,6 +209,16 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
           });
         },
       }]);
+      const beforeLimit = await database.query(
+        'SELECT request_count FROM ai_usage_daily WHERE user_id = $1 AND usage_date = CURRENT_DATE',
+        [identities[0].id],
+      );
+      // A follow-up and two evaluation actions; model retries do not consume additional account units.
+      assert.equal(beforeLimit.rows[0].request_count, 3);
+      await database.query(
+        'UPDATE ai_usage_daily SET request_count = request_limit WHERE user_id = $1 AND usage_date = CURRENT_DATE',
+        [identities[0].id],
+      );
       const limited = (await evaluate()).data.session;
       assert.equal(limited.evaluation.reason, 'daily_limit');
       assert.ok(Date.parse(limited.evaluation.retry_at) > Date.now());
@@ -246,7 +256,7 @@ test('interview ownership, saved progress, grounded feedback and retries work ag
         'SELECT request_count FROM ai_usage_daily WHERE user_id = $1 AND usage_date = CURRENT_DATE',
         [identities[0].id],
       );
-      assert.equal(usage.rows[0].request_count, 2);
+      assert.equal(usage.rows[0].request_count, 1);
 
       const post = (target, body, identity = 0) => request(target, { method: 'POST', body, identity });
       assert.equal((await request(`${base}/analytics`, { identity: 2 })).status, 401);

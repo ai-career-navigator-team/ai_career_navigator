@@ -88,7 +88,7 @@ const provider = choices('gemini', 'ollama', 'openai-compatible', 'ark', 'openro
 const fallbackReason = choices(
   'not_configured', 'daily_limit', 'session_limit', 'daily_limit_unavailable', 'spending_limit', 'spending_limit_unavailable', 'provider_daily_limit',
   'rate_limited', 'quota_exceeded', 'timeout', 'service_unavailable', 'network_error',
-  'invalid_response', 'unavailable',
+  'invalid_response', 'unavailable', 'provider_authentication', 'provider_billing', 'model_unavailable',
 );
 const savedMatchFallbackReason = choices(...fallbackReason.enum, 'not_saved');
 const guidance = {

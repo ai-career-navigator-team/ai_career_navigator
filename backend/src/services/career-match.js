@@ -1,5 +1,5 @@
 import { academicDirections } from './academic-directions.js';
-import { reserveDailyAiRequest } from './ai-limits.js';
+import { accountAiBudget } from './ai-limits.js';
 import { evaluateAnswers, loadActiveCareers } from './assessment.js';
 import { catalogLanguage, challengePracticeDetails } from './challenge-catalog.js';
 import { addEnrichment, enrichRecommendations } from './gemini.js';
@@ -106,7 +106,7 @@ export async function refreshCareerMatch(database, userId, raw) {
     userContext: context, language: selectedLanguage, matchEvidence: enrichmentEvidence(details),
     careerEvidence: [...evidence, ...cvEvidence],
     privateEvidence: cvEvidence.length > 0,
-    beforeRequest: () => reserveDailyAiRequest(database, userId), maxAttempts: 2, waitForSlot: true,
+    beforeRequest: accountAiBudget(database, userId), maxAttempts: 2, waitForSlot: true,
   });
   const snapshot = {
     language: selectedLanguage,
