@@ -1,0 +1,245 @@
+11-- [Architecture and authentication](#1-architecture-and-authentication)
+12-- [Database inventory](#2-database-inventory)
+13-- [API and frontend integration by feature](#3-api-and-frontend-integration-by-feature)
+14:- [AI providers, quotas, and failure behavior](#4-ai-providers-quotas-and-failure-behavior)
+15-- [Integration status and gaps](#5-integration-status-and-gaps)
+16-- [Testing, setup, and operational checks](#6-testing-setup-and-operational-checks)
+17-
+--
+77-| `cv_analysis_reports` | UUID ID, user FK, nullable `resume_id uuid` with cascading FK, `report jsonb`, `ai_consent boolean`, `created_at`. An uploaded-file analysis can have a report without a saved resume row. |
+78-| `interview_sessions` | UUID ID, user FK, `profession`, `rounds` and `evaluation` as `jsonb`. Stores mode, difficulty and language as text, with `revision integer`, operation UUID and timestamp, and pause, early-completion, creation and update timestamps. Rounds contain prompts, answers, follow-ups, skip flags, and rubric information. |
+79-| `career_assistant_conversations` | UUID ID, user FK, `language text`, optional `title text`, `pinned_at`, `revision integer`, pending-turn UUID and expiry, creation/update timestamps. |
+80:| `career_assistant_turns` | Composite PK `(conversation_id uuid, turn_number integer)` with cascading conversation FK. User and assistant message text, `source`, nullable provider or fallback reason, `context_used text[]`, creation/bookmark timestamps. One row stores both messages. |
+81-| `saved_jobs` | UUID ID, user FK, URL/title/employer/location/status/notes text, optional `applied_on date`, timestamps, unique `(user_id, url)`. |
+82-| `saved_job_events` | Bigint identity ID, cascading `job_id uuid` FK, `status text`, event timestamp. |
+83-| `support_tickets` | UUID ID, user FK, subject/message/language/status text, timestamps. |
+--
+90-| --- | --- |
+91-| `ai_usage_daily` | Composite PK `(user_id, usage_date date)` with a user FK and `request_count` and `request_limit` as `smallint`. Registered-account attempt budget. |
+92-| `guest_assessment_ai_usage` | Composite PK `(user_id, usage_date date)` with a user FK, unique `assessment_id uuid`, and two `smallint` counters for clarification and final attempts. Only one assessment holds that guest identity's dated allocation. |
+93:| `openrouter_ai_daily_usage` | UTC `usage_date date` PK, `request_count integer` (0–50), `accounted_cost_micros bigint`. Shared across configured free models. |
+94:| `openrouter_ai_attempts` | UUID ID, FK to the provider's daily usage date, `model text`, reserved/actual cost and prompt/completion token counts as `bigint`, `created_at`. |
+95-| `ark_ai_daily_usage` | UTC `usage_date date` PK and `accounted_cost_micros bigint`. Shared Ark spending ledger. |
+96-| `ark_ai_attempts` | UUID ID, FK to the Ark daily usage date, model, reserved/actual cost and prompt/completion token counts, creation timestamp. |
+97-| `schema_migrations` | `version text` PK (full SQL filename), `applied_at`. Created by the migration runner. |
+--
+104-
+105-JSON keys are generally snake_case. Send JSON with `Content-Type: application/json`, except for raw photo and document uploads. GET inputs are query or path parameters. A dash means no input beyond the path and applicable token. Response examples are shortened to highlight fields for integration. Reuse deployed IDs and slugs from API responses. Empty collection examples show exact envelopes. UUIDs are written as `"<uuid>"` in abbreviated examples. Send `en` or `zh-CN` where supported. Use the catalog's canonical values for filters and localize labels independently.
+106-
+107:The shared error envelope is `{"error":"message"}`. Handle 400 for bad input, 401 for an invalid/missing or insufficient identity, 403 for a forbidden action, 404 for missing or inaccessible data, 409 for conflicts or stale writes, 413 for large payloads, 415 for unsupported media, 422 for invalid or unreadable uploads, 429 for account throttles, and 503 for some missing configuration, older schemas, or upstream outages. Account throttles set `Retry-After`. See section 5 for browser access to that header. Several AI workflows return HTTP success with a fallback or unavailable state in the body. A 204 response has no JSON body. Where returned, pass `next_offset`, `next_before`, or `next_cursor` to the documented parameter until the cursor is null. [Express application](backend/src/app.js) · [Frontend API client](frontend/src/lib/api.js)
+108-
+109-### 3.1 Health and API documentation
+110-
+111-| Method and URL | Auth | Inputs | Response example and database operations |
+112-| --- | --- | --- | --- |
+113:| GET `/api/health` | Public | — | `200 {"status":"ok"}`. Confirms Express can respond. No database or provider probe. |
+114-| GET `/api-docs` | Public | — | Swagger UI HTML and assets (Express may redirect to the trailing-slash URL). No SQL. |
+115-| GET `/api-docs/openapi.json` | Public | — | `200 {"openapi":"3.0.3","paths":{…}}`. No SQL. |
+116-
+--
+132-| POST `/api/auth/password/change` | Account | `current_password`, `new_password`. | 204 | Throttle, check current password, update hash and session version, and clear outstanding codes. |
+133-| DELETE `/api/auth/account` | Account | `{"current_password":"<user input>","confirmation":"DELETE"}` | 204 | Throttle, check password, delete `users` row and cascade linked records. |
+134-
+135:**Frontend flow.** Use the returned `user.is_guest` to decide access. The session provider already restores the caller via `/auth/me` under the API prefix. Keep verification and recovery codes as strings, including leading zeros. They expire after ten minutes, allow five invalid attempts and are single-use. Email delivery requires Resend configuration. Registration itself uses the explicit verification request flow. After an email or password update, clear the old bearer and route to sign-in. Password login and account deletion have database-backed authorization and throttling. [Auth routes](backend/src/routes/auth.js) · [Account routes](backend/src/routes/account.js) · [SessionProvider.jsx](frontend/src/session/SessionProvider.jsx)
+136-
+137-### 3.3 Profile, settings, notifications, and dashboard
+138-
+--
+173-| Method and URL | Auth | Inputs | Response example | Database operations |
+174-| --- | --- | --- | --- | --- |
+175-| POST `/api/assessment/start` | Optional | Optional `assessment_version` (2 default or 1), `language`, and `life_stage` for v2. | `201 {"assessment_id":"<uuid>","user_id":42,"assessment_version":2,"language":"en","stage":"general","question_phase":"getting_to_know_you","progress":{"answered":0,"target":25},"question":{"id":"<question id>","type":"multiple_choice","options":[{"id":"<option id>","label":"…"}]}}`. Anonymous start adds `access_token` and `token_type`. | Optionally insert guest user, read account hints, insert `assessment_drafts`. |
+176:| POST `/api/assessment/answer` | Identity, owner | `assessment_id`, `question_id`, exactly one of `option_id`, `option_ids`, or `custom_answer`, optional `note`. | `200 {"complete":false,"assessment_id":"<uuid>","question":{…},"progress":{"answered":1,"target":25},…}` or `200 {"complete":true,"result":{"assessment_id":"<uuid>","session_id":7,"trait_scores":{…},"professions":[…],"personalization":{"status":"fallback","reason":"not_configured"}}}`. | Read and claim owned draft, update answers/next question. On final answer read active roles and evidence, consume applicable AI budget, atomically delete draft and insert completed `quiz_sessions`. May create notification. |
+177-| GET `/api/assessment/drafts` | Identity | — | `200 {"drafts":[{"assessment_id":"<uuid>","language":"en","progress":{"answered":4,"target":25},"updated_at":"2026-11-30T10:00:00Z"}]}` | Read latest 20 owned drafts. |
+178-| GET `/api/assessment/history` | Identity | Optional positive integer `before` (session ID). | `200 {"assessments":[{"assessment_id":"<uuid>","session_id":7,"professions":[…]}],"next_before":null}` | Read up to 20 owner results from `quiz_sessions`. Older rows may have null UUIDs and fewer result fields. |
+179-| GET `/api/assessment/:id` | Identity, owner | Assessment UUID. | `200 {"complete":false,"assessment_id":"<uuid>","question":{…},…}` or `200 {"complete":true,"result":{"session_id":7,…}}` | Read owner draft or completed result, in that order. |
+180-| POST `/api/assessment/evaluate` | Optional | `{"answers":[…],"language":"en"}`. 15–18 distinct legacy bank question answers. | `201 {"assessment_id":"<uuid>","session_id":7,"trait_scores":{…},"directions":[…],"specializations":[…],"professions":[…]}`. Anonymous calls add a guest token. | Validate answers, load active roles, optionally create guest, enrich and insert completed session directly. |
+181-| GET `/api/career-match` | Identity | — | `200 {"assessment_session_id":7,"refreshed_at":null,"professions":[…],"academic_directions":[…],"skill_gaps":{…},"skills":[…],"challenge_practice":{"scope":"practice_activity","history":[]}}` | Read latest completed session, current skill inventory, practice summary, and related academic directions. Zero AI attempts. |
+182:| POST `/api/career-match/refresh` | Account | Optional `language`, optional `resume_context` with saved resume UUID and explicit consent. | `200 {"assessment_session_id":7,"refreshed_at":"2026-11-30T10:00:00Z","professions":[…],"personalization":{"status":"ai","provider":"openrouter"},…}`. May include `resume_guidance`. | Read assessment, active catalog, profile, skills, practice and consented résumé. Recompute rankings, attempt enrichment, and conditionally update latest-match snapshot. |
+183-
+184-The six aliases below use the corresponding assessment operations above, with identical authentication, inputs, responses and database operations.
+185-
+--
+196-
+197-**Frontend sequence.** Start with the current guest/account token if one exists, or store the guest token returned by anonymous start. Submit the current question ID with the assessment UUID and a stable option ID or text. Use `max_selections` and `allows_custom_answer` from the response. Open-ended questions use `custom_answer` with no options. Text and optional notes are limited to 1,000 characters each. Branch on `complete`, using `result` on the final response. Resume via `GET /api/assessment/:id` after a stale answer, lost response, or 409. Answer without a bearer returns 403 after input validation. The legacy bulk route rejects v2 question types and does not advance a draft.
+198-
+199:**How recommendations work.** The server scores bank option weights, trait/category signals and bounded text evidence against active role metadata. It divides multi-select weight across selections, dampens repeated field signals and produces ranked directions, specializations, and up to five professions. `match_percent` uses relative scoring within the result, so display it as career fit for exploration. Evidence, skill comparisons and practice suggestions add context. AI can add validated explanations and practical next steps while rankings remain deterministic. Show fallback results and the stated reason. A 404 from Career Match means the caller needs a completed assessment. A consented refresh can return private CV-based prose for the current response. The normal saved snapshot remains CV-independent. [Assessment route](backend/src/routes/assessment.js) · [Progression](backend/src/services/assessment-progression.js) · [Ranking](backend/src/services/assessment.js) · [Career Match service](backend/src/services/career-match.js)
+200-
+201-### 3.6 My Skills and practical challenges
+202-
+--
+207-| PATCH `/api/skills/:id` | Account | Integer ID and partial `name`, `notes`, `self_assessed_level`. | `200 {"skill":{"id":8,"name":"SQL","self_assessment":{"level":4}}}` | Update owner skill and its self-assessment timestamp as applicable. |
+208-| DELETE `/api/skills/:id` | Account | Integer ID. | 204 | Delete owner skill. |
+209-| POST `/api/skills/compare` | Account | `career_ids` array of 1–5 distinct active integer IDs. Optional `language`, `include_ai` (true by default), `resume_context` (requires `include_ai`). | `200 {"language":"en","careers":[…],"prioritized_gaps":[…],"target_basis":"default_level_3","guidance":{"status":"skipped","recommendations":[…]}}`. May include `resume_guidance`. | Read roles, profile, skills and optional CV. With AI, use attempt ledgers. No skill or comparison record is written. |
+210:| GET `/api/challenges` | Public | Optional `language`, `career_field`, `profession_slug`, `skill`, `difficulty` (`beginner`, `intermediate`, `advanced`). | `200 {"language":"en","challenges":[{"id":"<challenge id>","title":"…","rubric":{"max_points":100,"criteria":[…]}}]}` | Read the bundled catalog and look up the active role if a slug is supplied. Related fallback entries can carry `match_basis`. |
+211-| GET `/api/challenges/:id` | Public | Challenge ID, optional `language`. | `200 {"language":"en","challenge":{…},"execution_guidance":"…","rubric_interpretation":"…"}` | Read bundled catalog. |
+212-| POST `/api/challenges/:id/submissions` | Account | Challenge ID and `{"artifact":"My practice deliverable","language":"en"}`. Artifact is text up to 6,000 characters. | `201 {"submission":{"id":"<uuid>","status":"submitted","evaluation":null}}` | Insert submission and localized rubric snapshot. |
+213-| GET `/api/challenges/submissions/:id` | Account | Submission UUID. | `200 {"submission":{"id":"<uuid>","status":"submitted","evaluation":null}}` | Read owned submission. |
+214-| POST `/api/challenges/submissions/:id/evaluate` | Account | Submission UUID, empty body. | `200 {"submission":{"status":"unavailable","evaluation":{"status":"unavailable","reason":"not_configured","scope":"practice_artifact"}}}` or 200 evaluated / 202 evaluating. | Claim submission, read rubric and artifact, consume AI budget if attempted, save rubric feedback or unavailable state. |
+215-| GET `/api/challenges/progress` | Account | — | `200 {"progress":[{"challenge_id":"<challenge id>","submitted_count":1,"evaluated_count":0,"latest_submission_id":"<uuid>","latest_status":"submitted"}]}` | Aggregate owned submissions by challenge. |
+216-
+217:**Skills logic.** Skill keys are Unicode-normalized, case-folded and mapped through selected aliases. Compare the catalog's key skills against inventory. The level-3 target is a planning default. The response distinguishes `missing`, `unrated`, `below_target`, and `meets_target` and identifies practical or self-reported evidence. Practical ratings take precedence when present. AI guidance adds exercises, with deterministic actions available under fallback or `include_ai:false`. Backend service code can record a practical rating. There is no public assessment-session or practical-rating write endpoint. Challenge evaluation is scoped to the submitted artifact and does not award a level. Poll the submission detail after 202 and offer an explicit retry for unavailable feedback. [Skills service](backend/src/services/user-skills.js) · [Comparison](backend/src/services/skill-comparison.js) · [Challenge routes](backend/src/routes/challenges.js) · [Challenge evaluation](backend/src/services/practical-challenges.js)
+218-
+219-### 3.7 My Roadmap
+220-
+221-| Method and URL | Auth | Inputs | Response example | Database operations |
+222-| --- | --- | --- | --- | --- |
+223:| POST `/api/roadmaps` | Account | Optional `career_source`, `profession_slug`, `language`, `weekly_study_minutes` (30–2,400, default 180), and `resume_context`. | `201 {"roadmap":{"id":"<uuid>","profession":{"slug":"software-engineer"},"assessment_session_id":null,"milestones":[…],"study_plan":{"estimated_minutes":285,"estimated_weeks":2},"progress":{"completed_milestones":0,"total_milestones":5,"completed_estimated_minutes":0},"personalization":{"status":"fallback","reason":"not_configured"}}}`. Optional `resume_guidance`. | Read active role, any saved match, profile, skills, practice, and consented résumé. Try the planner and insert roadmap and milestones in one SQL statement. May create inbox item. |
+224-| GET `/api/roadmaps` | Account | Optional `offset`, `status` (`active` default, `archived`, `all`). | `200 {"roadmaps":[],"next_offset":null}` | Join and aggregate owner plans and ordered milestones. |
+225-| GET `/api/roadmaps/:id` | Account | Roadmap UUID. | `200 {"roadmap":{"id":"<uuid>","milestones":[{"id":"<uuid>","position":1,"objective":"…","action":"…","outcome":"…","completed_at":null}]}}` | Read owner plan and milestones. |
+226-| PATCH `/api/roadmaps/:id` | Account | `{"archived":true}` or false. | `200 {"roadmap":{"id":"<uuid>","archived_at":"2026-11-30T10:00:00Z"}}` | Set or clear archive timestamp. Returns a partial record. |
+--
+244-| PATCH `/api/resumes/:id` | Resume UUID and a partial structured create payload. | `200 {"resume":{"id":"<uuid>","title":"Updated CV",…}}` | Update metadata, merge keyed sections/contact/styling/draft progress, and replace custom sections when supplied. |
+245-| GET `/api/resumes/:id/file` | Resume UUID. | 200 raw PDF or DOCX attachment with media type. | Read stored original bytes. A structured-only resume gives 404. |
+246-| GET `/api/resumes/:id/extraction` | Resume UUID. | `200 {"extraction":{"contact":{},"sections":{"skills":[{"name":"SQL"}]},"requires_review":true}}` | Read extracted text and derive structured review suggestions. Returns 404 when there is no uploaded text. |
+247:| POST `/api/resumes/:id/analyze` | Resume UUID and `{"consent":true,"target_role":"Data Analyst"}` (`target_role` optional). | `200 {"guidance":{"status":"fallback","reason":"not_configured","suggestions":[…]}}` or AI guidance. | Read owned resume, optionally reserve AI budget. Guidance is request-scoped. |
+248:| POST `/api/resumes/translate` | `{"text":"Built 2 reports.","target_language":"zh-CN","consent":true}`. Text up to 2,400 characters. | `200 {"status":"ai","target_language":"zh-CN","translation":"制作了 2 份报告。","provider":"openrouter"}` or `{"status":"unavailable","target_language":"zh-CN","translation":null,"reason":"not_configured"}`. | Reserve attempt budget when possible. Translation is a preview with no resume update. |
+249-| DELETE `/api/resumes/:id` | Resume UUID. | 204 | Delete resume and cascading linked CV reports. |
+250-| POST `/api/resumes/analyses` | Required `resume_id` plus optional CV settings, `consent`, and `save`. | `200 {"id":null,"resume_id":"<uuid>","created_at":null,"report":{"overall":{"score":null,"status":"unavailable"},…},"save_token":"<signed token>"}` or 201 with persisted report when `save:true`. | Read owned resume and optionally inspect DOCX, use AI budget with consent and evidence. Insert report and optional notification only when requested. |
+251-| POST `/api/resumes/analyses/upload` | Raw PDF or DOCX, up to 5 MiB. CV settings and string `consent=true\|false`, `save=true\|false` in query. | `200 {"id":null,"resume_id":null,"created_at":null,"report":{…},"save_token":"<signed token>"}` or 201 saved report with `resume_id:null`. | Extract in memory and read account locale. Optional budget/report writes. The original upload is transient. |
+--
+264-
+265-| Method and URL | Auth | Inputs | Response example | Database operations |
+266-| --- | --- | --- | --- | --- |
+267:| GET `/api/learning/resources` | Public | Optional `language`, `career_field`, `skill`, `profession_slug`. A supplied field must match the selected role. | `200 {"language":"en","resources":[{"id":"<resource id>","title":"…","provider":"…","languageEditions":[…],"access":{…}}]}` | Read bundled resource data with an optional active career lookup to choose the field and rank skills. |
+268-| GET `/api/learning/progress` | Account | Optional `language`, `status` (`all`, `bookmarked`, `completed`, `scheduled`). | `200 {"language":"en","progress":[{"resource_id":"<resource id>","bookmarked_at":"2026-11-30T10:00:00Z","completed_at":null,"remind_at":null,"resource":{…}}]}` | Join owner progress and locale, attach localized catalog records. |
+269-| PATCH `/api/learning/progress/:resourceId` | Account | Any of `bookmarked`, `completed` booleans, `remind_at` future UTC ISO timestamp or null. | `200 {"progress":{"resource_id":"<resource id>","bookmarked_at":"2026-11-30T10:00:00Z","completed_at":null,"remind_at":null}}` | Upsert progress. Completing a resource clears its reminder. Setting one on a completed record can return 409. |
+270-| GET `/api/learning/notebooks` | Account | Optional `offset`. | `200 {"notebooks":[],"next_offset":null}` | List owned `learning_notebooks`. |
+--
+283-| PATCH `/api/learning/certificates/:id` | Account | Certificate UUID plus partial certificate fields. | `200 {"item":{"id":"<uuid>","earned_on":"2026-11-30","verification":"self_reported",…}}` | Update owner certificate. |
+284-| DELETE `/api/learning/certificates/:id` | Account | Certificate UUID. | 204 | Delete owner certificate. |
+285-
+286:Resources are curated provider links with locale-specific descriptions, available language editions, access, prerequisites and geography metadata. Use the edition URL and language when opening the provider. Saving completion and certificate metadata is self-reported. There is no course enrollment, certificate issuance/verification, or certificate file upload. The inbox first-page request produces due learning reminders when opted in. Use the practical challenge endpoints for exercises and their evaluation. [Learning routes](backend/src/routes/learning.js) · [Personal library routes](backend/src/routes/learning-library.js) · [Resource catalog](backend/database/learning-hub-resources.json)
+287-
+288-### 3.10 Job Finder, internships, and organization discovery
+289-
+290-| Method and URL | Auth | Inputs | Response example | Database operations |
+291-| --- | --- | --- | --- | --- |
+292:| GET `/api/jobs/search` | Public | Optional `q` or `profession_slug` (exclusive), `location`, `kind` (`job`, `internship`), `language`, `cursor`. | `200 {"availability":"available","language":"en","vacancies":[{"provider":"adzuna","external_id":"123","url":"https://example.test/jobs/123","title":"Engineer","employer":null,"location":null,"kind":"job"}],"next_cursor":null}`. Without configuration returns `availability:"not_configured"` with an empty array. | Look up the active role if supplied and call the vacancy provider. No stored vacancies. |
+293:| GET `/api/jobs/organizations` | Public | Required `q` (up to 120 characters), optional `language`. | `200 {"availability":"available","language":"en","organizations":[{"id":"https://ror.org/<id>","provider":"ror","name":"Example University","types":["education"],"location":null,"country":null}]}` or `not_configured` with an empty list. | Call ROR provider. No feature SQL. |
+294-| POST `/api/jobs/saved` | Account | Required HTTPS `url`, `title`. Optional `employer`, `location`, `notes`. | `201 {"job":{"id":"<uuid>","title":"Engineer","status":"saved","applied_on":null}}` | Insert link and initial history event. The same owner/URL gives 409. |
+295-| GET `/api/jobs/saved` | Account | Optional `status`, `offset`. | `200 {"jobs":[],"next_offset":null}` | List owner applications with status filter. |
+296-| GET `/api/jobs/saved/:id` | Account | Saved job UUID. | `200 {"job":{"id":"<uuid>","status":"saved","history":[{"status":"saved","created_at":"2026-11-30T10:00:00Z"}]}}` | Read saved job and ordered events. |
+297-| PATCH `/api/jobs/saved/:id` | Account | Partial `status`, `notes`, `applied_on` (YYYY-MM-DD or null). | `200 {"job":{"id":"<uuid>","status":"applied","applied_on":"2026-11-30"}}` | Lock and update job. Append an event for a status change. May notify. |
+298-| DELETE `/api/jobs/saved/:id` | Account | Saved job UUID. | 204 | Delete job and history. |
+299:| POST `/api/jobs/analyze` | Account | Required pasted `description` (up to 10,000 characters). Also provide either `saved_job_id` or `title` with optional HTTPS `url`. Optional `profession_slug`, `language`, `resume_context`. | `200 {"language":"en","opportunity":{"saved_job_id":null,"title":"Engineer","url":null},"matched_skills":[],"skills_to_verify":[],"resume_evidence_used":false,"recommendations":[…],"personalization":{"status":"fallback","reason":"not_configured"}}` | Read selected saved record, profile/assessment, skills, optional role/CV. Reserve AI budget if a provider attempt can run. Analysis is request-scoped. |
+300-
+301:Application statuses are `saved`, `applied`, `interviewing`, `offer`, `rejected`, and `withdrawn`. Preserve provider attribution and link to the actual posting. Treat an available empty search, an unconfigured provider, and upstream HTTP 503 as distinct UI states. Adzuna is the implemented vacancy adapter. The internship flag filters provider queries/results using internship keywords and titles within the configured market. ROR covers research organizations, universities and related institutions. Organization results are directory records. Opportunity analysis matches posted requirements against recorded skills, optional CV claims, and user goals, and uses rule-based or AI-selected actions. The pasted description is required even for a saved job. The mounted routes provide no URL scraping, application submission, employer messaging, or user networking. [Jobs routes](backend/src/routes/jobs.js) · [External adapters](backend/src/services/opportunity-providers.js) · [Opportunity analysis](backend/src/services/opportunity-analysis.js)
+302-
+303-### 3.11 Interview Simulator
+304-
+--
+318-| POST `/api/interviews/:id/evaluate` | After completion, empty body or optional `resume_context`. | `200 {"session":{"status":"completed","evaluation":{"status":"unavailable","reason":"no_answers","scope":"practice_interview"}}}`. A 200 can also return AI rubric results. A 202 can return `processing:true`. | Read/claim session, evaluate answered evidence with AI where available, store result or reason. Existing valid AI evaluation is reused. Optional CV guidance is response-scoped. |
+319-| DELETE `/api/interviews/:id` | Session UUID. | 204 | Delete owned session, transcript and evaluation. Active operation can return 409. |
+320-
+321:**Session behavior.** Difficulty is `beginner`, `intermediate`, or `advanced`. Mode is `mixed` (default), `technical`, `behavioral`, or `custom`. The standard modes use three main prompts, normally each with a follow-up. Custom uses one to three user-supplied strings, each up to 500 characters. The localized bank uses role/field data and suitable general fallbacks. Main answers can use one AI attempt to select a grounded follow-up and fall back to a bank question. Transcript and processing state survive refresh. Progress total is planned, while skipped counts only explicit skips. Fetch the session again on conflict or after 202.
+322-
+323:**Evaluation.** A completed session with answers can receive criteria, scores and max points, quoted evidence, strengths, `mistakes`, suggestions, and where available `missing_knowledge` and `improved_answers`. The score reflects the answered main prompts and relevant follow-ups. A provider failure yields `evaluation.status:"unavailable"`. Preserve the transcript and allow a later retry. When present, `retry_at` is the database's next daily account reset. A no-answer result has no score. There are no backend audio recording, transcription, video, or scheduling endpoints. [Interview routes](backend/src/routes/interviews.js) · [Session service](backend/src/services/interviews.js) · [Interview bank](backend/src/services/interview-bank.js) · [Evaluation](backend/src/services/interview-ai.js)
+324-
+325-### 3.12 AI Career Assistant
+326-
+--
+330-| --- | --- | --- | --- |
+331-| POST `/api/career-assistant/conversations` | Optional `language` and nullable `title` (up to 120 characters). | `201 {"id":"<uuid>","language":"en","revision":0,"title":"Learning plan","pinned_at":null}` | Insert conversation with account locale default. |
+332-| GET `/api/career-assistant/conversations` | Optional `limit` (1–50, default 20) and `offset`. | `200 {"conversations":[],"next_offset":null}` | List owned conversations, pinned first. |
+333:| GET `/api/career-assistant/conversations/:id` | Optional `limit` (1–50, default 20), `before` turn number. | `200 {"conversation":{"id":"<uuid>","revision":1},"turns":[{"turn_number":1,"user_message":"How can I practice?","assistant_message":"…","source":"fallback","reason":"not_configured"}],"next_before":null}` | Read owner conversation and a page of turns, returned in ascending order. |
+334-| PATCH `/api/career-assistant/conversations/:id` | Optional `title` and/or `pinned` boolean. A null title clears it. | `200 {"id":"<uuid>","revision":1,"title":"Learning plan","pinned_at":"2026-11-30T10:00:00Z"}` | Update metadata while keeping the message revision. |
+335:| POST `/api/career-assistant/conversations/:id/messages` | `{"message":"How should I practice SQL?","revision":0,"context":["skills"]}`. Optional `context` and `resume_context`. | `201 {"turn":{"turn_number":1,"user_message":"How should I practice SQL?","assistant_message":"…","source":"ai","provider":"openrouter","reason":null,"context_used":["skills"]},"revision":1}`. A fallback has `source:"fallback"`, null provider, and a reason. | Load last four turns and consented context, claim conversation, attempt AI, then atomically advance revision and insert turn. |
+336-| PUT `/api/career-assistant/conversations/:id/messages/:turnNumber/bookmark` | `{"bookmarked":true}` or false. | `200 {"turn_number":1,"bookmarked_at":"2026-11-30T10:00:00Z"}` | Set or clear owner turn bookmark timestamp. |
+337-| GET `/api/career-assistant/bookmarks` | Optional `limit` (1–50, default 20) and `offset`. | `200 {"bookmarks":[{"conversation_id":"<uuid>","turn_number":1,"assistant_message":"…","bookmarked_at":"2026-11-30T10:00:00Z"}],"next_offset":null}` | Select bookmarked turns joined to owner's conversations. |
+338-| DELETE `/api/career-assistant/conversations/:id` | Conversation UUID. | 204 | Delete owner conversation and cascade turns/bookmarks. |
+339-
+340:Use the last server revision for every send. Serialize messages per conversation and reload on 409. The conversation claim expires after two minutes if a worker stops. Optional context allows distinct values from `profile`, `assessment`, `career_match`, `skills`, `roadmap`, and `practice`. Résumé access uses the separately consented object. There is no general search, real-time vacancy lookup, streaming response, or background generation API in this feature. Replies are bounded bilingual plain text with a validated AI or deterministic fallback source. Messages are limited to 2,000 characters. Both halves of each successful exchange are persisted. Earlier AI replies generated with CV context are excluded from follow-on prompts, while the user's prior messages can still be included. [Assistant routes](backend/src/routes/career-assistant.js) · [Turn handling](backend/src/services/career-assistant.js) · [Context selection](backend/src/services/career-assistant-context.js) · [Frontend Assistant client](frontend/src/services/assistantService.js)
+341-
+342-### 3.13 Support
+343-
+--
+351-
+352-Ticket states are `open`, `in_progress`, `resolved`, and `closed`. The queue returns 403 to an ordinary account. Show history by fetching the detail route. Staff membership provisioning is a database/operator workflow. The public application has no ticket attachment, owner reply, staff provisioning, or ticket deletion routes. [Support controller](backend/src/routes/support.js) · [Frontend Support](frontend/src/pages/Support.jsx)
+353-
+354:## 4. AI providers, quotas, and failure behavior
+355-
+356:### 4.1 Provider selection and OpenRouter
+357-
+358:Feature services send a task prompt, JSON schema, output limit and application validator to the shared `generateAiJson` function. The provider generates structured JSON. The backend parses and validates it before using it. Task-specific limits preserve ranking order, require allowed catalog IDs, constrain advice to available evidence, or select actions from a known list. The function name `enrichRecommendations` still lives in `gemini.js` and uses the shared provider selection.
+359-
+360:| Provider ID | Supplied implementation and configuration |
+361-| --- | --- |
+362:| `openrouter` | Default primary. Requires server-side `OPENROUTER_API_KEY`. Defaults to NVIDIA `nvidia/nemotron-3.5-super-vl:free` then Baidu `baidu/ernie-5.5-flash-preview:free`. Use `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL` for compatible explicit free model IDs. Set fallback to `none` to disable that slot. |
+363-| `gemini` | Google Gen AI SDK. Uses `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.1-flash-lite`), and optional `GEMINI_HTTP_PROXY`. |
+364:| `ollama` | Local or configured Ollama `/api/chat`. Requires a pulled `OLLAMA_MODEL`, with `OLLAMA_BASE_URL` defaulting to `http://127.0.0.1:11434`. Can be the only provider or paired with OpenRouter. |
+365-| `ark` | Volcengine Ark Chat Completions. Uses `ARK_API_KEY`, `ARK_MODEL`, optional HTTPS `ARK_BASE_URL`, and optional spend controls. Uses JSON object mode with schema text in the prompt. |
+366:| `openai-compatible` | Generic Chat Completions adapter. Uses `AI_OPENAI_COMPATIBLE_BASE_URL`, `AI_OPENAI_COMPATIBLE_MODEL`, and optional server-only `AI_OPENAI_COMPATIBLE_API_KEY`. Provider must support schema responses and `max_completion_tokens`. |
+367-
+368:Set `AI_PRIMARY_PROVIDER` and optional `AI_SECONDARY_PROVIDER` to select the chain. When either is OpenRouter, the chain contains the configured free models and optionally Ollama. If Ollama is primary, it goes first. To pair Gemini, Ark, or the generic adapter, choose a chain without OpenRouter. The table lists repository defaults and available adapters. It does not assert which provider an installed server is running.
+369-
+370:OpenRouter requests go to `https://openrouter.ai/api/v1/chat/completions`. The adapter requires explicit `:free` model IDs, sets zero maximum prompt/completion/request prices, requests support for the supplied parameters, turns off routing fallback within OpenRouter and reasoning, and uses a JSON-schema response. The backend itself can try the next configured model, subject to the operation's attempt budget. A reply truncated for length or reporting a positive charge is discarded. `provider:"openrouter"` identifies the adapter. Read the attempt ledger for the exact attempted model. [Provider registry](backend/src/services/ai-providers.js) · [Chat adapters](backend/src/services/openai-compatible.js) · [Provider ledger](backend/src/services/ai-usage.js)
+371-
+372:### 4.2 Quotas, caching, and retries
+373-
+374-| Control | Behavior |
+375-| --- | --- |
+376:| Registered account | `AI_ACCOUNT_DAILY_LIMIT` defaults to five outbound attempts per user, shared across AI features. Atomic reservation increments `ai_usage_daily` on PostgreSQL `CURRENT_DATE`. An attempt can fail upstream or during validation and still consume allowance. Setting zero disables account attempts. |
+377-| Guest assessment | `AI_GUEST_STAGE_ATTEMPTS` defaults to two attempts per AI stage. The row is keyed by guest identity and the draft's creation date in UTC, and binds the allowance to one assessment UUID. A second assessment under the same dated guest allocation falls back. |
+378:| OpenRouter project budget | `OPENROUTER_DAILY_REQUEST_LIMIT` accepts 0–50 and defaults to 50 across processes sharing a PostgreSQL database, across both models, and across all AI tasks. Uses UTC rollover. Provider quota and attempts outside this backend are external to this ledger. |
+379:| Ark spend | Optional `ARK_DAILY_SPEND_LIMIT_MICROS` and `ARK_INPUT_COST_MICROS_PER_MILLION` / `ARK_OUTPUT_COST_MICROS_PER_MILLION`. Reserves estimated cost in the provider tables and settles valid token usage. Invalid pricing configuration with a cap gives an unavailable budget. |
+380:| Process limits | Defaults are 10 attempts per rolling minute, 450 per UTC day, and 3,000 ms between initial attempts. Config keys are `AI_MAX_ATTEMPTS_PER_MINUTE`, `AI_MAX_ATTEMPTS_PER_DAY`, `AI_MIN_REQUEST_INTERVAL_MS`. These guards and provider cooldowns live in each Node process. |
+381:| Reserved headroom | Optional interview follow-ups leave two account attempts available for evaluation. Translation and opportunity analysis leave one. `AI_LOCAL_TEST_USER_ID` changes one designated development account on loopback PostgreSQL to the OpenRouter daily allowance and preserves four attempts for final results. It requires a nonzero standard account allowance for the elevated allowance. |
+382:| Timing and retry | `AI_ATTEMPT_TIMEOUT_MS` and `AI_TASK_TIMEOUT_MS` override the usual 15-second per-attempt and 34-second overall limits. The roadmap task supplies longer defaults of 45 and 65 seconds respectively. Operation limits vary. Eligible timeout, network, server and invalid-response failures receive bounded backoff, with less time for the first provider when a second is configured. An OpenRouter model receives at most one attempt per task. A 429 honors upstream `Retry-After` or enters a default 15-second cooldown. |
+383:| Cache and duplicate requests | When enabled, successful validated results are cached for five minutes in memory by hash of user, provider scope and request. Concurrent duplicates can share one request. Cache hits consume no budget, and fallback results are not cached. Assistant turns, CV scoring, translation, opportunity analysis, and private CV-based ranking/planning disable the shared cache as applicable. Direct résumé guidance disables storage of AI results in the cache but can coalesce an in-flight duplicate. |
+384-
+385:The provider ledger reserves before sending and can cancel a reservation if the request is blocked by an account quota or deadline before transmission. Available usage from a completed provider reply settles the attempt. The ledger does not store full prompts or replies. Feature data can persist separately, including assessment or roadmap enrichment, chat messages, interview feedback, challenge evaluations, or CV reports the user saves. There is no browser quota endpoint or centralized cross-instance cache.
+386-
+387-### 4.3 Failure states and current evidence
+388-
+389-| Observed contract | Frontend treatment |
+390-| --- | --- |
+391:| `not_configured`, `rate_limited`, `provider_daily_limit`, `daily_limit`, `session_limit`, or `quota_exceeded` | Distinguish application budget exhaustion from upstream availability where the UI explains it. Many successful HTTP responses still contain career rankings, plans, practice questions, skills actions, or a fallback reply. |
+392:| `timeout`, `network_error`, `service_unavailable`, `invalid_response`, `unavailable`, `spending_limit`, `spending_limit_unavailable`, or `daily_limit_unavailable` | Respect the feature's returned fallback or unavailable result. Give retry controls on persisted evaluations when appropriate. A parser/schema rejection follows the same validated-output path as other failures. |
+393-| Interview `interview_feedback_reserved` | Main-answer follow-up uses a bank question so budget can remain for final feedback. |
+394-| Interview or challenge evaluation unavailable | Keep the saved transcript or artifact and display the reason. No score is fabricated. Poll owner detail after an HTTP 202 processing state. Retry evaluation against the same record when available. |
+395-| CV analysis unavailable or partial | Show locally observed criteria and retain null scores for unscored categories or overall results. An overall score depends on every applicable category having a score. |
+396-| Translation unavailable | Use the returned reason and keep the source text. The response contains `translation:null`. |
+397-
+398:The source and mocked tests cover historical interview issues involving follow-up budget consumption, provider timeouts, transient failures and rejected output. Commits `c586dfb` and `1ccdcb9` introduced retry handling, final-result headroom and stronger evidence validation. Remaining operational dependencies include live availability of compatible free model routes, upstream 429 limits that can be reached before the local ledger cap, and successful schema validation for longer reports. No active production provider incident was verified during this review. The default fallback, injected-provider tests and live smoke scripts supply different levels of evidence. [AI service](backend/src/services/ai-service.js) · [Account and guest limits](backend/src/services/ai-limits.js) · [Interview AI](backend/src/services/interview-ai.js) · [OpenRouter tests](backend/test/openrouter.test.js)
+399-
+400-## 5. Integration status and gaps
+401-
+--
+407-| My Roadmap | Source offers current top match, selected match, or any active catalog profession. The frontend already requests the catalog picker and renders milestones dynamically. The current view renders `title`, `action`, and `outcome`. It has no output for `objective`. The API supports archive, edit and delete. There is no standalone template, calendar, achievements, or manual milestone creation/sorting API. [MyRoadmap.jsx](frontend/src/pages/MyRoadmap.jsx) · [Roadmap routes](backend/src/routes/roadmaps.js) |
+408-| My Resume and Analyze CV | Structured drafts, uploads, extraction review, guidance, scored reports and translation previews have server contracts. The frontend CV repository maps editor data into the supported server schema. International settings and design controls beyond the supported contact/styling/sections/draft fields are not a general-purpose server design document. Browser export remains a frontend concern. [CV repository](frontend/src/services/cvRepository.js) · [CV analysis client](frontend/src/components/cv-builder/analyze-cv/analysisApi.js) |
+409-| Learning Hub | Bundled discovery, progress and reminders, notebook/note/certificate CRUD, and challenge practice are implemented. Bookmarking or completing a resource does not trigger grading. Due reminder creation is tied to inbox loading. [LearningHub.jsx](frontend/src/pages/LearningHub.jsx) · [Personal library](frontend/src/components/learning-hub/PersonalLibrary.jsx) |
+410:| Job and Internship Finder | Current UI handles unconfigured search, browsing provider results and manual tracking. It also has opportunity analysis and ROR search, which postdate the older integration notes. Vacancy and organization calls require separate server providers. There is no applicant submission or networking backend. [JobFinder.jsx](frontend/src/pages/JobFinder.jsx) · [Opportunity tools](frontend/src/components/opportunity-hub/OpportunityTools.jsx) |
+411:| Interview Simulator | Session, bank prompts, custom mode, controls, analytics and history are API-backed. Feedback and improved example text are provider-dependent. Older successful scores can omit improved answers. No audio/video or interview scheduling backend is mounted. [InterviewSimulator.jsx](frontend/src/pages/InterviewSimulator.jsx) · [Interview integration tests](backend/test/interviews-postgres.test.js) |
+412-| Assistant and Support | Chat metadata, turns, bookmarks, and ticket submission/history have account-backed contracts. Process one turn at a time and use the server revision. Support staff access comes from the database, and ordinary accounts should use the owner ticket routes. [Assistant API client](frontend/src/services/assistantService.js) · [Support screen](frontend/src/pages/Support.jsx) |
+413-
+414:**Cross-origin throttle header.** The backend sets `Retry-After` for account 429s, but default CORS does not expose that header to cross-origin JavaScript. The current `ApiError` captures status and message only. In the separate local Vite/API origins, a client can show a generic throttle message with the existing contract. A countdown based on the response header needs explicit CORS exposure and client handling. [Express setup](backend/src/app.js) · [API client](frontend/src/lib/api.js)
+415-
+416-## 6. Testing, setup, and operational checks
+417-
+--
+426-| Evidence | Endpoints and behaviors covered |
+427-| --- | --- |
+428-| Executed HTTP tests with an injected or stubbed database | `GET /api/health`, career list, filters and numeric detail, guest creation, registration/promotion, password login, transfer, private profile read/patch, assessment start/answer, and legacy bulk `POST /api/quiz/evaluate`. Tests include validation, hidden inactive roles, invalid auth, old schema errors and deterministic scoring. [Health](backend/test/health.test.js) · [Careers](backend/test/careers.test.js) · [Auth](backend/test/auth.test.js) · [Assessment](backend/test/assessment.test.js) |
+429:| Executed service and provider tests | Bilingual structured progression and old draft compatibility, custom input validation, legacy clarification fallback, interview banks/modes, skills comparison, CV evidence and weights, translation and quota reservation, Adzuna/ROR normalization, Assistant OpenAPI checks, and provider fallback/retry/caching/timeouts. External adapter responses were simulated. [Progression](backend/test/assessment-progression.test.js) · [AI reliability](backend/test/assessment-ai.test.js) · [Gemini](backend/test/gemini.test.js) · [CV analysis](backend/test/cv-analysis.test.js) · [Translation](backend/test/resume-translation.test.js) · [Opportunity providers](backend/test/opportunity-providers.test.js) |
+430:| Opt-in PostgreSQL integration tests | Exercise account settings and codes, photos/privacy/session revocation, assessment draft/history recovery, dashboard, skills/challenges, persisted match and catalog, roadmaps and CV-derived milestone focus, resume upload/analysis, interviews and migration 018 compatibility, Assistant history and shared limits, bookmarks and library, opportunity and support tracking, and notification creation/delivery paths. Database usage tests cover Ark spend and OpenRouter's shared limit. Run with `RUN_SKILLS_POSTGRES_TEST=1` and a disposable migrated/seeded database. [PostgreSQL test suite](backend/test) |
+431:| Separate provider smoke scripts | `RUN_OPENROUTER_LIVE_TEST=1 npm run test:openrouter-live` and `RUN_ARK_LIVE_TEST=1 npm run test:ark-live` make opt-in requests and can consume quota or spend. Both require appropriate server credentials and migrated usage tables. The prior browser integration notes describe a run with disposable accounts and fallback AI. [Backend scripts](backend/scripts) · [Browser integration notes](frontend/PAGE_INTEGRATION.md) |
+432-
+433-### 6.3 Start the backend locally
+434-
+--
+445-npm ci
+446-```
+447-
+448:Set `DATABASE_URL` and a private, random `AUTH_TOKEN_SECRET` of at least 32 bytes via the backend environment or an ignored `backend/.env` based on `backend/.env.example`. Adjust `PORT` when needed. Keep all provider credentials on the server.
+449-
+450-```sh
+451-npm run migrate
+--
+465-| Optional capability | Server setup |
+466-| --- | --- |
+467-| AI | Configure the intended adapter in section 4. Without one, deterministic or unavailable responses remain available according to the feature. |
+468:| Account and notification email | Set `ACCOUNT_EMAIL_PROVIDER=resend`, `ACCOUNT_EMAIL_FROM`, and `RESEND_API_KEY`, with a verified sender domain. Run `npm run notifications:deliver` periodically for queued email. The command handles up to 20 delivery claims per invocation by default, with up to three attempts and a five-minute retry delay. |
+469:| Vacancy search | Set `VACANCY_PROVIDER=adzuna`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and `ADZUNA_COUNTRY` to a supported market, for example `gb` or `us`. |
+470:| Organization search | Set `ORGANIZATION_PROVIDER=ror`. |
+471-
+472-Setup sources are the [repository README](README.md), [local integration guide](docs/LOCAL_INTEGRATION.md), [backend environment template](backend/.env.example), and [backend package scripts](backend/package.json).
