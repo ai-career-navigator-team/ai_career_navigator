@@ -663,3 +663,40 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The connected form sits on the illustrated blue setup screen, outside .career-demo. */
+.career-path-setup-form {
+  background: #194d83;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.career-path-setup-form .connected-form,
+.career-path-setup-form .assistant-resume-options {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+}
+
+.career-path-setup-form .connected-form label { width: 100%; font-weight: 650; }
+.career-path-setup-form .connected-form :is(select, input:not([type="checkbox"])) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #9eb9db;
+  border-radius: 8px;
+  padding: .55rem .7rem;
+  background: #f8fbff;
+  color: #123454;
+  color-scheme: light;
+}
+.career-path-setup-form select option { background: #f8fbff; color: #123454; }
+.career-path-setup-form .assistant-resume-options { padding: .8rem; background: #123b66; color: #fff; }
+.career-path-setup-form .assistant-resume-options label:has([type="checkbox"]) { display: flex; align-items: start; }
+.career-path-setup-form .assistant-resume button { color: #15314e; background: #e7f2ff; }
+.career-path-setup-form a { color: #ffeb9a; text-decoration: underline; }
+.career-path-setup-form [role="alert"] { color: #ffe9aa; }
+.career-path-setup-form .career-path-secondary-button,
+.career-path-setup-form .career-path-primary-button { justify-self: start; white-space: normal; }
+.career-path-setup-form button:disabled { opacity: .65; cursor: not-allowed; }
+.career-path-setup-form :focus-visible { outline: 3px solid #ffcf38; outline-offset: 2px; }

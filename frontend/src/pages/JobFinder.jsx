@@ -64,29 +64,35 @@ const destinationTitles = {
 
 export default function JobFinder() {
   const { destination } = useParams()
-  const [params] = useSearchParams()
-  return <JobWorkspace key={JSON.stringify([destination, params.toString()])} destination={destination} params={params} />
+  const [params, setParams] = useSearchParams()
+  return <JobWorkspace key={JSON.stringify([destination, params.toString()])} destination={destination} params={params} setParams={setParams} />
 }
 
-function JobWorkspace({ destination, params }) {
+function JobWorkspace({ destination, params, setParams }) {
   const { t, locale } = useLocale()
   const { user } = useSession()
   const keyword = destination === 'explore' ? params.get('q')?.trim().slice(0, 120) ?? '' : ''
   const category = params.get('category')
-  const kind = destination === 'explore' ? vacancyKinds.get(category) : undefined
-  const initialSearch = { ...(keyword && { q: keyword }), ...(kind && { kind }) }
-  const [query, setQuery] = useState(() => keyword || kind ? initialSearch : null)
+  const exploring = destination === 'explore'
+  const requestedKind = params.get('kind')
+  const kind = exploring ? (['job', 'internship'].includes(requestedKind) ? requestedKind : vacancyKinds.get(category)) : undefined
+  const slug = exploring ? params.get('profession_slug') ?? '' : ''
+  const location = exploring ? params.get('location')?.trim().slice(0, 120) ?? '' : ''
+  const initialSearch = { ...(slug ? { profession_slug: slug } : keyword ? { q: keyword } : {}),
+    ...(kind && { kind }), ...(location && { location }) }
+  const [query, setQuery] = useState(() => exploring && (Object.keys(initialSearch).length || params.has('search')) ? initialSearch : null)
   const activity = destination === 'my-opportunities' ? params.get('section') : null
   const filter = activityFilters.get(activity)
   const savedPath = endpoint + '/saved' + (filter ? '?status=' + filter : '')
-  const [profession, setProfession] = useState('')
+  const [profession, setProfession] = useState(slug)
   const careers = useDemoResource('/api/careers?view=picker')
   const professions = (careers.data ?? []).map((item) => ({ slug: item.slug, title: careerText(item, locale).title }))
     .sort((left, right) => left.title.localeCompare(right.title, locale))
   const search = useDemoResource(query ? endpoint + '/search?' + new URLSearchParams({ ...query, language: locale }) : null)
   const saved = useDemoResource(!user.is_guest ? savedPath : null)
   const mutation = useMutation()
-  const paging = useMutation()
+  const vacancyPaging = useMutation()
+  const savedPaging = useMutation()
 
   function save(fields, form) {
     void mutation.run(async (request) => {
@@ -107,37 +113,40 @@ function JobWorkspace({ destination, params }) {
   }
 
   function loadMoreSavedJobs() {
-    void paging.run(async (request) => {
+    void savedPaging.run(async (request) => {
       const next = await request(savedPath + (filter ? '&' : '?') + 'offset=' + saved.data.next_offset)
       saved.setData({ ...next, jobs: [...saved.data.jobs, ...next.jobs] })
     })
   }
 
-  const analyzer = <OpportunityAnalysis jobs={saved.data?.jobs ?? []} professions={professions}
-    onLoadJobs={saved.data?.next_offset != null ? loadMoreSavedJobs : undefined} loadingJobs={paging.busy} />
+  const analyzer = <><OpportunityAnalysis jobs={saved.data?.jobs ?? []} professions={professions}
+    onLoadJobs={saved.data?.next_offset != null ? loadMoreSavedJobs : undefined} loadingJobs={savedPaging.busy} /><RequestState error={savedPaging.error} /></>
   const organizations = <OrganizationSearch />
   const searchForm = <>
     <form className="connected-form" onSubmit={(event) => {
       event.preventDefault()
       const form = Object.fromEntries(new FormData(event.currentTarget))
       const next = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value))
-      if (query && JSON.stringify(query) === JSON.stringify(next)) search.reload()
-      else {
+      if (query && Object.keys(query).length === Object.keys(next).length && Object.entries(next).every(([key, value]) => query[key] === value)) {
+        search.reload()
+      } else if (exploring) {
+        setParams(new URLSearchParams({ ...next, search: '1' }))
+      } else {
         search.setData(null)
         setQuery(next)
       }
     }}>
-      <label>{t('Keyword', '关键词')}<input name="q" defaultValue={keyword} maxLength={120} disabled={Boolean(profession)} /></label>
+      <label>{t('Keyword', '关键词')}<input name="q" type="search" defaultValue={keyword} maxLength={120} disabled={Boolean(profession)} /></label>
       <label>{t('Profession', '职业')}<select name="profession_slug" value={profession} disabled={!careers.data} onChange={(event) => setProfession(event.target.value)}>
         <option value="">{t('Use keyword search', '使用关键词搜索')}</option>
         {professions.map(({ slug, title }) => <option key={slug} value={slug}>{title}</option>)}
       </select></label>
-      <label>{t('Location', '地点')}<input name="location" maxLength={120} /></label>
+      <label>{t('Location', '地点')}<input name="location" defaultValue={location} maxLength={120} /></label>
       <label>{t('Opportunity type', '机会类型')}<select name="kind" defaultValue={kind ?? ''}>
         <option value="">{t('All', '全部')}</option><option value="job">{t('Jobs', '工作')}</option>
         <option value="internship">{t('Internships', '实习')}</option>
       </select></label>
-      <button disabled={search.loading}>{t('Search vacancies', '搜索职位')}</button>
+      <button disabled={search.loading || vacancyPaging.busy}>{search.loading ? t('Searching vacancies…', '正在搜索职位…') : t('Search vacancies', '搜索职位')}</button>
     </form>
   </>
   const searchResults = <>
@@ -152,12 +161,12 @@ function JobWorkspace({ destination, params }) {
         url: item.url, title: item.title, employer: item.employer, location: item.location
       })}>{t('Save vacancy', '保存职位')}</button>}
     </li>)}</ul>
-    {search.data?.next_cursor && <button disabled={paging.busy} onClick={() => paging.run(async (request) => {
+    {search.data?.next_cursor && <button disabled={vacancyPaging.busy} onClick={() => vacancyPaging.run(async (request) => {
       const next = await request(endpoint + '/search?' + new URLSearchParams({ ...query, language: locale, cursor: search.data.next_cursor }))
       const unique = new Map([...search.data.vacancies, ...next.vacancies].map((item) => [item.provider + ':' + item.external_id, item]))
       search.setData({ ...next, vacancies: [...unique.values()] })
     })}>{t('Load more vacancies', '加载更多职位')}</button>}
-    <RequestState error={paging.error} />
+    <RequestState error={vacancyPaging.error} />
   </>
   const savedActivity = <>
     <h2>{t('Saved jobs and applications', '已保存的职位与申请')}</h2>
@@ -173,18 +182,26 @@ function JobWorkspace({ destination, params }) {
           field.reportValidity()
           return
         }
-        save({ url, title: fields.get('title').trim() }, form)
+        const title = fields.get('title').trim()
+        if (!title) {
+          const field = form.elements.namedItem('title')
+          field.setCustomValidity(t('Enter a job title.', '请输入职位名称。'))
+          field.reportValidity()
+          return
+        }
+        save({ url, title }, form)
       }}>
         <label>{t('Job link (HTTPS)', '职位链接（HTTPS）')}<input name="url" type="url" pattern="https://.+" maxLength={2048} required
           onInput={(event) => event.currentTarget.setCustomValidity('')} /></label>
-        <label>{t('Job title', '职位名称')}<input name="title" maxLength={200} required /></label>
+        <label>{t('Job title', '职位名称')}<input name="title" maxLength={200} required onInput={(event) => event.currentTarget.setCustomValidity('')} /></label>
         <button disabled={mutation.busy}>{t('Save job link', '保存职位链接')}</button>
       </form>
       <MutationStatus mutation={mutation} />
       <RequestState {...saved} retry={saved.reload} />
-      {saved.data?.jobs.length === 0 && <p>{t('No saved jobs yet.', '暂无已保存职位。')}</p>}
+      {saved.data?.jobs.length === 0 && <p>{filter ? t('No applications with this status.', '暂无此状态的申请。') : t('No saved jobs yet.', '暂无已保存职位。')}</p>}
       <ul className="career-demo-results">{saved.data?.jobs.map((job) => <SavedJob key={job.id} job={job} update={update} busy={mutation.busy} />)}</ul>
-      {saved.data?.next_offset != null && <button disabled={mutation.busy} onClick={loadMoreSavedJobs}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
+      <RequestState error={savedPaging.error} />
+      {saved.data?.next_offset != null && <button disabled={mutation.busy || savedPaging.busy} onClick={loadMoreSavedJobs}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
     </>}
   </>
   if (!destination) return <OpportunityHubHome analyzer={analyzer} organizations={organizations}
