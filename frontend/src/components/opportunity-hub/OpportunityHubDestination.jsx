@@ -1,51 +1,17 @@
-import { ArrowLeft, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { buildOpportunitySearchUrl } from '../../services/opportunitySearchLinks'
 import {
   MY_OPPORTUNITY_SECTIONS,
-  parseMyOpportunitySection,
-  parseOpportunityExploreParams
+  parseMyOpportunitySection
 } from '../../services/opportunityHubNavigation'
+import OpportunityExplore from './OpportunityExplore'
 import OpportunityHubLayout from './OpportunityHubLayout'
 
 const destinationTitles = new Map([
-  ['explore', 'Explore Opportunities'],
   ['analyzer', 'Opportunity Analyzer'],
   ['organizations', 'Explore Organizations'],
   ['my-opportunities', 'My Opportunities']
 ])
-
-function ExploreDestination({ params }) {
-  const { query, category, error } = parseOpportunityExploreParams(params)
-  const searchTerms = category?.terms ?? 'opportunities'
-  const externalUrl = error ? null : buildOpportunitySearchUrl(searchTerms, query)
-
-  return (
-    <>
-      {error ? (
-        <p className="opportunity-hub-destination-alert" role="alert">{error}</p>
-      ) : (
-        <>
-          {category && <p className="opportunity-hub-destination-category">Category: {category.name}</p>}
-          {query && <p className="opportunity-hub-destination-query">Search: {query}</p>}
-          <p>
-            This preview does not fetch or invent listings. Continue to an external search provider
-            to review current opportunities.
-          </p>
-          <a
-            className="opportunity-hub-destination-action"
-            href={externalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Search external websites
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </a>
-        </>
-      )}
-    </>
-  )
-}
 
 function MyOpportunitiesDestination({ params }) {
   const { section, error } = parseMyOpportunitySection(params)
@@ -79,6 +45,10 @@ function OpportunityHubDestination() {
   const [searchParams] = useSearchParams()
   const title = destinationTitles.get(destination) ?? 'Section unavailable'
 
+  if (destination === 'explore') {
+    return <OpportunityExplore key={searchParams.toString()} params={searchParams} />
+  }
+
   return (
     <OpportunityHubLayout>
       <section className="opportunity-hub-destination" aria-labelledby="opportunity-hub-destination-title">
@@ -88,9 +58,7 @@ function OpportunityHubDestination() {
         </Link>
         <h1 id="opportunity-hub-destination-title">{title}</h1>
 
-        {destination === 'explore' ? (
-          <ExploreDestination params={searchParams} />
-        ) : destination === 'my-opportunities' ? (
+        {destination === 'my-opportunities' ? (
           <MyOpportunitiesDestination params={searchParams} />
         ) : destinationTitles.has(destination) ? (
           <p className="opportunity-hub-destination-note" role="status">

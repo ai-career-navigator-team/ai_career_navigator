@@ -40,7 +40,13 @@ export const MY_OPPORTUNITY_SECTIONS = [
   }
 ]
 
-const categoryIds = new Set(OPPORTUNITY_CATEGORIES.map(category => category.id))
+const exploreCategoriesById = new Map([
+  ...OPPORTUNITY_CATEGORIES,
+  { id: 'summer-schools', name: 'Summer Schools', terms: 'summer schools' },
+  { id: 'winter-schools', name: 'Winter Schools', terms: 'winter schools' },
+  { id: 'competitions', name: 'Competitions', terms: 'competitions' },
+  { id: 'hackathons', name: 'Hackathons', terms: 'hackathons' }
+].map(category => [category.id, category]))
 const sectionsById = new Map(MY_OPPORTUNITY_SECTIONS.map(section => [section.id, section]))
 
 export function validateOpportunityQuery(value) {
@@ -71,7 +77,7 @@ export function buildOpportunityExploreUrl({ query, category } = {}) {
   }
 
   if (category !== undefined && category !== null) {
-    if (!categoryIds.has(category)) throw new TypeError('Choose a valid opportunity category.')
+    if (!exploreCategoriesById.has(category)) throw new TypeError('Choose a valid opportunity category.')
     params.set('category', category)
   }
 
@@ -97,13 +103,13 @@ export function parseOpportunityExploreParams(params) {
     return { query: validation.value, category: null, error: validation.error }
   }
 
-  if (categoryParam !== undefined && !categoryIds.has(categoryParam)) {
+  if (categoryParam !== undefined && !exploreCategoriesById.has(categoryParam)) {
     return { query: validation.value, category: null, error: 'Choose a valid opportunity category.' }
   }
 
   const category = categoryParam === undefined
     ? null
-    : OPPORTUNITY_CATEGORIES.find(item => item.id === categoryParam)
+    : exploreCategoriesById.get(categoryParam)
 
   return { query: validation.value, category, error: null }
 }

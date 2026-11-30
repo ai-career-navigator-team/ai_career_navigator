@@ -63,3 +63,18 @@ test('My Opportunities section links and query parameters are validated', () => 
     /valid My Opportunities section/
   )
 })
+
+test('Explore accepts split category links and existing Hub category links', () => {
+  const categoryIds = [
+    'summer-schools', 'winter-schools', 'competitions', 'hackathons',
+    'summer-winter-schools', 'competitions-hackathons'
+  ]
+
+  for (const category of categoryIds) {
+    const url = buildOpportunityExploreUrl({ query: 'robotics', category })
+    const parsed = parseOpportunityExploreParams(new URLSearchParams(url.split('?')[1]))
+    assert.equal(parsed.error, null)
+    assert.equal(parsed.query, 'robotics')
+    assert.equal(parsed.category.id, category)
+  }
+})

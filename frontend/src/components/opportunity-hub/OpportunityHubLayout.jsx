@@ -6,7 +6,7 @@ import Sidebar from '../dashboard/Sidebar'
 import '../../styles/dashboard.css'
 import '../../styles/opportunity-hub.css'
 
-function OpportunityHubLayout({ children }) {
+function OpportunityHubLayout({ children, title = 'Job and Internship Hub' }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   function closeSidebar() {
@@ -44,7 +44,7 @@ function OpportunityHubLayout({ children }) {
               <span>AI CAREER</span>
             </Link>
 
-            <span className="opportunity-hub-page-title">Job and Internship Hub</span>
+            <span className="opportunity-hub-page-title">{title}</span>
           </nav>
 
           {children}
