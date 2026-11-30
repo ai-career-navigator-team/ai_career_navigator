@@ -16,7 +16,7 @@
 | Spending and reservations | OpenRouter supported only explicit zero-price variants. Its ledger already stored request counts, token usage, and reported cost. Missing usage could obscure what was billed. The existing account and guest ledgers reserve attempts, while the provider ledger independently reserves the ability to send. If the database finishes an account reservation after the task expires, keeping the user’s attempt charged is conservative. |
 | Availability and region | The authenticated key and user-model endpoints both responded. The candidates below appeared in the user-model list. The key reported free-tier status, a configured key limit, and positive remaining key allowance. Catalog visibility and remaining key allowance do not establish paid billing eligibility or inference availability in the deployment region. No billing region or inference acceptance was confirmed. |
 
-Most provider failures surface as feature-level `fallback` or `unavailable` results. An HTTP 503 sent by the application can have other causes, such as missing configuration or migrations. The review verified the source paths and reproduced failure classes with mocks. Historical upstream response bodies were unavailable. [AI service](backend/src/services/ai-service.js) · [Provider adapters](backend/src/services/ai-providers.js) · [OpenRouter routing documentation](https://openrouter.ai/docs/guides/routing/provider-selection)
+Most provider failures surface as feature-level `fallback` or `unavailable` results. An HTTP 503 sent by the application can have other causes, such as missing configuration or migrations. The review verified the source paths and reproduced failure classes with mocks. Historical upstream response bodies were unavailable. [AI service](../../backend/src/services/ai-service.js) · [Provider adapters](../../backend/src/services/ai-providers.js) · [OpenRouter routing documentation](https://openrouter.ai/docs/guides/routing/provider-selection)
 
 ## 2. Architecture and changes
 
@@ -56,7 +56,7 @@ At the example routing ceilings of $0.20 input and $0.80 output per million toke
 
 ## 5. Configure and verify
 
-Install dependencies and apply the existing migrations before restarting the backend. Use a populated development database for deterministic assessment and personal data workflows. [Database setup](README.md#backend-and-local-postgresql)
+Install dependencies and apply the existing migrations before restarting the backend. Use a populated development database for deterministic assessment and personal data workflows. [Database setup](../../README.md#backend-and-local-postgresql)
 
 ### Current zero-credit mode
 
@@ -87,7 +87,7 @@ OPENROUTER_DAILY_SPEND_LIMIT_MICROS=100000
 OPENROUTER_DAILY_REQUEST_LIMIT=20
 ```
 
-To select another transport, set `AI_PRIMARY_PROVIDER` or `AI_SECONDARY_PROVIDER` to `gemini`, `ollama`, `ark`, or `openai-compatible` and supply the corresponding environment-template settings. Direct Gemini uses `GEMINI_API_KEY`, optional `GEMINI_MODEL`, and optional `GEMINI_HTTP_PROXY`. Ark has its own spend settings. External billing for direct Gemini or a generic endpoint is governed by those services and key settings. The OpenRouter spend cap covers OpenRouter. Optional operational knobs include `AI_ACCOUNT_DAILY_LIMIT`, `AI_GUEST_STAGE_ATTEMPTS`, `AI_MAX_ATTEMPTS_PER_MINUTE`, `AI_MAX_ATTEMPTS_PER_DAY`, `AI_MIN_REQUEST_INTERVAL_MS`, `AI_ATTEMPT_TIMEOUT_MS`, `AI_TASK_TIMEOUT_MS`, and `AI_LOG_FAILURES`. [Environment template](backend/.env.example)
+To select another transport, set `AI_PRIMARY_PROVIDER` or `AI_SECONDARY_PROVIDER` to `gemini`, `ollama`, `ark`, or `openai-compatible` and supply the corresponding environment-template settings. Direct Gemini uses `GEMINI_API_KEY`, optional `GEMINI_MODEL`, and optional `GEMINI_HTTP_PROXY`. Ark has its own spend settings. External billing for direct Gemini or a generic endpoint is governed by those services and key settings. The OpenRouter spend cap covers OpenRouter. Optional operational knobs include `AI_ACCOUNT_DAILY_LIMIT`, `AI_GUEST_STAGE_ATTEMPTS`, `AI_MAX_ATTEMPTS_PER_MINUTE`, `AI_MAX_ATTEMPTS_PER_DAY`, `AI_MIN_REQUEST_INTERVAL_MS`, `AI_ATTEMPT_TIMEOUT_MS`, `AI_TASK_TIMEOUT_MS`, and `AI_LOG_FAILURES`. [Environment template](../../backend/.env.example)
 
 From the repository root, use separate terminals for the server and frontend.
 
@@ -118,7 +118,7 @@ npm test
 npm run build
 ```
 
-From `backend`, run `RUN_OPENROUTER_LIVE_TEST=1 npm run test:openrouter-live` only when intentionally checking the configured free primary. The paid primary also requires `RUN_OPENROUTER_PAID_LIVE_TEST=1` on the same command. The smoke script sends one synthetic bilingual JSON request with fallback disabled and verifies recorded tokens and cost. To verify the backup independently, set `OPENROUTER_MODEL` to that model for the smoke command. Test full Career Tests in both languages, then check Roadmap, résumé consent, Interview, and Assistant responses before deploying to users. Use `AI_LOG_FAILURES=true` temporarily to distinguish HTTP, transport, and validation failures. [Smoke script](backend/scripts/openrouter-live-test.js)
+From `backend`, run `RUN_OPENROUTER_LIVE_TEST=1 npm run test:openrouter-live` only when intentionally checking the configured free primary. The paid primary also requires `RUN_OPENROUTER_PAID_LIVE_TEST=1` on the same command. The smoke script sends one synthetic bilingual JSON request with fallback disabled and verifies recorded tokens and cost. To verify the backup independently, set `OPENROUTER_MODEL` to that model for the smoke command. Test full Career Tests in both languages, then check Roadmap, résumé consent, Interview, and Assistant responses before deploying to users. Use `AI_LOG_FAILURES=true` temporarily to distinguish HTTP, transport, and validation failures. [Smoke script](../../backend/scripts/openrouter-live-test.js)
 
 ## 6. Verification and remaining limitations
 

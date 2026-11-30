@@ -6,7 +6,7 @@
 
 ## Audit and integration
 
-The base application already had primary routes for all 13 pages. The teammate’s newer branch added Career Test assessment, completion, results, and profile screens, the Roadmap generator and setup flow, Opportunity Hub destinations, and appearance controls. It also published detailed My Skills and Interview Simulator screens. The integration base already used most of those My Skills and Interview layouts with server-owned records. The newer branch also contained browser-local assessment and interview repositories, preview catalogs, and an Assistant client that targets `/api/ai/assistant`. The integrated application uses the existing Express routes and PostgreSQL ownership checks for these workflows. [Teammate delivery](https://github.com/jeren001/ai_career_navigator/commit/8005b93) · [Backend API reference](backend/API_INTEGRATION.md)
+The base application already had primary routes for all 13 pages. The teammate’s newer branch added Career Test assessment, completion, results, and profile screens, the Roadmap generator and setup flow, Opportunity Hub destinations, and appearance controls. It also published detailed My Skills and Interview Simulator screens. The integration base already used most of those My Skills and Interview layouts with server-owned records. The newer branch also contained browser-local assessment and interview repositories, preview catalogs, and an Assistant client that targets `/api/ai/assistant`. The integrated application uses the existing Express routes and PostgreSQL ownership checks for these workflows. [Teammate delivery](https://github.com/jeren001/ai_career_navigator/commit/8005b93) · [Backend API reference](../../backend/API_INTEGRATION.md)
 
 - **Career Test.** Added the published introduction, resume, session, completion, and results presentation around the server’s adaptive question sequence. Drafts resume by UUID. History uses the server cursor, and results render returned scores and recommendations. Career Guidance connects Match, Roadmap, and Assistant.
 - **My Roadmap.** Added the generator and setup routes using the published artwork and visual layout. The setup submits the supported career source, profession, study time, language, and optional résumé consent. Saved plans show returned objectives when present and keep the existing milestone and archive controls.
@@ -85,7 +85,7 @@ npm ci
 VITE_API_BASE_URL=http://localhost:3000 npm run dev
 ```
 
-Open `http://localhost:5173`. API docs are at `http://localhost:3000/api-docs`. For file workflows, install `python3` and Poppler’s `pdftotext` for PDF extraction and ImageMagick 7’s `magick` for profile photos. [Advanced local configuration](docs/LOCAL_INTEGRATION.md)
+Open `http://localhost:5173`. API docs are at `http://localhost:3000/api-docs`. For file workflows, install `python3` and Poppler’s `pdftotext` for PDF extraction and ImageMagick 7’s `magick` for profile photos. [Advanced local configuration](../LOCAL_INTEGRATION.md)
 
 Run the automated checks from the repository root. Set `DATABASE_URL` to a disposable migrated and seeded database for the backend suite.
 
