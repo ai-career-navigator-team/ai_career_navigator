@@ -22,12 +22,17 @@ function Analysis({ title, analysis }) {
         <p>{item.text}{item.level != null && t(` · Level ${item.level}/5`, ` · ${item.level}/5 级`)}</p>
       </li>)}</ul>
     </>}
+    {analysis.requirements?.length > 0 && <>
+      <h4>{t('Catalog requirements considered', '参考的职业目录要求')}</h4>
+      <ul>{analysis.requirements.map(({ id, name }) => <li key={id}>{name}</li>)}</ul>
+    </>}
     {analysis.skill_gaps?.length > 0 && <>
       <h4>{t('Skills to review for this role', '此职业需要查看的技能')}</h4>
       <ul>{analysis.skill_gaps.map((gap) => <li key={gap.key}>{gap.name}</li>)}</ul>
     </>}
     {analysis.catalog_education && <p><strong>{t('Typical education', '常见教育要求')}</strong> {analysis.catalog_education}</p>}
     {analysis.difficulty && <p><strong>{t('Potential difficulty', '潜在困难')}</strong> {analysis.difficulty}</p>}
+    {analysis.uncertainty && <p><strong>{t('What to verify', '需要核实的事项')}</strong> {analysis.uncertainty}</p>}
     {analysis.next_step && <p><strong>{t('Practical next step', '实践下一步')}</strong> {analysis.next_step}</p>}
   </details>
 }

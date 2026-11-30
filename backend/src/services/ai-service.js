@@ -82,6 +82,7 @@ function failureFor(error) {
   const status = Number(error?.status || error?.response?.status);
   if (status === 401) return { reason: 'provider_authentication', retry: false };
   if (status === 402) return { reason: 'provider_billing', retry: false };
+  if (status === 400) return { reason: 'provider_request_rejected', retry: false, tryBackup: true };
   if (status === 404) return { reason: 'model_unavailable', retry: false, tryBackup: true };
   if (status === 429) return { reason: 'quota_exceeded', retry: true, retryAfter: retryAfterMs(error) || 15_000 };
   if (status === 408 || error?.name === 'TimeoutError' || error?.name === 'AbortError') {
@@ -117,6 +118,31 @@ function logAttempt(provider, unlimited, usage, reason, error) {
     ...(status >= 400 && status <= 599 && { status }) });
 }
 
+function parseRankingResponse(text, validatesSchema, validate, report) {
+  if (typeof text !== 'string' || !text.trim()) {
+    report('missing_content');
+    return;
+  }
+  const trimmed = text.trim();
+  const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
+  let parsed;
+  try {
+    parsed = JSON.parse(fenced ? fenced[1] : trimmed);
+  } catch {
+    report('json_parse');
+    return;
+  }
+  if (!validatesSchema(parsed)) {
+    const { keyword, schemaPath, params } = validatesSchema.errors[0];
+    const stage = schemaPath.endsWith('/slug/enum') ? 'profession_catalog'
+      : schemaPath.includes('/evidence_ids/') ? 'answer_evidence' : 'schema';
+    report(stage, { keyword, schema_path: schemaPath,
+      ...(keyword === 'required' && { missing_field: params.missingProperty }) });
+    return;
+  }
+  return validate(parsed, report);
+}
+
 async function withinTimeout(timeoutMs, operation, onTimeout) {
   let timer;
   try {
@@ -136,7 +162,7 @@ async function withinTimeout(timeoutMs, operation, onTimeout) {
 }
 
 async function settleUsage(spending, usage, deadline) {
-  if (!spending || !usage) return true;
+  if (!spending?.settle || !usage) return true;
   // A delayed or failed settlement leaves the existing reservation in the ledger.
   return withinTimeout(Math.max(1, Math.ceil(deadline - performance.now())), () => spending.settle(usage))
     .then((accepted) => accepted !== false, () => true);
@@ -179,7 +205,7 @@ async function runProviders(providers, request, options) {
       }
       if (reservation.reason) {
         reason = reservation.reason;
-        if (['spending_limit', 'spending_limit_unavailable', 'provider_daily_limit'].includes(reason)) break;
+        if (['spending_limit', 'spending_limit_unavailable', 'provider_daily_limit', 'provider_token_limit'].includes(reason)) break;
         return fallback(reason);
       }
       if (performance.now() >= providerDeadline) {
@@ -200,12 +226,22 @@ async function runProviders(providers, request, options) {
         usage = response?.usage;
         if (!(await settleUsage(reservation.spending, usage, deadline))) return fallback('spending_limit');
         if (performance.now() >= deadline) throw new DOMException('AI task timed out', 'TimeoutError');
-        const parsed = typeof text === 'string' ? JSON.parse(text) : null;
-        const value = validatesSchema(parsed) && validate(parsed);
+        const report = (stage, details) => console.warn('Career ranking response rejected', {
+          provider: provider.id, stage, ...details,
+          ...(response?.completionIssue && { completion_issue: response.completionIssue }),
+        });
+        const value = options.careerRanking
+          ? parseRankingResponse(text, validatesSchema, validate, report)
+          : (() => {
+            const parsed = typeof text === 'string' ? JSON.parse(text) : null;
+            return validatesSchema(parsed) && validate(parsed);
+          })();
         if (value) {
           logAttempt(provider, limits.unlimited, usage);
+          const model = typeof response?.model === 'string' && /^[a-z0-9][a-z0-9_.:/-]{0,127}$/i.test(response.model)
+            ? response.model : provider.model;
           return { ...value, status: 'ai', provider: provider.id,
-            ...(options.includeModel && provider.model && { model: provider.model }), cached: false };
+            ...(options.includeModel && model && { model }), cached: false };
         }
         failure = { reason: 'invalid_response', retry: true };
       } catch (error) {
@@ -238,7 +274,7 @@ async function runProviders(providers, request, options) {
 export async function generateAiJson(options) {
   const { userId, contents, systemInstruction, schema, maxOutputTokens } = options;
   const providers = injectedProviders ?? configuredAiProviders(injectedGemini);
-  const request = { contents, systemInstruction, schema, maxOutputTokens };
+  const request = { contents, systemInstruction, schema, maxOutputTokens, careerRanking: options.careerRanking, groqContents: options.groqContents };
   if (!providers.length) return fallback('not_configured');
   if (!schema || typeof options.validate !== 'function') return fallback('unavailable');
   const executionOptions = {

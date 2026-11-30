@@ -34,7 +34,7 @@ test('OpenRouter defaults to the verified model and requests a compatible route'
     OPENROUTER_FALLBACK_MODEL: '',
     OPENROUTER_ALLOW_PAID_MODELS: 'false',
     OLLAMA_MODEL: 'local-demo',
-    AI_PRIMARY_PROVIDER: '',
+    AI_PRIMARY_PROVIDER: 'openrouter',
     AI_SECONDARY_PROVIDER: '',
     ARK_API_KEY: 'unused-key',
     ARK_MODEL: 'unused-model',
@@ -116,11 +116,52 @@ test('paid routes require explicit ceilings and keep truncated and rejected resp
   });
   assert.deepEqual(await provider.generate(request), { text: '{"text":"你好"}', usage });
   finish = 'length';
-  assert.deepEqual(await provider.generate(request), { text: undefined, usage });
+  assert.deepEqual(await provider.generate(request), { text: undefined, usage, completionIssue: 'length' });
   finish = 'content_filter';
   await assert.rejects(provider.generate(request), (error) => error.status === 403 && error.usage.cost === usage.cost);
   process.env.OPENROUTER_MAX_OUTPUT_COST_MICROS_PER_MILLION = 'invalid';
   assert.equal(openRouterProvider(paidModel), undefined);
+});
+
+test('GPT-4.1 mini uses strict structured output and leaves full validation in the application', async (t) => {
+  withEnv(t, { ...paidSettings, OPENROUTER_MAX_INPUT_COST_MICROS_PER_MILLION: '400000',
+    OPENROUTER_MAX_OUTPUT_COST_MICROS_PER_MILLION: '1600000' });
+  const provider = openRouterProvider('openai/gpt-4.1-mini');
+  const schema = { type: 'object', required: ['items'], properties: {
+    items: { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: {
+      type: 'object', required: ['id'], properties: { id: { type: 'string', enum: ['allowed'] } },
+    } },
+  } };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.href, 'https://openrouter.ai/api/v1/chat/completions');
+    const payload = JSON.parse(options.body);
+    assert.equal(payload.model, 'openai/gpt-4.1-mini');
+    assert.equal(Object.hasOwn(payload, 'reasoning'), false);
+    assert.deepEqual(payload.provider, { require_parameters: true, allow_fallbacks: false,
+      max_price: { prompt: 0.4, completion: 1.6, request: 0 } });
+    assert.deepEqual(payload.response_format, { type: 'json_schema', json_schema: {
+      name: 'career_navigator_response', strict: true, schema: {
+        type: 'object', required: ['items'], additionalProperties: false, properties: {
+          items: { type: 'array', minItems: 1, maxItems: 2, items: {
+            type: 'object', required: ['id'], additionalProperties: false,
+            properties: { id: { type: 'string', enum: ['allowed'] } },
+          } },
+        },
+      },
+    } });
+    return Response.json({ choices: [{ finish_reason: 'stop', message: {
+      content: '{"items":[{"id":"allowed"},{"id":"allowed"}]}',
+    } }] });
+  });
+  try {
+    setAiProvidersForTests([{ ...provider, reserveSpend: undefined }]);
+    assert.deepEqual(await generateAiJson({ contents: 'Fixture', schema, maxOutputTokens: 64,
+      cache: false, maxAttempts: 1, validate: (value) => value }), { status: 'fallback', reason: 'invalid_response' });
+    assert.equal(fetchMock.mock.callCount(), 1);
+    assert.equal(schema.properties.items.uniqueItems, true);
+  } finally {
+    resetGeminiStateForTests();
+  }
 });
 
 test('free and paid models share the request limit and paid spend is reserved and settled', {
@@ -293,12 +334,16 @@ test('the DeepSeek route yields to MiniMax on a transient error using the same s
 });
 
 test('a missing OpenRouter model tries another route with one account reservation', async (t) => {
+  withEnv(t, { AI_ACCOUNT_DAILY_LIMIT: '20', AI_LOCAL_UNLIMITED: 'false' });
   const { accountAiBudget } = await import('../src/services/ai-limits.js');
   t.after(resetGeminiStateForTests);
   const sent = [];
-  let accountCharges = 0;
+  const accountReservations = [];
   let providerReservations = 0;
-  const database = { async query() { accountCharges += 1; return { rows: [{ request_count: 1 }] }; } };
+  const database = { async query(_sql, params) {
+    accountReservations.push(params);
+    return { rows: [{ request_count: 20 }] };
+  } };
   function route(model, status) {
     return {
       id: 'openrouter', model, attemptLimit: 1, paid: true,
@@ -318,7 +363,7 @@ test('a missing OpenRouter model tries another route with one account reservatio
   });
   assert.equal(result.status, 'ai');
   assert.deepEqual(sent, ['missing', 'available']);
-  assert.equal(accountCharges, 1);
+  assert.deepEqual(accountReservations, [[42, 20, 0]]);
   assert.equal(providerReservations, 2);
 });
 

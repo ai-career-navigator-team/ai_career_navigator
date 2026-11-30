@@ -6,6 +6,7 @@ import { readSessionToken, storeSessionToken } from '../src/lib/storage.js'
 import { apiErrorText } from '../src/lib/locale.js'
 import { profileFromAccount, profilePatch } from '../src/lib/profile.js'
 import { sessionReturnTo } from '../src/session/returnTo.js'
+import { skillFailure } from '../src/components/my-skills/skillFailure.js'
 
 test('authentication can return to local deep links without allowing external destinations', () => {
   assert.equal(sessionReturnTo('/roadmap/generator/career-path'), '/roadmap/generator/career-path')
@@ -67,6 +68,22 @@ test('client distinguishes network failure from cancellation', async () => {
   controller.abort()
   const canceled = createApiClient({ fetchImpl: async (_, { signal }) => { signal.throwIfAborted() } })
   await assert.rejects(canceled('/api/careers', { signal: controller.signal }), { name: 'AbortError' })
+})
+
+test('My Skills shows the server effective account quota in both languages', async () => {
+  for (const reserved of [0, 1]) {
+    const quota = { daily_limit: 20, reserved_actions: reserved }
+    const request = createApiClient({ fetchImpl: async () => Response.json({
+      error: 'Skill AI quota exhausted', account_ai_quota: quota
+    }, { status: 429 }) })
+    await assert.rejects(request('/api/skills/1/development'), (error) => {
+      assert.equal(error.status, 429)
+      assert.deepEqual(error.accountAiQuota, quota)
+      assert.match(skillFailure(error, (en) => en), reserved ? /20 actions, with 1 reserved/ : /20 actions/)
+      assert.match(skillFailure(error, (_, zh) => zh), reserved ? /20 次，其中 1 次预留/ : /20 次/)
+      return true
+    })
+  }
 })
 
 test('remember me uses opt-in persistence and logout clears both stores', () => {

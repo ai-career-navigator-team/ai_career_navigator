@@ -1,19 +1,31 @@
 import { GoogleGenAI } from '@google/genai';
 import { geminiFetch } from './gemini-fetch.js';
 import { openRouterModels } from './ai-config.js';
-import { arkProvider, openAiCompatibleProvider, openRouterProvider } from './openai-compatible.js';
+import { arkProvider, groqProvider, openAiCompatibleProvider, openRouterProvider } from './openai-compatible.js';
 
 export const GEMINI_DEFAULT_MODEL = 'gemini-3.1-flash-lite';
+
+function geminiResponseSchema(schema) {
+  // These constraints are checked against the original schema by Ajv after generation.
+  const { minLength, maxLength, uniqueItems, properties, items, ...compatible } = schema;
+  if (properties) compatible.properties = Object.fromEntries(Object.entries(properties)
+    .map(([name, property]) => [name, geminiResponseSchema(property)]));
+  if (items) compatible.items = geminiResponseSchema(items);
+  return compatible;
+}
 
 export function geminiProvider(injectedClient) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!injectedClient && (!apiKey || process.env.NODE_ENV === 'test')) return undefined;
-  const model = process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
+  const model = process.env.GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL;
   return {
     id: 'gemini',
     model,
-    async generate({ contents, systemInstruction, schema, maxOutputTokens, signal, timeoutMs }) {
+    async generate({ contents, systemInstruction, schema, maxOutputTokens, signal, timeoutMs, careerRanking }) {
       let retryAfter;
+      // The ranking schema exceeds Gemini's structured decoding state limit.
+      // ai-service still validates the response against the complete schema.
+      const responseJsonSchema = careerRanking ? undefined : geminiResponseSchema(schema);
       const transport = injectedClient ? undefined : geminiFetch() || fetch;
       const client = injectedClient || new GoogleGenAI({
         apiKey,
@@ -32,7 +44,7 @@ export function geminiProvider(injectedClient) {
           config: {
             systemInstruction,
             responseMimeType: 'application/json',
-            responseJsonSchema: schema,
+            ...(responseJsonSchema && { responseJsonSchema }),
             maxOutputTokens,
             temperature: 0.2,
             abortSignal: signal,
@@ -46,6 +58,8 @@ export function geminiProvider(injectedClient) {
         const usage = response.usageMetadata;
         return {
           text: !finish || finish === 'STOP' ? response.text : undefined,
+          model: response.modelVersion,
+          ...(finish === 'MAX_TOKENS' && { completionIssue: 'length' }),
           usage: usage && { prompt_tokens: usage.promptTokenCount,
             completion_tokens: usage.candidatesTokenCount, reasoning_tokens: usage.thoughtsTokenCount },
         };
@@ -101,11 +115,12 @@ export function configuredAiProviders(injectedGemini) {
   const registry = new Map([
     ['ark', arkProvider],
     ['gemini', () => geminiProvider(injectedGemini)],
+    ['groq', groqProvider],
     ['ollama', ollamaProvider],
     ['openai-compatible', openAiCompatibleProvider],
     ['openrouter', () => openRouterModels().map(openRouterProvider)],
   ]);
-  const primary = process.env.AI_PRIMARY_PROVIDER?.trim() || (injectedGemini ? 'gemini' : 'openrouter');
+  const primary = process.env.AI_PRIMARY_PROVIDER?.trim() || (injectedGemini ? 'gemini' : 'groq');
   const secondary = process.env.AI_SECONDARY_PROVIDER?.trim();
   const configured = [...new Set([primary, secondary])].map((name) => registry.get(name)?.());
   const [first, second] = configured;

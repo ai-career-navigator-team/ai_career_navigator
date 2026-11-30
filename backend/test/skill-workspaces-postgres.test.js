@@ -11,7 +11,7 @@ test('skill workspaces persist drafts, evidence and progress with account isolat
   skip: process.env.RUN_SKILLS_POSTGRES_TEST !== '1',
 }, async (t) => {
   const originalLimit = process.env.AI_ACCOUNT_DAILY_LIMIT;
-  process.env.AI_ACCOUNT_DAILY_LIMIT = '8';
+  process.env.AI_ACCOUNT_DAILY_LIMIT = '20';
   t.after(() => {
     if (originalLimit === undefined) delete process.env.AI_ACCOUNT_DAILY_LIMIT;
     else process.env.AI_ACCOUNT_DAILY_LIMIT = originalLimit;
@@ -76,8 +76,22 @@ test('skill workspaces persist drafts, evidence and progress with account isolat
   assert.equal((await call(path + '/development', 'PATCH', { language: 'zh-CN', step: 0, done: true }, other)).status, 404);
   assert.deepEqual((await call(path + '/development', 'PATCH', { language: 'zh-CN', step: 0, done: true })).data.plan.completed, [0]);
   assert.deepEqual((await call(path + '/development?language=zh-CN')).data.plan.completed, [0]);
-  await pool.query('UPDATE ai_usage_daily SET request_count = 8 WHERE user_id = $1', [owner.id]);
-  assert.equal((await call(path + '/assessments', 'POST', config)).status, 429);
+  await pool.query(`UPDATE ai_usage_daily SET request_count = 19, request_limit = 50
+    WHERE user_id = $1 AND usage_date = CURRENT_DATE`, [owner.id]);
+  assert.deepEqual(await call(path + '/assessments', 'POST', config), {
+    status: 429,
+    data: { error: 'Skill AI quota exhausted', account_ai_quota: { daily_limit: 20, reserved_actions: 1 } },
+  });
+  assert.equal((await call(path + '/development', 'POST', { language: 'en' })).status, 200);
+  const second = await call('', 'POST', { name: 'Python', category: 'technical', self_assessed_level: 3 });
+  assert.equal(second.status, 201);
+  assert.deepEqual(await call('/' + second.data.skill.id + '/development', 'POST', { language: 'en' }), {
+    status: 429,
+    data: { error: 'Skill AI quota exhausted', account_ai_quota: { daily_limit: 20, reserved_actions: 0 } },
+  });
+  const { rows: [usage] } = await pool.query(`SELECT request_count, request_limit FROM ai_usage_daily
+    WHERE user_id = $1 AND usage_date = CURRENT_DATE`, [owner.id]);
+  assert.deepEqual(usage, { request_count: 20, request_limit: 20 });
   assert.equal((await call(path, 'DELETE')).status, 204);
   assert.equal((await call(attemptPath)).status, 404);
 });

@@ -2,6 +2,19 @@
 
 The integration runs on [http://localhost:5173](http://localhost:5173) with the API on [http://localhost:3000](http://localhost:3000). Use Node.js 22+ and PostgreSQL. Run `npm ci` in both packages. Keep credentials in the ignored `backend/.env` or inject them into the backend process. The browser only needs `VITE_API_BASE_URL=http://localhost:3000` before building. Back up the intended database, run `npm run migrate` in `backend`, then restart the backend. Build the frontend with `npm run build` and serve it locally with `npm run preview -- --host localhost --port 5173`.
 
+## Start and stop the demo
+
+From the repository root on the `frontend-integration` worktree, run:
+
+```sh
+bash scripts/local-app.sh start
+bash scripts/local-app.sh stop
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The API listens on [http://127.0.0.1:3000](http://127.0.0.1:3000). Startup checks the local PostgreSQL connection, the migration ledger, the Groq and Gemini configuration, and the HTTP endpoints. The checks send no AI requests and apply no migrations. If a migration is pending, back up the database and run `npm run migrate` from `backend`, then start again.
+
+The launcher writes logs under `.local-app/` and stops only the servers it started. Stop and start again to load backend code changes. PostgreSQL runs independently.
+
 ## ROR organizations
 
 Set `ORGANIZATION_PROVIDER=ror` and restart the API. Search through `GET /api/jobs/organizations?q=University%20of%20Oxford&language=en`. The adapter searches the Research Organization Registry, which covers universities, research institutions, laboratories, funders and some research-active companies. It is not a comprehensive employer or vacancy directory. Search returns up to 20 provider-ranked records. Chinese display names depend on the registry metadata.
@@ -26,4 +39,4 @@ The current application exposes password sign-in and recovery. The social button
 
 The API calls the ImageMagick 7 `magick` executable on its PATH. Run `magick -version` to confirm. The API accepts JPEG, PNG, and WebP up to 5 MiB and saves sanitized JPEG thumbnails. Profile-photo operation also requires the authenticated account routes and their migrations.
 
-Résumé translation is a request-scoped preview. Select the target language in International Format, review the excerpt, explicitly consent, and request translation. The panel keeps the source text on provider failure and never overwrites the saved résumé. Career Match, Skills, Roadmap, and Interview evaluation accept an independently consented saved résumé and display request-scoped guidance. Keep the existing free OpenRouter configuration. See the backend API guide for quotas and failure responses.
+Résumé translation is a request-scoped preview. Select the target language in International Format, review the excerpt, explicitly consent, and request translation. The panel keeps the source text on provider failure and never overwrites the saved résumé. Career Match, Skills, Roadmap, and Interview evaluation accept an independently consented saved résumé and display request-scoped guidance. The local integration uses Groq with Gemini as the backup. See the backend API guide for quotas and failure responses.

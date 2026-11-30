@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
+import { geminiProvider } from '../src/services/ai-providers.js';
+import { generateAiJson, setAiProvidersForTests } from '../src/services/ai-service.js';
 import {
   addEnrichment,
   enrichRecommendations,
@@ -38,6 +40,94 @@ const validResponse = {
 
 afterEach(() => {
   resetGeminiStateForTests();
+});
+
+test('Gemini ranking uses JSON mode after the structured request would exceed the decoder state limit', async (t) => {
+  const vars = ['NODE_ENV', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_HTTP_PROXY'];
+  const previous = new Map(vars.map((name) => [name, process.env[name]]));
+  t.after(() => {
+    for (const [name, value] of previous) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  process.env.NODE_ENV = 'development';
+  process.env.GEMINI_API_KEY = 'synthetic-do-not-log-key';
+  delete process.env.GEMINI_MODEL;
+  delete process.env.GEMINI_HTTP_PROXY;
+  const answer = 'Synthetic assessment answer';
+  const schema = { type: 'object', properties: {
+    answers: { type: 'array', maxItems: 25, items: { type: 'string', enum: ['q1', 'q2'] }, uniqueItems: true },
+  }, required: ['answers'] };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (input, init) => {
+    assert.equal(String(input), 'https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-lite:generateContent');
+    assert.equal(init.method, 'POST');
+    const body = JSON.parse(init.body);
+    assert.deepEqual(body.contents, [{ role: 'user', parts: [{ text: answer }] }]);
+    assert.deepEqual(body.systemInstruction.parts, [{ text: 'Return JSON.' }]);
+    const { responseJsonSchema, ...generationConfig } = body.generationConfig;
+    assert.deepEqual(generationConfig, { temperature: 0.2, maxOutputTokens: 3800,
+      responseMimeType: 'application/json' });
+    if (!responseJsonSchema) return Response.json({ modelVersion: 'gemini-fixture-version',
+      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"answers":["q1"]}' }] } }] });
+    assert.deepEqual(responseJsonSchema, { ...schema, properties: {
+      answers: { type: 'array', maxItems: 25, items: { type: 'string', enum: ['q1', 'q2'] } },
+    } });
+    return Response.json({ error: {
+      code: 400, status: 'INVALID_ARGUMENT',
+      message: 'The specified schema produces a constraint that has too many states for serving.',
+    } }, { status: 400 });
+  });
+  const request = { contents: answer, systemInstruction: 'Return JSON.', schema, maxOutputTokens: 3800 };
+  const provider = geminiProvider();
+  await assert.rejects(provider.generate({ ...request, timeoutMs: 15000 }), { status: 400 });
+  setAiProvidersForTests([provider]);
+  assert.deepEqual(await generateAiJson({ ...request, careerRanking: true, includeModel: true,
+    maxAttempts: 1, cache: false, validate: (value) => value }), { answers: ['q1'], status: 'ai',
+    provider: 'gemini', model: 'gemini-fixture-version', cached: false });
+  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal(schema.properties.answers.uniqueItems, true);
+});
+
+test('Gemini wire compatibility preserves local constraints and reports the returned model', async () => {
+  const schema = { type: 'object', required: ['ids'], properties: {
+    ids: { type: 'array', minItems: 1, uniqueItems: true,
+      items: { type: 'string', minLength: 1, maxLength: 3 } },
+  } };
+  let expected = ['a', 'a'];
+  const client = { models: { async generateContent({ config }) {
+    assert.deepEqual(config.responseJsonSchema.properties.ids,
+      { type: 'array', minItems: 1, items: { type: 'string' } });
+    return { text: JSON.stringify({ ids: expected }), modelVersion: 'gemini-fixture-version' };
+  } } };
+  const options = { contents: 'Fixture', systemInstruction: 'Return JSON.', schema, maxOutputTokens: 64,
+    maxAttempts: 1, cache: false, waitForSlot: true, includeModel: true, validate: (value) => value };
+  setAiProvidersForTests([geminiProvider(client)]);
+  assert.deepEqual(await generateAiJson(options), { status: 'fallback', reason: 'invalid_response' });
+  resetGeminiStateForTests();
+  setAiProvidersForTests([geminiProvider(client)]);
+  expected = ['longer'];
+  assert.deepEqual(await generateAiJson(options), { status: 'fallback', reason: 'invalid_response' });
+  resetGeminiStateForTests();
+  setAiProvidersForTests([geminiProvider(client)]);
+  expected = ['a', 'b'];
+  assert.deepEqual(await generateAiJson(options), { ids: expected, status: 'ai', provider: 'gemini',
+    model: 'gemini-fixture-version', cached: false });
+});
+
+test('provider HTTP 400 uses a configured backup without repeating the rejected request', async (t) => {
+  const generate = t.mock.fn(async () => { throw Object.assign(new Error('Rejected fixture'), { status: 400 }); });
+  const primary = { id: 'gemini', generate };
+  const backup = { id: 'backup', generate: async () => ({ text: '{"ok":true}' }) };
+  const options = { contents: 'Fixture', schema: { type: 'object', properties: { ok: { type: 'boolean' } },
+    required: ['ok'] }, maxOutputTokens: 32, cache: false, maxAttempts: 2, validate: (value) => value };
+  setAiProvidersForTests([primary, backup]);
+  assert.equal((await generateAiJson(options)).provider, 'backup');
+  assert.equal(generate.mock.callCount(), 1);
+  resetGeminiStateForTests();
+  setAiProvidersForTests([primary]);
+  assert.deepEqual(await generateAiJson(options), { status: 'fallback', reason: 'provider_request_rejected' });
+  assert.equal(generate.mock.callCount(), 2);
 });
 
 test('Gemini enrichment preserves deterministic ordering and percentages', async () => {

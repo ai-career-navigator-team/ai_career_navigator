@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { generateAiJson } from './ai-service.js';
-import { accountAiBudget } from './ai-limits.js';
+import { accountAiBudget, accountDailyAiLimit } from './ai-limits.js';
 import { discoverResources } from './challenge-catalog.js';
 import { recordPracticalAssessment, skillsBody, skillsError } from './user-skills.js';
 
@@ -38,7 +38,11 @@ async function ai(database, userId, language, task, input, schema, validate, res
   });
   if (result.status !== 'ai') {
     const reason = result.reason || result.status;
-    if (reason === 'daily_limit') throw skillsError(429, 'Skill AI quota exhausted');
+    if (reason === 'daily_limit') {
+      throw Object.assign(skillsError(429, 'Skill AI quota exhausted'), {
+        accountAiQuota: { daily_limit: accountDailyAiLimit(), reserved_actions: reserve },
+      });
+    }
     if (['quota_exceeded', 'rate_limited'].includes(reason)) throw skillsError(429, 'Skill AI temporarily rate limited');
     throw skillsError(503, 'Skill AI unavailable');
   }

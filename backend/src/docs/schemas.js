@@ -84,13 +84,15 @@ const matchFields = {
   match_percent: { ...score, description: 'Score relative to the top result. Zero indicates no positive ranking evidence.' },
   reason: string,
 };
-const provider = choices('gemini', 'ollama', 'openai-compatible', 'ark', 'openrouter');
+const provider = choices('gemini', 'groq', 'ollama', 'openai-compatible', 'ark', 'openrouter');
 const fallbackReason = choices(
   'not_configured', 'daily_limit', 'session_limit', 'daily_limit_unavailable', 'spending_limit', 'spending_limit_unavailable', 'provider_daily_limit',
   'rate_limited', 'quota_exceeded', 'timeout', 'service_unavailable', 'network_error',
   'invalid_response', 'unavailable', 'provider_authentication', 'provider_billing', 'model_unavailable',
+  'provider_request_rejected',
+  'provider_token_limit',
 );
-const savedMatchFallbackReason = choices(...fallbackReason.enum, 'not_saved');
+const savedMatchFallbackReason = choices(...fallbackReason.enum, 'not_saved', 'insufficient_evidence');
 const guidance = {
   strengths: strings,
   skills_to_develop: strings,
@@ -491,8 +493,10 @@ export const schemas = {
     evidence: { ...object(evidence), nullable: true },
     scoring_keywords: array(string, { maxItems: 3 }),
   }),
-  Direction: object({ name: string, ...matchFields, score_basis: choices('relative_to_top_direction') }),
-  Specialization: object({ name: string, ...matchFields, score_basis: choices('relative_to_top_profession') }),
+  Direction: object({ name: string, ...matchFields, score_basis: choices('relative_to_top_direction', 'relative_to_top_profession'),
+    profession_slug: string }, ['name', 'match_percent', 'reason', 'score_basis']),
+  Specialization: object({ name: string, ...matchFields, score_basis: choices('relative_to_top_profession'),
+    profession_slug: string }, ['name', 'match_percent', 'reason', 'score_basis']),
   RecommendedProfession: object({
     ...career, ...matchFields, score_basis: choices('relative_to_top_profession'), ai_explanation: string,
     analysis: object({
@@ -503,7 +507,10 @@ export const schemas = {
     ai_analysis: object({
       evidence: array(ref('CareerEvidence'), { maxItems: 3 }),
       difficulty: string, next_step: string,
-    }),
+      requirements: array(object({ id: string, name: string, kind: choices('skill', 'education') }), { maxItems: 3 }),
+      skill_gaps: array(object({ key: string, name: string, status: choices('missing', 'unrated', 'below_target') }), { maxItems: 3 }),
+      uncertainty: string,
+    }, ['evidence', 'difficulty', 'next_step']),
   }, [...Object.keys(career), ...Object.keys(matchFields), 'score_basis']),
   CareerEvidence: object({
     id: string, source: choices('assessment', 'skills', 'resume'),
@@ -513,6 +520,7 @@ export const schemas = {
   RoadmapStep: object({ phase: string, action: string, outcome: string }),
   AiPersonalization: object({
     status: choices('ai'),
+    ranking_source: choices('ai', 'deterministic'),
     provider,
     model: string,
     cached: bool,
@@ -522,12 +530,13 @@ export const schemas = {
   }, ['status', 'cached', 'overview', ...Object.keys(guidance)]),
   FallbackPersonalization: object({
     status: choices('fallback'),
+    ranking_source: choices('deterministic'),
     reason: savedMatchFallbackReason,
     message: string,
     strengths: { ...guidance.strengths, maxItems: 0 },
     skills_to_develop: { ...guidance.skills_to_develop, maxItems: 0 },
     roadmap: array(ref('RoadmapStep'), { maxItems: 0 }),
-  }),
+  }, ['status', 'reason', 'message', ...Object.keys(guidance)]),
   SkillCreate: { ...object(skillInputFields, ['name']), additionalProperties: false },
   SkillUpdate: { ...object(skillInputFields, []), minProperties: 1, additionalProperties: false },
   UserSkill: object({

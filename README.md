@@ -6,7 +6,15 @@ AI-powered career guidance project.
 
 The Express API lives in `backend`. It reads `DATABASE_URL` from `backend/.env` and exposes active career roles at `GET /api/careers`. Optional query parameters are `cluster`, `category`, and `niche_pivot_friendly=true|false`. `cluster` filters `career_roles.cluster`. `category` filters the `career_field` metadata in `market_pulse`. The response uses the database column names, including `slug`, `title`, `cluster`, `summary`, and `is_active`.
 
-### OpenRouter
+For production setup, see the [deployment guide](docs/DEPLOYMENT.md).
+
+### Groq and Gemini
+
+Groq is the default AI provider and uses `openai/gpt-oss-20b`. Set `GROQ_API_KEY` in the ignored `backend/.env` and run `npm run migrate` before restarting the backend. Set `AI_SECONDARY_PROVIDER=gemini` and supply `GEMINI_API_KEY` to enable Gemini fallback.
+
+The backend reserves prompt tokens and the full completion allowance against Groq’s 8,000-token minute limit. Processes sharing the database and Groq key share that budget, including in local unlimited mode. Requests that exceed the remaining budget can use the configured backup. Groq applies its own limits across all clients.
+
+### Optional OpenRouter
 
 OpenRouter defaults to `nvidia/nemotron-3.5-super-vl:free`, with `baidu/ernie-5.5-flash-preview:free` as the fallback. Set `OPENROUTER_API_KEY` in the ignored `backend/.env` file and run `npm run migrate`. Use `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL` to select explicit model IDs that support JSON schemas and reasoning control. Set a model slot to `none` to disable it. Free models request zero-price routes. Paid models require `OPENROUTER_ALLOW_PAID_MODELS=true` and positive token-price ceilings. Normal operation also requires a positive daily spend cap. The backend validates the returned JSON schema and feature evidence. [DeepSeek and MiniMax setup](DEEPSEEK_CAREER_TEST_REPORT.md)
 

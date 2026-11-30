@@ -30,7 +30,9 @@ export default function DemoPanel({ title, children }) {
 export function Recommendations({ data, cardLayout = false, careerAction }) {
   const { t } = useLocale()
   return <>
-    {data.personalization?.status === 'ai' && <p role="status">{t('AI-personalized recommendations', 'AI 个性化推荐')}</p>}
+    {data.personalization?.status === 'ai' && <p role="status">{data.personalization.ranking_source === 'ai'
+      ? t('AI-ranked career recommendations', '由 AI 排序的职业推荐')
+      : t('AI guidance added to your assessment results', '已为你的测评结果添加 AI 指导')}</p>}
     {data.personalization?.status === 'fallback' && <p role="status">{t(
       'These recommendations use your assessment results. AI personalization is unavailable.',
       '这些建议基于您的测评结果。AI 个性化分析暂不可用。'

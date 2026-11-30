@@ -41,7 +41,11 @@ export function createApiClient({
       if (signal?.aborted || error.name === 'AbortError') throw error
       throw new ApiError(response.ok ? 502 : response.status, 'API returned a non-JSON response')
     }
-    if (!response.ok) throw new ApiError(response.status, data?.error || 'API request failed')
+    if (!response.ok) {
+      const error = new ApiError(response.status, data?.error || 'API request failed')
+      if (response.status === 429 && data?.account_ai_quota) error.accountAiQuota = data.account_ai_quota
+      throw error
+    }
     return data
   }
 }

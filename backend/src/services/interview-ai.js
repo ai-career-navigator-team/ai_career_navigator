@@ -184,7 +184,8 @@ export async function evaluateInterview(database, session) {
     contents: assessmentPrompt(session.language, [
       'Evaluate this practice interview transcript using each supplied criterion independently.',
       'Apply the supplied 0–2 scale. Accept equivalent evidence and hypothetical examples when they answer the question.',
-      'The numbered excerpts are verbatim from the main answer and any follow-up answer, in order. For each criterion, set evidence_number to the number of one relevant excerpt from that question. Use 0 only with 0 points and no supporting excerpt.',
+      'The numbered excerpts are verbatim from the main or follow-up answer. Every positive score, including 1 point, requires a valid evidence_number from that question.',
+      'If no excerpt supports a criterion, set both points and evidence_number to 0. If an excerpt only partially supports a criterion, cite that excerpt and award 1 point.',
       'For partial or missing credit, give concrete feedback about the omission or error and one specific improvement.',
       'Use missing_knowledge for an important concept the answer omitted or got wrong. Use an empty string when there is no identifiable knowledge gap. Use at most 240 characters per field and no line breaks.',
       'For every answered main question, give a sample improved answer using its question_id. Use the user’s supplied facts and clearly hypothetical language or placeholders for missing facts. Never invent their work, results, or credentials. Write 2–3 specific sentences in one paragraph of at most 480 characters. If you need a placeholder, put it in square brackets.',

@@ -1,12 +1,41 @@
 import { createHash } from 'node:crypto';
 import { openRouterPricing } from './ai-config.js';
 import { reserveArkSpend, reserveOpenRouterSpend } from './ai-usage.js';
+import { reserveGroqTokens } from './groq-budget.js';
+
+export const GROQ_MODEL = 'openai/gpt-oss-20b';
+const GPT_41_MINI = 'openai/gpt-4.1-mini';
+
+function openAiStructuredSchema(schema) {
+  // Only project supported wire constraints. The application validates against the original schema.
+  const { type, enum: values, properties, items, minItems, maxItems } = schema;
+  return {
+    type,
+    ...(values && { enum: values }),
+    ...(properties && {
+      properties: Object.fromEntries(Object.entries(properties).map(([key, value]) => [key, openAiStructuredSchema(value)])),
+      required: Object.keys(properties),
+      additionalProperties: false,
+    }),
+    ...(items && { items: openAiStructuredSchema(items) }),
+    ...(minItems !== undefined && { minItems }),
+    ...(maxItems !== undefined && { maxItems }),
+  };
+}
 
 export function openAiCompatibleProvider() {
   const baseUrl = process.env.AI_OPENAI_COMPATIBLE_BASE_URL?.trim();
   const model = process.env.AI_OPENAI_COMPATIBLE_MODEL?.trim();
   const apiKey = process.env.AI_OPENAI_COMPATIBLE_API_KEY?.trim();
   return chatCompletionsProvider({ id: 'openai-compatible', baseUrl, model, apiKey });
+}
+
+export function groqProvider() {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  if (!apiKey || process.env.NODE_ENV === 'test') return undefined;
+  return chatCompletionsProvider({
+    id: 'groq', apiKey, baseUrl: 'https://api.groq.com/openai/v1', model: GROQ_MODEL,
+  });
 }
 
 export function arkProvider() {
@@ -42,15 +71,56 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return undefined;
   if (id === 'ark' && endpoint.protocol !== 'https:') return undefined;
   const ark = id === 'ark';
+  const groq = id === 'groq';
   const openRouter = id === 'openrouter';
+  const gpt41Mini = openRouter && model === GPT_41_MINI;
   endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/chat/completions';
   const cacheScope = createHash('sha256').update(JSON.stringify([endpoint.href, apiKey,
     ...(pricing ? Object.values(pricing).map(String) : [])])).digest('hex');
+
+  const payload = ({ contents, systemInstruction, schema, maxOutputTokens, careerRanking, groqContents }) => ({
+    model,
+    ...(openRouter && {
+      provider: {
+        require_parameters: true, allow_fallbacks: false,
+        max_price: { prompt: Number(pricing.inputRate) / 1_000_000, completion: Number(pricing.outputRate) / 1_000_000, request: 0 },
+      },
+      ...(!gpt41Mini && { reasoning: { enabled: false } }),
+    }),
+    messages: [{ role: 'system', content: (ark || (groq && !careerRanking))
+      ? systemInstruction + '\nReturn one JSON object matching this schema: ' + JSON.stringify(schema)
+      : systemInstruction }, { role: 'user', content: groq ? groqContents ?? contents : contents }],
+    ...(groq ? {
+      max_completion_tokens: careerRanking ? Math.min(maxOutputTokens, 3000) : maxOutputTokens,
+      reasoning_effort: 'low',
+      response_format: careerRanking ? {
+        type: 'json_schema',
+        json_schema: { name: 'career_ranking', strict: true, schema: openAiStructuredSchema(schema) },
+      } : { type: 'json_object' },
+    } : ark ? {
+      max_tokens: maxOutputTokens,
+      thinking: { type: 'disabled' },
+      response_format: { type: 'json_object' },
+    } : {
+      ...(openRouter ? { max_tokens: maxOutputTokens } : { max_completion_tokens: maxOutputTokens }),
+      response_format: {
+        type: 'json_schema',
+        json_schema: gpt41Mini
+          ? { name: 'career_navigator_response', strict: true, schema: openAiStructuredSchema(schema) }
+          : { name: 'career_navigator_response', schema },
+      },
+    }),
+  });
 
   return {
     id,
     model,
     cacheScope,
+    ...(groq && {
+      cooldownKey: 'groq:' + cacheScope,
+      attemptLimit: 1,
+      reserveSpend: (request) => reserveGroqTokens(cacheScope, payload(request)),
+    }),
     ...(ark && { reserveSpend: (request) => reserveArkSpend(model, request) }),
     ...(openRouter && {
       cooldownKey: 'openrouter:' + model + ':' + cacheScope,
@@ -58,7 +128,8 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       paid: !model.endsWith(':free'),
       reserveSpend: (request) => reserveOpenRouterSpend(model, request, undefined, 0, pricing),
     }),
-    async generate({ contents, systemInstruction, schema, maxOutputTokens, signal }) {
+    async generate(request) {
+      const { signal } = request;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
@@ -67,30 +138,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
         },
         redirect: 'error',
         signal,
-        body: JSON.stringify({
-          model,
-          ...(openRouter && {
-            provider: {
-              require_parameters: true, allow_fallbacks: false,
-              max_price: { prompt: Number(pricing.inputRate) / 1_000_000, completion: Number(pricing.outputRate) / 1_000_000, request: 0 },
-            },
-            reasoning: { enabled: false },
-          }),
-          messages: [{ role: 'system', content: ark
-            ? systemInstruction + '\nReturn one JSON object matching this schema: ' + JSON.stringify(schema)
-            : systemInstruction }, { role: 'user', content: contents }],
-          ...(ark ? {
-            max_tokens: maxOutputTokens,
-            thinking: { type: 'disabled' },
-            response_format: { type: 'json_object' },
-          } : {
-            ...(openRouter ? { max_tokens: maxOutputTokens } : { max_completion_tokens: maxOutputTokens }),
-            response_format: {
-              type: 'json_schema',
-              json_schema: { name: 'career_navigator_response', schema },
-            },
-          }),
-        }),
+        body: JSON.stringify(payload(request)),
       });
       if (!response.ok) {
         await response.body?.cancel().catch(() => {});
@@ -113,7 +161,12 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
         throw Object.assign(new Error('OpenRouter free request reported a charge'), { usage });
       }
       const text = !choice?.finish_reason || choice.finish_reason === 'stop' ? choice?.message?.content : undefined;
-      return { text, usage };
+      return {
+        text, usage,
+        ...((openRouter || groq) && choice?.finish_reason && choice.finish_reason !== 'stop' && {
+          completionIssue: choice.finish_reason === 'length' ? 'length' : 'non_stop',
+        }),
+      };
     },
   };
 }

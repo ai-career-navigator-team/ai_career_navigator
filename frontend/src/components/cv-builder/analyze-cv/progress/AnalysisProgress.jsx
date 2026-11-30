@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Circle, CircleAlert, FileText, LoaderCircle } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import animatedMascot from '../../../../assets/dashboard-mascot.gif'
 import staticMascot from '../../../../assets/mascot.png'
 import { useLocale } from '../../../../lib/locale'
 import { CVDialog } from '../../my-cvs/CVManagementDialog'
-import { analysisStages, isAnalysisActive } from '../analysisReducer'
+import { isAnalysisActive } from '../analysisReducer'
 import AnalysisProgressBar from './AnalysisProgressBar'
 
-const icons = { Completed: CheckCircle2, Processing: LoaderCircle, Pending: Circle, Failed: CircleAlert }
 const errors = {
   'invalid-result': ['Unable to open analysis results', 'The result did not pass validation. Your CV and settings are still available.'],
   processing: ["Something went wrong", "We couldn't complete your CV analysis. Please try again."],
@@ -18,13 +17,6 @@ const errors = {
   unavailable: ['This CV is no longer available', 'Please select another CV to continue.', 'Select Another CV'],
   changed: ['This CV has changed', 'Review and select the current saved version to continue.', 'Select Another CV']
 }
-const statuses = {
-  submitting: 'Checking your selection and settings',
-  queued: 'Waiting to start',
-  running: 'Processing the demonstration',
-  cancelling: 'Cancelling the demonstration'
-}
-
 function DocumentSummary({ selection }) {
   const saved = selection.source === 'saved'
   const file = selection.file
@@ -40,20 +32,6 @@ function DocumentSummary({ selection }) {
         {date && Number.isFinite(date.getTime()) && <p>Updated {date.toLocaleDateString()}</p>}
       </div>
     </div>
-  )
-}
-
-function Stages({ state }) {
-  const started = state.status === 'running' || state.failedStage != null
-  return (
-    <ol className="analyze-cv-progress-stages" aria-label="Processing stages">
-      {analysisStages.map((label, index) => {
-        const status = index === state.failedStage ? 'Failed' : started && index < state.stage ? 'Completed'
-          : state.status === 'running' && index === state.stage ? 'Processing' : 'Pending'
-        const Icon = icons[status]
-        return <li key={label} data-status={status}><Icon size={17} aria-hidden="true" /><span>{label}</span><small>{status}</small></li>
-      })}
-    </ol>
   )
 }
 
@@ -91,8 +69,6 @@ export default function AnalysisProgress({ state, selection, onCancel, onBack, o
 
       {selection && <DocumentSummary selection={selection} />}
       {(active || completed) && <AnalysisProgressBar completed={completed} progress={state.progress} stage={state.stage} stageBased={state.stageBased} />}
-
-
 
       <div className="analyze-cv-progress-actions">
         {active ? (

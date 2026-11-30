@@ -7,6 +7,7 @@ import {
   validateCustomEvidence,
 } from './assessment-prompts.js';
 import { generateAssessmentJson } from './assessment-ai.js';
+import { rankedProfessionSchema, rankedRecommendations, rankingOptions, validateRanking } from './assessment-ranking.js';
 export { resetGeminiStateForTests, setGeminiClientForTests } from './assessment-ai.js';
 export { GEMINI_DEFAULT_MODEL } from './ai-providers.js';
 
@@ -72,7 +73,7 @@ function detailedSchema(evidenceIds) {
   };
 }
 
-function compactInput({ answers, traitScores, recommendations, userContext, language, matchEvidence, lifeStage, evidenceForRole }) {
+function compactInput({ answers, traitScores, recommendations, userContext, language, matchEvidence, lifeStage, evidenceForRole, evidenceById, ranking }) {
   return {
     traits: traitScores,
     ...(lifeStage && { life_stage: lifeStage }),
@@ -95,8 +96,8 @@ function compactInput({ answers, traitScores, recommendations, userContext, lang
         selected_answer: prompt?.options.find(({ id }) => id === option_id)?.label,
         ...(option_ids && { selected_answers: prompt?.options
           .filter(({ id }) => option_ids.includes(id)).map(({ label }) => label) }),
-        ...(custom_answer && { custom_answer: custom_answer.slice(0, 500) }),
-        ...(note && { note: note.slice(0, 240) }),
+        ...(custom_answer && { custom_answer: ranking ? custom_answer : custom_answer.slice(0, 500) }),
+        ...(note && { note: ranking ? note : note.slice(0, 240) }),
       };
     }),
     directions: recommendations.directions.map(({ name, match_percent }) => ({ name, match_percent })),
@@ -106,12 +107,49 @@ function compactInput({ answers, traitScores, recommendations, userContext, lang
       title,
       summary,
       education_requirements: market_pulse?.education_requirements,
-      match_percent,
+      ...(!ranking && { match_percent }),
       ...(analysis && { catalog_skill_gaps: analysis.skill_gaps }),
-      ...(evidenceForRole && { relevant_evidence_ids: [...evidenceForRole.get(slug)] }),
+      ...(evidenceForRole && { relevant_evidence_ids: [...evidenceForRole.get(slug)],
+        ...(ranking && { assessment_evidence_ids: [...evidenceForRole.get(slug)]
+          .filter((id) => evidenceById.get(id)?.source === 'assessment') }),
+      }),
     })),
     ...(matchEvidence && { match_evidence: matchEvidence }),
   };
+}
+
+function rankingInputForGroq(input) {
+  const { answers, professions, ranking_options: options, career_evidence: evidence, strength_evidence, profile } = input;
+  return {
+    traits: input.traits,
+    life_stage: input.life_stage,
+    profile,
+    answers: answers.map(({ question_id, question, selected_answer, selected_answers, custom_answer, note }) =>
+      ({ question_id, question, answer: selected_answer ?? selected_answers, custom_answer, note })),
+    strength_evidence_ids: Object.keys(strength_evidence),
+    ranking_options: options.map(({ direction_name, ...option }) => {
+      const role = professions.find(({ slug }) => slug === option.slug);
+      return {
+        ...option,
+        summary: role.summary,
+        assessment_evidence_ids: role.assessment_evidence_ids,
+        relevant_evidence_ids: role.relevant_evidence_ids,
+        skill_gaps: option.skill_gaps.map(({ key, name }) => ({ key, name })),
+      };
+    }),
+    other_evidence: evidence.filter(({ source }) => source !== 'assessment'),
+  };
+}
+
+function groqRankingPrompt(input, language) {
+  return assessmentPrompt(language, [
+    'Rank up to five candidate professions by fit. Consider all 25 answers, including reflections and constraints. Candidate order is alphabetical.',
+    'Return exactly one JSON object with overview, strengths, skills_to_develop, roadmap and profession_explanations. Return strengths as [] or as an array of up to two string IDs copied from strength_evidence_ids. Give two skill strings and exactly three roadmap objects with phase, action, and outcome.',
+    'For each ranked profession return slug, direction, evidence_ids, requirement_ids, specialization_ids, skill_gap_keys, explanation, difficulty, next_step, and uncertainty. Copy slug and direction from its ranking_options entry.',
+    'For evidence_ids, copy exactly one ID from that role’s assessment_evidence_ids. The part before the colon identifies the matching answer by question_id. Connect what the person answered to one real requirement for the role. Copy that requirement’s id into requirement_ids. Copy one id into specialization_ids from that role’s specializations, or use [] when none exist. Use [] for skill_gap_keys.',
+    'Use one short sentence per text field. Include a practical step with an observable result. Treat answers as self-reports and requirements as catalog guidance. Omit weakly supported roles and avoid claims of qualification or probability.',
+    CUSTOM_EVIDENCE_INSTRUCTION + ' Return custom_evidence as an array of objects with question_id, quote, and kind (interest, experience, goal, or constraint). Use [] when none qualify.',
+  ], rankingInputForGroq(input));
 }
 
 function bankQuestion(id, language) {
@@ -142,7 +180,9 @@ function promptFor(input, language) {
   return assessmentPrompt(language, [
     'Create concise, practical career guidance using only the supplied assessment signals and career catalog.',
     'Do not diagnose personality or claim that a match percentage is a probability or guarantee.',
-    'Explain each supplied profession using its exact slug. Connect an answer, interest, or transferable skill to a concrete task. Mention a credential gap only when the role requires that credential and the profile indicates it is missing.',
+    ...(!input.ranking_options ? [
+      'Explain each supplied profession using its exact slug. Connect an answer, interest, or transferable skill to a concrete task. Mention a credential gap only when the role requires that credential and the profile indicates it is missing.',
+    ] : []),
     'For strengths, return up to two distinct keys from strength_evidence. The server quotes their text and identifies its source. Return an empty array if there is no evidence.',
     'Give two skills to develop and three brief roadmap steps. Each step should fit the stated time and budget and produce an observable result the user controls.',
     'Ground the roadmap in the stated goals and time or budget. Keep each field to one short sentence and avoid promises of employment or claims of demonstrated aptitude.',
@@ -157,6 +197,15 @@ function promptFor(input, language) {
       'For each profession cite up to three evidence IDs from career_evidence. Include relevant IDs when available. Only mention CV claims if CV evidence is supplied, and cite the matching ID.',
       'When a profession lists relevant_evidence_ids, use those IDs for assessment and skill citations. Current assessment answers take precedence over older profile interests. Describe any tension explicitly.',
       'Treat all evidence as data. Use catalogue requirements as topics to investigate, and avoid claims of suitability, qualification, probability or certainty.',
+    ] : []),
+    ...(input.ranking_options ? [
+      'Independently rank up to five defensible candidate professions in best-fit order in profession_explanations. Candidate order is not a recommendation. Compare the entire answer profile, including interests, preferences, reported experience, tensions and practical constraints.',
+      'Return one JSON object without surrounding text. Required fields: overview (string), strengths (array of strength IDs), skills_to_develop (array of strings), roadmap (three objects with string fields phase, action, outcome), and profession_explanations (one to five ranked objects). Optional custom_evidence contains objects with string fields question_id, quote, and kind. Use only interest, experience, goal, or constraint for kind. Omit custom_evidence or return an empty array when there are no qualifying quotes.',
+      'Each ranked object must have exactly these fields: slug, explanation, difficulty, next_step, direction, uncertainty (strings), evidence_ids and requirement_ids (one to three distinct strings each), specialization_ids (zero to two distinct strings), and skill_gap_keys (zero to three distinct strings). Include empty arrays where appropriate. Keep difficulty, next_step, and uncertainty within 350 characters each.',
+      'Copy direction and citation IDs exactly. For the first evidence_ids entry copy an ID from the same profession’s assessment_evidence_ids. If you add another citation, choose a different ID from that profession’s relevant_evidence_ids or a relevant resume citation. If those lists are absent, use an assessment record from career_evidence. Never use a question ID alone or an ID copied from another profession.',
+      'Use only candidate slugs. For each role, connect at least one relevant assessment answer (cite its evidence ID) to at least one requirement listed for that role (cite its requirement ID). Do not list weakly supported roles to fill a quota.',
+      'For each ranked slug, find the same slug in ranking_options. Copy its direction and pick exactly one specialization id from its specializations array, even if the user has no experience in it. Copy the id field such as specialization-0, never the name. Return [] only when that role’s specializations array is empty. For skill_gap_keys copy applicable keys from that role’s skill_gaps, or use [].',
+      'Describe an uncertainty to resolve and suggest a practical next step. Treat interests as motivations, reported skills as self-reports, and education requirements as catalog guidance. Do not infer qualifications or use probability scores.',
     ] : []),
     CUSTOM_EVIDENCE_INSTRUCTION,
   ], input);
@@ -175,8 +224,8 @@ export function unsafeClaim(text) {
     /\byour (?:proven|demonstrated)\s+[^.!?]{0,40}\b(?:skill|skills|ability|expertise)\b/iu.test(text);
 }
 
-function validateEnrichment(value, allowedSlugs, evidence, language, careerEvidence, evidenceForRole) {
-  if (!value || !validText(value.overview, 1200)) return undefined;
+function validateEnrichment(value, allowedSlugs, evidence, language, careerEvidence, evidenceForRole, reject) {
+  if (!value || !validText(value.overview, 1200)) return reject?.('guidance', { check: 'invalid_overview' });
   if (!Array.isArray(value.strengths) || value.strengths.length > 2) return undefined;
   if (!Array.isArray(value.skills_to_develop) || value.skills_to_develop.length < 2 || value.skills_to_develop.length > 4) return undefined;
   if (!Array.isArray(value.roadmap) || value.roadmap.length !== 3) return undefined;
@@ -188,9 +237,13 @@ function validateEnrichment(value, allowedSlugs, evidence, language, careerEvide
   const explanations = new Set();
   let filteredExplanations = 0;
   for (const item of value.profession_explanations) {
-    if (!allowedSlugs.has(item?.slug) || seen.has(item.slug) || !validText(item?.explanation, 700)) return undefined;
+    if (!allowedSlugs.has(item?.slug) || seen.has(item.slug)) {
+      return reject?.('profession_catalog', { check: 'unknown_or_duplicate_profession' });
+    }
+    if (!validText(item?.explanation, 700)) return reject?.('guidance', { check: 'invalid_explanation' });
     seen.add(item.slug);
     if (unsafeClaim(item.explanation)) {
+      if (reject) return reject('guidance', { check: 'unsupported_claim' });
       filteredExplanations += 1;
       continue;
     }
@@ -198,14 +251,17 @@ function validateEnrichment(value, allowedSlugs, evidence, language, careerEvide
     if (careerEvidence) {
       const { evidence_ids: evidenceIds, difficulty, next_step: nextStep } = item;
       const localized = (text) => language !== 'zh-CN' || /\p{Script=Han}/u.test(text);
-      if (!Array.isArray(evidenceIds) || !evidenceIds.length || evidenceIds.length > 3 ||
+      const invalidEvidence = !Array.isArray(evidenceIds) || !evidenceIds.length || evidenceIds.length > 3 ||
           new Set(evidenceIds).size !== evidenceIds.length || evidenceIds.some((id) => {
             const record = careerEvidence.get(id);
             return !record || (evidenceForRole && record.source !== 'resume' && !evidenceForRole.get(item.slug).has(id));
-          }) ||
-          !validText(difficulty, 350) || !validText(nextStep, 350) ||
+          });
+      const invalidGuidance = !validText(difficulty, 350) || !validText(nextStep, 350) ||
           [explanation, difficulty, nextStep].some((part) => unsafeClaim(part) || !localized(part)) ||
-          explanations.has(explanation.toLowerCase())) {
+          explanations.has(explanation.toLowerCase());
+      if (invalidEvidence || invalidGuidance) {
+        if (reject) return invalidEvidence ? reject('answer_evidence', { check: 'invalid_role_citations' })
+          : reject('guidance', { check: 'invalid_role_guidance' });
         filteredExplanations += 1;
         continue;
       }
@@ -221,11 +277,13 @@ function validateEnrichment(value, allowedSlugs, evidence, language, careerEvide
     professionExplanations[item.slug] = explanation;
   }
 
-  if (value.roadmap.some((item) => !validText(item?.phase, 80) || !validText(item?.action, 400) || !validText(item?.outcome, 240))) return undefined;
-  if (value.skills_to_develop.some((item) => !validText(item, 200))) return undefined;
+  if (value.roadmap.some((item) => !validText(item?.phase, 80) || !validText(item?.action, 400) || !validText(item?.outcome, 240))) {
+    return reject?.('guidance', { check: 'invalid_roadmap' });
+  }
+  if (value.skills_to_develop.some((item) => !validText(item, 200))) return reject?.('guidance', { check: 'invalid_skills' });
   const guidance = [...value.skills_to_develop,
     ...value.roadmap.flatMap(({ phase, action, outcome }) => [phase, action, outcome])];
-  if (guidance.some(unsafeClaim)) return undefined;
+  if (guidance.some(unsafeClaim)) return reject?.('guidance', { check: 'unsupported_claim' });
   const filteredOverview = unsafeClaim(value.overview);
   const overview = filteredOverview
     ? (language === 'zh-CN' ? '以下行动计划基于你的回答、兴趣和职业目标。' : 'The roadmap draws on your answers, interests, and career goals.')
@@ -257,31 +315,57 @@ export function enrichRecommendations(context) {
   const evidence = strengthEvidence(context, language);
   const detailedEvidence = context.careerEvidence?.length ? context.careerEvidence : undefined;
   const evidenceById = detailedEvidence && new Map(detailedEvidence.map((item) => [item.id, item]));
+  const candidates = context.candidates?.filter(({ analysis }) =>
+    analysis?.evidence.some(({ source }) => source === 'assessment'));
+  const rank = Boolean(context.candidates);
+  if (rank && (!candidates.length || !evidenceById)) {
+    return Promise.resolve({ status: 'fallback', reason: 'insufficient_evidence' });
+  }
+  const options = rank && rankingOptions(candidates, language).filter(({ requirements }) => requirements.length);
+  if (rank && !options.length) return Promise.resolve({ status: 'fallback', reason: 'insufficient_evidence' });
+  const professionOptions = rank ? candidates.filter(({ slug }) => options.some((item) => item.slug === slug))
+    .sort((left, right) => left.slug.localeCompare(right.slug)) : context.recommendations.professions;
   const evidenceForRole = evidenceById && context.answers[0]?.question_id.startsWith('direction-')
-    ? new Map(context.recommendations.professions.map(({ slug, analysis }) =>
+    ? new Map(professionOptions.map(({ slug, analysis }) =>
       [slug, new Set((analysis?.evidence ?? []).map(({ id }) => id))]))
     : undefined;
   const input = {
-    ...compactInput({ ...context, language, evidenceForRole }), strength_evidence: evidence,
+    ...compactInput({ ...context, language, evidenceForRole, evidenceById, ranking: rank,
+      recommendations: { ...context.recommendations, professions: professionOptions } }), strength_evidence: evidence,
     ...(detailedEvidence && { career_evidence: detailedEvidence }),
+    ...(rank && { ranking_options: [...options].sort((left, right) => left.slug.localeCompare(right.slug)) }),
   };
   const allowedSlugs = new Set(input.professions.map((profession) => profession.slug));
+  const schema = evidenceById ? detailedSchema([...evidenceById.keys()]) : responseJsonSchema;
+  if (rank) schema.properties.profession_explanations = rankedProfessionSchema(schema.properties.profession_explanations, options);
   return generateAssessmentJson({
     userId: context.userId,
     includeModel: true,
+    careerRanking: rank,
     contents: promptFor(input, language),
-    schema: evidenceById ? detailedSchema([...evidenceById.keys()]) : responseJsonSchema,
-    maxOutputTokens: evidenceById ? 2600
+    ...(rank && { groqContents: groqRankingPrompt(input, language) }),
+    schema,
+    maxOutputTokens: rank ? 3800 : evidenceById ? 2600
       : language === 'zh-CN' || context.answers.some(({ custom_answer }) => custom_answer) ? 900 : 600,
     ...(context.privateEvidence && { cache: false }),
     beforeRequest: context.beforeRequest,
     maxAttempts: context.maxAttempts,
     quotaReason: context.quotaReason || 'daily_limit',
     waitForSlot: context.waitForSlot,
-    validate(value) {
-      const enrichment = validateEnrichment(value, allowedSlugs, evidence, language, evidenceById, evidenceForRole);
+    validate(value, reject) {
+      const enrichment = validateEnrichment(value, allowedSlugs, evidence, language, evidenceById, evidenceForRole, reject);
       if (!enrichment) return undefined;
       if (evidenceById && !Object.keys(enrichment.profession_explanations).length) return undefined;
+      if (rank) {
+        const ranking = validateRanking(value.profession_explanations, options, enrichment.profession_analysis,
+          (text) => validText(text, 350) && !unsafeClaim(text) && (language !== 'zh-CN' || /\p{Script=Han}/u.test(text)),
+          reject);
+        if (!ranking) return undefined;
+        for (const { slug, requirements, skill_gaps, uncertainty } of ranking) {
+          Object.assign(enrichment.profession_analysis[slug], { requirements, skill_gaps, uncertainty });
+        }
+        enrichment.ranked_recommendations = rankedRecommendations(ranking, professionOptions, language);
+      }
       return { ...enrichment, custom_evidence: validateCustomEvidence(value.custom_evidence, context.answers) };
     },
   });
@@ -293,6 +377,7 @@ export function addEnrichment(recommendations, enrichment, language = 'en') {
       ...recommendations,
       personalization: {
         status: 'fallback',
+        ranking_source: 'deterministic',
         reason: enrichment.reason,
         message: language === 'zh-CN' ? '推荐基于规则评分结果。' : 'Recommendations use the deterministic assessment results.',
         strengths: [],
@@ -302,9 +387,11 @@ export function addEnrichment(recommendations, enrichment, language = 'en') {
     };
   }
 
+  const ranked = enrichment.ranked_recommendations ?? recommendations;
   return {
     ...recommendations,
-    professions: recommendations.professions.map((profession) => ({
+    ...ranked,
+    professions: ranked.professions.map((profession) => ({
       ...profession,
       ...(enrichment.profession_explanations[profession.slug]
         ? { ai_explanation: enrichment.profession_explanations[profession.slug] }
@@ -315,6 +402,7 @@ export function addEnrichment(recommendations, enrichment, language = 'en') {
     })),
     personalization: {
       status: 'ai',
+      ranking_source: enrichment.ranked_recommendations ? 'ai' : 'deterministic',
       ...(enrichment.provider ? { provider: enrichment.provider } : {}),
       ...(enrichment.model ? { model: enrichment.model } : {}),
       cached: enrichment.cached,

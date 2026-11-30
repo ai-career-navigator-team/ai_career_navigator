@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import pool from './db/pool.js';
+import { corsOptions } from './deployment.js';
 import { openapi } from './docs/openapi.js';
 import accountRouter from './routes/account.js';
 import assessmentRouter from './routes/assessment.js';
@@ -29,7 +30,8 @@ export function createApp(database = pool, { getAccountMailer, vacancyProvider =
   organizationProvider = configuredOrganizationProvider() } = {}) {
   const app = express();
 
-  app.use(cors());
+  app.disable('x-powered-by');
+  app.use(cors(corsOptions()));
   app.use('/api/resumes', resumesRouter(database));
   app.use(express.json());
   app.get('/api-docs/openapi.json', (request, response) => response.json(openapi));
@@ -64,7 +66,10 @@ export function createApp(database = pool, { getAccountMailer, vacancyProvider =
     const message = status === 500 ? 'Internal server error' : error.message;
 
     if (status === 429 && Number.isInteger(error.retryAfter)) response.set('Retry-After', String(error.retryAfter));
-    response.status(status).json({ error: message });
+    response.status(status).json({
+      error: message,
+      ...(status === 429 && error.accountAiQuota && { account_ai_quota: error.accountAiQuota }),
+    });
   });
 
   return app;

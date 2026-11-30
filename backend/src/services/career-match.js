@@ -93,16 +93,20 @@ export async function refreshCareerMatch(database, userId, raw) {
   const history = await challengeProgress(database, userId);
   const selectedLanguage = language ?? context.profile?.preferred_language ?? 'en';
   const roles = await loadActiveCareers(database);
-  const evaluation = evaluateAnswers(assessment.answers, roles, selectedLanguage);
+  const evaluation = evaluateAnswers(assessment.answers, roles, selectedLanguage, { includeCandidates: true });
   const evidence = careerEvidence(assessment.answers, skills, selectedLanguage);
   const cvEvidence = resume ? resumeEvidence(resume).slice(0, 8).map(({ id, section, text }) => ({
     id: 'cv:' + id, source: 'resume', kind: 'resume_claim', section, text,
   })) : [];
   const recommendations = addCareerEvidence(localizeRecommendations(evaluation.recommendations, selectedLanguage),
     evidence, skills, selectedLanguage, roles);
+  const candidates = evaluation.aiCandidates && addCareerEvidence(
+    localizeRecommendations({ professions: evaluation.aiCandidates }, selectedLanguage),
+    evidence, skills, selectedLanguage, roles,
+  ).professions;
   const details = matchDetails(recommendations.professions, skills, history, selectedLanguage);
   const enrichment = await enrichRecommendations({
-    userId, answers: assessment.answers, traitScores: evaluation.trait_scores, recommendations,
+    userId, answers: assessment.answers, traitScores: evaluation.trait_scores, recommendations, candidates,
     userContext: context, language: selectedLanguage, matchEvidence: enrichmentEvidence(details),
     careerEvidence: [...evidence, ...cvEvidence],
     privateEvidence: cvEvidence.length > 0,
@@ -124,7 +128,7 @@ export async function refreshCareerMatch(database, userId, raw) {
       JSON.stringify(snapshot), cvEvidence.length > 0],
   );
   if (!saved) throw skillsError(409, 'The saved assessment or career recommendations changed. Reload and retry');
-  const result = { assessment_session_id: assessment.id, completed_at: assessment.completed_at, ...saved.career_match, ...details };
+  const result = { assessment_session_id: assessment.id, completed_at: assessment.completed_at, ...saved.career_match };
   if (resume) {
     if (cvEvidence.length) {
       Object.assign(result, {
@@ -137,6 +141,7 @@ export async function refreshCareerMatch(database, userId, raw) {
       professions: result.professions.map(({ title }) => title),
     }, selectedLanguage, false);
   }
+  Object.assign(result, matchDetails(result.professions, skills, history, result.language));
   result.academic_directions = await academicDirections(database, result.language, { professions: result.professions });
   return result;
 }

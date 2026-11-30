@@ -62,6 +62,9 @@ function CareerMatchResults() {
       {data.personalization?.status === 'fallback' && <p role="status">
         {t('These matches use your assessment results. AI personalization is unavailable.', '匹配基于你的测评结果。AI 个性化分析暂不可用。')}
       </p>}
+      {data.personalization?.ranking_source === 'ai' && <p role="status">
+        {t('AI-ranked career recommendations', '由 AI 排序的职业推荐')}
+      </p>}
       {data.personalization?.overview && <p>{data.personalization.overview}</p>}
       <MatchCards data={data} />
       <div className="my-matches-evidence"><CareerMatchDetails data={data} /></div>

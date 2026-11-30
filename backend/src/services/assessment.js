@@ -509,7 +509,7 @@ export function roleEvidenceTags(role) {
     skill.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))])].filter(Boolean);
 }
 
-function roleField(role) {
+export function roleField(role) {
   return role.market_pulse?.career_field || role.market_pulse?.careerField || 'Other';
 }
 
@@ -568,7 +568,7 @@ function percent(score, scores, direction = false) {
   return Math.max(1, Math.round((score / max) * 100));
 }
 
-function recommendations(roles, signals, language, adaptive, direction) {
+function recommendations(roles, signals, language, adaptive, direction, includeCandidates) {
   const catalogTags = roles.map((role) => direction ? roleEvidenceTags(role) : roleTags(role));
   const tagFrequency = direction ? new Map() : undefined;
   if (tagFrequency) {
@@ -637,7 +637,7 @@ function recommendations(roles, signals, language, adaptive, direction) {
       score > 1 && score >= shortlist[0].score * 0.75);
     if (adjacent) shortlist[shortlist.length - 1] = adjacent;
   }
-  const professions = shortlist.map(({ role, score }) => ({
+  const profession = ({ role, score }) => ({
     id: role.id,
     slug: role.slug,
     title: role.title,
@@ -648,9 +648,15 @@ function recommendations(roles, signals, language, adaptive, direction) {
     match_percent: percent(score, scores, direction),
     score_basis: 'relative_to_top_profession',
     reason: reasonForRole(role, signals, language, direction),
-  }));
+  });
 
-  return { directions, specializations, professions };
+  return {
+    recommendations: { directions, specializations, professions: shortlist.map(profession) },
+    ...(includeCandidates && direction && {
+      aiCandidates: [...shortlist, ...scored.filter((entry) => entry.score > 0 && !shortlist.includes(entry))]
+        .slice(0, 8).map(profession),
+    }),
+  };
 }
 
 function directionReason(field, roles, signals, language, direction) {
@@ -678,12 +684,12 @@ function directionReason(field, roles, signals, language, direction) {
   return `Your answers point to ${reason}, which aligns with ${field} roles.`;
 }
 
-export function evaluateAnswers(answers, roles, language = 'en') {
+export function evaluateAnswers(answers, roles, language = 'en', { includeCandidates = false } = {}) {
   const signals = collectSignals(answers);
   const adaptive = answers.some(({ question_id }) => getQuestion(question_id)?.type);
   return {
     trait_scores: traitScores(signals),
-    recommendations: recommendations(roles, signals, language, adaptive, directionAssessment(answers)),
+    ...recommendations(roles, signals, language, adaptive, directionAssessment(answers), includeCandidates),
   };
 }
 

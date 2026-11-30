@@ -128,7 +128,7 @@ async function recentQuestionExposure(database, userId) {
 async function persistResult(database, state, evaluation, recommendations, result, claim = null) {
   const values = [
     state.userId, JSON.stringify(state.answers), JSON.stringify(evaluation.trait_scores),
-    JSON.stringify(evaluation.recommendations.professions),
+    JSON.stringify(recommendations.professions),
     JSON.stringify({ language: state.language, trait_scores: evaluation.trait_scores, ...recommendations }),
     state.id, JSON.stringify(result),
   ];
@@ -177,6 +177,7 @@ async function enrichForUser(database, state, evaluation, isGuest, waitForSlot =
     answers,
     traitScores: evaluation.trait_scores,
     recommendations: evaluation.recommendations,
+    candidates: evaluation.aiCandidates,
     userContext,
     language,
     careerEvidence: state.version === ADAPTIVE_VERSION && evaluation.careerEvidence,
@@ -188,12 +189,16 @@ async function enrichForUser(database, state, evaluation, isGuest, waitForSlot =
 
 async function finish(database, state, isGuest, claim) {
   const roles = await loadActiveCareers(database);
-  const evaluation = evaluateAnswers(state.answers, roles, state.language);
+  const evaluation = evaluateAnswers(state.answers, roles, state.language, { includeCandidates: true });
   if (state.version === ADAPTIVE_VERSION) {
     const skills = isGuest ? [] : await listUserSkills(database, state.userId);
     evaluation.careerEvidence = careerEvidence(state.answers, skills, state.language);
     evaluation.recommendations = addCareerEvidence(evaluation.recommendations, evaluation.careerEvidence,
       skills, state.language, roles);
+    if (evaluation.aiCandidates) {
+      evaluation.aiCandidates = addCareerEvidence({ professions: evaluation.aiCandidates }, evaluation.careerEvidence,
+        skills, state.language, roles).professions;
+    }
   }
   const enrichment = await enrichForUser(database, state, evaluation, isGuest, true);
   const recommendations = addEnrichment(evaluation.recommendations, enrichment, state.language);
