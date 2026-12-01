@@ -115,6 +115,14 @@ function CareerRoadmapGenerator() {
                 )
               })}
             </div>
+            {selectedType === 'career-path' && (
+              <Link
+                className="career-roadmap-generator-continue"
+                to="/roadmap/generator/career-path"
+              >
+                Continue to Career Path
+              </Link>
+            )}
           </section>
         </div>
       </main>
