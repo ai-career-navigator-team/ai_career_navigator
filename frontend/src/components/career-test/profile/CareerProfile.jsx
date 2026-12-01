@@ -7,6 +7,7 @@ import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import AssessmentResultsRetake from '../assessment/results/AssessmentResultsRetake'
 
 import CareerProfileSections from './CareerProfileSections'
+import CareerProfileHistory from './CareerProfileHistory'
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
 
@@ -132,7 +133,8 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
       {historyOpen ? (
         <section className="career-profile-history" aria-labelledby="career-profile-history-title">
           <h2 id="career-profile-history-title" ref={historyHeading} tabIndex={-1}>History & Evolution</h2>
-          <p>Assessment History, Compare Results, and Profile Evolution will appear here.</p>
+          <CareerProfileHistory workspaceId={workspaceId} service={service} response={response}
+            signal={received?.signal} />
         </section>
       ) : (
         <>

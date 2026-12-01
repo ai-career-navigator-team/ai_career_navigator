@@ -4,15 +4,53 @@ import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
 
 const server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, ws: false } })
 after(() => server.close())
-const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles }, { assessmentResultsPath }] = await Promise.all([
+const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles, latestProfileEvolutionIds }, { assessmentResultsPath }] = await Promise.all([
   server.ssrLoadModule('/src/services/careerProfile/careerProfilePreviewAdapter.js'),
   server.ssrLoadModule('/src/services/careerProfile/careerProfileService.js'),
   server.ssrLoadModule('/src/services/careerProfile/careerProfileComparison.js'),
   server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js')
 ])
+const { default: CareerProfileHistory } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileHistory.jsx')
+
+function renderCareerProfileHistory(response) {
+  return renderToStaticMarkup(createElement(MemoryRouter, null,
+    createElement(CareerProfileHistory, { workspaceId: 'active', service: {}, response })))
+}
+
+test('profile evolution is limited to the ten most recent assessments', () => {
+  const entries = Array.from({ length: 12 }, (_, index) => ({ sessionId: `assessment-${index + 1}` }))
+  assert.deepEqual(latestProfileEvolutionIds(entries), entries.slice(0, 10).map(({ sessionId }) => sessionId))
+})
+
+test('career profile history retains empty, single-assessment, and ordered multi-assessment states', () => {
+  const empty = renderCareerProfileHistory({ status: 'empty', entries: [], incompatibleCount: 0 })
+  assert.match(empty, /No completed assessments yet\./)
+  assert.match(empty, /Start Assessment/)
+
+  const single = renderCareerProfileHistory({
+    status: 'ready',
+    history: { status: 'ready', entries: [{ sessionId: 'only', completedAt: '2026-01-02T12:00:00Z' }] }
+  })
+  assert.match(single, /Assessment History/)
+  assert.match(single, /Open profile/)
+  assert.match(single, /View results/)
+  assert.match(single, /Complete a second assessment to compare results\./)
+
+  const multiple = renderCareerProfileHistory({
+    status: 'ready',
+    history: { status: 'ready', entries: [
+      { sessionId: 'newest', completedAt: '2026-01-03T12:00:00Z' },
+      { sessionId: 'older', completedAt: '2026-01-02T12:00:00Z' }
+    ] }
+  })
+  assert.ok(multiple.indexOf('Jan 3, 2026') < multiple.indexOf('Jan 2, 2026'))
+  assert.match(multiple, /\/career-test\/profile\?assessment=newest/)
+  assert.match(multiple, /\/career-test\/assessment\/results\/older/)
+})
 
 test('the shared Results boundary projects the five validated sections without exposing underlying assessment records', async () => {
   const { service, workspaceId } = createCareerProfilePreview('complete')

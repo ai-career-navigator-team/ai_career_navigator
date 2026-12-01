@@ -21,6 +21,10 @@ function sharedScale(left, right, resolveScale) {
   return scale
 }
 
+export function latestProfileEvolutionIds(entries) {
+  return entries.slice(0, 10).map(({ sessionId }) => sessionId)
+}
+
 export function compareCareerProfiles(left, right, resolveScale) {
   if (!left || !right || left.status !== 'ready' || right.status !== 'ready') return { status: 'analysis-unavailable' }
   if (left.sessionId === right.sessionId) return { status: 'same-assessment' }
