@@ -5,13 +5,12 @@ import {
 } from 'lucide-react'
 import { EXPLORE_CATEGORY_DISCOVERY } from '../../services/opportunityExploreCriteria'
 import {
-  findOpportunityPlatforms, getPlatformLink, parsePlatformSelections, PLATFORM_REGIONS,
+  findOpportunityPlatforms, getPlatformLink, PLATFORM_REGIONS,
   resolvePlatformRegion
 } from '../../services/opportunityPlatforms'
 
 import '../../styles/opportunity-platforms.css'
 
-const storageKey = 'opportunity-hub.platform-selections'
 const batchSize = 6
 const categoryOptions = Object.entries(EXPLORE_CATEGORY_DISCOVERY)
 const icons = {
@@ -23,14 +22,6 @@ const icons = {
   heart: HeartHandshake,
   research: FlaskConical,
   search: Search
-}
-
-function readSelections() {
-  try {
-    return parsePlatformSelections(window.localStorage.getItem(storageKey))
-  } catch {
-    return []
-  }
 }
 
 function PlatformCard({ platform, selected, onToggle, categoryTerms, query }) {
@@ -68,14 +59,12 @@ function PlatformCard({ platform, selected, onToggle, categoryTerms, query }) {
   )
 }
 
-function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filters }) {
+function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filters, selected, onSelect, onUsePreferences }) {
   const [view, setView] = useState('recommended')
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [region, setRegion] = useState('')
   const [limit, setLimit] = useState(batchSize)
-  const [selected, setSelected] = useState(readSelections)
-  const [storageUnavailable, setStorageUnavailable] = useState(false)
   const recommended = view === 'recommended'
   const location = filters.worldwide ? '' : resolvePlatformRegion(filters.country, filters.location)
   const platforms = findOpportunityPlatforms({
@@ -86,17 +75,8 @@ function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filter
     recommended
   })
 
-  function saveSelections(next) {
-    setSelected(next)
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
-      setStorageUnavailable(true)
-    }
-  }
-
   function toggle(id) {
-    saveSelections(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id])
+    onSelect(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id])
   }
 
   function changeView(next) {
@@ -117,7 +97,8 @@ function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filter
           </div>
           <div className="opportunity-platform-selection">
             <span role="status">{selected.length} selected</span>
-            <button type="button" disabled={!selected.length} onClick={() => saveSelections([])}>Clear selections</button>
+            {onUsePreferences && <button type="button" onClick={onUsePreferences}>Use preferred platforms</button>}
+            <button type="button" disabled={!selected.length} onClick={() => onSelect([])}>Clear selections</button>
           </div>
         </div>
         <div className="opportunity-platform-fields">
@@ -146,7 +127,6 @@ function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filter
           </label>
         </div>
         <p>Official site links open the provider. Keyword search sends your search text and category as web search terms.</p>
-        {storageUnavailable && <p role="status">Selections are available on this page. Browser storage is unavailable.</p>}
       </div>
       {platforms.length ? (
         <>

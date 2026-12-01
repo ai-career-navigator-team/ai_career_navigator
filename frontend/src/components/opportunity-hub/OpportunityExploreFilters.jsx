@@ -20,13 +20,13 @@ function FilterField({ name, label, options, value = '', onChange, disabled = fa
   )
 }
 
-function FilterFields({ categories, categoryId, filters, onCategoryChange, onFilterChange, onApply }) {
+export function ExploreFilterInputs({ categories, categoryId, filters, onCategoryChange, onFilterChange }) {
   function change(event) {
     onFilterChange(event.target.name, event.target.value)
   }
 
   return (
-    <form className="opportunity-explore-filters" onSubmit={onApply}>
+    <>
       <div className="opportunity-explore-filter-grid">
         <label>
           Category
@@ -54,6 +54,14 @@ function FilterFields({ categories, categoryId, filters, onCategoryChange, onFil
           ))}
         </div>
       </details>
+    </>
+  )
+}
+
+function FilterFields({ onApply, ...fields }) {
+  return (
+    <form className="opportunity-explore-filters" onSubmit={onApply}>
+      <ExploreFilterInputs {...fields} />
       <button className="opportunity-explore-apply" type="submit">Apply Filters</button>
     </form>
   )

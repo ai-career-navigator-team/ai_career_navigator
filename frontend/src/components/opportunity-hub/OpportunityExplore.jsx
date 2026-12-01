@@ -12,6 +12,10 @@ import {
 } from '../../services/opportunityExploreCriteria'
 import OpportunityExploreFilters from './OpportunityExploreFilters'
 import OpportunityPlatformDirectory from './OpportunityPlatformDirectory'
+import OpportunitySearchLibrary from './OpportunitySearchLibrary'
+import {
+  addRecentSearch, cleanSearchCriteria, readSearchData, withSearchDefaults, writeSearchData
+} from '../../services/opportunitySearchStorage'
 import OpportunityHubLayout from './OpportunityHubLayout'
 import '../../styles/opportunity-explore.css'
 
@@ -37,9 +41,24 @@ const legacyCategories = [
 ]
 const locationLabels = { country: 'Country', city: 'City', location: 'Location' }
 
-function OpportunityExplore({ params }) {
+function browserStorage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+function criteriaUrl(query, category, filters) {
+  const url = buildExploreCriteriaUrl(query, category, filters)
+  return url.includes('?') ? url : `${url}?defaults=off`
+}
+
+function ExploreSearch({ params, data, available, updateData }) {
   const navigate = useNavigate()
   const { query, categoryId, categoryTerms, filters, error } = parseExploreCriteria(params)
+  const selectedPlatforms = data.platforms ?? data.preferences.platforms
+  const current = error ? null : { query, categoryId, filters, platforms: selectedPlatforms }
   const searchInput = useRef(null)
   const [searchText, setSearchText] = useState(query)
   const [searchError, setSearchError] = useState('')
@@ -78,7 +97,7 @@ function OpportunityExplore({ params }) {
   }
 
   function goTo(nextQuery, nextCategory, nextFilters) {
-    const url = buildExploreCriteriaUrl(nextQuery, nextCategory, nextFilters)
+    const url = criteriaUrl(nextQuery, nextCategory, nextFilters)
     if (url !== window.location.pathname + window.location.search) navigate(url)
   }
 
@@ -93,7 +112,12 @@ function OpportunityExplore({ params }) {
 
     setSearchText(validation.value)
     setSearchError('')
-    goTo(validation.value, draftCategory, draftFilters)
+    const criteria = cleanSearchCriteria({
+      query: validation.value, categoryId: draftCategory, filters: draftFilters, platforms: selectedPlatforms
+    })
+    const next = addRecentSearch(data, criteria, crypto.randomUUID(), Date.now())
+    if (next !== data) updateData(next)
+    goTo(criteria.query, criteria.categoryId, criteria.filters)
   }
 
   function applyFilters(event) {
@@ -119,6 +143,17 @@ function OpportunityExplore({ params }) {
     const next = { ...filters }
     delete next[key]
     goTo(error ? '' : query, key === 'category' ? '' : categoryId, next)
+  }
+
+  function restoreSearch(criteria) {
+    updateData({ ...data, platforms: criteria.platforms })
+    if (criteriaUrl(criteria.query, criteria.categoryId, criteria.filters) === window.location.pathname + window.location.search) {
+      setSearchText(criteria.query)
+      setSearchError('')
+      setDraftCategory(criteria.categoryId)
+      setDraftFilters(criteria.filters)
+    }
+    goTo(criteria.query, criteria.categoryId, criteria.filters)
   }
 
   const searchTerms = categoryId === 'research'
@@ -193,12 +228,21 @@ function OpportunityExplore({ params }) {
           onClear={() => goTo(error ? '' : query, '', {})}
         />
 
+        <OpportunitySearchLibrary
+          data={data}
+          update={updateData}
+          available={available}
+          current={current}
+          categories={[...categories.map(([id, { name }]) => [id, name]), ...legacyCategories]}
+          onRestore={restoreSearch}
+        />
+
         <section aria-labelledby="explore-categories">
           <div className="opportunity-explore-category-heading">
             <h2 id="explore-categories">Browse by Category</h2>
             <Link
               className="opportunity-explore-all-categories"
-              to={buildExploreCriteriaUrl(error ? '' : query, '', filters)}
+              to={criteriaUrl(error ? '' : query, '', filters)}
               aria-current={!categoryId ? 'true' : undefined}
             >
               All Opportunities
@@ -212,7 +256,7 @@ function OpportunityExplore({ params }) {
                 <Link
                   key={id}
                   className="opportunity-hub-category"
-                  to={buildExploreCriteriaUrl(error ? '' : query, id, filters)}
+                  to={criteriaUrl(error ? '' : query, id, filters)}
                   aria-current={id === categoryId ? 'true' : undefined}
                 >
                   <span className="opportunity-hub-category-icon"><Icon size={19} aria-hidden="true" /></span>
@@ -262,6 +306,11 @@ function OpportunityExplore({ params }) {
           categoryTerms={error ? undefined : searchTerms}
           query={error ? '' : query}
           filters={filters}
+          selected={selectedPlatforms}
+          onSelect={platforms => updateData({ ...data, platforms })}
+          onUsePreferences={data.platforms !== null && data.preferences.platforms.length
+            ? () => updateData({ ...data, platforms: null })
+            : undefined}
         />
 
         <div className="opportunity-explore-empty" role="status">
@@ -274,6 +323,30 @@ function OpportunityExplore({ params }) {
       </div>
     </OpportunityHubLayout>
   )
+}
+
+function ExploreWorkspace({ params, userId }) {
+  const [{ data, available }, setWorkspace] = useState(() => readSearchData(browserStorage(), userId))
+  const [initialPreferences] = useState(data.preferences)
+  const effective = withSearchDefaults(params, initialPreferences)
+
+  function updateData(next) {
+    setWorkspace({ data: next, available: writeSearchData(browserStorage(), userId, next) })
+  }
+
+  return (
+    <ExploreSearch
+      key={JSON.stringify([params.toString(), effective.toString()])}
+      params={effective}
+      data={data}
+      available={available}
+      updateData={updateData}
+    />
+  )
+}
+
+function OpportunityExplore({ params, userId }) {
+  return <ExploreWorkspace key={userId || ''} params={params} userId={userId} />
 }
 
 export default OpportunityExplore

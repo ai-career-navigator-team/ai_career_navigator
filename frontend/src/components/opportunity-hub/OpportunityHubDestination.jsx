@@ -46,7 +46,7 @@ function OpportunityHubDestination() {
   const title = destinationTitles.get(destination) ?? 'Section unavailable'
 
   if (destination === 'explore') {
-    return <OpportunityExplore key={searchParams.toString()} params={searchParams} />
+    return <OpportunityExplore params={searchParams} />
   }
 
   return (
