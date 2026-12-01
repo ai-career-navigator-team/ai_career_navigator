@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  buildExploreCriteriaUrl, getExploreFilterKeys, normalizeExploreFilters, parseExploreCriteria,
+  buildExploreCriteriaUrl, EXPLORE_CATEGORY_DISCOVERY, getExploreFilterKeys, normalizeExploreFilters, parseExploreCriteria,
   validateExploreQuery
 } from './opportunityExploreCriteria.js'
 
@@ -51,4 +51,19 @@ test('worldwide supersedes other locations and invalid or duplicate parameters a
   ))
   assert.deepEqual(filters, { city: 'Tokyo', workType: 'Remote' })
   assert.deepEqual(parseExploreCriteria(new URLSearchParams('location=Shanghai')).filters, { location: 'Shanghai' })
+})
+
+test('each discovery category provides valid suggestions and compatible quick filters', () => {
+  assert.deepEqual(Object.keys(EXPLORE_CATEGORY_DISCOVERY).sort(), [...categoryIds].sort())
+  for (const [id, discovery] of Object.entries(EXPLORE_CATEGORY_DISCOVERY)) {
+    assert.ok(discovery.name && discovery.description && discovery.empty)
+    assert.ok(discovery.keywords.length > 0 && discovery.preferences.length > 0)
+    for (const keyword of discovery.keywords) {
+      assert.deepEqual(validateExploreQuery(keyword), { value: keyword, isValid: true, error: null })
+    }
+    for (const [key, value] of discovery.preferences) {
+      const params = new URL(buildExploreCriteriaUrl('', id, { [key]: value }), 'https://example.test').searchParams
+      assert.deepEqual(parseExploreCriteria(params).filters, { [key]: value })
+    }
+  }
 })

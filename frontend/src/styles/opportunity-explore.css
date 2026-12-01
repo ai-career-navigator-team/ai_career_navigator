@@ -367,3 +367,105 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.opportunity-explore-category-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 12px;
+}
+
+.opportunity-explore-category-heading h2 {
+  margin-bottom: 0;
+}
+
+.opportunity-explore-all-categories,
+.opportunity-explore-discovery-actions button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 5px 10px;
+  color: #071b60;
+  background: #fff;
+  border: 1px solid var(--explore-border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.opportunity-explore-all-categories[aria-current],
+.opportunity-explore-discovery-actions button[aria-pressed="true"],
+.opportunity-explore-grid .opportunity-hub-category[aria-current] {
+  color: #071b60;
+  background: #edf4ff;
+  border-color: #0055ff;
+}
+
+.opportunity-explore-all-categories:hover,
+.opportunity-explore-discovery-actions button:hover {
+  border-color: #0055ff;
+}
+
+.opportunity-explore-category-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
+.opportunity-explore-category-description {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.opportunity-explore-discovery {
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--explore-border);
+  border-radius: 14px;
+}
+
+.opportunity-explore-discovery h3 {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.opportunity-explore-discovery-groups {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 14px 20px;
+}
+
+.opportunity-explore-discovery h4 {
+  margin-bottom: 6px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.opportunity-explore-discovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .opportunity-explore-category-heading {
+    gap: 8px;
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .opportunity-explore-discovery-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
