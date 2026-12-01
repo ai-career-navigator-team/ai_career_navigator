@@ -5,10 +5,11 @@ import {
 } from 'lucide-react'
 import { EXPLORE_CATEGORY_DISCOVERY } from '../../services/opportunityExploreCriteria'
 import {
-  findOpportunityPlatforms, getPlatformLink, PLATFORM_REGIONS,
+  findOpportunityPlatforms, PLATFORM_REGIONS,
   resolvePlatformRegion
 } from '../../services/opportunityPlatforms'
 
+import { planPlatformSearch, validateSearchRequest } from '../../services/opportunityExternalSearch'
 import '../../styles/opportunity-platforms.css'
 
 const batchSize = 6
@@ -24,9 +25,10 @@ const icons = {
   search: Search
 }
 
-function PlatformCard({ platform, selected, onToggle, categoryTerms, query }) {
+function PlatformCard({ platform, selected, onToggle, execution }) {
   const Icon = icons[platform.icon]
-  const isSearch = platform.navigation === 'keyword-search'
+  const searchLabel = execution?.method === 'keyword-search' ? 'Keyword search'
+    : execution?.method === 'structured-search' ? 'Platform search' : ''
   const categories = platform.categories.length === categoryOptions.length
     ? 'All opportunity categories'
     : platform.categories.map(id => EXPLORE_CATEGORY_DISCOVERY[id].name).join(' · ')
@@ -46,25 +48,29 @@ function PlatformCard({ platform, selected, onToggle, categoryTerms, query }) {
         <button type="button" aria-pressed={selected} aria-label={`Select ${platform.name}`} onClick={onToggle}>
           {selected ? 'Selected' : 'Select'}
         </button>
-        <a
-          href={getPlatformLink(platform, categoryTerms, query)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${isSearch ? 'Search on' : 'Open official site for'} ${platform.name} (opens in a new tab)`}
-        >
-          {isSearch ? 'Keyword search' : 'Official site'} <ArrowUpRight size={15} aria-hidden="true" />
-        </a>
+        {execution?.destination && (
+          <a
+            href={execution.destination}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${searchLabel ? 'Search on' : 'Open official site for'} ${platform.name} (opens in a new tab)`}
+            aria-description={execution.explanations.join(' ')}
+          >
+            {searchLabel || 'Official site'} <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        )}
       </div>
     </li>
   )
 }
 
-function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filters, selected, onSelect, onUsePreferences }) {
+function OpportunityPlatformDirectory({ categoryId, query, filters, selected, onSelect, onUsePreferences }) {
   const [view, setView] = useState('recommended')
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [region, setRegion] = useState('')
   const [limit, setLimit] = useState(batchSize)
+  const { request } = validateSearchRequest({ categoryId, query, filters, platforms: selected })
   const recommended = view === 'recommended'
   const location = filters.worldwide ? '' : resolvePlatformRegion(filters.country, filters.location)
   const platforms = findOpportunityPlatforms({
@@ -136,8 +142,7 @@ function OpportunityPlatformDirectory({ categoryId, categoryTerms, query, filter
                 key={platform.id}
                 platform={platform}
                 selected={selected.includes(platform.id)}
-                categoryTerms={categoryTerms}
-                query={query}
+                execution={request && planPlatformSearch(request, platform.id)}
                 onToggle={() => toggle(platform.id)}
               />
             ))}

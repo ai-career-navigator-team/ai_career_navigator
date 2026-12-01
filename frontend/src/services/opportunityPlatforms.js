@@ -1,5 +1,4 @@
 import { EXPLORE_CATEGORY_DISCOVERY } from './opportunityExploreCriteria.js'
-import { buildOpportunitySearchUrl } from './opportunitySearchLinks.js'
 
 export const PLATFORM_REGIONS = {
   worldwide: 'International',
@@ -133,12 +132,6 @@ export function findOpportunityPlatforms({ category = '', location = '', region 
     return regionalScore(second, location) - regionalScore(first, location) ||
       Number(first.navigation === 'keyword-search') - Number(second.navigation === 'keyword-search')
   })
-}
-
-export function getPlatformLink(platform, categoryTerms, query) {
-  return platform.navigation === 'keyword-search'
-    ? buildOpportunitySearchUrl(categoryTerms || 'opportunities', query)
-    : platform.website
 }
 
 export function parsePlatformSelections(raw) {

@@ -56,7 +56,7 @@ function criteriaUrl(query, category, filters) {
 
 function ExploreSearch({ params, data, available, updateData, pendingFocusRef }) {
   const navigate = useNavigate()
-  const { query, categoryId, categoryTerms, filters, error } = parseExploreCriteria(params)
+  const { query, categoryId, filters, error } = parseExploreCriteria(params)
   const selectedPlatforms = data.platforms ?? data.preferences.platforms
   const current = error ? null : { query, categoryId, filters, platforms: selectedPlatforms }
   const searchInput = useRef(null)
@@ -169,10 +169,6 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
     }
     goTo(criteria.query, criteria.categoryId, criteria.filters, '#explore-search')
   }
-
-  const searchTerms = categoryId === 'research'
-    ? 'research opportunities and fellowships'
-    : categoryTerms ?? 'opportunities'
 
   return (
     <OpportunityHubLayout title={title}>
@@ -320,7 +316,6 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
 
         <OpportunityPlatformDirectory
           categoryId={categoryId}
-          categoryTerms={error ? undefined : searchTerms}
           query={error ? '' : query}
           filters={filters}
           selected={selectedPlatforms}
