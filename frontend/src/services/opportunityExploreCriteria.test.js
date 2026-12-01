@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildExploreCriteriaUrl, EXPLORE_CATEGORY_DISCOVERY, getExploreFilterKeys, normalizeExploreFilters, parseExploreCriteria,
-  validateExploreQuery
+  updateExploreFilter, validateExploreQuery
 } from './opportunityExploreCriteria.js'
 
 const categoryIds = [
@@ -66,4 +66,11 @@ test('each discovery category provides valid suggestions and compatible quick fi
       assert.deepEqual(parseExploreCriteria(params).filters, { [key]: value })
     }
   }
+})
+
+test('changing location controls removes incompatible location values without mutating the draft', () => {
+  const draft = { country: 'China', city: 'Shanghai', location: 'legacy value', workType: 'Remote' }
+  assert.deepEqual(updateExploreFilter(draft, 'worldwide', 'true'), { worldwide: 'true', workType: 'Remote' })
+  assert.deepEqual(updateExploreFilter(draft, 'city', 'Beijing'), { country: 'China', city: 'Beijing', workType: 'Remote' })
+  assert.equal(draft.city, 'Shanghai')
 })

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, Award, BookOpen, BriefcaseBusiness,
@@ -8,7 +8,7 @@ import {
 import magnifier from '../../assets/opportunity-hub/opportunity-magnifier.png'
 import {
   buildExploreCriteriaUrl, EXPLORE_CATEGORY_DISCOVERY, EXPLORE_FILTERS,
-  normalizeExploreFilters, parseExploreCriteria, validateExploreQuery
+  normalizeExploreFilters, parseExploreCriteria, updateExploreFilter, validateExploreQuery
 } from '../../services/opportunityExploreCriteria'
 import OpportunityExploreFilters from './OpportunityExploreFilters'
 import OpportunityPlatformDirectory from './OpportunityPlatformDirectory'
@@ -54,7 +54,7 @@ function criteriaUrl(query, category, filters) {
   return url.includes('?') ? url : `${url}?defaults=off`
 }
 
-function ExploreSearch({ params, data, available, updateData }) {
+function ExploreSearch({ params, data, available, updateData, pendingFocusRef }) {
   const navigate = useNavigate()
   const { query, categoryId, categoryTerms, filters, error } = parseExploreCriteria(params)
   const selectedPlatforms = data.platforms ?? data.preferences.platforms
@@ -64,6 +64,14 @@ function ExploreSearch({ params, data, available, updateData }) {
   const [searchError, setSearchError] = useState('')
   const [draftCategory, setDraftCategory] = useState(categoryId)
   const [draftFilters, setDraftFilters] = useState(filters)
+  useLayoutEffect(() => {
+    const focus = pendingFocusRef.current
+    if (focus?.url === window.location.pathname + window.location.search) {
+      pendingFocusRef.current = null
+      document.querySelector(focus.selector)?.focus()
+    }
+  }, [pendingFocusRef])
+
   const discovery = EXPLORE_CATEGORY_DISCOVERY[categoryId]
   const categoryOptions = [
     ...categories.map(([id, { name }]) => [id, name]),
@@ -84,21 +92,24 @@ function ExploreSearch({ params, data, available, updateData }) {
   }
 
   function updateFilter(key, value) {
-    setDraftFilters(current => {
-      const next = { ...current, [key]: value }
-      if (key === 'worldwide' && value) {
-        delete next.country
-        delete next.city
-        delete next.location
-      }
-      if (key === 'country' || key === 'city') delete next.location
-      return next
-    })
+    setDraftFilters(current => updateExploreFilter(current, key, value))
   }
 
-  function goTo(nextQuery, nextCategory, nextFilters) {
+  function rememberLinkFocus(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.currentTarget
+    pendingFocusRef.current = {
+      url: link.pathname + link.search,
+      selector: '.opportunity-explore [aria-current="true"]'
+    }
+  }
+
+  function goTo(nextQuery, nextCategory, nextFilters, selector) {
     const url = criteriaUrl(nextQuery, nextCategory, nextFilters)
-    if (url !== window.location.pathname + window.location.search) navigate(url)
+    if (url !== window.location.pathname + window.location.search) {
+      pendingFocusRef.current = selector ? { url, selector } : null
+      navigate(url)
+    }
   }
 
   function submitSearch(event) {
@@ -117,12 +128,15 @@ function ExploreSearch({ params, data, available, updateData }) {
     })
     const next = addRecentSearch(data, criteria, crypto.randomUUID(), Date.now())
     if (next !== data) updateData(next)
-    goTo(criteria.query, criteria.categoryId, criteria.filters)
+    goTo(criteria.query, criteria.categoryId, criteria.filters, '#explore-search')
   }
 
   function applyFilters(event) {
     event.preventDefault()
-    goTo(error ? '' : query, draftCategory, draftFilters)
+    const selector = event.currentTarget.closest('dialog')
+      ? '.opportunity-explore-open-filters'
+      : '.opportunity-explore-desktop-filters .opportunity-explore-apply'
+    goTo(error ? '' : query, draftCategory, draftFilters, selector)
     return true
   }
 
@@ -132,11 +146,11 @@ function ExploreSearch({ params, data, available, updateData }) {
     searchInput.current.focus()
   }
 
-  function togglePreference(key, value) {
+  function togglePreference(key, value, index) {
     goTo(error ? '' : query, categoryId, {
       ...filters,
       [key]: filters[key] === value ? '' : value
-    })
+    }, `[data-quick-filter="${index}"]`)
   }
 
   function removeFilter(key) {
@@ -153,7 +167,7 @@ function ExploreSearch({ params, data, available, updateData }) {
       setDraftCategory(criteria.categoryId)
       setDraftFilters(criteria.filters)
     }
-    goTo(criteria.query, criteria.categoryId, criteria.filters)
+    goTo(criteria.query, criteria.categoryId, criteria.filters, '#explore-search')
   }
 
   const searchTerms = categoryId === 'research'
@@ -243,6 +257,7 @@ function ExploreSearch({ params, data, available, updateData }) {
             <Link
               className="opportunity-explore-all-categories"
               to={criteriaUrl(error ? '' : query, '', filters)}
+              onClick={rememberLinkFocus}
               aria-current={!categoryId ? 'true' : undefined}
             >
               All Opportunities
@@ -257,6 +272,7 @@ function ExploreSearch({ params, data, available, updateData }) {
                   key={id}
                   className="opportunity-hub-category"
                   to={criteriaUrl(error ? '' : query, id, filters)}
+                  onClick={rememberLinkFocus}
                   aria-current={id === categoryId ? 'true' : undefined}
                 >
                   <span className="opportunity-hub-category-icon"><Icon size={19} aria-hidden="true" /></span>
@@ -284,12 +300,13 @@ function ExploreSearch({ params, data, available, updateData }) {
                 <div>
                   <h4>Quick filters</h4>
                   <div className="opportunity-explore-discovery-actions">
-                    {discovery.preferences.map(([key, value]) => (
+                    {discovery.preferences.map(([key, value], index) => (
                       <button
                         key={value}
                         type="button"
                         aria-pressed={filters[key] === value}
-                        onClick={() => togglePreference(key, value)}
+                        data-quick-filter={index}
+                        onClick={() => togglePreference(key, value, index)}
                       >
                         {value}
                       </button>
@@ -328,6 +345,7 @@ function ExploreSearch({ params, data, available, updateData }) {
 function ExploreWorkspace({ params, userId }) {
   const [{ data, available }, setWorkspace] = useState(() => readSearchData(browserStorage(), userId))
   const [initialPreferences] = useState(data.preferences)
+  const pendingFocusRef = useRef(null)
   const effective = withSearchDefaults(params, initialPreferences)
 
   function updateData(next) {
@@ -341,6 +359,7 @@ function ExploreWorkspace({ params, userId }) {
       data={data}
       available={available}
       updateData={updateData}
+      pendingFocusRef={pendingFocusRef}
     />
   )
 }

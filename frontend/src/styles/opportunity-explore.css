@@ -1,5 +1,6 @@
 .opportunity-explore {
   --explore-border: #b6c3d6;
+  --explore-control-border: #64748b;
 }
 
 .opportunity-explore > .opportunity-hub-destination-back {
@@ -446,4 +447,17 @@
   .opportunity-explore-discovery-groups {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.opportunity-explore :is(input, select, textarea, button, summary, .opportunity-platform-card-actions a, .opportunity-explore-all-categories) {
+  scroll-margin-block: 12px;
+}
+
+.opportunity-explore .opportunity-hub-search,
+.opportunity-explore :is(input:not([type="checkbox"]), select, textarea) {
+  border-color: var(--explore-control-border);
+}
+
+.opportunity-explore .opportunity-hub-search input {
+  border: 0;
 }

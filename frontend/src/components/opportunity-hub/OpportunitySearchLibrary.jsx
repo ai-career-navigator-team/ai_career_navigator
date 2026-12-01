@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  EXPLORE_CATEGORY_DISCOVERY, EXPLORE_FILTERS, normalizeExploreFilters
+  EXPLORE_CATEGORY_DISCOVERY, EXPLORE_FILTERS, normalizeExploreFilters, updateExploreFilter
 } from '../../services/opportunityExploreCriteria'
 import { OPPORTUNITY_PLATFORMS } from '../../services/opportunityPlatforms'
 import {
@@ -55,14 +55,7 @@ function SavedEditor({ entry, categories, onClose, onSave }) {
   const [error, setError] = useState('')
 
   function changeFilter(key, value) {
-    const filters = { ...draft.filters, [key]: value }
-    if (key === 'country' || key === 'city') delete filters.location
-    if (key === 'worldwide' && value) {
-      delete filters.country
-      delete filters.city
-      delete filters.location
-    }
-    setDraft({ ...draft, filters })
+    setDraft({ ...draft, filters: updateExploreFilter(draft.filters, key, value) })
   }
 
   function submit(event) {

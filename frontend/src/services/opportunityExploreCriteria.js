@@ -60,6 +60,16 @@ export function getExploreFilterKeys(categoryId) {
     : Object.keys(EXPLORE_FILTERS)
 }
 
+export function updateExploreFilter(filters, key, value) {
+  const next = { ...filters, [key]: value }
+  if (key === 'country' || key === 'city' || (key === 'worldwide' && value)) delete next.location
+  if (key === 'worldwide' && value) {
+    delete next.country
+    delete next.city
+  }
+  return next
+}
+
 export function normalizeExploreFilters(categoryId, filters) {
   const normalized = {}
   if (filters.worldwide === 'true') {

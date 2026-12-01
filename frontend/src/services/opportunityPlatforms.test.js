@@ -11,7 +11,10 @@ test('every opportunity category has a dedicated official destination and valid 
   for (const platform of OPPORTUNITY_PLATFORMS) {
     assert.ok(!ids.has(platform.id))
     ids.add(platform.id)
-    assert.equal(new URL(platform.website).protocol, 'https:')
+    const url = new URL(platform.website)
+    assert.equal(url.protocol, 'https:')
+    assert.equal(url.username + url.password, '')
+    assert.ok(!url.searchParams.has('q'))
     assert.ok(platform.icon && platform.languages.length && platform.capabilities.length)
     assert.ok(platform.regions.every(id => Object.hasOwn(PLATFORM_REGIONS, id)))
     assert.ok(platform.categories.every(id => Object.hasOwn(EXPLORE_CATEGORY_DISCOVERY, id)))
@@ -47,7 +50,9 @@ test('directory filters intersect name, category and region', () => {
 test('only keyword-search links forward text and stored selections are validated', () => {
   const google = OPPORTUNITY_PLATFORMS.find(({ id }) => id === 'google')
   const linkedin = OPPORTUNITY_PLATFORMS.find(({ id }) => id === 'linkedin')
-  assert.equal(new URL(getPlatformLink(google, 'jobs', 'R&D engineer')).searchParams.get('q'), 'jobs R&D engineer')
+  const searchUrl = new URL(getPlatformLink(google, 'jobs', 'R&D engineer &source=untrusted'))
+  assert.equal(searchUrl.origin, google.website.slice(0, -1))
+  assert.deepEqual([...searchUrl.searchParams], [['q', 'jobs R&D engineer &source=untrusted']])
   assert.equal(getPlatformLink(linkedin, 'jobs', 'R&D engineer'), linkedin.website)
   assert.deepEqual(parsePlatformSelections('["linkedin",null,"unknown","google","linkedin"]'), ['linkedin', 'google'])
   assert.deepEqual(parsePlatformSelections('malformed'), [])
