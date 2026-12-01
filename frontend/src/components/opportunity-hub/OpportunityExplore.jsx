@@ -1,0 +1,371 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowLeft, ArrowRight, Award, BookOpen, BriefcaseBusiness,
+  CalendarDays, Code, FlaskConical, GraduationCap, HeartHandshake,
+  Plane, Search, SearchX, Snowflake, Sun, Trophy, X
+} from 'lucide-react'
+import magnifier from '../../assets/opportunity-hub/opportunity-magnifier.png'
+import {
+  buildExploreCriteriaUrl, EXPLORE_CATEGORY_DISCOVERY, EXPLORE_FILTERS,
+  normalizeExploreFilters, parseExploreCriteria, updateExploreFilter, validateExploreQuery
+} from '../../services/opportunityExploreCriteria'
+import OpportunityExploreFilters from './OpportunityExploreFilters'
+import OpportunityPlatformDirectory from './OpportunityPlatformDirectory'
+import OpportunitySearchLibrary from './OpportunitySearchLibrary'
+import {
+  addRecentSearch, cleanSearchCriteria, readSearchData, withSearchDefaults, writeSearchData
+} from '../../services/opportunitySearchStorage'
+import OpportunityHubLayout from './OpportunityHubLayout'
+import '../../styles/opportunity-explore.css'
+
+const title = 'Explore Opportunities'
+const categoryIcons = {
+  jobs: BriefcaseBusiness,
+  internships: GraduationCap,
+  scholarships: Award,
+  'academic-programs': BookOpen,
+  'summer-schools': Sun,
+  'winter-schools': Snowflake,
+  volunteering: HeartHandshake,
+  'events-conferences': CalendarDays,
+  competitions: Trophy,
+  research: FlaskConical,
+  'exchange-programs': Plane,
+  hackathons: Code
+}
+const categories = Object.entries(EXPLORE_CATEGORY_DISCOVERY)
+const legacyCategories = [
+  ['summer-winter-schools', 'Summer & Winter Schools'],
+  ['competitions-hackathons', 'Competitions & Hackathons']
+]
+const locationLabels = { country: 'Country', city: 'City', location: 'Location' }
+
+function browserStorage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+function criteriaUrl(query, category, filters) {
+  const url = buildExploreCriteriaUrl(query, category, filters)
+  return url.includes('?') ? url : `${url}?defaults=off`
+}
+
+function ExploreSearch({ params, data, available, updateData, pendingFocusRef }) {
+  const navigate = useNavigate()
+  const { query, categoryId, categoryTerms, filters, error } = parseExploreCriteria(params)
+  const selectedPlatforms = data.platforms ?? data.preferences.platforms
+  const current = error ? null : { query, categoryId, filters, platforms: selectedPlatforms }
+  const searchInput = useRef(null)
+  const [searchText, setSearchText] = useState(query)
+  const [searchError, setSearchError] = useState('')
+  const [draftCategory, setDraftCategory] = useState(categoryId)
+  const [draftFilters, setDraftFilters] = useState(filters)
+  useLayoutEffect(() => {
+    const focus = pendingFocusRef.current
+    if (focus?.url === window.location.pathname + window.location.search) {
+      pendingFocusRef.current = null
+      document.querySelector(focus.selector)?.focus()
+    }
+  }, [pendingFocusRef])
+
+  const discovery = EXPLORE_CATEGORY_DISCOVERY[categoryId]
+  const categoryOptions = [
+    ...categories.map(([id, { name }]) => [id, name]),
+    ...legacyCategories.filter(([id]) => id === categoryId)
+  ]
+  const chips = Object.entries(filters).map(([key, value]) => [
+    key,
+    key === 'worldwide' ? 'Worldwide' : `${locationLabels[key] ?? EXPLORE_FILTERS[key].label}: ${value}`
+  ])
+
+  if (categoryId) {
+    chips.unshift(['category', categoryOptions.find(([id]) => id === categoryId)[1]])
+  }
+
+  function updateCategory(nextCategory) {
+    setDraftCategory(nextCategory)
+    setDraftFilters(current => normalizeExploreFilters(nextCategory, current))
+  }
+
+  function updateFilter(key, value) {
+    setDraftFilters(current => updateExploreFilter(current, key, value))
+  }
+
+  function rememberLinkFocus(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.currentTarget
+    pendingFocusRef.current = {
+      url: link.pathname + link.search,
+      selector: '.opportunity-explore [aria-current="true"]'
+    }
+  }
+
+  function goTo(nextQuery, nextCategory, nextFilters, selector) {
+    const url = criteriaUrl(nextQuery, nextCategory, nextFilters)
+    if (url !== window.location.pathname + window.location.search) {
+      pendingFocusRef.current = selector ? { url, selector } : null
+      navigate(url)
+    }
+  }
+
+  function submitSearch(event) {
+    event.preventDefault()
+    const validation = validateExploreQuery(searchText)
+
+    if (!validation.isValid) {
+      setSearchError(validation.error)
+      return
+    }
+
+    setSearchText(validation.value)
+    setSearchError('')
+    const criteria = cleanSearchCriteria({
+      query: validation.value, categoryId: draftCategory, filters: draftFilters, platforms: selectedPlatforms
+    })
+    const next = addRecentSearch(data, criteria, crypto.randomUUID(), Date.now())
+    if (next !== data) updateData(next)
+    goTo(criteria.query, criteria.categoryId, criteria.filters, '#explore-search')
+  }
+
+  function applyFilters(event) {
+    event.preventDefault()
+    const selector = event.currentTarget.closest('dialog')
+      ? '.opportunity-explore-open-filters'
+      : '.opportunity-explore-desktop-filters .opportunity-explore-apply'
+    goTo(error ? '' : query, draftCategory, draftFilters, selector)
+    return true
+  }
+
+  function suggestKeyword(keyword) {
+    setSearchText(keyword)
+    setSearchError('')
+    searchInput.current.focus()
+  }
+
+  function togglePreference(key, value, index) {
+    goTo(error ? '' : query, categoryId, {
+      ...filters,
+      [key]: filters[key] === value ? '' : value
+    }, `[data-quick-filter="${index}"]`)
+  }
+
+  function removeFilter(key) {
+    const next = { ...filters }
+    delete next[key]
+    goTo(error ? '' : query, key === 'category' ? '' : categoryId, next)
+  }
+
+  function restoreSearch(criteria) {
+    updateData({ ...data, platforms: criteria.platforms })
+    if (criteriaUrl(criteria.query, criteria.categoryId, criteria.filters) === window.location.pathname + window.location.search) {
+      setSearchText(criteria.query)
+      setSearchError('')
+      setDraftCategory(criteria.categoryId)
+      setDraftFilters(criteria.filters)
+    }
+    goTo(criteria.query, criteria.categoryId, criteria.filters, '#explore-search')
+  }
+
+  const searchTerms = categoryId === 'research'
+    ? 'research opportunities and fellowships'
+    : categoryTerms ?? 'opportunities'
+
+  return (
+    <OpportunityHubLayout title={title}>
+      <div className="opportunity-hub opportunity-explore">
+        <Link className="opportunity-hub-destination-back" to="/job-finder">
+          <ArrowLeft size={17} aria-hidden="true" />
+          Back to Job and Internship Hub
+        </Link>
+
+        <section className="opportunity-hub-hero opportunity-explore-hero" aria-labelledby="explore-title">
+          <div className="opportunity-hub-hero-copy">
+            <h1 id="explore-title">{title}</h1>
+            <p className="opportunity-hub-intro">Discover opportunities that match your ambitions.</p>
+            <form className="opportunity-hub-search" onSubmit={submitSearch}>
+              <Search size={21} aria-hidden="true" />
+              <label className="opportunity-hub-visually-hidden" htmlFor="explore-search">
+                Search opportunities
+              </label>
+              <input
+                id="explore-search"
+                ref={searchInput}
+                type="text"
+                name="q"
+                value={searchText}
+                placeholder="Titles, skills, or keywords"
+                aria-invalid={Boolean(searchError)}
+                aria-describedby={searchError ? 'explore-search-error' : undefined}
+                onChange={event => {
+                  setSearchText(event.target.value)
+                  setSearchError('')
+                }}
+              />
+              {searchText && (
+                <button
+                  className="opportunity-explore-clear-search"
+                  type="button"
+                  aria-label="Clear search input"
+                  onClick={event => {
+                    setSearchText('')
+                    setSearchError('')
+                    event.currentTarget.form.elements.q.focus()
+                  }}
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
+              )}
+              <button type="submit">Search <ArrowRight size={17} aria-hidden="true" /></button>
+            </form>
+            {(searchError || error) && (
+              <p id="explore-search-error" className="opportunity-hub-search-error" role="alert">
+                {searchError || error}
+              </p>
+            )}
+          </div>
+          <img className="opportunity-hub-magnifier" src={magnifier} alt="" />
+        </section>
+
+        <OpportunityExploreFilters
+          categories={categoryOptions}
+          categoryId={draftCategory}
+          filters={draftFilters}
+          chips={chips}
+          onCategoryChange={updateCategory}
+          onFilterChange={updateFilter}
+          onApply={applyFilters}
+          onRemove={removeFilter}
+          onClear={() => goTo(error ? '' : query, '', {})}
+        />
+
+        <OpportunitySearchLibrary
+          data={data}
+          update={updateData}
+          available={available}
+          current={current}
+          categories={[...categories.map(([id, { name }]) => [id, name]), ...legacyCategories]}
+          onRestore={restoreSearch}
+        />
+
+        <section aria-labelledby="explore-categories">
+          <div className="opportunity-explore-category-heading">
+            <h2 id="explore-categories">Browse by Category</h2>
+            <Link
+              className="opportunity-explore-all-categories"
+              to={criteriaUrl(error ? '' : query, '', filters)}
+              onClick={rememberLinkFocus}
+              aria-current={!categoryId ? 'true' : undefined}
+            >
+              All Opportunities
+            </Link>
+          </div>
+          <div className="opportunity-hub-category-grid opportunity-explore-grid">
+            {categories.map(([id, { name, description }]) => {
+              const Icon = categoryIcons[id]
+
+              return (
+                <Link
+                  key={id}
+                  className="opportunity-hub-category"
+                  to={criteriaUrl(error ? '' : query, id, filters)}
+                  onClick={rememberLinkFocus}
+                  aria-current={id === categoryId ? 'true' : undefined}
+                >
+                  <span className="opportunity-hub-category-icon"><Icon size={19} aria-hidden="true" /></span>
+                  <span className="opportunity-explore-category-copy">
+                    <span>{name}</span>
+                    <span className="opportunity-explore-category-description">{description}</span>
+                  </span>
+                  <ArrowRight className="opportunity-hub-category-arrow" size={16} aria-hidden="true" />
+                </Link>
+              )
+            })}
+          </div>
+          {discovery && (
+            <section className="opportunity-explore-discovery" aria-labelledby="explore-discovery-title">
+              <h3 id="explore-discovery-title">Explore {discovery.name}</h3>
+              <div className="opportunity-explore-discovery-groups">
+                <div>
+                  <h4>Suggested keywords</h4>
+                  <div className="opportunity-explore-discovery-actions">
+                    {discovery.keywords.map(keyword => (
+                      <button key={keyword} type="button" onClick={() => suggestKeyword(keyword)}>{keyword}</button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <h4>Quick filters</h4>
+                  <div className="opportunity-explore-discovery-actions">
+                    {discovery.preferences.map(([key, value], index) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={filters[key] === value}
+                        data-quick-filter={index}
+                        onClick={() => togglePreference(key, value, index)}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+        </section>
+
+        <OpportunityPlatformDirectory
+          categoryId={categoryId}
+          categoryTerms={error ? undefined : searchTerms}
+          query={error ? '' : query}
+          filters={filters}
+          selected={selectedPlatforms}
+          onSelect={platforms => updateData({ ...data, platforms })}
+          onUsePreferences={data.platforms !== null && data.preferences.platforms.length
+            ? () => updateData({ ...data, platforms: null })
+            : undefined}
+        />
+
+        <div className="opportunity-explore-empty" role="status">
+          <span className="opportunity-hub-category-icon"><SearchX size={20} aria-hidden="true" /></span>
+          <div>
+            <h2>{discovery ? `No listings here yet · ${discovery.name}` : 'No listings here yet'}</h2>
+            <p>{discovery?.empty ?? 'Open a search platform above to look for current opportunities.'}</p>
+          </div>
+        </div>
+      </div>
+    </OpportunityHubLayout>
+  )
+}
+
+function ExploreWorkspace({ params, userId }) {
+  const [{ data, available }, setWorkspace] = useState(() => readSearchData(browserStorage(), userId))
+  const [initialPreferences] = useState(data.preferences)
+  const pendingFocusRef = useRef(null)
+  const effective = withSearchDefaults(params, initialPreferences)
+
+  function updateData(next) {
+    setWorkspace({ data: next, available: writeSearchData(browserStorage(), userId, next) })
+  }
+
+  return (
+    <ExploreSearch
+      key={JSON.stringify([params.toString(), effective.toString()])}
+      params={effective}
+      data={data}
+      available={available}
+      updateData={updateData}
+      pendingFocusRef={pendingFocusRef}
+    />
+  )
+}
+
+function OpportunityExplore({ params, userId }) {
+  return <ExploreWorkspace key={userId || ''} params={params} userId={userId} />
+}
+
+export default OpportunityExplore

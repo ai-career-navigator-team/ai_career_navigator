@@ -69,7 +69,7 @@ const mainMenu = [
     icon: BookOpen
   },
   {
-    label: 'Job and Internship Finder',
+    label: 'Job and Internship Hub',
     path: '/job-finder',
     icon: BriefcaseBusiness
   },

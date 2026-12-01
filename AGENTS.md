@@ -33,3 +33,11 @@
 - Push to GitHub only after my personal testing and with my explicit authorization for each push.
 - Never automatically merge, rebase, force-push, switch branches, or perform destructive Git operations.
 - Follow all frontend-only restrictions above. Never modify backend files, the `main` branch, or my partner's branch.
+
+## Automatic Local Commits
+
+- Starting with STEP 02.01, automatically create a local commit after successfully completing each development step. No additional authorization is required for the local commit.
+- Before each commit, verify the intended feature branch, run the production build, targeted lint, and relevant tests, and run `git diff --check`. Check the staged diff for whitespace errors as well.
+- Review the staged changes for scope and sensitive content. Include only files relevant to the step and use a descriptive Conventional Commit message.
+- Fix verification failures before committing. Report any unresolved blockers and report the commit hash and verification results after a successful commit.
+- Keep commits local. Do not automatically push, merge, or force-push. The existing approval workflow still applies before advancing to the next development step.

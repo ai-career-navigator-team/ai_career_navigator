@@ -1,0 +1,167 @@
+.opportunity-platform-controls,
+.opportunity-platform-card,
+.opportunity-platform-empty {
+  padding: 14px;
+  color: #071b60;
+  background: #fff;
+  border: 1px solid var(--explore-border);
+  border-radius: 14px;
+}
+
+.opportunity-platform-toolbar,
+.opportunity-platform-views,
+.opportunity-platform-selection,
+.opportunity-platform-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.opportunity-platform-toolbar,
+.opportunity-platform-card-actions {
+  justify-content: space-between;
+}
+
+.opportunity-platform-directory :is(button, .opportunity-platform-card-actions a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 5px 9px;
+  color: #071b60;
+  background: #fff;
+  border: 1px solid var(--explore-border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.opportunity-platform-directory button[aria-pressed="true"] {
+  background: #edf4ff;
+  border-color: #0055ff;
+}
+
+.opportunity-platform-directory :is(button:not(:disabled), .opportunity-platform-card-actions a):hover {
+  border-color: #0055ff;
+}
+
+.opportunity-platform-directory button:disabled {
+  color: #334155;
+  background: #f8fafc;
+  cursor: default;
+}
+
+.opportunity-platform-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.opportunity-platform-fields label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.opportunity-platform-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 9px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid var(--explore-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.opportunity-platform-fields input:focus-visible {
+  outline: 2px solid #0055ff;
+  outline-offset: 3px;
+}
+
+.opportunity-platform-controls p,
+.opportunity-platform-selection span,
+.opportunity-platform-card p,
+.opportunity-platform-empty {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.opportunity-platform-controls p,
+.opportunity-platform-more,
+.opportunity-platform-empty {
+  margin-top: 10px;
+}
+
+.opportunity-platform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opportunity-platform-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.opportunity-platform-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.opportunity-platform-card h3 {
+  font-size: 15px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.opportunity-platform-card .opportunity-platform-categories {
+  color: #071b60;
+  font-weight: 700;
+}
+
+.opportunity-platform-card .opportunity-platform-market {
+  font-size: 12px;
+}
+
+.opportunity-platform-card-actions {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.opportunity-platform-card-actions a {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .opportunity-platform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-platform-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-platform-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .opportunity-platform-fields label:first-child {
+    grid-column: 1 / -1;
+  }
+}

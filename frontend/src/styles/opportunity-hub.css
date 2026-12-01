@@ -858,3 +858,8 @@
     transform: none;
   }
 }
+
+/* Keep the approved Hub surfaces and native controls in the same color scheme. */
+.opportunity-hub-main {
+  color-scheme: light;
+}
