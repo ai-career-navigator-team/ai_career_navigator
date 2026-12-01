@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Award, BookOpen, BriefcaseBusiness,
-  CalendarDays, Code, FlaskConical, Globe, GraduationCap, HeartHandshake,
+  ArrowLeft, ArrowRight, Award, BookOpen, BriefcaseBusiness,
+  CalendarDays, Code, FlaskConical, GraduationCap, HeartHandshake,
   Plane, Search, SearchX, Snowflake, Sun, Trophy, X
 } from 'lucide-react'
 import magnifier from '../../assets/opportunity-hub/opportunity-magnifier.png'
@@ -11,7 +11,7 @@ import {
   normalizeExploreFilters, parseExploreCriteria, validateExploreQuery
 } from '../../services/opportunityExploreCriteria'
 import OpportunityExploreFilters from './OpportunityExploreFilters'
-import { buildOpportunitySearchUrl } from '../../services/opportunitySearchLinks'
+import OpportunityPlatformDirectory from './OpportunityPlatformDirectory'
 import OpportunityHubLayout from './OpportunityHubLayout'
 import '../../styles/opportunity-explore.css'
 
@@ -124,16 +124,6 @@ function OpportunityExplore({ params }) {
   const searchTerms = categoryId === 'research'
     ? 'research opportunities and fellowships'
     : categoryTerms ?? 'opportunities'
-  const platformLinks = [
-    ['Google Search', 'Search the web using your keywords and category.',
-      error ? buildOpportunitySearchUrl('opportunities') : buildOpportunitySearchUrl(
-        searchTerms, query
-      ), Search],
-    ['LinkedIn Jobs', 'Browse job and internship listings on LinkedIn.',
-      'https://www.linkedin.com/jobs/', BriefcaseBusiness],
-    ['Indeed', 'Browse job and internship listings on Indeed.',
-      'https://www.indeed.com/', Globe]
-  ]
 
   return (
     <OpportunityHubLayout title={title}>
@@ -267,18 +257,12 @@ function OpportunityExplore({ params }) {
           )}
         </section>
 
-        <section aria-labelledby="explore-platforms">
-          <h2 id="explore-platforms">Search Platforms</h2>
-          <div className="opportunity-explore-platforms">
-            {platformLinks.map(([name, description, href, Icon]) => (
-              <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${name} (opens in a new tab)`}>
-                <span className="opportunity-hub-category-icon"><Icon size={19} aria-hidden="true" /></span>
-                <div><h3>{name}</h3><p>{description}</p></div>
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        </section>
+        <OpportunityPlatformDirectory
+          categoryId={categoryId}
+          categoryTerms={error ? undefined : searchTerms}
+          query={error ? '' : query}
+          filters={filters}
+        />
 
         <div className="opportunity-explore-empty" role="status">
           <span className="opportunity-hub-category-icon"><SearchX size={20} aria-hidden="true" /></span>
