@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity,
@@ -43,6 +43,7 @@ import {
   getMatchLevel
 } from './careerMatchUtils'
 import { savedCareerRepository } from './savedCareerRepository'
+import MatchHistoryPanel from './MatchHistoryPanel'
 import './my-matches.css'
 
 const CAREER_ICONS = {
@@ -175,6 +176,8 @@ function CareerCard({
 function MyMatchesPage() {
   const { profile } = useUser()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState('current')
+  const tabRefs = useRef([])
   const [loadState, setLoadState] = useState('loading')
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loadError, setLoadError] = useState('')
@@ -259,6 +262,27 @@ function MyMatchesPage() {
 
   function closeSidebar() {
     setSidebarOpen(false)
+  }
+
+  function handleTabKeyDown(event, currentIndex) {
+    let nextIndex
+    const tabCount = 2
+
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % tabCount
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + tabCount) % tabCount
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = tabCount - 1
+    } else {
+      return
+    }
+
+    event.preventDefault()
+    setActiveTab(nextIndex === 0 ? 'current' : 'history')
+    tabRefs.current[nextIndex]?.focus()
   }
 
   function updateFilter(key, value) {
@@ -382,248 +406,304 @@ function MyMatchesPage() {
             </ol>
           </nav>
 
-          <section className="my-matches-intro" aria-labelledby="my-matches-title">
-            <div>
-              <p className="my-matches-eyebrow">CAREER DISCOVERY</p>
-              <h1 id="my-matches-title">My Matches</h1>
-              <p className="my-matches-intro__description">
-                Discover careers that align with your personality, skills,
-                interests and ambitions.
-              </p>
-            </div>
-
+          <div
+            className="my-matches-tabs"
+            role="tablist"
+            aria-label="My Matches views"
+            aria-orientation="horizontal"
+          >
             <button
+              ref={element => { tabRefs.current[0] = element }}
+              id="my-matches-tab-current"
+              className="my-matches-tab"
               type="button"
-              className="my-matches-recalculate"
-              onClick={handleRecalculate}
-              disabled={isRecalculating}
+              role="tab"
+              aria-selected={activeTab === 'current'}
+              aria-controls="my-matches-panel-current"
+              tabIndex={activeTab === 'current' ? 0 : -1}
+              onClick={() => setActiveTab('current')}
+              onKeyDown={event => handleTabKeyDown(event, 0)}
             >
-              <Activity size={17} aria-hidden="true" />
-              {isRecalculating ? 'Recalculating…' : 'Recalculate Matches'}
+              Current Matches
             </button>
-          </section>
+            <button
+              ref={element => { tabRefs.current[1] = element }}
+              id="my-matches-tab-history"
+              className="my-matches-tab"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'history'}
+              aria-controls="my-matches-panel-history"
+              tabIndex={activeTab === 'history' ? 0 : -1}
+              onClick={() => setActiveTab('history')}
+              onKeyDown={event => handleTabKeyDown(event, 1)}
+            >
+              Match History
+            </button>
+          </div>
 
-          {dataStatus?.source === 'demonstration' && (
-            <aside className="my-matches-demo-notice" role="note">
-              <strong>Demonstration data</strong>
-              <span>
-                Sample scores are not personalized or AI-generated.
-                {careerTestIncomplete && ' No completed Career Test is connected.'}
-                {profileIncomplete && ' Your profile is incomplete.'}
-                {skillsUnavailable && ' Skills data is unavailable.'}
-              </span>
-            </aside>
-          )}
+          <div
+            id="my-matches-panel-current"
+            className="my-matches-tab-panel"
+            role="tabpanel"
+            aria-labelledby="my-matches-tab-current"
+            tabIndex={0}
+            hidden={activeTab !== 'current'}
+          >
+            <section className="my-matches-intro" aria-labelledby="my-matches-title">
+              <div>
+                <p className="my-matches-eyebrow">CAREER DISCOVERY</p>
+                <h1 id="my-matches-title">My Matches</h1>
+                <p className="my-matches-intro__description">
+                  Discover careers that align with your personality, skills,
+                  interests and ambitions.
+                </p>
+              </div>
 
-          {recalculateError && (
-            <div className="my-matches-alert" role="alert">
-              <span>{recalculateError}</span>
-              <button type="button" onClick={handleRecalculate}>
-                Retry
+              <button
+                type="button"
+                className="my-matches-recalculate"
+                onClick={handleRecalculate}
+                disabled={isRecalculating}
+              >
+                <Activity size={17} aria-hidden="true" />
+                {isRecalculating ? 'Recalculating…' : 'Recalculate Matches'}
               </button>
-            </div>
-          )}
+            </section>
 
-          {savedError && (
-            <div className="my-matches-alert" role="alert">
-              {savedError}
-            </div>
-          )}
-
-          <section className="my-matches-stats" aria-label="Match summary">
-            <article className="my-matches-stat">
-              <span className="my-matches-stat__icon" aria-hidden="true">
-                <Compass size={18} />
-              </span>
-              <div>
-                <span className="my-matches-stat__value">{stats.careerMatches}</span>
-                <span className="my-matches-stat__label">Career Matches</span>
-              </div>
-            </article>
-            <article className="my-matches-stat">
-              <span className="my-matches-stat__icon" aria-hidden="true">
-                <CheckSquare size={18} />
-              </span>
-              <div>
-                <span className="my-matches-stat__value">{stats.strongMatches}</span>
-                <span className="my-matches-stat__label">Strong Matches</span>
-              </div>
-            </article>
-            <article className="my-matches-stat">
-              <span className="my-matches-stat__icon" aria-hidden="true">
-                <BookmarkCheck size={18} />
-              </span>
-              <div>
-                <span className="my-matches-stat__value">
-                  {savedState === 'ready' ? stats.savedCareers : '—'}
+            {dataStatus?.source === 'demonstration' && (
+              <aside className="my-matches-demo-notice" role="note">
+                <strong>Demonstration data</strong>
+                <span>
+                  Sample scores are not personalized or AI-generated.
+                  {careerTestIncomplete && ' No completed Career Test is connected.'}
+                  {profileIncomplete && ' Your profile is incomplete.'}
+                  {skillsUnavailable && ' Skills data is unavailable.'}
                 </span>
-                <span className="my-matches-stat__label">Saved Careers</span>
+              </aside>
+            )}
+
+            {recalculateError && (
+              <div className="my-matches-alert" role="alert">
+                <span>{recalculateError}</span>
+                <button type="button" onClick={handleRecalculate}>
+                  Retry
+                </button>
               </div>
-            </article>
-          </section>
+            )}
 
-          <section className="my-matches-controls" aria-label="Search and filter careers">
-            <label className="my-matches-search">
-              <Search size={18} aria-hidden="true" />
-              <span className="sr-only">Search careers</span>
-              <input
-                type="search"
-                value={filters.search}
-                onChange={event => updateFilter('search', event.target.value)}
-                placeholder="Search careers, categories or skills"
-              />
-            </label>
+            {savedError && (
+              <div className="my-matches-alert" role="alert">
+                {savedError}
+              </div>
+            )}
 
-            <label className="my-matches-select">
-              <span className="sr-only">Career category</span>
-              <select
-                value={filters.category}
-                onChange={event => updateFilter('category', event.target.value)}
-              >
-                <option value="all">All categories</option>
-                {categories.map(category => (
-                  <option value={category} key={category}>{category}</option>
-                ))}
-              </select>
-            </label>
+            <section className="my-matches-stats" aria-label="Match summary">
+              <article className="my-matches-stat">
+                <span className="my-matches-stat__icon" aria-hidden="true">
+                  <Compass size={18} />
+                </span>
+                <div>
+                  <span className="my-matches-stat__value">{stats.careerMatches}</span>
+                  <span className="my-matches-stat__label">Career Matches</span>
+                </div>
+              </article>
+              <article className="my-matches-stat">
+                <span className="my-matches-stat__icon" aria-hidden="true">
+                  <CheckSquare size={18} />
+                </span>
+                <div>
+                  <span className="my-matches-stat__value">{stats.strongMatches}</span>
+                  <span className="my-matches-stat__label">Strong Matches</span>
+                </div>
+              </article>
+              <article className="my-matches-stat">
+                <span className="my-matches-stat__icon" aria-hidden="true">
+                  <BookmarkCheck size={18} />
+                </span>
+                <div>
+                  <span className="my-matches-stat__value">
+                    {savedState === 'ready' ? stats.savedCareers : '—'}
+                  </span>
+                  <span className="my-matches-stat__label">Saved Careers</span>
+                </div>
+              </article>
+            </section>
 
-            <label className="my-matches-select">
-              <span className="sr-only">Match level</span>
-              <select
-                value={filters.matchLevel}
-                onChange={event => updateFilter('matchLevel', event.target.value)}
-              >
-                <option value="all">All match levels</option>
-                <option value="strong">Strong Match</option>
-                <option value="good">Good Match</option>
-                <option value="moderate">Moderate Match</option>
-                <option value="low">Low Match</option>
-                <option value="unavailable">Compatibility unavailable</option>
-              </select>
-            </label>
+            <section className="my-matches-controls" aria-label="Search and filter careers">
+              <label className="my-matches-search">
+                <Search size={18} aria-hidden="true" />
+                <span className="sr-only">Search careers</span>
+                <input
+                  type="search"
+                  value={filters.search}
+                  onChange={event => updateFilter('search', event.target.value)}
+                  placeholder="Search careers, categories or skills"
+                />
+              </label>
 
-            <label className="my-matches-select my-matches-select--sort">
-              <span className="sr-only">Sort careers</span>
-              <select
-                value={filters.sort}
-                onChange={event => updateFilter('sort', event.target.value)}
-              >
-                <option value="highest">Highest match</option>
-                <option value="lowest">Lowest match</option>
-                <option value="alphabetical">Alphabetical</option>
-              </select>
-            </label>
+              <label className="my-matches-select">
+                <span className="sr-only">Career category</span>
+                <select
+                  value={filters.category}
+                  onChange={event => updateFilter('category', event.target.value)}
+                >
+                  <option value="all">All categories</option>
+                  {categories.map(category => (
+                    <option value={category} key={category}>{category}</option>
+                  ))}
+                </select>
+              </label>
 
-            <button
-              type="button"
-              className="my-matches-clear"
-              onClick={clearFilters}
-              disabled={filtersAreClear}
-            >
-              Clear filters
-            </button>
+              <label className="my-matches-select">
+                <span className="sr-only">Match level</span>
+                <select
+                  value={filters.matchLevel}
+                  onChange={event => updateFilter('matchLevel', event.target.value)}
+                >
+                  <option value="all">All match levels</option>
+                  <option value="strong">Strong Match</option>
+                  <option value="good">Good Match</option>
+                  <option value="moderate">Moderate Match</option>
+                  <option value="low">Low Match</option>
+                  <option value="unavailable">Compatibility unavailable</option>
+                </select>
+              </label>
 
-            <div className="my-matches-view-toggle" aria-label="Results view">
+              <label className="my-matches-select my-matches-select--sort">
+                <span className="sr-only">Sort careers</span>
+                <select
+                  value={filters.sort}
+                  onChange={event => updateFilter('sort', event.target.value)}
+                >
+                  <option value="highest">Highest match</option>
+                  <option value="lowest">Lowest match</option>
+                  <option value="alphabetical">Alphabetical</option>
+                </select>
+              </label>
+
               <button
                 type="button"
-                aria-label="Grid view"
-                aria-pressed={view === 'grid'}
-                onClick={() => setView('grid')}
+                className="my-matches-clear"
+                onClick={clearFilters}
+                disabled={filtersAreClear}
               >
-                <LayoutGrid size={18} aria-hidden="true" />
+                Clear filters
               </button>
-              <button
-                type="button"
-                aria-label="List view"
-                aria-pressed={view === 'list'}
-                onClick={() => setView('list')}
-              >
-                <List size={18} aria-hidden="true" />
-              </button>
+
+              <div className="my-matches-view-toggle" aria-label="Results view">
+                <button
+                  type="button"
+                  aria-label="Grid view"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                >
+                  <LayoutGrid size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="List view"
+                  aria-pressed={view === 'list'}
+                  onClick={() => setView('list')}
+                >
+                  <List size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+
+            <div className="my-matches-results-summary" aria-live="polite">
+              {loadState === 'success' && (
+                <span>
+                  Showing {visibleMatches.length} of {matches.length} careers
+                </span>
+              )}
             </div>
-          </section>
 
-          <div className="my-matches-results-summary" aria-live="polite">
-            {loadState === 'success' && (
-              <span>
-                Showing {visibleMatches.length} of {matches.length} careers
-              </span>
+            {loadState === 'loading' && (
+              <section className="my-matches-state" role="status" aria-busy="true">
+                <span className="my-matches-state__spinner" aria-hidden="true" />
+                <h2>Loading career matches…</h2>
+                <p>Getting the available career data.</p>
+              </section>
+            )}
+
+            {loadState === 'error' && (
+              <section className="my-matches-state" role="alert">
+                <h2>Career matches could not be loaded</h2>
+                <p>{loadError}</p>
+                <button type="button" onClick={retryLoadingMatches}>Retry loading</button>
+              </section>
+            )}
+
+            {loadState === 'success' && matches.length === 0 && (
+              <section className="my-matches-state">
+                <h2>No career matches are available</h2>
+                <p>There are no career results to display right now.</p>
+              </section>
+            )}
+
+            {loadState === 'success' && matches.length > 0 && visibleMatches.length === 0 && (
+              <section className="my-matches-state">
+                <h2>{filters.search ? 'No search results' : 'No matching careers'}</h2>
+                <p>
+                  {filters.search
+                    ? `No careers match "${filters.search}". Try another term or clear your filters.`
+                    : 'Try changing your category or match level filters.'
+                  }
+                </p>
+                <button type="button" onClick={clearFilters}>Clear filters</button>
+              </section>
+            )}
+
+            {loadState === 'success' && visibleMatches.length > 0 && (
+              <section
+                className={`my-matches-results my-matches-results--${view}`}
+                aria-label="Career matches"
+              >
+                {visibleMatches.map(career => (
+                  <CareerCard
+                    key={career.id}
+                    career={career}
+                    source={dataStatus?.source}
+                    isSaved={savedCareerIds.includes(career.id)}
+                    savedReady={savedState === 'ready'}
+                    onToggleSaved={handleToggleSaved}
+                    onViewDetails={setDetailsCareerId}
+                  />
+                ))}
+              </section>
+            )}
+
+            {selectedDetailsCareer && (
+              <div className="my-matches-details-notice" role="status">
+                <div>
+                  <strong>{selectedDetailsCareer.name}</strong>
+                  <p>
+                    Full career details for ID <code>{selectedDetailsCareer.id}</code> will
+                    be available in STEP 03.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailsCareerId('')}
+                  aria-label="Dismiss career details notice"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
             )}
           </div>
 
-          {loadState === 'loading' && (
-            <section className="my-matches-state" role="status" aria-busy="true">
-              <span className="my-matches-state__spinner" aria-hidden="true" />
-              <h2>Loading career matches…</h2>
-              <p>Getting the available career data.</p>
-            </section>
-          )}
-
-          {loadState === 'error' && (
-            <section className="my-matches-state" role="alert">
-              <h2>Career matches could not be loaded</h2>
-              <p>{loadError}</p>
-              <button type="button" onClick={retryLoadingMatches}>Retry loading</button>
-            </section>
-          )}
-
-          {loadState === 'success' && matches.length === 0 && (
-            <section className="my-matches-state">
-              <h2>No career matches are available</h2>
-              <p>There are no career results to display right now.</p>
-            </section>
-          )}
-
-          {loadState === 'success' && matches.length > 0 && visibleMatches.length === 0 && (
-            <section className="my-matches-state">
-              <h2>{filters.search ? 'No search results' : 'No matching careers'}</h2>
-              <p>
-                {filters.search
-                  ? `No careers match "${filters.search}". Try another term or clear your filters.`
-                  : 'Try changing your category or match level filters.'
-                }
-              </p>
-              <button type="button" onClick={clearFilters}>Clear filters</button>
-            </section>
-          )}
-
-          {loadState === 'success' && visibleMatches.length > 0 && (
-            <section
-              className={`my-matches-results my-matches-results--${view}`}
-              aria-label="Career matches"
-            >
-              {visibleMatches.map(career => (
-                <CareerCard
-                  key={career.id}
-                  career={career}
-                  source={dataStatus?.source}
-                  isSaved={savedCareerIds.includes(career.id)}
-                  savedReady={savedState === 'ready'}
-                  onToggleSaved={handleToggleSaved}
-                  onViewDetails={setDetailsCareerId}
-                />
-              ))}
-            </section>
-          )}
-
-          {selectedDetailsCareer && (
-            <div className="my-matches-details-notice" role="status">
-              <div>
-                <strong>{selectedDetailsCareer.name}</strong>
-                <p>
-                  Full career details for ID <code>{selectedDetailsCareer.id}</code> will
-                  be available in STEP 03.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailsCareerId('')}
-                aria-label="Dismiss career details notice"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-          )}
+          <div
+            id="my-matches-panel-history"
+            className="my-matches-tab-panel"
+            role="tabpanel"
+            aria-labelledby="my-matches-tab-history"
+            tabIndex={0}
+            hidden={activeTab !== 'history'}
+          >
+            <MatchHistoryPanel />
+          </div>
         </main>
       </div>
     </div>
