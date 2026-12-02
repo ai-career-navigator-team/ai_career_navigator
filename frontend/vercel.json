@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "deployment/render-runtime": false
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
