@@ -133,3 +133,13 @@
 .career-roadmap-drawer .sidebar-close-button {
   display: flex;
 }
+
+/* Soft whites in Dark Mode */
+
+[data-theme="dark"] .career-roadmap-menu-icon {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-roadmap-brand {
+  color: #d5deeb;
+}

@@ -8,6 +8,7 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 
 // Import global user context
+import { ThemeProvider } from './context/ThemeContext'
 import { UserProvider } from './context/UserContext'
 import { NotificationProvider } from './context/NotificationContext'
 
@@ -23,10 +24,12 @@ import AIAssistant from './pages/AIAssistant'
 import CareerRoadmapHome from './pages/CareerRoadmapHome'
 import CareerRoadmapGenerator from './pages/CareerRoadmapGenerator'
 import CareerPathSetup from './pages/CareerPathSetup'
+import CareerTransitionSetup from './pages/CareerTransitionSetup'
 
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
   { path: '/roadmap/generator/career-path', element: <CareerPathSetup /> },
+  { path: '/roadmap/generator/career-transition', element: <CareerTransitionSetup /> },
   { path: '/roadmap/generator', element: <CareerRoadmapGenerator /> },
   { path: '/roadmap', element: <CareerRoadmapHome /> },
   { path: '/dashboard', element: <Dashboard /> },
@@ -50,11 +53,13 @@ const router = createBrowserRouter([
 
 function App() {
   return (
-    <UserProvider>
+    <ThemeProvider>
+      <UserProvider>
       <NotificationProvider>
         <RouterProvider router={router} />
       </NotificationProvider>
-    </UserProvider>
+      </UserProvider>
+    </ThemeProvider>
   )
 }
 

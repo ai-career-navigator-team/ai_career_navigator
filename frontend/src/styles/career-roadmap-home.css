@@ -362,3 +362,57 @@
     transform: none;
   }
 }
+
+/* Dark Mode */
+
+[data-theme="dark"] .career-roadmap-page {
+  background-color: #101b30;
+}
+
+[data-theme="dark"] .career-roadmap-divider {
+  background: #405675;
+}
+
+[data-theme="dark"] .career-roadmap-subtitle {
+  color: #b8c9df;
+}
+
+[data-theme="dark"] .career-roadmap-road {
+  filter: brightness(0.85);
+}
+
+/* Soft whites in Dark Mode */
+
+[data-theme="dark"] .career-roadmap-page {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-roadmap-section-title {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-roadmap-heading {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-roadmap-card-icon {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-roadmap-card-title {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-roadmap-card-chevron {
+  color: #d5deeb;
+}
+
+/* Softer illustrations in Dark Mode */
+
+[data-theme="dark"] .career-roadmap-mascot {
+  filter: brightness(0.78);
+}
+
+[data-theme="dark"] .career-roadmap-location-pin circle {
+  fill: #bfc9d8;
+}

@@ -1,0 +1,233 @@
+.career-selector {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.career-selector-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.career-selector-control > input {
+  width: 100%;
+  padding-right: 48px !important;
+}
+
+.career-selector-toggle {
+  position: absolute;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.career-selector-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.career-selector-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 12px;
+  background: #244f83;
+  border: 1px solid #7099c8;
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+}
+
+.career-selector-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #ffd338;
+  border-radius: 9px;
+  background: #1d426e;
+}
+
+.career-selector-search > input {
+  width: 100%;
+  min-width: 0;
+  background: transparent !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+.career-selector-search:focus-within {
+  outline: 2px solid #ffd338;
+  outline-offset: 2px;
+}
+
+.career-selector-search input::placeholder {
+  color: #cbdcf0;
+}
+
+.career-selector-count {
+  padding: 10px 4px;
+  color: #dce8f6;
+  font-size: 12px;
+}
+
+.career-selector-results {
+  max-height: 320px;
+  max-height: min(320px, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #86a8ce #244f83;
+}
+
+.career-selector-results section {
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #5379a5;
+}
+
+.career-selector-results h3 {
+  margin: 8px 6px;
+  color: #ffd338;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.career-selector-option,
+.career-selector-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.career-selector-option:hover,
+.career-selector-option.is-selected {
+  background: #396da6;
+}
+
+.career-selector-option.is-selected svg,
+.career-selector-custom svg {
+  color: #ffd338;
+  flex-shrink: 0;
+}
+
+.career-selector-custom {
+  justify-content: flex-start;
+  border: 1px dashed #ffd338;
+}
+
+.career-selector-empty,
+.career-selector-footer {
+  padding: 10px 6px;
+  font-size: 12px;
+  color: #dce8f6;
+}
+
+.career-selector button:focus-visible {
+  outline: 2px solid #ffd338;
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  .career-selector-panel {
+    padding: 9px;
+  }
+
+  .career-selector-option {
+    min-height: 44px;
+  }
+
+  .career-selector-results {
+    max-height: 35vh;
+  }
+}
+
+/* Single search focus border */
+.career-selector-search {
+  border: 1px solid #7099c8;
+  outline: none;
+}
+
+.career-selector-search:focus-within {
+  border-color: #ffd338;
+  outline: none;
+  box-shadow: 0 0 0 1px #ffd338;
+}
+
+.career-selector .career-selector-search input,
+.career-selector .career-selector-search input:focus,
+.career-selector .career-selector-search input:focus-visible {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* Dark Mode */
+
+[data-theme="dark"] .career-selector-panel {
+  background: #182a43;
+  border-color: #405675;
+}
+
+[data-theme="dark"] .career-selector-search {
+  background: #101e32;
+  border-color: #405675;
+}
+
+[data-theme="dark"] .career-selector-search:focus-within {
+  border-color: #ffd338;
+}
+
+[data-theme="dark"] .career-selector-option:hover,
+[data-theme="dark"] .career-selector-option.is-selected {
+  background: #304967;
+}
+
+[data-theme="dark"] .career-selector-results {
+  scrollbar-color: #607a9b #182a43;
+}
+
+[data-theme="dark"] .career-selector-results section {
+  border-color: #405675;
+}
+
+/* Soft whites in Dark Mode */
+
+[data-theme="dark"] .career-selector-toggle {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-selector-panel {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-selector-option,
+[data-theme="dark"] .career-selector-custom {
+  color: #d5deeb;
+}

@@ -6,6 +6,7 @@
 
 // Import navigation tools
 import { Link, NavLink } from 'react-router-dom'
+import { useTheme } from '../../context/useTheme'
 
 // Import sidebar styles
 import '../../styles/sidebar.css'
@@ -26,6 +27,7 @@ import {
   CircleHelp,
   Settings,
   Globe,
+  Moon,
   X
 } from 'lucide-react'
 
@@ -148,6 +150,9 @@ function SidebarItem({ item, onClose }) {
 // ==========================================
 
 function Sidebar({ isOpen, onClose }) {
+
+  const { activeTheme, setPreference } = useTheme()
+  const isDark = activeTheme === 'dark'
 
   // Default display language
 
@@ -284,6 +289,23 @@ function Sidebar({ isOpen, onClose }) {
           </div>
 
         </div>
+
+        {/* Dark Mode */}
+
+        <button
+          type="button"
+          className="sidebar-theme-control"
+          role="switch"
+          aria-checked={isDark}
+          onClick={() => setPreference(isDark ? 'light' : 'dark')}
+        >
+          <Moon size={20} />
+          <span>Dark Mode</span>
+          <span
+            className={`sidebar-theme-switch ${isDark ? 'is-active' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
 
       </nav>
 

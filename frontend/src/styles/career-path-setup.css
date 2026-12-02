@@ -663,3 +663,102 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Dark Mode */
+
+[data-theme="dark"] .career-path-setup-page {
+  background: #101b30;
+}
+
+[data-theme="dark"] .career-path-setup-form,
+[data-theme="dark"] .career-path-summary {
+  background: #182a43;
+  border-color: #405675;
+}
+
+[data-theme="dark"] .career-path-field input,
+[data-theme="dark"] .career-path-field select,
+[data-theme="dark"] .career-path-field textarea,
+[data-theme="dark"] .career-path-hours-control {
+  background: #101e32;
+  border-color: #405675;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .career-path-hours-control input {
+  background: transparent;
+  border: 0;
+}
+
+[data-theme="dark"] .career-path-preference-options label,
+[data-theme="dark"] .career-path-skill-list li,
+[data-theme="dark"] .career-path-secondary-button,
+[data-theme="dark"] .career-path-feedback {
+  background: #203550;
+  border-color: #405675;
+}
+
+[data-theme="dark"] .career-path-preference-options label.is-checked {
+  border-color: #ffcf38;
+  background: rgba(255, 207, 56, 0.14);
+}
+
+[data-theme="dark"] .career-path-optional,
+[data-theme="dark"] .career-path-summary dt,
+[data-theme="dark"] .career-path-summary-intro {
+  color: #b8c9df;
+}
+
+/* Soft whites in Dark Mode */
+
+[data-theme="dark"] .career-path-setup-page {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-setup-intro h1 {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-field > label,
+[data-theme="dark"] .career-path-preferences legend {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-field input,
+[data-theme="dark"] .career-path-field select,
+[data-theme="dark"] .career-path-field textarea {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-skill-entry button {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-skill-list button {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-preference-options label.is-checked {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-secondary-button,
+[data-theme="dark"] .career-path-primary-button {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-feedback {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-summary-heading h2 {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-summary dl > div.has-value dd {
+  color: #d5deeb;
+}
+
+[data-theme="dark"] .career-path-setup-artwork img {
+  filter: brightness(0.78);
+}

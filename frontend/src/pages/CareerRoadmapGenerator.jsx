@@ -115,6 +115,15 @@ function CareerRoadmapGenerator() {
                 )
               })}
             </div>
+
+            {selectedType === 'career-transition' && (
+              <Link
+                className="career-roadmap-generator-continue"
+                to="/roadmap/generator/career-transition"
+              >
+                Continue to Career Transition
+              </Link>
+            )}
             {selectedType === 'career-path' && (
               <Link
                 className="career-roadmap-generator-continue"

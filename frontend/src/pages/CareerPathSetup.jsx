@@ -1,3 +1,4 @@
+import CareerSelector from '../components/shared/CareerSelector'
 import { useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -18,19 +19,6 @@ import '../styles/career-path-setup.css'
 
 const DRAFT_KEY = 'career-roadmap-career-path-draft'
 
-const careerSuggestions = [
-  'AI / Machine Learning Engineer',
-  'Business Analyst',
-  'Cybersecurity Analyst',
-  'Data Analyst',
-  'Data Scientist',
-  'Financial Analyst',
-  'Marketing Specialist',
-  'Product Manager',
-  'Project Manager',
-  'Software Engineer',
-  'UX Designer'
-]
 
 const educationLevels = [
   'High school',
@@ -231,20 +219,14 @@ function CareerPathSetup() {
               <form className="career-path-setup-form" onSubmit={continueSetup}>
                 <div className="career-path-field">
                   <label htmlFor="targetCareer">Target career <span aria-hidden="true">*</span></label>
-                  <input
+                  <CareerSelector
                     id="targetCareer"
                     name="targetCareer"
-                    type="text"
-                    list="career-suggestions"
                     value={form.targetCareer}
                     onChange={updateField}
                     placeholder="Search or enter a career"
-                    autoComplete="off"
                     required
                   />
-                  <datalist id="career-suggestions">
-                    {careerSuggestions.map((career) => <option key={career} value={career} />)}
-                  </datalist>
                 </div>
 
                 <div className="career-path-field-grid">

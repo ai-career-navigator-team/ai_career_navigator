@@ -312,3 +312,155 @@
     outline-offset: 2px;
   }
 }
+
+/* Language selector on desktop and mobile */
+
+.sidebar-language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 16px 8px;
+  border-top: 1px solid #e5eaf8;
+}
+
+.sidebar-language-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #071b60;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebar-language-label svg {
+  color: #526ba8;
+}
+
+.sidebar-language-options {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #e1efff;
+  border-radius: 30px;
+}
+
+.sidebar-language-options button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 30px;
+  background: transparent;
+  color: #071b60;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sidebar-language-options button.active {
+  background: #0055ff;
+  color: #fff;
+}
+
+/* Dark Mode switch */
+
+.sidebar-theme-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #071b60;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar-theme-control > svg {
+  color: #526ba8;
+  flex-shrink: 0;
+}
+
+.sidebar-theme-switch {
+  position: relative;
+  width: 40px;
+  height: 23px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 30px;
+  background: #cbd5e1;
+  transition: background 180ms ease;
+}
+
+.sidebar-theme-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 180ms ease;
+}
+
+.sidebar-theme-switch.is-active {
+  background: #aa3bff;
+}
+
+.sidebar-theme-switch.is-active::after {
+  transform: translateX(17px);
+}
+
+.sidebar-theme-control:focus-visible {
+  outline: 2px solid #0055ff;
+  outline-offset: -2px;
+}
+
+/* Sidebar Dark Mode */
+
+[data-theme="dark"] .dashboard-sidebar {
+  background: #181f2d;
+  border-color: #303b4d;
+}
+
+[data-theme="dark"] .sidebar-brand span,
+[data-theme="dark"] .sidebar-link,
+[data-theme="dark"] .sidebar-language-label,
+[data-theme="dark"] .sidebar-theme-control,
+[data-theme="dark"] .sidebar-close-button {
+  color: #e6ecf5;
+}
+
+[data-theme="dark"] .sidebar-link svg,
+[data-theme="dark"] .sidebar-language-label svg,
+[data-theme="dark"] .sidebar-theme-control > svg {
+  color: #a8b8d6;
+}
+
+[data-theme="dark"] .sidebar-link:hover,
+[data-theme="dark"] .sidebar-theme-control:hover {
+  background: #253249;
+}
+
+[data-theme="dark"] .sidebar-link.active,
+[data-theme="dark"] .sidebar-language-options {
+  background: #263b59;
+}
+
+[data-theme="dark"] .sidebar-language-options button {
+  color: #e6ecf5;
+}
+
+[data-theme="dark"] .sidebar-divider {
+  background: #303b4d;
+}
+
+[data-theme="dark"] .sidebar-header,
+[data-theme="dark"] .sidebar-language {
+  border-color: #303b4d;
+}
