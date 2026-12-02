@@ -10,6 +10,7 @@ import {
 import { Link } from 'react-router-dom'
 import Sidebar from '../../components/dashboard/Sidebar'
 import careerMatchHero from '../../assets/career-match-hero.png'
+import mascotImage from '../../assets/mascot.png'
 import './career-match.css'
 
 const sections = [
@@ -142,12 +143,13 @@ function CareerMatchHome() {
 
           <span className="career-match-header__divider" aria-hidden="true" />
 
-          <Target
-            className="career-match-header__icon"
-            size={24}
-            strokeWidth={2.2}
-            aria-hidden="true"
-          />
+          <Link
+            className="career-match-header__home-link"
+            to="/"
+            aria-label="Go to Home"
+          >
+            <img src={mascotImage} alt="" />
+          </Link>
 
           <span className="career-match-header__title">
             <span>AI Career</span>{' '}
