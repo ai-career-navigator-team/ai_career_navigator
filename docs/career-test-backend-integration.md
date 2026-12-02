@@ -204,3 +204,7 @@ Results schema `"1"` validates optional `aiInsights.summary` as nonblank plain t
 Historical selection displays insights and the original completion date from the selected verified assessment. The existing Results and Career Profile services retain workspace authorization, cancellation, and stale-response checks. General guidance is labeled separately from assessment-specific limitations. AI insights reflect assessment responses, and professional competencies require independent verification.
 
 Production insights depend on authenticated Results retrieval and backend-supplied analysis tied to the original assessment and methodology. This step uses the existing schema and introduces no generation, network requests, or storage writes. Synthetic scenarios run through the isolated development adapter.
+
+### STEP 04.09 — History & Evolution Layout
+
+My Career Profile links to the dedicated History & Evolution view with `?view=history`. The link, breadcrumb, and browser navigation preserve an explicit `assessment` selection and its verified completion date. The layout provides Assessment History, Compare Results, and Profile Evolution cards. Cards stack on narrow screens and form a grid as space allows. The detailed assessment list, comparison, and evolution tools belong to STEPs 04.10–04.12.

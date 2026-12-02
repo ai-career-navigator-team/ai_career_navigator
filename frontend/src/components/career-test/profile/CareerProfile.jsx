@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, ClipboardList, History, Home } from 'lucide-react'
+import { ArrowLeft, ChevronRight, ClipboardList, History, Home } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useUser } from '../../../context/UserContext'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
 import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import AssessmentResultsRetake from '../assessment/results/AssessmentResultsRetake'
 
+import CareerProfileHistory from './CareerProfileHistory'
 import CareerProfileSections from './CareerProfileSections'
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
 
-function ProfileBreadcrumb() {
+function ProfileBreadcrumb({ historyOpen, otherView }) {
   return (
     <nav className="career-test-breadcrumb career-profile-breadcrumb" aria-label="Breadcrumb">
       <ol>
         <li><Link to="/dashboard"><Home size={16} aria-hidden="true" /> <span>Home</span></Link></li>
         <li><ChevronRight size={14} aria-hidden="true" /><Link to="/career-test">AI Career Test</Link></li>
-        <li><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">My Career Profile</span></li>
+        <li>
+          <ChevronRight size={14} aria-hidden="true" />
+          {historyOpen ? <Link to={otherView}>My Career Profile</Link> : <span aria-current="page">My Career Profile</span>}
+        </li>
+        {historyOpen && <li><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">History &amp; Evolution</span></li>}
       </ol>
     </nav>
   )
@@ -53,11 +58,13 @@ export function CareerProfileRequest(props) {
   if (historyOpen) target.delete('view')
   else target.set('view', 'history')
 
+  const otherView = `?${target.toString()}`
+
   return (
     <>
-      <ProfileBreadcrumb />
+      <ProfileBreadcrumb historyOpen={historyOpen} otherView={otherView} />
       <ProfileRequest key={JSON.stringify([props.workspaceId, sessionId])} {...props}
-        sessionId={sessionId} historyOpen={historyOpen} otherView={`?${target.toString()}`} />
+        sessionId={sessionId} historyOpen={historyOpen} otherView={otherView} />
     </>
   )
 }
@@ -69,7 +76,6 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
   const response = service.isAuthorized(workspaceId) ? received?.response : unauthorized
   const status = response?.status ?? 'loading'
   const heading = useRef(null)
-  const historyHeading = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -93,8 +99,11 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
   }, [attempt, service, sessionId, workspaceId])
 
   useEffect(() => {
-    if (historyOpen) historyHeading.current?.focus()
-    else if (response) heading.current?.focus()
+    heading.current?.focus()
+  }, [historyOpen])
+
+  useEffect(() => {
+    if (!historyOpen && response) heading.current?.focus()
   }, [historyOpen, response])
 
   function retry() {
@@ -112,15 +121,19 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
   return (
     <section className="career-profile-panel" aria-labelledby="career-profile-title">
       <header className="career-profile-heading">
-        <h1 id="career-profile-title" ref={heading} tabIndex={-1}>My Career Profile</h1>
-        <p>Understand who you are and discover how your career profile evolves.</p>
+        <h1 id="career-profile-title" ref={heading} tabIndex={-1}>{historyOpen ? 'History & Evolution' : 'My Career Profile'}</h1>
+        <p>{historyOpen
+          ? 'Review your assessments and see how your career profile develops over time.'
+          : 'Understand who you are and discover how your career profile evolves.'}</p>
       </header>
       <div className="career-profile-information">
         {canViewResults && <p>{sessionId === undefined ? 'Last assessment: ' : 'Selected assessment: '}
           <time dateTime={selected.completedAt}>{dateFormat.format(new Date(selected.completedAt))}</time> (UTC)
         </p>}
         <Link to={otherView} className="career-profile-history-link">
-          <History size={17} aria-hidden="true" />{historyOpen ? 'My Profile' : 'History & Evolution'}
+          {historyOpen
+            ? <><ArrowLeft size={17} aria-hidden="true" /> My Profile</>
+            : <><History size={17} aria-hidden="true" /> History &amp; Evolution</>}
         </Link>
       </div>
       {status !== 'ready' && <p role={status === 'loading' ? 'status' : undefined} className="career-profile-status">
@@ -130,10 +143,7 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
         {status === 'failed' ? 'Try Again' : 'Check Status'}
       </button>}
       {historyOpen ? (
-        <section className="career-profile-history" aria-labelledby="career-profile-history-title">
-          <h2 id="career-profile-history-title" ref={historyHeading} tabIndex={-1}>History & Evolution</h2>
-          <p>Assessment History, Compare Results, and Profile Evolution will appear here.</p>
-        </section>
+        <CareerProfileHistory />
       ) : (
         <>
           {profile?.partial && <p className="career-profile-status">Some profile sections are unavailable.</p>}

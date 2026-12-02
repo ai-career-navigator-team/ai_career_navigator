@@ -65,7 +65,8 @@ const layout = `(() => {
   const boxes=[...document.querySelectorAll('.career-profile-card')].map(card=>card.getBoundingClientRect())
   return document.documentElement.scrollWidth===innerWidth && panel.scrollWidth<=panel.clientWidth &&
     [...document.querySelectorAll('.career-profile-card,.career-profile-card-content,.career-profile-information,.career-profile-actions,.career-profile-breadcrumb')].every(e=>e.scrollWidth<=e.clientWidth+1) &&
-    boxes.every((box,i)=>box.left>=0&&box.right<=innerWidth+1&&(!i||boxes[i-1].bottom<=box.top)) &&
+    boxes.every((box,i)=>box.left>=0&&box.right<=innerWidth+1&&
+      (!i||boxes[i-1].bottom<=box.top||boxes[i-1].right<=box.left)) &&
     [...document.querySelectorAll('.career-profile-card h2 button,.career-profile-actions > .career-test-completion-button')].every(b=>b.getBoundingClientRect().height>=44)
 })()`
 
@@ -263,6 +264,49 @@ try {
   assert.equal(await js(text('AI insights are not available yet.')),true)
   assert.equal(await js(text('This synthetic profile illustrates')),false)
   console.log('PASS AI Insights keyboard disclosure, text contrast, both system appearance preferences, 320–1920 px layout, data states, multilingual content, history, and revocation')
+  const profileHeading = "document.querySelector('.career-profile-heading h1')"
+  const viewLink = "document.querySelector('.career-profile-history-link')"
+  await go(preview+'history?assessment=profile-fixture-1','Selected assessment:')
+  const assessmentDate = await js("document.querySelector('.career-profile-information time').dateTime")
+  await js(viewLink+'.focus()')
+  await press('Enter')
+  await until(profileHeading+".textContent==='History & Evolution'")
+  assert.equal(await js(profileHeading+'===document.activeElement'),true)
+  assert.equal(await js("location.search.includes('assessment=profile-fixture-1') && location.search.includes('view=history')"),true)
+  assert.equal(await js("document.querySelector('.career-profile-information time').dateTime"),assessmentDate)
+  assert.equal(await js("document.querySelector('.career-profile-breadcrumb [aria-current=page]').textContent"),'History & Evolution')
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-profile-history h2'), heading=>heading.textContent)"),
+    ['Assessment History', 'Compare Results', 'Profile Evolution'])
+
+  for (const [width,height,columns] of [[320,568,1],[390,844,1],[768,1024,2],[1440,900,3],[1920,1080,3]]) {
+    await resize(width,height)
+    await until(layout)
+    assert.equal(await js("getComputedStyle(document.querySelector('.career-profile-history')).gridTemplateColumns.split(' ').length"),columns)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      const clip=await js(`(() => {
+        document.activeElement.blur()
+        const rect=document.querySelector('.career-profile-panel').getBoundingClientRect()
+        return {x:0,y:Math.floor(rect.top+scrollY),width:innerWidth,height:Math.ceil(rect.height)+1,scale:1}
+      })()`)
+      const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/history-evolution-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+
+  await js('history.back()')
+  await until(profileHeading+".textContent==='My Career Profile'")
+  assert.equal(await js("document.querySelectorAll('.career-profile-sections > section').length"),5)
+  await js('history.forward()')
+  await until(profileHeading+".textContent==='History & Evolution'")
+  await js(viewLink+'.focus()')
+  await press('Enter')
+  await until(profileHeading+".textContent==='My Career Profile'")
+  assert.equal(await js('location.search'),'?assessment=profile-fixture-1')
+  await go(preview+'empty?view=history','No Assessments Yet')
+  assert.equal(await js("document.querySelectorAll('.career-profile-history > section').length"),3)
+  await go(preview+'unauthorized?view=history','This career profile is unavailable in the current workspace.')
+  assert.equal(await js("document.querySelector('.career-profile-information time')"),null)
+  console.log('PASS History & Evolution keyboard and browser navigation, verified assessment context, empty and unauthorized states, and 320–1920 px layout')
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation and no browser errors')

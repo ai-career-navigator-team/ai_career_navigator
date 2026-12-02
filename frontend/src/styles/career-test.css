@@ -1579,15 +1579,40 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   gap: var(--ct-space-sm);
 }
 
-.career-test .career-profile-card,
-.career-test .career-profile-history {
+.career-test .career-profile-card {
   min-width: 0;
   border: 1px solid var(--ct-border);
   border-radius: var(--ct-radius-card);
 }
 
 .career-test .career-profile-history {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--ct-space-md);
+}
+
+.career-test .career-profile-history .career-profile-card {
+  display: grid;
+  align-content: start;
+  gap: var(--ct-space-sm);
   padding: var(--ct-space-md);
+  background: var(--ct-surface);
+}
+
+.career-test .career-profile-history h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-history h2 svg {
+  flex: none;
+  color: #6448be;
+}
+
+.career-test .career-profile-history p {
+  font: var(--ct-type-body);
 }
 
 .career-test .career-profile-card h2 button {
@@ -1612,7 +1637,8 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   transform: rotate(180deg);
 }
 
-.career-test .career-profile-panel :is(h1, h2, button, a):focus-visible {
+.career-test .career-profile-panel :is(h1, h2, button, a):focus-visible,
+.career-test .career-profile-breadcrumb a:focus-visible {
   outline: var(--ct-focus-ring);
   outline-offset: var(--ct-focus-offset);
 }
