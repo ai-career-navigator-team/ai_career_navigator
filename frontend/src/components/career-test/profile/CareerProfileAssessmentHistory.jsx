@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { ArrowLeft, ClipboardCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
-import { subscribeAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
 import AssessmentDeleteControl from '../assessment/AssessmentDeleteControl'
 import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
 
-const unavailable = { status: 'failed', reason: 'workspace-unavailable' }
+import { useVerifiedAssessmentHistory } from './useVerifiedAssessmentHistory'
 const formatDate = date => assessmentHistoryDate.format(new Date(date))
 const oldestFirst = (a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt) ||
   (a.sessionId < b.sessionId ? -1 : Number(a.sessionId !== b.sessionId))
@@ -17,49 +16,13 @@ export default function CareerProfileAssessmentHistory({
   workspaceId, service = careerProfileService, deletionRepository = assessmentRepository,
   historyView, demonstration = false
 }) {
-  const [listing, setListing] = useState(null)
-  const [refresh, setRefresh] = useState(0)
+  const { response, setListing, reload } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
   const [query, setQuery] = useSearchParams()
   const heading = useRef(null)
   const selectedId = query.get('assessment')
   const oldest = query.get('sort') === 'oldest'
-  const response = service.isAuthorized(workspaceId) ? listing : unavailable
 
   useEffect(() => { heading.current?.focus() }, [])
-
-  useEffect(() => {
-    let controller
-    let active = true
-    let loaded = false
-    async function load() {
-      loaded = false
-      controller?.abort()
-      controller = new AbortController()
-      const { signal } = controller
-      try {
-        const next = await service.history(workspaceId, signal)
-        if (!signal.aborted) {
-          loaded = next.status !== 'failed'
-          setListing(next)
-        }
-      } catch {
-        if (!signal.aborted) setListing({ status: 'failed', reason: 'storage-failure' })
-      }
-    }
-    queueMicrotask(() => { if (active && !controller) load() })
-    const onFocus = () => { if (loaded) load() }
-    const onPageShow = event => { if (event.persisted) load() }
-    const unsubscribe = demonstration ? undefined : subscribeAssessmentDeletion(workspaceId, load)
-    window.addEventListener('focus', onFocus)
-    window.addEventListener('pageshow', onPageShow)
-    return () => {
-      active = false
-      controller?.abort()
-      unsubscribe?.()
-      window.removeEventListener('focus', onFocus)
-      window.removeEventListener('pageshow', onPageShow)
-    }
-  }, [workspaceId, service, refresh, demonstration])
 
   useEffect(() => {
     if (!selectedId || !response?.entries || response.entries.some(entry => entry.sessionId === selectedId)) return
@@ -77,10 +40,6 @@ export default function CareerProfileAssessmentHistory({
   const entries = response?.entries ?? []
   const latest = entries[0]
   const ordered = oldest ? [...entries].sort(oldestFirst) : entries
-
-  function reload() {
-    setRefresh(value => value + 1)
-  }
 
   return (
     <section className="career-profile-panel" aria-labelledby="career-profile-title">
@@ -128,6 +87,7 @@ export default function CareerProfileAssessmentHistory({
             {ordered.map(entry => {
               const date = formatDate(entry.completedAt)
               const compare = new URLSearchParams(historyView.slice(1))
+              compare.set('view', 'compare')
               compare.set('compare', entry.sessionId)
               return (
                 <li className="career-profile-card career-profile-assessment-row" key={entry.sessionId}>

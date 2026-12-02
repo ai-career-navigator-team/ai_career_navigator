@@ -359,3 +359,44 @@ test('completed deletion invalidates the latest profile, explicit historical Res
   assert.equal(history.status, 'empty')
   assert.deepEqual(history.entries, [])
 })
+
+test('comparison keeps the requested side order, available qualitative content, and verified numeric pairs', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('comparison-complete')
+  const { entries } = await service.history(workspaceId)
+  const [newest, , oldest] = entries
+  const paired = await service.compare(workspaceId, oldest.sessionId, newest.sessionId)
+  assert.equal(paired.status, 'comparable')
+  assert.equal(paired.left.profile.sessionId, oldest.sessionId)
+  assert.equal(paired.right.profile.sessionId, newest.sessionId)
+  assert.deepEqual(paired.scores.find(({ id }) => id === 'realistic'), { id: 'realistic', before: 0, after: 2 })
+  assert.equal((await service.compare(workspaceId, newest.sessionId, newest.sessionId)).status, 'same-assessment')
+  const missing = await service.compare(workspaceId, oldest.sessionId, 'unverified')
+  assert.deepEqual(missing, { status: 'failed', reason: 'missing-record', retryable: false })
+
+  const gaps = createCareerProfilePreview('gaps')
+  const selection = (await gaps.service.history(gaps.workspaceId)).entries
+  const partial = await gaps.service.compare(gaps.workspaceId, selection[0].sessionId, selection[1].sessionId)
+  assert.equal(partial.status, 'analysis-unavailable')
+  assert.equal(partial.left.profile.status, 'ready')
+  assert.equal(partial.right.profile.status, 'unavailable')
+
+  const revoked = createCareerProfilePreview('comparison-revoked')
+  const authorized = (await revoked.service.history(revoked.workspaceId)).entries
+  const denied = await revoked.service.compare(revoked.workspaceId, authorized[0].sessionId, authorized[1].sessionId)
+  assert.equal(denied.reason, 'workspace-unavailable')
+  assert.equal(denied.left, undefined)
+  assert.equal(denied.right, undefined)
+})
+
+test('comparison renders numeric pairs and direction-aware qualitative data with an explicit empty state', async () => {
+  const { default: Comparison } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileComparisonResults.jsx')
+  const { service, workspaceId } = createCareerProfilePreview('comparison-partial')
+  const { entries: [first, , second] } = await service.history(workspaceId)
+  const comparison = await service.compare(workspaceId, second.sessionId, first.sessionId)
+  const html = renderToStaticMarkup(createElement(Comparison, { entries: [second, first], comparison }))
+  assert.match(html, /Realistic<\/th><td>0<\/td><td>2<\/td>/)
+  assert.match(html, /dir="auto">تصميم أنظمة تراعي احتياجات المستخدمين/)
+  assert.match(html, /No items were reported/)
+  assert.match(html, /AI Insights Comparison.*Unavailable.*This synthetic profile illustrates/s)
+  assert.doesNotMatch(html, /Isolated profile fixture answer/)
+})

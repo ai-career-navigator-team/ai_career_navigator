@@ -375,9 +375,71 @@ try {
   await js("document.querySelector('.career-profile-status button').click()")
   await until(text('Previous Assessments'))
   await js(`${rows}[0].querySelector('a').click()`)
-  await until(text('Comparison is currently unavailable.'))
+  const selectors = "document.querySelectorAll('.career-profile-compare-form select')"
+  const compareButton = "document.querySelector('.career-profile-compare-form button[type=submit]')"
+  const clearButton = "document.querySelector('.career-profile-compare-form button[type=button]')"
+  const chooseAssessment = (index, id) => js(`${selectors}[${index}].value=${JSON.stringify(id)};
+    ${selectors}[${index}].dispatchEvent(new Event('change',{bubbles:true}))`)
+  const comparisonPath = scenario => preview+scenario+'?view=compare&compare=profile-fixture-1'
+
+  await until(text('You need two completed assessments to compare results.'))
   assert.equal(await js("new URLSearchParams(location.search).get('compare')"),'profile-fixture-1')
-  console.log('PASS assessment history sorting, latest summary, confirmed deletion, focus restoration, preview isolation, failure, reconciliation, revocation and responsive layout')
+  await go(preview+'comparison-complete?view=assessments','Previous Assessments')
+  await js(`${rows}[2].querySelector('a').click()`)
+  await until(selectors+'.length===2')
+  assert.equal(await js("new URLSearchParams(location.search).get('view')"),'compare')
+  assert.equal(await js(selectors+'[0].value'),'profile-fixture-1')
+  assert.equal(await js(selectors+'[1].value'),'')
+  assert.equal(await js(compareButton+'.disabled'),true)
+  await chooseAssessment(1,'profile-fixture-1')
+  await until(text('Choose two different assessments.'))
+  assert.equal(await js(compareButton+'.disabled'),true)
+  await chooseAssessment(1,'profile-fixture-3')
+  await js(compareButton+'.focus()')
+  await press('Enter')
+  await until(text('Comparison Results'))
+  assert.equal(await js("document.activeElement.textContent"),'Comparison Results')
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-profile-comparison-card > h3'),h=>h.textContent)"),
+    ['RIASEC Comparison','Career Personality Comparison','Professional Interests Comparison','Personal Strengths Comparison','Work Preferences Comparison','AI Insights Comparison'])
+  assert.deepEqual(await js("Array.from(document.querySelector('tbody tr').children,cell=>cell.textContent)"),['Realistic','0','2'])
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(layout)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      await js("document.activeElement.blur();document.querySelector('.career-profile-compare-form').scrollIntoView()")
+      const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/compare-results-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  await js(clearButton+'.click()')
+  await until(selectors+"[0].value==='' && "+selectors+"[1].value==='' && !location.search.includes('compare=')")
+  assert.equal(await js(text('Comparison Results')),false)
+  for (const [scenario,sideB,message] of [
+    ['comparison-partial','profile-fixture-3','No items were reported.'],
+    ['incompatible','profile-fixture-3','These assessments do not share a verified RIASEC scoring scale and methodology.'],
+    ['gaps','profile-fixture-2','Analysis is unavailable for this assessment.']
+  ]) {
+    await go(comparisonPath(scenario),'Compare Assessments')
+    await chooseAssessment(1,sideB)
+    await js(compareButton+'.click()')
+    await until(text(message))
+    assert.equal(await js(text('Explores practical ways to solve problems.')),true)
+  }
+  await resize(320,640)
+  await go(comparisonPath('comparison-partial'),'Compare Assessments')
+  await chooseAssessment(1,'profile-fixture-3')
+  await js(compareButton+'.click()')
+  await until(text('SyntheticComparisonWithoutSpaces'))
+  await until(layout)
+  assert.equal(await js("Array.from(document.querySelectorAll('.career-profile-comparison-card li')).some(li=>getComputedStyle(li).direction==='rtl')"),true)
+  await go(comparisonPath('comparison-revoked'),'Compare Assessments')
+  await chooseAssessment(1,'profile-fixture-3')
+  await js(compareButton+'.click()')
+  await until(text('Comparison is unavailable in the current workspace.'))
+  assert.equal(await js(text('Comparison Results')),false)
+  await go(preview+'comparison-complete?view=compare&compare=unverified','A selected assessment is no longer available.')
+  assert.equal(await js(selectors+'[0].value'),'')
+  console.log('PASS compare navigation and prefill, distinct selection, keyboard focus, ordered scores and sections, clear, partial and incompatible data, revocation, RTL, and 320–1920 px layout')
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation and no browser errors')

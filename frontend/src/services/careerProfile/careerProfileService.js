@@ -63,8 +63,16 @@ export function createCareerProfileService({
       if (leftId === rightId) return { status: 'same-assessment' }
       const [left, right] = await Promise.all([retrieve(workspaceId, leftId, signal), retrieve(workspaceId, rightId, signal)])
       if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
-      if (results.isDeleted && (await results.isDeleted(workspaceId, leftId, signal) ||
-          await results.isDeleted(workspaceId, rightId, signal))) return unavailable('missing-record')
+      if ([left, right].some(side => side.reason === 'workspace-unavailable')) return unavailable('workspace-unavailable')
+      if ([left, right].some(side => ['missing-record', 'incompatible-record'].includes(side.reason))) {
+        return unavailable('missing-record')
+      }
+      try {
+        if (results.isDeleted && (await Promise.all([leftId, rightId].map(id =>
+          results.isDeleted(workspaceId, id, signal)))).some(Boolean)) return unavailable('missing-record')
+      } catch {
+        return unavailable(authorized(workspaceId, signal) ? 'storage-failure' : 'workspace-unavailable')
+      }
       if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
       return { ...compareCareerProfiles(left.profile, right.profile, resolveScale), left, right }
     },

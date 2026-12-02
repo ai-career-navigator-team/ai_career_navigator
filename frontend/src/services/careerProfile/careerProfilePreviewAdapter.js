@@ -52,7 +52,7 @@ const insightExamples = {
 
 const scenarios = new Set([
   'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
-  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
+  'history', 'compatible', 'incompatible', 'gaps', 'comparison-complete', 'comparison-partial', 'comparison-revoked', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
   'personality-no-summary', 'personality-unavailable', 'personality-history',
   'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
   'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
@@ -65,7 +65,7 @@ export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) ? 3 : 1
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) || scenario.startsWith('comparison-') ? 3 : 1
   }, (_, index) => {
     const completedAt = `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -158,6 +158,22 @@ export function createCareerProfilePreview(scenario) {
         sections.aiInsights = completeInsights
         revoked = true
       }
+      if (scenario.startsWith('comparison-') && index === 0) {
+        sections.careerPersonality.summary = 'Synthetic earlier profile focused on independent experimentation.'
+        sections.interestsAndStrengths = { interests: ['Building physical prototypes'], strengths: ['Testing ideas systematically'] }
+        sections.workPreferences = { environments: ['Quiet spaces for focused work'], values: ['Autonomy'] }
+        sections.aiInsights = { summary: 'Synthetic earlier insight about hands-on learning.' }
+      } else if (scenario.startsWith('comparison-')) {
+        sections.careerPersonality.summary = 'Synthetic later profile focused on sharing ideas with others.'
+        sections.interestsAndStrengths = interestExamples['interests-complete']
+        sections.workPreferences = workPreferencesExample
+        sections.aiInsights = completeInsights
+      }
+      if (scenario === 'comparison-partial' && index === 0) {
+        sections.interestsAndStrengths = { interests: ['تصميم أنظمة تراعي احتياجات المستخدمين.', 'SyntheticComparisonWithoutSpaces'.repeat(9)], strengths: [] }
+        delete sections.aiInsights
+      }
+      if (scenario === 'comparison-revoked') revoked = true
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }

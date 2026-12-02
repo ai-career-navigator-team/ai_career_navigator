@@ -1,7 +1,7 @@
 import { ChartNoAxesCombined, GitCompareArrows, History } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-export default function CareerProfileHistory({ assessmentsView, compareRequested }) {
+export default function CareerProfileHistory({ assessmentsView, compareView }) {
   return (
     <div className="career-profile-history">
       <section className="career-profile-card" aria-labelledby="career-profile-assessment-history">
@@ -12,7 +12,7 @@ export default function CareerProfileHistory({ assessmentsView, compareRequested
       <section className="career-profile-card" aria-labelledby="career-profile-compare-results">
         <h2 id="career-profile-compare-results"><GitCompareArrows size={18} aria-hidden="true" />Compare Results</h2>
         <p>Explore similarities and differences between two completed assessments.</p>
-        {compareRequested && <p role="status">Comparison is currently unavailable.</p>}
+        <Link className="career-profile-history-link" to={compareView}>Compare Results</Link>
       </section>
       <section className="career-profile-card" aria-labelledby="career-profile-evolution">
         <h2 id="career-profile-evolution"><ChartNoAxesCombined size={18} aria-hidden="true" />Profile Evolution</h2>

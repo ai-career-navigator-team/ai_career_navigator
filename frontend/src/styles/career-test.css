@@ -2131,3 +2131,101 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
     grid-column: auto;
   }
 }
+
+.career-test .career-profile-comparison-nav,
+.career-test .career-profile-comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-comparison-nav a {
+  margin-inline-start: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.career-test .career-profile-compare-form,
+.career-test .career-profile-comparison-results,
+.career-test .career-profile-comparison-card,
+.career-test .career-profile-comparison-side,
+.career-test .career-profile-comparison-field {
+  display: grid;
+  gap: var(--ct-space-sm);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.career-test :is(.career-profile-compare-form, .career-profile-comparison-card, .career-profile-comparison-side) {
+  padding: var(--ct-space-md);
+}
+
+.career-test .career-profile-comparison-columns {
+  display: grid;
+  gap: var(--ct-space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.career-test .career-profile-comparison-side {
+  border-radius: var(--ct-radius-card);
+  background: #edf3ff;
+}
+
+.career-test .career-profile-comparison-side + .career-profile-comparison-side {
+  background: var(--ct-profile-surface);
+}
+
+.career-test .career-profile-compare-form label {
+  display: grid;
+  gap: var(--ct-space-sm);
+  min-inline-size: 0;
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-compare-form select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  color: var(--ct-text);
+  text-overflow: ellipsis;
+}
+
+.career-test .career-profile-compare-form select:focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-profile-comparison-card :is(p[dir], li) {
+  text-align: start;
+  white-space: pre-line;
+}
+
+.career-test .career-profile-comparison-card ul {
+  list-style: disc;
+  padding-inline-start: var(--ct-space-md);
+}
+
+.career-test .career-profile-comparison-card table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.career-test .career-profile-comparison-card caption {
+  padding-block-end: var(--ct-space-sm);
+  text-align: start;
+}
+
+.career-test .career-profile-comparison-card :is(th, td) {
+  padding: var(--ct-space-sm);
+  border-bottom: 1px solid var(--ct-border);
+  text-align: start;
+  font-size: clamp(0.8125rem, 2.5vw, 1rem);
+}
+
+.career-test .career-profile-comparison-field h5 {
+  font: var(--ct-type-label);
+}

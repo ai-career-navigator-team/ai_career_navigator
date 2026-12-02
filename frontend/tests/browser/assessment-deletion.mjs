@@ -378,6 +378,40 @@ try {
   })
   await go('/career-test/profile?assessment='+encodeURIComponent(completedData.source.session.id),'Selected assessment:')
 
+  await newTab()
+  const compareTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go('/career-test/profile?view=compare','Compare Assessments')
+  await js(repoSetup)
+  const compareForm="document.querySelector('.career-profile-compare-form')"
+  const choosePair=`Array.from(${compareForm}.querySelectorAll('select')).forEach((select,index)=>{
+    select.value=[${sourceId},'older-completed'][index]
+    select.dispatchEvent(new Event('change',{bubbles:true}))
+  })`
+  await js(`(async()=>{
+    const {careerProfileService}=await importAppModule('/src/services/careerProfile/careerProfileService.js')
+    const compare=careerProfileService.compare
+    careerProfileService.compare=(owner,left,right,signal)=>new Promise(resolve=>{
+      window.releaseStaleComparison=async ()=>{
+        window.staleComparisonAborted=signal.aborted
+        resolve(await compare(owner,left,right))
+      }
+      careerProfileService.compare=compare
+    })
+  })()`)
+  await js(choosePair)
+  await js(compareForm+".querySelector('button[type=submit]').click()")
+  await bodyTitle('Comparing assessments…')
+  await js(compareForm+".querySelector('button[type=button]').click()")
+  await js('releaseStaleComparison()')
+  assert.equal(await js('staleComparisonAborted'),true)
+  assert.equal(await js(text('Comparison Results')),false)
+  await js(choosePair)
+  await js(compareForm+".querySelector('button[type=submit]').click()")
+  await bodyTitle('Comparison Results')
+
   page=manager
   await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
   await until(modal)
@@ -417,6 +451,11 @@ try {
   await bodyTitle('Assessment Not Found')
   assert.equal(await js("document.querySelector('dialog:modal')"),null)
   await go(originalPath,'Assessment Not Found')
+  page=compareTab
+  await bodyTitle('A selected assessment is no longer available.')
+  assert.equal(await js(text('Comparison Results')),false)
+  assert.equal(await js("document.querySelector('.career-profile-compare-form')"),null)
+  compareTab.close()
   page=profileTab
   await until("!location.search.includes('assessment=') && "+text('Last assessment:'))
   await js(repoSetup)
@@ -425,7 +464,7 @@ try {
   await click('Delete Assessment')
   await bodyTitle('No Assessments Yet')
   assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),0)
-  console.log('PASS completed deletion revision conflicts, duplicate UI submissions, cross-tab Results and dialogs, historical fallback, stale writes and retake protection, direct and history URL invalidation, final deletion, and draft preservation')
+  console.log('PASS completed deletion revision conflicts, duplicate UI submissions, cross-tab Results, dialogs and comparison, cancellation of cleared comparison, historical fallback, stale writes and retake protection, direct and history URL invalidation, final deletion, and draft preservation')
   resultsTab.close()
   retakeTab.close()
   manager.close()
