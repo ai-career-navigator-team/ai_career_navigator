@@ -196,3 +196,11 @@ Historical selection preserves the assessment date and reads each section throug
 My Career Profile displays the selected verified assessment's optional `workPreferences.environments`, `values`, `collaboration`, and `motivations` lists. The section preserves the supplied order and renders the entries as direction-aware plain text. Each group distinguishes an omitted field from an explicitly empty list. An absent or empty section shows an unavailable message.
 
 Work Preferences Explanation provides general guidance for using the section. Results schema `"1"` currently supplies no personalized explanation for Work Preferences. A future personalized explanation requires an agreed optional backend field and frontend validation. The development previews use isolated synthetic fixtures for complete, partial, unavailable, and historical content.
+
+### STEP 04.08 — AI Insights
+
+Results schema `"1"` validates optional `aiInsights.summary` as nonblank plain text and `interpretations`, `developmentSuggestions`, and `limitations` as ordered arrays of nonblank plain-text strings. My Career Profile preserves summary paragraphs and renders each supplied list in its original order with automatic text direction. Missing fields display unavailable messages and explicitly empty arrays display a separate empty state. An absent or empty section displays a section-level unavailable message.
+
+Historical selection displays insights and the original completion date from the selected verified assessment. The existing Results and Career Profile services retain workspace authorization, cancellation, and stale-response checks. General guidance is labeled separately from assessment-specific limitations. AI insights reflect assessment responses, and professional competencies require independent verification.
+
+Production insights depend on authenticated Results retrieval and backend-supplied analysis tied to the original assessment and methodology. This step uses the existing schema and introduces no generation, network requests, or storage writes. Synthetic scenarios run through the isolated development adapter.

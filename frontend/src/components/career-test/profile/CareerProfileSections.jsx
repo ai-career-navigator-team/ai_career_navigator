@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Brain, Building2, ChartNoAxesColumn, ChevronDown, Compass, Heart, Sparkles, Star, Target, Users, Zap } from 'lucide-react'
+import { Brain, Building2, ChartNoAxesColumn, ChevronDown, Compass, Heart, Info, Sparkles, Star, Target, TrendingUp, Users, Zap } from 'lucide-react'
 
 import CareerProfileRiasec from './CareerProfileRiasec'
 
@@ -65,7 +65,7 @@ function CareerPersonality({ personality }) {
   )
 }
 
-function ProfileTextPanel({ icon: Icon, title, entries, variant, unavailable, empty, paragraphs = false }) {
+function ProfileTextPanel({ icon: Icon, title, entries, variant, unavailable, empty, paragraphs = false, children }) {
   return (
     <div className={`career-profile-interest-panel career-profile-interest-panel--${variant}`}>
       <h3><Icon size={16} aria-hidden="true" />{title}</h3>
@@ -73,6 +73,7 @@ function ProfileTextPanel({ icon: Icon, title, entries, variant, unavailable, em
         ? entries.map((entry, index) => <p dir="auto" key={index}>{entry}</p>)
         : <TextList entries={entries} />)
         : <p>{entries === undefined ? unavailable : empty}</p>}
+      {children}
     </div>
   )
 }
@@ -130,10 +131,39 @@ function WorkPreferences({ content }) {
   )
 }
 
+function AiInsights({ content }) {
+  const { summary, interpretations, developmentSuggestions, limitations } = content ?? {}
+  const hasFields = content && Object.keys(content).length > 0
+
+  return (
+    <div className="career-profile-ai-insights">
+      <p>Understand your potential and opportunities for growth.</p>
+      {hasFields ? (
+        <>
+          <ProfileTextPanel icon={Sparkles} title="AI Profile Summary" variant="explanation"
+            entries={summary?.split(/\r?\n(?:[^\S\r\n]*\r?\n)+/)} unavailable="An AI profile summary is unavailable." paragraphs />
+          <ProfileTextPanel icon={Brain} title="AI Interpretations" variant="interpretations"
+            entries={interpretations} unavailable="AI interpretations are unavailable."
+            empty="No AI interpretations were provided." />
+          <ProfileTextPanel icon={TrendingUp} title="Development Suggestions" variant="strengths"
+            entries={developmentSuggestions} unavailable="Development suggestions are unavailable."
+            empty="No development suggestions were provided." />
+        </>
+      ) : <p>AI insights are not available yet.</p>}
+      <ProfileTextPanel icon={Info} title="Assessment Limitations" variant="limitations"
+        entries={limitations} unavailable="Assessment-specific limitations are unavailable."
+        empty="No assessment-specific limitations were provided.">
+        <p className="career-profile-ai-guidance">
+          <strong>General guidance.</strong> AI insights reflect your assessment responses. Treat them as starting points
+          for exploration. Definitive conclusions and verification of professional competencies require independent evidence.
+        </p>
+      </ProfileTextPanel>
+    </div>
+  )
+}
+
 export default function CareerProfileSections({ sections, riasec }) {
   const { careerPersonality, interestsAndStrengths, workPreferences, aiInsights } = sections ?? {}
-  const hasInsight = aiInsights?.summary || [aiInsights?.interpretations,
-    aiInsights?.developmentSuggestions, aiInsights?.limitations].some(entries => entries?.length)
 
   return (
     <div className="career-profile-sections">
@@ -150,14 +180,7 @@ export default function CareerProfileSections({ sections, riasec }) {
         <WorkPreferences content={workPreferences} />
       </ProfileCard>
       <ProfileCard icon={Sparkles} title="AI Insights" insight>
-        {hasInsight ? (
-          <>
-            {aiInsights.summary && <p dir="auto">{aiInsights.summary}</p>}
-            <TextList entries={aiInsights.interpretations} />
-            <TextList entries={aiInsights.developmentSuggestions} />
-            <TextList entries={aiInsights.limitations} />
-          </>
-        ) : <p>AI insights are not available yet.</p>}
+        <AiInsights content={aiInsights} />
       </ProfileCard>
     </div>
   )
