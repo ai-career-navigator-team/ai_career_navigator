@@ -400,3 +400,31 @@ test('comparison renders numeric pairs and direction-aware qualitative data with
   assert.match(html, /AI Insights Comparison.*Unavailable.*This synthetic profile illustrates/s)
   assert.doesNotMatch(html, /Isolated profile fixture answer/)
 })
+
+test('evolution renders isolated compatible points without bridging a missing or incompatible assessment', async () => {
+  const { default: Chart } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileEvolutionChart.jsx')
+  for (const [scenario, gap] of [['evolution-complete', false], ['evolution-gaps', true], ['evolution-incompatible', true]]) {
+    const { service, workspaceId } = createCareerProfilePreview(scenario)
+    const { entries } = await service.history(workspaceId)
+    const evolution = await service.evolution(workspaceId, entries.map(entry => entry.sessionId))
+    assert.deepEqual(evolution.points.map(point => point.scores.realistic), gap ? [0, null, 2] : [0, 1, 2])
+    const html = renderToStaticMarkup(createElement(Chart, evolution))
+    assert.equal((html.match(/vector-effect="non-scaling-stroke"/g) ?? []).length, gap ? 0 : 12)
+    assert.equal((html.match(/<circle/g) ?? []).length, gap ? 12 : 18)
+    assert.match(html, /RIASEC score data/)
+    assert.match(html, /<td>0<\/td>/)
+  }
+})
+
+test('evolution limits analysis to the requested records and withholds data after workspace revocation', async () => {
+  const demo = createCareerProfilePreview('evolution-complete')
+  const { entries } = await demo.service.history(demo.workspaceId)
+  const result = await demo.service.evolution(demo.workspaceId, [entries[0].sessionId])
+  assert.equal(result.status, 'single')
+  assert.deepEqual(result.points.map(point => point.sessionId), [entries[0].sessionId])
+  const revoked = createCareerProfilePreview('evolution-revoked')
+  const history = await revoked.service.history(revoked.workspaceId)
+  const denied = await revoked.service.evolution(revoked.workspaceId, history.entries.map(entry => entry.sessionId))
+  assert.equal(denied.reason, 'workspace-unavailable')
+  assert.equal(denied.points, undefined)
+})

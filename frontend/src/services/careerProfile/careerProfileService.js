@@ -86,12 +86,18 @@ export function createCareerProfileService({
         if (!selected.has(entry.sessionId)) continue
         const { status, profile, reason } = await retrieve(workspaceId, entry.sessionId, signal)
         if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+        if (reason === 'workspace-unavailable') return unavailable(reason)
+        if (reason === 'missing-record' || reason === 'incompatible-record') continue
         entries.push({ sessionId: entry.sessionId, completedAt: entry.completedAt, status: reason ?? status, profile })
       }
       if (!results.isDeleted) return prepareProfileEvolution(entries, resolveScale)
-      const deleted = await Promise.all(entries.map(entry => results.isDeleted(workspaceId, entry.sessionId, signal)))
-      if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
-      return prepareProfileEvolution(entries.filter((_entry, index) => !deleted[index]), resolveScale)
+      try {
+        const deleted = await Promise.all(entries.map(entry => results.isDeleted(workspaceId, entry.sessionId, signal)))
+        if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+        return prepareProfileEvolution(entries.filter((_entry, index) => !deleted[index]), resolveScale)
+      } catch {
+        return unavailable(authorized(workspaceId, signal) ? 'storage-failure' : 'workspace-unavailable')
+      }
     }
   }
 }

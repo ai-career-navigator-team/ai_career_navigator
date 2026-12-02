@@ -2229,3 +2229,132 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
 .career-test .career-profile-comparison-field h5 {
   font: var(--ct-type-label);
 }
+
+.career-test .career-profile-evolution-overview,
+.career-test .career-profile-evolution-chart,
+.career-test .career-profile-evolution-timeline,
+.career-test .career-profile-evolution-timeline > li {
+  display: grid;
+  gap: var(--ct-space-sm);
+  min-inline-size: 0;
+}
+
+.career-test .career-profile-evolution-overview,
+.career-test .career-profile-evolution-timeline > li {
+  padding: var(--ct-space-md);
+}
+
+.career-test .career-profile-evolution-period,
+.career-test .career-profile-evolution-controls,
+.career-test .career-profile-evolution-controls label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-evolution-period select {
+  min-height: 44px;
+  max-inline-size: 100%;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  color: var(--ct-text);
+}
+
+.career-test .career-profile-evolution-section > summary {
+  padding: var(--ct-space-md);
+  cursor: pointer;
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-evolution-section > :not(summary) {
+  margin: 0 var(--ct-space-md) var(--ct-space-md);
+}
+
+.career-test .career-profile-evolution-controls label {
+  min-height: 44px;
+}
+
+.career-test .career-profile-evolution-controls input {
+  appearance: auto;
+  accent-color: var(--ct-text);
+}
+
+.career-test .career-profile-evolution-chart fieldset {
+  min-inline-size: 0;
+}
+
+.career-test .career-profile-evolution-plot {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-evolution-plot > svg {
+  width: 100%;
+  height: auto;
+  min-height: 110px;
+}
+
+.career-test .career-profile-evolution-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ct-space-sm);
+  padding-block: 0.25rem;
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-profile-evolution-score-data summary {
+  cursor: pointer;
+}
+
+.career-test .career-profile-evolution-table {
+  overflow-x: auto;
+}
+
+.career-test .career-profile-evolution-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.career-test .career-profile-evolution-table :is(th, td) {
+  padding: var(--ct-space-sm);
+  text-align: start;
+  border-bottom: 1px solid var(--ct-border);
+}
+
+.career-test .career-profile-evolution-timeline h3,
+.career-test .career-profile-evolution-timeline h4 {
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-evolution-timeline :is(li[dir], p[dir]) {
+  white-space: pre-line;
+  text-align: start;
+}
+
+.career-test .career-profile-evolution-timeline ul {
+  padding-inline: var(--ct-space-md);
+  list-style: disc;
+}
+
+.career-test :is(.career-profile-evolution-section, .career-profile-evolution-period) :is(summary, select, input, [tabindex]):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-profile-evolution-dates {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ct-space-sm);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-profile-evolution-dates time:only-child {
+  margin-inline: auto;
+}

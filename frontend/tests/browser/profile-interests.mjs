@@ -318,7 +318,7 @@ try {
   assert.equal(await js(total+'.textContent'),'3')
   assert.deepEqual(await dateOrder(),['2026-01-04T12:00:00Z','2026-01-03T12:00:00Z','2026-01-02T12:00:00Z'])
   await js("document.querySelector('select').value='oldest';document.querySelector('select').dispatchEvent(new Event('change',{bubbles:true}))")
-  await until("location.search.includes('sort=oldest')")
+  await until("location.search.includes('sort=oldest') && document.querySelector('.career-profile-assessment-row time').dateTime==='2026-01-02T12:00:00Z'")
   assert.deepEqual(await dateOrder(),['2026-01-02T12:00:00Z','2026-01-03T12:00:00Z','2026-01-04T12:00:00Z'])
   assert.equal(await js(latest+'.dateTime'),'2026-01-04T12:00:00Z')
   assert.equal(await js(`${rows}[2].querySelector('.career-profile-assessment-latest').textContent`),'Latest')
@@ -440,6 +440,64 @@ try {
   await go(preview+'comparison-complete?view=compare&compare=unverified','A selected assessment is no longer available.')
   assert.equal(await js(selectors+'[0].value'),'')
   console.log('PASS compare navigation and prefill, distinct selection, keyboard focus, ordered scores and sections, clear, partial and incompatible data, revocation, RTL, and 320–1920 px layout')
+  const evolutionPreview = scenario => preview+scenario+'?view=evolution'
+  const timeline = "document.querySelectorAll('.career-profile-evolution-section:nth-of-type(2) .career-profile-evolution-timeline > li')"
+  const chart = "document.querySelector('.career-profile-evolution-plot svg')"
+  const period = "document.querySelector('.career-profile-evolution-period select')"
+  const setPeriod = value => js(`${period}.value=${JSON.stringify(value)};${period}.dispatchEvent(new Event('change',{bubbles:true}))`)
+  await go(preview+'evolution-complete?view=history','View Profile Evolution')
+  await js("Array.from(document.querySelectorAll('a')).find(a=>a.textContent==='View Profile Evolution').click()")
+  await until(text('3 completed assessments'))
+  assert.equal(await js("document.querySelector('.career-profile-breadcrumb [aria-current=page]').textContent"),'Profile Evolution')
+  assert.equal(await js(`${chart}.querySelectorAll('g[stroke] line').length`),12)
+  const dimensions = "document.querySelectorAll('.career-profile-evolution-controls input')"
+  assert.equal(await js(dimensions+'.length'),6)
+  await js(dimensions+'[0].focus()')
+  await press(' ')
+  assert.equal(await js(dimensions+'[0].checked'),false)
+  assert.equal(await js(`${chart}.querySelectorAll('g[stroke]').length`),5)
+  await press(' ')
+  await setPeriod('6')
+  await until(text('2 completed assessments'))
+  await setPeriod('3')
+  await until(text('1 completed assessment'))
+  assert.equal(await js(`${chart}.querySelectorAll('g[stroke] line').length`),0)
+  await setPeriod('all')
+  await until(text('3 completed assessments'))
+  const disclosures = "document.querySelectorAll('.career-profile-evolution-section')"
+  assert.deepEqual(await js(`Array.from(${disclosures},item=>item.querySelector('summary').textContent)`),
+    ['RIASEC Evolution Chart','Career Profile Timeline','Career Personality Evolution','Professional Interests Evolution',
+      'Personal Strengths Evolution','Work Preferences Evolution','AI Insights Evolution'])
+  await js(disclosures+"[3].querySelector('summary').focus()")
+  await press('Enter')
+  await until(disclosures+'[3].open')
+  assert.equal(await js(disclosures+'[4].open'),false)
+  assert.equal(await js(`getComputedStyle(${disclosures}[3].querySelector('li[dir=auto]')).direction`),'rtl')
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(`document.documentElement.scrollWidth===innerWidth &&
+      [...document.querySelectorAll('.career-profile-panel,.career-profile-evolution-section,.career-profile-evolution-timeline > li')]
+        .every(element=>element.scrollWidth<=element.clientWidth+1)`)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      await js("document.activeElement.blur();document.querySelector('.career-profile-heading').scrollIntoView()")
+      const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/profile-evolution-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  assert.equal(await js(timeline+'.length'),3)
+  await js(`${timeline}[0].querySelector('a').click()`)
+  await until(selectors+'.length===2')
+  assert.equal(await js(selectors+'[0].value'),'profile-fixture-1')
+  for (const scenario of ['evolution-gaps','evolution-incompatible']) {
+    await go(evolutionPreview(scenario),'3 completed assessments')
+    assert.equal(await js(`${chart}.querySelectorAll('g[stroke] line').length`),0)
+    await js("document.querySelector('.career-profile-evolution-score-data summary').click()")
+    assert.equal(await js("document.querySelector('.career-profile-evolution-table tbody tr:nth-child(2) td').textContent"),'Unavailable')
+  }
+  await go(evolutionPreview('empty'),'No completed assessments yet.')
+  await go(evolutionPreview('evolution-revoked'),'Profile Evolution is unavailable in the current workspace.')
+  assert.equal(await js("document.querySelectorAll('.career-profile-evolution-section').length"),0)
+  console.log('PASS evolution period filtering, keyboard toggles and disclosures, genuine gaps, history and compare navigation, responsive RTL, empty and revoked workspaces')
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation and no browser errors')

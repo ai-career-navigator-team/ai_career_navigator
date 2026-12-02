@@ -412,6 +412,15 @@ try {
   await js(compareForm+".querySelector('button[type=submit]').click()")
   await bodyTitle('Comparison Results')
 
+  await newTab()
+  const evolutionTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go('/career-test/profile?view=evolution','2 completed assessments')
+  assert.equal(await js(`Array.from(document.querySelectorAll('.career-profile-evolution-timeline a'))
+    .some(link=>link.pathname===${JSON.stringify(originalPath)})`),true)
+
   page=manager
   await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
   await until(modal)
@@ -455,6 +464,11 @@ try {
   await bodyTitle('A selected assessment is no longer available.')
   assert.equal(await js(text('Comparison Results')),false)
   assert.equal(await js("document.querySelector('.career-profile-compare-form')"),null)
+  page=evolutionTab
+  await bodyTitle('1 completed assessment')
+  assert.equal(await js(`Array.from(document.querySelectorAll('.career-profile-evolution-timeline a'))
+    .some(link=>link.pathname===${JSON.stringify(originalPath)})`),false)
+  evolutionTab.close()
   compareTab.close()
   page=profileTab
   await until("!location.search.includes('assessment=') && "+text('Last assessment:'))
@@ -464,7 +478,7 @@ try {
   await click('Delete Assessment')
   await bodyTitle('No Assessments Yet')
   assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),0)
-  console.log('PASS completed deletion revision conflicts, duplicate UI submissions, cross-tab Results, dialogs and comparison, cancellation of cleared comparison, historical fallback, stale writes and retake protection, direct and history URL invalidation, final deletion, and draft preservation')
+  console.log('PASS completed deletion revision conflicts, duplicate UI submissions, cross-tab Results, dialogs, comparison and evolution, cancellation of cleared comparison, historical fallback, stale writes and retake protection, direct and history URL invalidation, final deletion, and draft preservation')
   resultsTab.close()
   retakeTab.close()
   manager.close()
