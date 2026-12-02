@@ -116,6 +116,14 @@ function CareerRoadmapGenerator() {
               })}
             </div>
 
+            {selectedType === 'custom-roadmap' && (
+              <Link
+                className="career-roadmap-generator-continue"
+                to="/roadmap/generator/custom-roadmap"
+              >
+                Continue to Custom Roadmap
+              </Link>
+            )}
             {selectedType === 'career-growth' && (
               <Link
                 className="career-roadmap-generator-continue"
