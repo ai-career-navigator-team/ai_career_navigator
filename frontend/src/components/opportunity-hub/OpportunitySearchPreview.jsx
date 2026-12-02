@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { ArrowUpRight, Copy } from 'lucide-react'
-import { searchCriterionLabel } from '../../services/opportunityExternalSearch'
+import { searchCriterionLabel, validatePlatformDestination } from '../../services/opportunityExternalSearch'
+
+import { searchIssue } from '../../services/opportunitySearchErrors'
+import OpportunitySearchCopy from './OpportunitySearchCopy'
 
 const methods = {
   'keyword-search': 'Plain-text web search',
@@ -10,17 +13,17 @@ const methods = {
 }
 
 function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
-  const [message, setMessage] = useState('')
+  const [linkIssue, setLinkIssue] = useState(null)
   const { compatible, destination, method, query, unsupported, fallback, explanations, fallbackReason } = execution
   const textCriteria = Object.keys(compatible.text).map(searchCriterionLabel)
   const nativeCriteria = Object.entries(compatible.parameters).map(([key, value]) => `${searchCriterionLabel(key)}: ${value}`)
 
-  async function copyUrl() {
-    try {
-      await navigator.clipboard.writeText(destination)
-      setMessage('Search URL copied.')
-    } catch {
-      setMessage('Could not copy. Open the destination to copy its address from the browser.')
+  const getText = () => validatePlatformDestination(execution.platformId, method, destination)
+
+  function checkLink(event, action) {
+    if (event.currentTarget.href !== validatePlatformDestination(execution.platformId, action.method, action.destination)) {
+      event.preventDefault()
+      setLinkIssue(searchIssue('invalid-destination'))
     }
   }
 
@@ -35,7 +38,7 @@ function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
         <div><dt>Original keywords</dt><dd>{execution.originalKeywords || 'None'}</dd></div>
         <div><dt>Category or edited terms</dt><dd>{execution.categoryTerms
           ? `${execution.categoryTerms} · ${execution.termSource}` : 'None sent'}</dd></div>
-        <div><dt>Regional destination</dt><dd>{new URL(destination).hostname}</dd></div>
+        <div><dt>Regional destination</dt><dd>{destination ? new URL(destination).hostname : 'No approved destination'}</dd></div>
         {query && <div><dt>Search query</dt><dd className="opportunity-search-preview-query">{query}</dd></div>}
         <div><dt>Plain-text terms</dt><dd>{textCriteria.join(', ') || 'None'}</dd></div>
         <div><dt>Native platform filters</dt><dd>{nativeCriteria.join(', ') || 'None'}</dd></div>
@@ -50,23 +53,26 @@ function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
       </dl>
       <p>{explanations[0]}</p>
       {fallbackReason && <p>{fallbackReason}</p>}
-      {unsupported.length > 0 && <p>Apply any additional filters on the provider’s website.</p>}
+      {execution.issue && !fallbackReason && <p>{execution.issue.message}</p>}
+      {unsupported.length > 0 && execution.issue?.code !== 'unsupported-parameters' && <p>Apply any additional filters on the provider’s website.</p>}
       <div className="opportunity-platform-card-actions">
-        {onOpen ? (
+        {destination && (onOpen ? (
           <button type="button" onClick={() => onOpen(false)}>
             {opened ? 'Reopen Search' : method === 'website' ? 'Open official site' : 'Open Search'}
             <ArrowUpRight size={15} aria-hidden="true" />
             <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
           </button>
-        ) : <a href={destination} target="_blank" rel="noopener noreferrer">
+        ) : <a href={destination} target="_blank" rel="noopener noreferrer" onClick={event => checkLink(event, execution)}>
           {method === 'website' ? 'Open official site' : 'Open Search'}
           <ArrowUpRight size={15} aria-hidden="true" />
           <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
-        </a>}
-        <button type="button" onClick={copyUrl}>
-          <Copy size={14} aria-hidden="true" />
-          {method === 'website' ? 'Copy site URL' : 'Copy Search URL'}
-        </button>
+        </a>)}
+        {destination && (
+          <OpportunitySearchCopy label={method === 'website' ? 'Copy site URL' : 'Copy Search URL'}
+            getText={getText} success="Search URL copied.">
+            <Copy size={14} aria-hidden="true" />
+          </OpportunitySearchCopy>
+        )}
       </div>
       {fallback && fallback.destination !== destination && (
         onOpen ? (
@@ -74,12 +80,12 @@ function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
             Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
             <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
           </button>
-        ) : <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer">
+        ) : <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer" onClick={event => checkLink(event, fallback)}>
           Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
           <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
         </a>
       )}
-      <p role="status">{message}</p>
+      {linkIssue && <p role="status">{linkIssue.message}</p>}
     </details>
   )
 }

@@ -5,6 +5,7 @@ import { googleAdapter } from './opportunity-search-adapters/google.js'
 import { indeedAdapter } from './opportunity-search-adapters/indeed.js'
 import { linkedinAdapter } from './opportunity-search-adapters/linkedin.js'
 import { SEARCH_LANGUAGES } from './opportunitySearchLocale.js'
+import { searchIssue } from './opportunitySearchErrors.js'
 import { cleanSearchCriteria } from './opportunitySearchStorage.js'
 
 const registry = new Map(OPPORTUNITY_PLATFORMS.map(platform => [platform.id, platform]))
@@ -19,7 +20,7 @@ export function searchCriterionLabel(key) {
 
 export function validateSearchRequest(input, preferences) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    return { request: null, error: 'Provide Explore search criteria.' }
+    return { request: null, error: searchIssue('invalid-criteria').message }
   }
 
   const candidate = {
@@ -31,13 +32,13 @@ export function validateSearchRequest(input, preferences) {
     platforms: input.platforms ?? preferences?.platforms ?? []
   }
   if (typeof candidate.filters !== 'object' || Array.isArray(candidate.filters) || !Array.isArray(candidate.platforms)) {
-    return { request: null, error: 'Use filter values and a list of platform IDs.' }
+    return { request: null, error: searchIssue('invalid-criteria').message }
   }
 
   const request = cleanSearchCriteria(candidate)
   return request
     ? { request, error: null }
-    : { request: null, error: 'Use valid keywords and an Explore category.' }
+    : { request: null, error: searchIssue('invalid-criteria').message }
 }
 
 export function getPlatformCapabilities(platformId) {
@@ -96,21 +97,33 @@ export function recommendSearchPlatforms(request, preferred = request.platforms)
   }).map(platform => platform.id)
 }
 
-function buildSearchDestination(platformId, adapter, active, request) {
+export function resolveAdapterAttempt(adapter, supported, context, validateDestination) {
+  let result
+  try {
+    result = adapter.build(supported, context)
+  } catch {
+    return { issue: searchIssue('adapter-failed') }
+  }
+
+  if (result?.fallbackReason) return { ...result, issue: searchIssue(result.fallbackCode ?? 'unsupported-parameters') }
+  if (!result?.values) return { issue: searchIssue('adapter-failed') }
+  if (!Object.values(result.values).some(Boolean)) return { issue: searchIssue('missing-criteria') }
+
+  try {
+    const href = buildExternalSearchUrl(adapter.endpoint, adapter.parameters, result.values)
+    const destination = validateDestination(adapter.id, adapter.method, href)
+    return destination ? { ...result, destination } : { issue: searchIssue('invalid-destination') }
+  } catch {
+    return { issue: searchIssue('invalid-destination') }
+  }
+}
+
+function buildSearchDestination(adapter, active, request) {
   if (!adapter) return null
   const supported = Object.fromEntries(Object.entries(active).filter(([key]) => Object.hasOwn(adapter.criteria, key)))
-  try {
-    // Eligibility can inspect explicit location context. Only declared values may enter the URL.
-    const context = { country: active.country, city: active.city, location: active.location, worldwide: active.worldwide,
-      searchLanguage: request.searchLanguage, localizedTerms: request.localizedTerms }
-    const result = adapter.build(supported, context)
-    if (result.fallbackReason) return result
-    const href = buildExternalSearchUrl(adapter.endpoint, adapter.parameters, result.values)
-    const destination = validatePlatformDestination(platformId, adapter.method, href)
-    return destination ? { ...result, destination } : null
-  } catch {
-    return null
-  }
+  const context = { country: active.country, city: active.city, location: active.location, worldwide: active.worldwide,
+    searchLanguage: request.searchLanguage, localizedTerms: request.localizedTerms }
+  return resolveAdapterAttempt(adapter, supported, context, validatePlatformDestination)
 }
 
 export function planPlatformSearch(request, platformId) {
@@ -121,7 +134,7 @@ export function planPlatformSearch(request, platformId) {
   const website = validatePlatformDestination(platformId, 'website', platform.website)
   const fallback = website ? { method: 'website', destination: website } : null
   const active = { query: request.query, categoryId: request.categoryId, ...request.filters }
-  const result = buildSearchDestination(platformId, adapter, active, request)
+  const result = buildSearchDestination(adapter, active, request)
   const candidate = result?.destination ? result : null
   const method = candidate ? adapter.method : fallback?.method ?? 'unavailable'
   const compatible = { parameters: {}, text: {} }
@@ -156,13 +169,38 @@ export function planPlatformSearch(request, platformId) {
     searchLanguage: SEARCH_LANGUAGES[request.searchLanguage ?? 'original'],
     categoryTerms: candidate?.categoryText ?? '',
     termSource: request.localizedTerms ? 'Manually edited' : request.searchLanguage ? 'Local dictionary' : 'Default category terms',
+    issue: method === 'unavailable' ? searchIssue('invalid-destination') : result?.issue ??
+      (unsupported.length ? searchIssue('unsupported-parameters') : null),
     fallback, fallbackReason: result?.fallbackReason ?? null, compatible, unsupported,
     explanations: [explanation, ...(result?.fallbackReason ? [result.fallbackReason] : []), ...(unsupported.length
       ? [`Criteria kept in Explore: ${unsupported.map(item => item.label).join(', ')}.`] : [])]
   }
 }
 
-export function createExternalSearchPlan(input, preferences) {
+export function safePlanPlatformSearch(request, platformId) {
+  try {
+    return planPlatformSearch(request, platformId)
+  } catch {
+    const platform = registry.get(platformId)
+    const destination = validatePlatformDestination(platformId, 'website', platform?.website)
+    return {
+      platformId, method: destination ? 'website' : 'unavailable', destination,
+      fallback: destination ? { method: 'website', destination } : null,
+      issue: searchIssue('adapter-failed'),
+      compatible: { text: {}, parameters: {} },
+      unsupported: Object.entries({ query: request.query, categoryId: request.categoryId, ...request.filters })
+        .filter(([, value]) => Boolean(value))
+        .map(([key, value]) => ({ key, value, label: searchCriterionLabel(key) })),
+      originalKeywords: request.query,
+      targetCountry: request.filters.worldwide ? 'Worldwide' : request.filters.country || 'Any country',
+      targetCity: request.filters.city || request.filters.location || '',
+      searchLanguage: SEARCH_LANGUAGES[request.searchLanguage ?? 'original'],
+      explanations: ['Use the approved website or retry search preparation.']
+    }
+  }
+}
+
+function buildExternalSearchPlan(input, preferences) {
   const { request, error } = validateSearchRequest(input, preferences)
   if (error) return { error, plan: null }
 
@@ -172,8 +210,17 @@ export function createExternalSearchPlan(input, preferences) {
       request,
       selectedPlatforms: request.platforms,
       recommendedPlatforms: recommendSearchPlatforms(request, [...new Set([...request.platforms, ...(preferences?.platforms ?? [])])]),
-      executions: request.platforms.map(platformId => planPlatformSearch(request, platformId))
+      executions: request.platforms.map(platformId => safePlanPlatformSearch(request, platformId))
     }
+  }
+}
+
+export function createExternalSearchPlan(input, preferences) {
+  try {
+    return buildExternalSearchPlan(input, preferences)
+  } catch {
+    const issue = searchIssue('unexpected')
+    return { issue, error: issue.message, plan: null }
   }
 }
 

@@ -15,7 +15,7 @@ export const indeedAdapter = {
     }
 
     if (worldwide || ((country || city || location) && resolvePlatformRegion(country, location, city) !== 'US')) {
-      return { fallbackReason: 'Choose a country on Indeed to search outside the verified U.S. destination.' }
+      return { fallbackCode: 'unsupported-region', fallbackReason: 'Choose a country on Indeed to search outside the verified U.S. destination.' }
     }
 
     const adapted = categoryId === 'internships' || context.localizedTerms

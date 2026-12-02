@@ -6,6 +6,7 @@ import { OPPORTUNITY_PLATFORMS } from '../../services/opportunityPlatforms'
 import {
   cleanSearchCriteria, cleanSearchName, cleanSearchPreferences, emptySearchPreferences, SEARCH_NAME_LIMIT
 } from '../../services/opportunitySearchStorage'
+import { searchIssue } from '../../services/opportunitySearchErrors'
 import { SEARCH_LANGUAGES } from '../../services/opportunitySearchLocale'
 import { SearchLanguageSelect } from './OpportunitySearchLanguage'
 import { ExploreFilterInputs } from './OpportunityExploreFilters'
@@ -227,11 +228,13 @@ function PreferenceEditor({ preferences, onSave }) {
   )
 }
 
-function OpportunitySearchLibrary({ data, update, current, available, categories, onRestore }) {
+function OpportunitySearchLibrary({ data, update, current, available, storageIssue, categories, onRestore }) {
   return (
     <section className="opportunity-search-library" aria-label="Search history and preferences">
       <p className="opportunity-search-local-note">Search history, saved searches, and preferences stay in this browser.</p>
-      {!available && <p role="status">Browser storage is unavailable. Changes are available during this visit.</p>}
+      {storageIssue && <p role="status">{storageIssue.message}</p>}
+      {!available && storageIssue?.code !== 'storage-unavailable' && storageIssue?.code !== 'storage-version' &&
+        <p role="status">{searchIssue('storage-unavailable').message}</p>}
       <details className="opportunity-search-panel">
         <summary>Recent Searches <span>{data.history.length}</span></summary>
         <div className="opportunity-search-actions">

@@ -381,3 +381,38 @@
 .opportunity-navigation-progress progress::-moz-progress-bar {
   background: #0055ff;
 }
+
+.opportunity-copy-recovery,
+.opportunity-prepared-recovery {
+  flex: 1 0 100%;
+  min-width: 0;
+  color: #334155;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.opportunity-copy-recovery:has(p:empty) {
+  display: none;
+}
+
+.opportunity-copy-recovery label {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.opportunity-copy-recovery textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--explore-control-border);
+  border-radius: 8px;
+}
+
+.opportunity-prepared-recovery a {
+  display: inline-block;
+  margin: 6px 8px 6px 0;
+  color: #071b60;
+  text-decoration: underline;
+}

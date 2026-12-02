@@ -1,12 +1,26 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import {
-  countSearchExecutions, formatSearchPlanLinks, searchCriterionLabel, searchPlanSignature
+  countSearchExecutions, formatSearchPlanLinks, safePlanPlatformSearch, searchCriterionLabel, searchPlanSignature
 } from '../../services/opportunityExternalSearch'
 import { openValidatedPlatform } from '../../services/opportunityExternalNavigation'
 import {
   filterNavigationExecutions, navigationCounts, orderedSearchExecutions, platformNavigationStatus
 } from '../../services/opportunityNavigationSession'
 import { SEARCH_LANGUAGES } from '../../services/opportunitySearchLocale'
+
+import { searchIssue } from '../../services/opportunitySearchErrors'
+import OpportunitySearchCopy from './OpportunitySearchCopy'
+
+function subscribeConnectivity(update) {
+  window.addEventListener('online', update)
+  window.addEventListener('offline', update)
+  return () => {
+    window.removeEventListener('online', update)
+    window.removeEventListener('offline', update)
+  }
+}
+
+const browserOnline = () => navigator.onLine !== false
 
 const navigationFilters = [
   ['all', 'All Platforms', 'No platforms are prepared.'],
@@ -17,8 +31,9 @@ const navigationFilters = [
   ['website', 'Official Website Fallbacks', 'No official website fallbacks are prepared.']
 ]
 
-function OpportunityPreparedSearches({ plan, prepared, onPrepare, onSave, categoryName, navigationSessions, onProgress, children }) {
-  const [copyMessage, setCopyMessage] = useState('')
+function OpportunityPreparedSearches({ plan, prepared, onPrepare, onSave, categoryName, navigationSessions, onProgress, preparationIssue, onRetry, onAlternatives, onRestore, children }) {
+  const online = useSyncExternalStore(subscribeConnectivity, browserOnline, () => true)
+  const [copyAttempt, setCopyAttempt] = useState(0)
   const [filter, setFilter] = useState('all')
   const [navigationMessage, setNavigationMessage] = useState('')
   const request = plan?.request
@@ -39,9 +54,7 @@ function OpportunityPreparedSearches({ plan, prepared, onPrepare, onSave, catego
     const action = fallback ? { platformId: execution.platformId, ...execution.fallback } : execution
     const { result, openedAt } = openValidatedPlatform(action, () => window.open('about:blank', '_blank'))
     if (result !== 'accepted') {
-      setNavigationMessage(result === 'blocked'
-        ? 'The browser blocked the new tab. Allow pop-ups and try again.'
-        : 'This destination could not be validated.')
+      setNavigationMessage(searchIssue(result === 'blocked' ? 'navigation-blocked' : 'invalid-destination').message)
       return
     }
     const prior = platformNavigationStatus(status, execution.platformId)
@@ -58,15 +71,16 @@ function OpportunityPreparedSearches({ plan, prepared, onPrepare, onSave, catego
     setNavigationMessage(prior.reviewed ? 'Review mark removed.' : 'Platform marked as reviewed.')
   }
 
-  async function copyLinks() {
-    const list = formatSearchPlanLinks(prepared)
-    if (!list) return
-    try {
-      await navigator.clipboard.writeText(list)
-      setCopyMessage('Search links copied.')
-    } catch {
-      setCopyMessage('Could not copy the search links. Copy individual links from their previews.')
-    }
+  function retryPlatform(platformId) {
+    if (!current) return
+    const updated = safePlanPlatformSearch(request, platformId)
+    onPrepare({
+      ...prepared,
+      executions: prepared.executions.map(execution => execution.platformId === platformId ? updated : execution)
+    })
+    setNavigationMessage(updated.issue?.code === 'adapter-failed' || updated.issue?.code === 'invalid-destination'
+      ? 'That search still needs a fallback. Other prepared searches were kept.'
+      : 'Platform search refreshed. Navigation progress was kept.')
   }
 
   return (
@@ -87,19 +101,29 @@ function OpportunityPreparedSearches({ plan, prepared, onPrepare, onSave, catego
         {' · '}{counts.website} website {counts.website === 1 ? 'fallback' : 'fallbacks'}
         {counts.unavailable > 0 && ` · ${counts.unavailable} unavailable`}
       </p>
-      {!canPrepare && <p>Select at least one platform to prepare searches.</p>}
-      {prepared && !current && <p role="status">Search criteria or platform selections changed. Regenerate searches to open or copy the updated links.</p>}
+      {!online && <p role="status">{searchIssue('offline').message}</p>}
+      {preparationIssue ? (
+        <div className="opportunity-prepared-recovery">
+          <p role="alert">{preparationIssue.message}</p>
+          {preparationIssue.code === 'unexpected'
+            ? <button type="button" onClick={onRetry}>Retry Search Preparation</button>
+            : <a href="#explore-search">Change search criteria</a>}
+          {onRestore && <button type="button" onClick={onRestore}>Restore saved search</button>}
+        </div>
+      ) : !canPrepare && <p>{searchIssue('empty-selection').message}</p>}
+      {prepared && !current && <p role="status">{searchIssue('stale-plan').message}</p>}
       <div className="opportunity-prepared-actions">
         <button id="opportunity-prepare-searches" type="button" disabled={!canPrepare} onClick={() => {
-          setCopyMessage('')
+          setCopyAttempt(previous => previous + 1)
           setNavigationMessage('')
           setFilter('all')
           onPrepare(plan)
         }}>
           {prepared && !current ? 'Regenerate Searches' : 'Prepare Searches'}
         </button>
-        {current && (
-          <button type="button" disabled={!counts.dynamic && !counts.website} onClick={copyLinks}>Copy all search links</button>
+        {current && (counts.dynamic || counts.website) > 0 && (
+          <OpportunitySearchCopy key={copyAttempt} label="Copy all search links" success="Search links copied."
+            getText={() => formatSearchPlanLinks(prepared)} />
         )}
         <button type="button" disabled={!canPrepare} onClick={onSave}>Save search configuration</button>
       </div>
@@ -127,9 +151,8 @@ function OpportunityPreparedSearches({ plan, prepared, onPrepare, onSave, catego
             }}>Reset Navigation Progress</button>
           </div>
           <p role="status">{navigationMessage}</p>
-          <p role="status">{copyMessage}</p>
           {visible.length ? children(visible, {
-            status, onOpen: open, onReview: toggleReviewed
+            status, onOpen: open, onReview: toggleReviewed, onRetry: retryPlatform, onAlternatives
           }) : <p>{navigationFilters.find(([value]) => value === filter)?.[2]}</p>}
         </>
       )}

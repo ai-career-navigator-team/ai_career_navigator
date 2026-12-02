@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useReducer, useState } from 'react'
 import {
   ArrowUpRight, Award, BriefcaseBusiness, CalendarDays, Code,
   FlaskConical, GraduationCap, HeartHandshake, Search
@@ -9,8 +9,9 @@ import {
 } from '../../services/opportunityPlatforms'
 
 import {
-  createExternalSearchPlan, getPlatformRecommendationContext, mergePlatformSelections, planPlatformSearch
+  createExternalSearchPlan, getPlatformRecommendationContext, mergePlatformSelections, safePlanPlatformSearch, validatePlatformDestination
 } from '../../services/opportunityExternalSearch'
+import { searchIssue } from '../../services/opportunitySearchErrors'
 import { platformNavigationStatus } from '../../services/opportunityNavigationSession'
 import OpportunityPreparedSearches from './OpportunityPreparedSearches'
 import OpportunitySearchLanguage from './OpportunitySearchLanguage'
@@ -31,7 +32,10 @@ const icons = {
   search: Search
 }
 
-function PlatformCard({ platform, selected, onToggle, execution, prepared = false, navigation, onOpen, onReview }) {
+function PlatformCard({ platform, selected, onToggle, execution, prepared = false, navigation, onOpen, onReview, onRetry, onAlternatives }) {
+  const [linkIssue, setLinkIssue] = useState(null)
+  const issueCode = execution?.issue?.code
+  const retryable = ['adapter-failed', 'invalid-destination'].includes(issueCode)
   const Icon = icons[platform.icon]
   const searchLabel = execution?.method === 'keyword-search' ? 'Keyword search'
     : execution?.method === 'structured-search' ? 'Platform search' : ''
@@ -78,11 +82,26 @@ function PlatformCard({ platform, selected, onToggle, execution, prepared = fals
             rel="noopener noreferrer"
             aria-label={`${searchLabel ? 'Search on' : 'Open official site for'} ${platform.name} (opens in a new tab)`}
             aria-description={execution.explanations.join(' ')}
+            onClick={event => {
+              if (event.currentTarget.href !== validatePlatformDestination(platform.id, execution.method, execution.destination)) {
+                event.preventDefault()
+                setLinkIssue(searchIssue('invalid-destination'))
+              }
+            }}
           >
             {searchLabel || 'Official site'} <ArrowUpRight size={15} aria-hidden="true" />
           </a>
         )}
       </div>
+      {linkIssue && <p role="status">{linkIssue.message}</p>}
+      {prepared && (retryable || issueCode === 'unsupported-region') && (
+        <div className="opportunity-prepared-recovery">
+          <p role="status">{execution.issue.message}</p>
+          {retryable && <button type="button" onClick={onRetry}>Retry this platform</button>}
+          <button type="button" onClick={onAlternatives}>Choose alternative platforms</button>
+          {!execution.destination && <p>Open a compatible provider and enter your search criteria there.</p>}
+        </div>
+      )}
       {execution?.destination && (
         <OpportunitySearchPreview
           key={execution.destination}
@@ -96,13 +115,14 @@ function PlatformCard({ platform, selected, onToggle, execution, prepared = fals
   )
 }
 
-function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences, categoryName, prepared, onPrepare, onSave, criteriaValid, navigationSessions, onProgress }) {
+function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences, categoryName, prepared, onPrepare, onSave, criteriaValid, navigationSessions, onProgress, onRestore }) {
   const [view, setView] = useState('recommended')
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [region, setRegion] = useState('')
   const [limit, setLimit] = useState(batchSize)
-  const { plan } = createExternalSearchPlan({ categoryId, query, filters, platforms: selected, ...adaptation }, { platforms: preferred })
+  const [, retryPreparation] = useReducer(value => value + 1, 0)
+  const { plan, issue } = createExternalSearchPlan({ categoryId, query, filters, platforms: selected, ...adaptation }, { platforms: preferred })
   const request = plan?.request
   const recommended = view === 'recommended'
   const ranking = request ? getPlatformRecommendationContext(request, [...new Set([...selected, ...preferred])]) : {}
@@ -114,7 +134,7 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
     recommended
   })
 
-  const visible = platforms.slice(0, limit).map(platform => ({ platform, execution: request && planPlatformSearch(request, platform.id) }))
+  const visible = platforms.slice(0, limit).map(platform => ({ platform, execution: request && safePlanPlatformSearch(request, platform.id) }))
   const compatible = visible.filter(({ platform, execution }) => execution?.destination && plan.recommendedPlatforms.includes(platform.id))
     .map(({ platform }) => platform.id)
   const recommendedIds = (plan?.recommendedPlatforms ?? []).slice(0, batchSize)
@@ -160,6 +180,7 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
           <label>
             Platform name
             <input
+              id="opportunity-platform-name"
               type="search"
               value={name}
               placeholder="Search platforms"
@@ -191,6 +212,14 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
         categoryName={categoryName}
         navigationSessions={navigationSessions}
         onProgress={onProgress}
+        preparationIssue={!criteriaValid ? searchIssue('invalid-criteria') : issue}
+        onRetry={retryPreparation}
+        onRestore={onRestore}
+        onAlternatives={() => {
+          changeView('recommended')
+          setName('')
+          document.getElementById('opportunity-platform-name')?.focus()
+        }}
       >
         {(executions, navigation) => (
           <ul className="opportunity-platform-grid" aria-label="Prepared platform searches">
@@ -204,6 +233,8 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
                 navigation={platformNavigationStatus(navigation.status, execution.platformId)}
                 onOpen={fallback => navigation.onOpen(execution, fallback)}
                 onReview={() => navigation.onReview(execution.platformId)}
+                onRetry={() => navigation.onRetry(execution.platformId)}
+                onAlternatives={navigation.onAlternatives}
                 onToggle={() => {
                   toggle(execution.platformId)
                   document.getElementById('opportunity-prepare-searches').focus()

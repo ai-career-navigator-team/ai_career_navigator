@@ -59,7 +59,7 @@ function criteriaUrl(query, category, filters, adaptation) {
   return `${path}?${params.size ? params : 'defaults=off'}`
 }
 
-function ExploreSearch({ params, data, available, updateData, pendingFocusRef, prepared, onPrepare, navigationSessions, onProgress }) {
+function ExploreSearch({ params, data, available, storageIssue, updateData, pendingFocusRef, prepared, onPrepare, navigationSessions, onProgress }) {
   const navigate = useNavigate()
   const { query, categoryId, filters, error } = parseExploreCriteria(params)
   const adaptation = parseSearchAdaptation(params)
@@ -258,6 +258,7 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef, p
           data={data}
           update={updateData}
           available={available}
+          storageIssue={storageIssue}
           current={current}
           categories={[...categories.map(([id, { name }]) => [id, name]), ...legacyCategories]}
           onRestore={restoreSearch}
@@ -341,6 +342,13 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef, p
           onPrepare={onPrepare}
           navigationSessions={navigationSessions}
           onProgress={onProgress}
+          onRestore={data.saved.length ? () => {
+            const panel = document.getElementById('opportunity-saved-search-name')?.closest('details')
+            if (panel) {
+              panel.open = true
+              panel.querySelector('li button')?.focus()
+            }
+          } : undefined}
           onSave={() => {
             const input = document.getElementById('opportunity-saved-search-name')
             input.closest('details').open = true
@@ -368,7 +376,7 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef, p
 }
 
 function ExploreWorkspace({ params, userId }) {
-  const [{ data, available }, setWorkspace] = useState(() => readSearchData(browserStorage(), userId))
+  const [{ data, available, issue: storageIssue }, setWorkspace] = useState(() => readSearchData(browserStorage(), userId))
   const [initialPreferences] = useState(data.preferences)
   const pendingFocusRef = useRef(null)
   const [prepared, setPrepared] = useState(null)
@@ -377,7 +385,8 @@ function ExploreWorkspace({ params, userId }) {
 
   function updateData(next) {
     if (next.recording !== data.recording) setPrivateNavigation([])
-    setWorkspace({ data: next, available: writeSearchData(browserStorage(), userId, next) })
+    const writable = storageIssue?.code !== 'storage-version' && writeSearchData(browserStorage(), userId, next)
+    setWorkspace({ data: next, available: writable, issue: storageIssue })
   }
 
   function updateProgress(signature, status) {
@@ -394,6 +403,7 @@ function ExploreWorkspace({ params, userId }) {
       params={effective}
       data={data}
       available={available}
+      storageIssue={storageIssue}
       updateData={updateData}
       pendingFocusRef={pendingFocusRef}
       prepared={prepared}

@@ -75,3 +75,13 @@ STEP 03.06 adds navigation progress to prepared searches. The current plan's nor
 Prepared navigation revalidates the destination immediately before the click opens a blank tab. When the browser returns a handle, Explore removes the blank tab's opener and dispatches a no-referrer link in that tab. The recorded timestamp represents the accepted opening action. Explore does not monitor the provider page, read results, or track applications. Review marks are independent of opening timestamps.
 
 The existing search storage namespace keeps up to ten recent configurations when history recording is enabled. While recording is paused, progress is kept in memory for the current Explore visit. Clearing history also clears stored navigation progress. Preparing or restoring a configuration reuses matching progress without visiting a provider or adding history entries.
+
+## Errors and recovery
+
+STEP 03.07 uses feature-scoped issues with a code, user-facing message, and severity. Invalid criteria, stale plans, invalid destinations, and unexpected preparation failures can block the affected action. Missing provider inputs, unsupported criteria or regions, blocked browser openings, clipboard restrictions, storage recovery, and the browser's offline signal are recoverable warnings. Runtime exception details are omitted from messages and storage.
+
+A provider uses its verified dynamic route first. Indeed's verified U.S. route is market-specific. When a dynamic route cannot be used, the planner validates the official website separately. The preview offers that destination for a user-initiated action. If no destination is valid, choose a compatible provider or enter criteria manually at its official site. No additional regional routes were inferred.
+
+Preparation isolates provider failures. Retrying a provider replaces only its execution in the current plan and leaves navigation progress intact. Clipboard failures reveal selectable text containing only independently validated destinations. A stale plan hides both open and copy actions. Offline status is advisory, and Explore makes no claims about provider availability.
+
+The existing browser storage key accepts legacy unversioned records and writes schema version 1. Invalid records are dropped individually. Unsupported versions stay untouched and changes remain in memory for the visit, as they do when storage is denied or over quota. Preparing, restoring and retrying are local operations. Provider pages and cross-origin results remain outside Explore's visibility.
