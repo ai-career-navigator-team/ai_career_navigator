@@ -1,6 +1,6 @@
 # Opportunity Hub external search
 
-STEP 03.01 introduced an execution planner for Explore Opportunities. Planning is local and side-effect-free. STEP 03.02 adds dynamic query and URL generation with an expandable search preview. A user opens one destination by choosing a platform link.
+STEP 03.01 introduced an execution planner for Explore Opportunities. Planning is local and side-effect-free. STEP 03.02 added dynamic URL generation and the search preview. STEP 03.03 adds separately verified provider adapters. A user opens one destination by choosing a platform link.
 
 ## Service contracts
 
@@ -14,12 +14,32 @@ STEP 03.01 introduced an execution planner for Explore Opportunities. Planning i
 
 ## Current capabilities
 
-| Provider | Method | Criteria transmitted | Fallback |
+| Provider | Verified dynamic method | Criteria transmitted | Official fallback |
 | --- | --- | --- | --- |
-| Google Web Search | Keyword search | Search text, category, location and compatible filter values encoded as one `q` value | Official Google homepage |
-| Other registered platforms | Direct website navigation | None | The same verified official destination |
+| Google Web Search | `/search?q=…` | Keywords, category, and compatible location and filter terms as text. Date Posted and Worldwide stay in Explore. | [Google](https://www.google.com/) |
+| LinkedIn Jobs | `/jobs/search/?keywords=…&location=…` | Keywords and optional internship term. City and country can populate the native location field. | [LinkedIn Jobs](https://www.linkedin.com/jobs/) |
+| Indeed (U.S.) | `/jobs?q=…` | Keywords and optional internship term. No location or other native filters are forwarded. Explicit worldwide or unverified market criteria open the country selector. | [Indeed Worldwide](https://www.indeed.com/worldwide) |
 
-Google uses plain-text search terms. The adapter generates an ordered query and avoids repeating matching phrases already in the keywords. When keywords specify a different value for a recognized exclusive filter, the query preserves the keywords and the preview explains the omission. Date posted and Worldwide stay in Explore. The preview lists the query, supported terms, unsupported criteria, and native filters separately. Category filter normalization runs first. [Google Search Help](https://support.google.com/websearch/answer/134479)
+Google’s public help documents adding descriptive terms and places to web queries. The LinkedIn public results page exposes a job keyword field and a location field, and the Indeed U.S. results page exposes a keyword field. A LinkedIn account may be required for additional features. These adapters send no other native filters. [Google Search Help](https://support.google.com/websearch/answer/134479) · [LinkedIn public search](https://www.linkedin.com/jobs/search/?keywords=software+engineer&location=Amsterdam) · [Indeed U.S. public search](https://www.indeed.com/jobs?q=accountant)
+
+Google preserves the keywords and avoids adding a conflicting recognized filter value. Category filter normalization runs before planning. The preview shows the generated query, native fields, plain-text criteria, unsupported criteria, and the official fallback. Apply any remaining filters on the provider’s website.
+
+### Official-site-only providers
+
+These registry entries keep their existing official destinations. A browse page or an on-site widget alone did not establish a reliable URL contract for forwarding Explore criteria.
+
+| Providers | Evidence or limitation |
+| --- | --- |
+| Glassdoor | Public jobs entry point. The parameterized search could not be verified. [Glassdoor Jobs](https://www.glassdoor.com/Job/index.htm) |
+| DAAD Scholarships and DAAD International Programmes | Official databases. A reusable URL mapping was not verified. [DAAD Scholarships](https://www.daad.de/en/studying-in-germany/scholarships/daad-scholarships/) · [DAAD Programmes](https://www2.daad.de/deutschland/studienangebote/international-programmes/en/) |
+| Mastersportal Scholarships, Erasmus+, University of Vienna | ScholarshipPortal redirects to Mastersportal. The remaining pages are official opportunity or program entry points. [Mastersportal](https://www.mastersportal.com/scholarships/) · [Erasmus+](https://erasmus-plus.ec.europa.eu/opportunities/individuals) · [University of Vienna](https://international.univie.ac.at/univie-summer/winter-schools) |
+| EURAXESS and ResearchGate Jobs | Public search or browse views. A reusable parameter mapping was not verified. [EURAXESS search](https://euraxess.ec.europa.eu/jobs/search) · [ResearchGate Jobs](https://www.researchgate.net/jobs) |
+| Eventbrite and Meetup | Event discovery pages. The Eventbrite search route returned an access error during verification, and Meetup's parameterized route could not be verified. [Eventbrite](https://www.eventbrite.com/) · [Meetup](https://www.meetup.com/find/) |
+| Idealist and UN Volunteers | Public volunteering entry points. Idealist parameters could not be verified. UN Volunteers links to its own opportunity and application flow. [Idealist](https://www.idealist.org/en/volunteer) · [UN Volunteers](https://www.unv.org/become-volunteer) |
+| Devpost, Kaggle, HackerEarth | Public competition or hackathon listings. The review did not confirm a reusable keyword-search URL. [Devpost](https://devpost.com/hackathons) · [Kaggle](https://www.kaggle.com/competitions) · [HackerEarth](https://www.hackerearth.com/challenges/) |
+| BOSS Zhipin, Liepin, 51job, Shixiseng | Official China-market pages. This review did not establish stable query parameters. The BOSS Zhipin homepage timed out on one check. [BOSS Zhipin public listings](https://www.zhipin.com/zhaopin/) · [Liepin](https://www.liepin.com/) · [51job](https://www.51job.com/) · [Shixiseng](https://www.shixiseng.com/) |
+| EURES, Stepstone, Nationale Vacaturebank | Official regional job entry points. A Stepstone keyword result was verified at one provider-generated slug. The general slug contract and URL mappings for the other sites remain unverified. [EURES](https://eures.europa.eu/index_en) · [Stepstone example](https://www.stepstone.de/jobs/softwareentwickler) · [Nationale Vacaturebank](https://www.nationalevacaturebank.nl/) |
+| Handshake and Wellfound | Official job entry points. The review did not confirm a reusable URL mapping. [Handshake](https://joinhandshake.com/students/) · [Wellfound](https://wellfound.com/jobs) |
 
 ## Adapter and backend extension points
 

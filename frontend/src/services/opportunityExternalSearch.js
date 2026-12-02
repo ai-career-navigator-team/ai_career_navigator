@@ -1,23 +1,16 @@
 import { EXPLORE_FILTERS } from './opportunityExploreCriteria.js'
 import { findOpportunityPlatforms, OPPORTUNITY_PLATFORMS, resolvePlatformRegion } from './opportunityPlatforms.js'
 import { buildExternalSearchUrl, hasValidSearchParameters } from './opportunitySearchLinks.js'
-import { buildOpportunityQuery, googleTextCriteria } from './opportunitySearchQuery.js'
+import { googleAdapter } from './opportunity-search-adapters/google.js'
+import { indeedAdapter } from './opportunity-search-adapters/indeed.js'
+import { linkedinAdapter } from './opportunity-search-adapters/linkedin.js'
 import { cleanSearchCriteria } from './opportunitySearchStorage.js'
 
 const registry = new Map(OPPORTUNITY_PLATFORMS.map(platform => [platform.id, platform]))
 const locationLabels = { country: 'Country', city: 'City', worldwide: 'Worldwide', location: 'Location' }
 
-// An adapter declares the exact endpoint, URL parameter names, and how each criterion is carried.
-const adapters = new Map([
-  ['google', {
-    method: 'keyword-search',
-    endpoint: 'https://www.google.com/search',
-    parameters: { q: { required: true } },
-    criteria: googleTextCriteria,
-    build: buildOpportunityQuery,
-    values: result => ({ q: result.query })
-  }]
-])
+// Official website fallbacks come from the platform registry.
+const adapters = new Map([googleAdapter, linkedinAdapter, indeedAdapter].map(adapter => [adapter.id, adapter]))
 
 export function searchCriterionLabel(key) {
   return locationLabels[key] ?? EXPLORE_FILTERS[key]?.label ?? (key === 'query' ? 'Keywords' : 'Category')
@@ -74,7 +67,7 @@ export function validatePlatformDestination(platformId, method, href) {
 
     if (method === 'website') return url.href === approved.href ? url.href : null
 
-    return hasValidSearchParameters(url.searchParams, adapter.parameters) ? url.href : null
+    return url.searchParams.size && hasValidSearchParameters(url.searchParams, adapter.parameters) ? url.href : null
   } catch {
     return null
   }
@@ -93,8 +86,11 @@ function buildSearchDestination(platformId, adapter, active) {
   if (!adapter) return null
   const supported = Object.fromEntries(Object.entries(active).filter(([key]) => Object.hasOwn(adapter.criteria, key)))
   try {
-    const result = adapter.build(supported)
-    const href = buildExternalSearchUrl(adapter.endpoint, adapter.parameters, adapter.values(result))
+    // Eligibility can inspect explicit location context. Only declared values may enter the URL.
+    const context = { country: active.country, city: active.city, location: active.location, worldwide: active.worldwide }
+    const result = adapter.build(supported, context)
+    if (result.fallbackReason) return result
+    const href = buildExternalSearchUrl(adapter.endpoint, adapter.parameters, result.values)
     const destination = validatePlatformDestination(platformId, adapter.method, href)
     return destination ? { ...result, destination } : null
   } catch {
@@ -110,7 +106,8 @@ export function planPlatformSearch(request, platformId) {
   const website = validatePlatformDestination(platformId, 'website', platform.website)
   const fallback = website ? { method: 'website', destination: website } : null
   const active = { query: request.query, categoryId: request.categoryId, ...request.filters }
-  const candidate = buildSearchDestination(platformId, adapter, active)
+  const result = buildSearchDestination(platformId, adapter, active)
+  const candidate = result?.destination ? result : null
   const method = candidate ? adapter.method : fallback?.method ?? 'unavailable'
   const compatible = { parameters: {}, text: {} }
   const unsupported = []
@@ -127,18 +124,15 @@ export function planPlatformSearch(request, platformId) {
     })
   }
 
-  const explanation = method === 'keyword-search'
-    ? 'Opens a web search with compatible criteria as plain text.'
-    : method === 'structured-search'
-      ? 'Opens an external search with the supported platform parameters.'
-      : method === 'website' ? 'Opens the official website. Apply criteria on the provider’s site.'
-        : 'This platform has no approved destination.'
+  const explanation = candidate ? adapter.explanation
+    : method === 'website' ? 'Opens the official website. Apply criteria on the provider’s site.'
+      : 'This platform has no approved destination.'
 
   return {
     platformId, method, destination: candidate?.destination ?? fallback?.destination ?? null,
     query: candidate?.query ?? null,
-    fallback, compatible, unsupported,
-    explanations: [explanation, ...(unsupported.length
+    fallback, fallbackReason: result?.fallbackReason ?? null, compatible, unsupported,
+    explanations: [explanation, ...(result?.fallbackReason ? [result.fallbackReason] : []), ...(unsupported.length
       ? [`Criteria kept in Explore: ${unsupported.map(item => item.label).join(', ')}.`] : [])]
   }
 }

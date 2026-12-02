@@ -43,10 +43,10 @@ test('plans distinguish text transfer and direct navigation and keep recommendat
   assert.deepEqual([...new URL(google.destination).searchParams], [['q', 'data &next=https://example.invalid jobs China Remote']])
   assert.deepEqual(google.unsupported.map(item => item.key), [])
   assert.deepEqual(google.fallback, { method: 'website', destination: 'https://www.google.com/' })
-  assert.equal(linkedin.method, 'website')
-  assert.equal(linkedin.destination, 'https://www.linkedin.com/jobs/')
-  assert.deepEqual(linkedin.unsupported.map(item => item.key), ['query', 'categoryId', 'country', 'workType'])
-  assert.ok(linkedin.explanations[0].includes('official'))
+  assert.equal(linkedin.method, 'structured-search')
+  assert.equal(linkedin.fallback.destination, 'https://www.linkedin.com/jobs/')
+  assert.deepEqual(linkedin.unsupported.map(item => item.key), ['categoryId', 'workType'])
+  assert.deepEqual(linkedin.compatible.parameters, { country: 'China' })
   assert.equal(planPlatformSearch(plan.request, 'unknown'), null)
 })
 
@@ -54,10 +54,12 @@ test('capabilities reflect the verified adapter and every directory destination 
   for (const platform of OPPORTUNITY_PLATFORMS) {
     assert.equal(validatePlatformDestination(platform.id, 'website', platform.website), platform.website)
     const capabilities = getPlatformCapabilities(platform.id)
-    const isGoogle = platform.id === 'google'
+    const isLinkedIn = platform.id === 'linkedin'
+    const dynamic = ['google', 'linkedin', 'indeed'].includes(platform.id)
     assert.deepEqual(capabilities, {
-      keywords: isGoogle, locationParameters: [], categoryParameter: false, languageParameter: false,
-      additionalFilters: [], directSearchUrl: isGoogle, websiteOnly: !isGoogle
+      keywords: dynamic, locationParameters: isLinkedIn ? ['country', 'city', 'location'] : [],
+      categoryParameter: false, languageParameter: false, additionalFilters: [],
+      directSearchUrl: dynamic, websiteOnly: !dynamic
     })
   }
   assert.equal(getPlatformCapabilities('unknown'), null)

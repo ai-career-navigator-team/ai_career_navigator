@@ -4,15 +4,16 @@ import { searchCriterionLabel } from '../../services/opportunityExternalSearch'
 
 const methods = {
   'keyword-search': 'Plain-text web search',
-  'structured-search': 'Native platform filters',
-  website: 'Official website'
+  'structured-search': 'Platform search with native fields',
+  website: 'Official website',
+  unavailable: 'Unavailable'
 }
 
 function OpportunitySearchPreview({ platformName, execution }) {
   const [message, setMessage] = useState('')
-  const { compatible, destination, method, query, unsupported } = execution
+  const { compatible, destination, method, query, unsupported, fallback, explanations, fallbackReason } = execution
   const textCriteria = Object.keys(compatible.text).map(searchCriterionLabel)
-  const nativeCriteria = Object.keys(compatible.parameters).map(searchCriterionLabel)
+  const nativeCriteria = Object.entries(compatible.parameters).map(([key, value]) => `${searchCriterionLabel(key)}: ${value}`)
 
   async function copyUrl() {
     try {
@@ -41,6 +42,9 @@ function OpportunitySearchPreview({ platformName, execution }) {
           )) : 'None'}</dd>
         </div>
       </dl>
+      <p>{explanations[0]}</p>
+      {fallbackReason && <p>{fallbackReason}</p>}
+      {unsupported.length > 0 && <p>Apply any additional filters on the provider’s website.</p>}
       <div className="opportunity-platform-card-actions">
         <a href={destination} target="_blank" rel="noopener noreferrer">
           {method === 'website' ? 'Open official site' : 'Open Search'}
@@ -52,6 +56,12 @@ function OpportunitySearchPreview({ platformName, execution }) {
           {method === 'website' ? 'Copy site URL' : 'Copy Search URL'}
         </button>
       </div>
+      {fallback && fallback.destination !== destination && (
+        <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer">
+          Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
+          <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
+        </a>
+      )}
       <p role="status">{message}</p>
     </details>
   )
