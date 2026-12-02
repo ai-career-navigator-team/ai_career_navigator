@@ -5,11 +5,11 @@ import {
 } from 'lucide-react'
 import { EXPLORE_CATEGORY_DISCOVERY } from '../../services/opportunityExploreCriteria'
 import {
-  findOpportunityPlatforms, PLATFORM_REGIONS,
-  resolvePlatformRegion
+  findOpportunityPlatforms, PLATFORM_REGIONS
 } from '../../services/opportunityPlatforms'
 
-import { planPlatformSearch, validateSearchRequest } from '../../services/opportunityExternalSearch'
+import { getPlatformRecommendationContext, planPlatformSearch, validateSearchRequest } from '../../services/opportunityExternalSearch'
+import OpportunitySearchLanguage from './OpportunitySearchLanguage'
 import OpportunitySearchPreview from './OpportunitySearchPreview'
 import '../../styles/opportunity-platforms.css'
 
@@ -72,18 +72,18 @@ function PlatformCard({ platform, selected, onToggle, execution }) {
   )
 }
 
-function OpportunityPlatformDirectory({ categoryId, query, filters, selected, onSelect, onUsePreferences }) {
+function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences }) {
   const [view, setView] = useState('recommended')
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [region, setRegion] = useState('')
   const [limit, setLimit] = useState(batchSize)
-  const { request } = validateSearchRequest({ categoryId, query, filters, platforms: selected })
+  const { request } = validateSearchRequest({ categoryId, query, filters, platforms: selected, ...adaptation })
   const recommended = view === 'recommended'
-  const location = filters.worldwide ? '' : resolvePlatformRegion(filters.country, filters.location)
+  const ranking = request ? getPlatformRecommendationContext(request, [...new Set([...selected, ...preferred])]) : {}
   const platforms = findOpportunityPlatforms({
     category: category || (recommended ? categoryId : ''),
-    location,
+    ...ranking,
     region,
     name,
     recommended
@@ -115,6 +115,7 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, on
             <button type="button" disabled={!selected.length} onClick={() => onSelect([])}>Clear selections</button>
           </div>
         </div>
+        <OpportunitySearchLanguage categoryId={categoryId} adaptation={adaptation} onApply={onAdapt} />
         <div className="opportunity-platform-fields">
           <label>
             Platform name

@@ -7,8 +7,8 @@ export const googleAdapter = {
   parameters: { q: { required: true } },
   criteria: googleTextCriteria,
   explanation: 'Opens a Google web search with compatible criteria as plain text.',
-  build(criteria) {
-    const { query, omitted } = buildOpportunityQuery(criteria)
-    return { query, omitted, values: { q: query } }
+  build(criteria, context) {
+    const { query, omitted, categoryText } = buildOpportunityQuery(criteria, context)
+    return { query, omitted, categoryText, values: { q: query } }
   }
 }

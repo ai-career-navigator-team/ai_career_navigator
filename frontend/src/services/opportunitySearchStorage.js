@@ -2,6 +2,7 @@ import {
   buildExploreCriteriaUrl, EXPLORE_CATEGORY_DISCOVERY, EXPLORE_CATEGORY_FILTERS,
   normalizeExploreFilters, validateExploreQuery
 } from './opportunityExploreCriteria.js'
+import { normalizeLocalizedTerms, normalizeSearchLanguage } from './opportunitySearchLocale.js'
 import { parsePlatformSelections } from './opportunityPlatforms.js'
 
 export const SEARCH_HISTORY_LIMIT = 50
@@ -38,10 +39,14 @@ export function cleanSearchCriteria(value) {
   const query = validateExploreQuery(value.query)
   if (!query.isValid) return null
   const { categoryId } = value
+  const searchLanguage = normalizeSearchLanguage(value.searchLanguage)
+  const localizedTerms = normalizeLocalizedTerms(value.localizedTerms)
   if (categoryId && !Object.hasOwn(EXPLORE_CATEGORY_FILTERS, categoryId)) return null
   const rawFilters = Object.fromEntries(Object.entries(value?.filters ?? {}).filter(([, item]) => typeof item === 'string'))
   return {
     query: query.value,
+    ...(searchLanguage !== 'original' && { searchLanguage }),
+    ...(localizedTerms && { localizedTerms }),
     categoryId,
     filters: normalizeExploreFilters(categoryId, rawFilters),
     platforms: parsePlatformSelections(JSON.stringify(value?.platforms ?? []))
@@ -51,6 +56,9 @@ export function cleanSearchCriteria(value) {
 export function cleanSearchPreferences(value) {
   const filterList = (items, key) => uniqueList(items, item => normalizeExploreFilters('', { [key]: text(item) })[key])
   return {
+    ...(normalizeSearchLanguage(value?.searchLanguage) !== 'original' && {
+      searchLanguage: normalizeSearchLanguage(value.searchLanguage)
+    }),
     countries: filterList(value?.countries, 'country'),
     cities: filterList(value?.cities, 'city'),
     languages: filterList(value?.languages, 'language'),
@@ -138,5 +146,7 @@ export function withSearchDefaults(params, preferences) {
     country: preferences.countries[0], city: preferences.cities[0], language: preferences.languages[0],
     workType: preferences.workTypes[0], funding: preferences.fundingTypes[0]
   })
-  return new URLSearchParams(url.split('?')[1])
+  const defaults = new URLSearchParams(url.split('?')[1])
+  if (preferences.searchLanguage) defaults.set('searchLanguage', preferences.searchLanguage)
+  return defaults
 }

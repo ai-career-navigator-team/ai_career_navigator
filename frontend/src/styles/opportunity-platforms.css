@@ -223,3 +223,52 @@
   color: #071b60;
   text-decoration: underline;
 }
+
+.opportunity-platform-language {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: 8px 10px;
+  align-items: end;
+  margin-top: 12px;
+}
+
+.opportunity-platform-language label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.opportunity-platform-language :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 9px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid var(--explore-control-border);
+  border-radius: 8px;
+}
+
+.opportunity-platform-language input:focus-visible {
+  outline: 2px solid #0055ff;
+  outline-offset: 2px;
+}
+
+.opportunity-platform-language p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .opportunity-platform-language {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .opportunity-platform-language button {
+    justify-self: start;
+  }
+}

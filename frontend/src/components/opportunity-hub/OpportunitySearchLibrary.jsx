@@ -6,6 +6,8 @@ import { OPPORTUNITY_PLATFORMS } from '../../services/opportunityPlatforms'
 import {
   cleanSearchCriteria, cleanSearchName, cleanSearchPreferences, emptySearchPreferences, SEARCH_NAME_LIMIT
 } from '../../services/opportunitySearchStorage'
+import { SEARCH_LANGUAGES } from '../../services/opportunitySearchLocale'
+import { SearchLanguageSelect } from './OpportunitySearchLanguage'
 import { ExploreFilterInputs } from './OpportunityExploreFilters'
 import '../../styles/opportunity-search-library.css'
 
@@ -45,6 +47,7 @@ function searchSummary(criteria, categories) {
   return [
     criteria.query, category, worldwide ? 'Worldwide' : [city, country, location].filter(Boolean).join(', '),
     ...Object.values(filters),
+    criteria.searchLanguage ? `Search language: ${SEARCH_LANGUAGES[criteria.searchLanguage]}` : '',
     criteria.platforms.length ? `${criteria.platforms.length} selected platforms` : ''
   ].filter(Boolean).join(' · ') || 'All Opportunities'
 }
@@ -73,11 +76,14 @@ function SavedEditor({ entry, categories, onClose, onSave }) {
     <form className="opportunity-explore-filters opportunity-search-editor" onSubmit={submit}>
       <label>Name <input value={name} onChange={event => setName(event.target.value)} maxLength={SEARCH_NAME_LIMIT} required /></label>
       <label>Keywords <input value={draft.query} onChange={event => setDraft({ ...draft, query: event.target.value })} /></label>
+      <SearchLanguageSelect value={draft.searchLanguage} onChange={searchLanguage => setDraft({ ...draft, searchLanguage })} />
+      <label>Localized terms <input value={draft.localizedTerms ?? ''} maxLength={200}
+        onChange={event => setDraft({ ...draft, localizedTerms: event.target.value })} /></label>
       <ExploreFilterInputs
         categories={categories}
         categoryId={draft.categoryId}
         filters={draft.filters}
-        onCategoryChange={categoryId => setDraft({ ...draft, categoryId, filters: normalizeExploreFilters(categoryId, draft.filters) })}
+        onCategoryChange={categoryId => setDraft({ ...draft, categoryId, localizedTerms: '', filters: normalizeExploreFilters(categoryId, draft.filters) })}
         onFilterChange={changeFilter}
       />
       <Choices label="Platforms" options={platformOptions} selected={draft.platforms} onChange={platforms => setDraft({ ...draft, platforms })} />
@@ -172,7 +178,7 @@ function PreferenceEditor({ preferences, onSave }) {
     ...Object.fromEntries(textPreferences.map(([key]) => [key, preferences[key].join('\n')]))
   })
   const [notice, setNotice] = useState('')
-  const hasPreferences = Object.values(preferences).some(values => values.length)
+  const hasPreferences = Object.entries(preferences).some(([key, value]) => key === 'searchLanguage' ? value !== 'original' : value.length)
 
   function update(key, value) {
     setDraft({ ...draft, [key]: value })
@@ -202,6 +208,8 @@ function PreferenceEditor({ preferences, onSave }) {
       <p>Defaults apply on a fresh Explore visit. The first entry supplies each search filter where applicable. Add one country, city, or language per line.</p>
       <form onSubmit={submit} className="opportunity-search-preference-form">
         <div className="opportunity-search-inline">
+          <SearchLanguageSelect label="Preferred search language" value={draft.searchLanguage}
+            onChange={value => update('searchLanguage', value)} />
           {textPreferences.map(([key, label]) => (
             <label key={key}>{label}<textarea rows={2} value={draft[key]} onChange={event => update(key, event.target.value)} /></label>
           ))}

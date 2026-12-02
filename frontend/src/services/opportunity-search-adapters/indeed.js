@@ -8,17 +8,21 @@ export const indeedAdapter = {
   parameters: { q: { required: true } },
   criteria: { query: 'text', categoryId: 'text' },
   explanation: 'Indeed receives keywords on its U.S. job search. Apply location and other filters on Indeed.',
-  build({ query, categoryId }, { country, city, location, worldwide }) {
+  build({ query, categoryId }, context) {
+    const { country, city, location, worldwide } = context
     if (categoryId && categoryId !== 'jobs' && categoryId !== 'internships') {
       return { fallbackReason: 'Indeed search is available for jobs and internships.' }
     }
 
-    if (worldwide || ((country || city || location) && resolvePlatformRegion(country, location) !== 'US')) {
+    if (worldwide || ((country || city || location) && resolvePlatformRegion(country, location, city) !== 'US')) {
       return { fallbackReason: 'Choose a country on Indeed to search outside the verified U.S. destination.' }
     }
 
-    const keywords = categoryId === 'internships' ? buildOpportunityQuery({ query, categoryId }).query : query
+    const adapted = categoryId === 'internships' || context.localizedTerms
+      ? buildOpportunityQuery({ query, categoryId: categoryId === 'internships' ? categoryId : '' }, context)
+      : null
+    const keywords = adapted?.query ?? query
     const omitted = categoryId === 'jobs' ? { categoryId: 'The destination already searches Indeed Jobs.' } : {}
-    return { query: keywords, omitted, values: { q: keywords } }
+    return { query: keywords, categoryText: adapted?.categoryText, omitted, values: { q: keywords } }
   }
 }

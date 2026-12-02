@@ -1,9 +1,10 @@
 import { EXPLORE_FILTERS } from './opportunityExploreCriteria.js'
-import { findOpportunityPlatforms, OPPORTUNITY_PLATFORMS, resolvePlatformRegion } from './opportunityPlatforms.js'
+import { findOpportunityPlatforms, OPPORTUNITY_PLATFORMS, PLATFORM_REGIONS, resolvePlatformRegion } from './opportunityPlatforms.js'
 import { buildExternalSearchUrl, hasValidSearchParameters } from './opportunitySearchLinks.js'
 import { googleAdapter } from './opportunity-search-adapters/google.js'
 import { indeedAdapter } from './opportunity-search-adapters/indeed.js'
 import { linkedinAdapter } from './opportunity-search-adapters/linkedin.js'
+import { SEARCH_LANGUAGES } from './opportunitySearchLocale.js'
 import { cleanSearchCriteria } from './opportunitySearchStorage.js'
 
 const registry = new Map(OPPORTUNITY_PLATFORMS.map(platform => [platform.id, platform]))
@@ -25,6 +26,8 @@ export function validateSearchRequest(input, preferences) {
     query: input.query ?? '',
     categoryId: input.categoryId ?? '',
     filters: input.filters ?? {},
+    searchLanguage: input.searchLanguage ?? preferences?.searchLanguage,
+    localizedTerms: input.localizedTerms,
     platforms: input.platforms ?? preferences?.platforms ?? []
   }
   if (typeof candidate.filters !== 'object' || Array.isArray(candidate.filters) || !Array.isArray(candidate.platforms)) {
@@ -73,21 +76,33 @@ export function validatePlatformDestination(platformId, method, href) {
   }
 }
 
-export function recommendSearchPlatforms(request) {
-  const { country, location, worldwide } = request.filters
+export function getPlatformRecommendationContext(request, preferred = []) {
+  const { country, city, location, worldwide } = request.filters
+  const market = worldwide ? '' : resolvePlatformRegion(country, location, city)
+  return {
+    location: market,
+    language: request.searchLanguage ?? 'original',
+    preferred,
+    verified: [...adapters.keys()].filter(id => id !== 'indeed' || market === 'US' ||
+      (!worldwide && !country && !city && !location))
+  }
+}
+
+export function recommendSearchPlatforms(request, preferred = request.platforms) {
   return findOpportunityPlatforms({
     category: request.categoryId,
-    location: worldwide ? '' : resolvePlatformRegion(country, location),
+    ...getPlatformRecommendationContext(request, preferred),
     recommended: true
   }).map(platform => platform.id)
 }
 
-function buildSearchDestination(platformId, adapter, active) {
+function buildSearchDestination(platformId, adapter, active, request) {
   if (!adapter) return null
   const supported = Object.fromEntries(Object.entries(active).filter(([key]) => Object.hasOwn(adapter.criteria, key)))
   try {
     // Eligibility can inspect explicit location context. Only declared values may enter the URL.
-    const context = { country: active.country, city: active.city, location: active.location, worldwide: active.worldwide }
+    const context = { country: active.country, city: active.city, location: active.location, worldwide: active.worldwide,
+      searchLanguage: request.searchLanguage, localizedTerms: request.localizedTerms }
     const result = adapter.build(supported, context)
     if (result.fallbackReason) return result
     const href = buildExternalSearchUrl(adapter.endpoint, adapter.parameters, result.values)
@@ -106,7 +121,7 @@ export function planPlatformSearch(request, platformId) {
   const website = validatePlatformDestination(platformId, 'website', platform.website)
   const fallback = website ? { method: 'website', destination: website } : null
   const active = { query: request.query, categoryId: request.categoryId, ...request.filters }
-  const result = buildSearchDestination(platformId, adapter, active)
+  const result = buildSearchDestination(platformId, adapter, active, request)
   const candidate = result?.destination ? result : null
   const method = candidate ? adapter.method : fallback?.method ?? 'unavailable'
   const compatible = { parameters: {}, text: {} }
@@ -128,9 +143,19 @@ export function planPlatformSearch(request, platformId) {
     : method === 'website' ? 'Opens the official website. Apply criteria on the provider’s site.'
       : 'This platform has no approved destination.'
 
+  const { country, city, location, worldwide } = request.filters
+  const market = country || worldwide ? '' : resolvePlatformRegion('', location, city)
+  const inferredCountry = PLATFORM_REGIONS[market]
+
   return {
     platformId, method, destination: candidate?.destination ?? fallback?.destination ?? null,
     query: candidate?.query ?? null,
+    originalKeywords: request.query,
+    targetCountry: worldwide ? 'Worldwide' : country || (inferredCountry ? `${inferredCountry} (inferred)` : 'Any country'),
+    targetCity: city || location || '',
+    searchLanguage: SEARCH_LANGUAGES[request.searchLanguage ?? 'original'],
+    categoryTerms: candidate?.categoryText ?? '',
+    termSource: request.localizedTerms ? 'Manually edited' : request.searchLanguage ? 'Local dictionary' : 'Default category terms',
     fallback, fallbackReason: result?.fallbackReason ?? null, compatible, unsupported,
     explanations: [explanation, ...(result?.fallbackReason ? [result.fallbackReason] : []), ...(unsupported.length
       ? [`Criteria kept in Explore: ${unsupported.map(item => item.label).join(', ')}.`] : [])]
@@ -146,7 +171,7 @@ export function createExternalSearchPlan(input, preferences) {
     plan: {
       request,
       selectedPlatforms: request.platforms,
-      recommendedPlatforms: recommendSearchPlatforms(request),
+      recommendedPlatforms: recommendSearchPlatforms(request, [...new Set([...request.platforms, ...(preferences?.platforms ?? [])])]),
       executions: request.platforms.map(platformId => planPlatformSearch(request, platformId))
     }
   }

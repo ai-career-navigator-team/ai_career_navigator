@@ -11,6 +11,7 @@ import {
   normalizeExploreFilters, parseExploreCriteria, updateExploreFilter, validateExploreQuery
 } from '../../services/opportunityExploreCriteria'
 import OpportunityExploreFilters from './OpportunityExploreFilters'
+import { parseSearchAdaptation } from '../../services/opportunitySearchLocale'
 import OpportunityPlatformDirectory from './OpportunityPlatformDirectory'
 import OpportunitySearchLibrary from './OpportunitySearchLibrary'
 import {
@@ -49,16 +50,20 @@ function browserStorage() {
   }
 }
 
-function criteriaUrl(query, category, filters) {
-  const url = buildExploreCriteriaUrl(query, category, filters)
-  return url.includes('?') ? url : `${url}?defaults=off`
+function criteriaUrl(query, category, filters, adaptation) {
+  const [path, search] = buildExploreCriteriaUrl(query, category, filters).split('?')
+  const params = new URLSearchParams(search)
+  if (adaptation.searchLanguage && adaptation.searchLanguage !== 'original') params.set('searchLanguage', adaptation.searchLanguage)
+  if (adaptation.localizedTerms) params.set('localizedTerms', adaptation.localizedTerms)
+  return `${path}?${params.size ? params : 'defaults=off'}`
 }
 
 function ExploreSearch({ params, data, available, updateData, pendingFocusRef }) {
   const navigate = useNavigate()
   const { query, categoryId, filters, error } = parseExploreCriteria(params)
+  const adaptation = parseSearchAdaptation(params)
   const selectedPlatforms = data.platforms ?? data.preferences.platforms
-  const current = error ? null : { query, categoryId, filters, platforms: selectedPlatforms }
+  const current = error ? null : { query, categoryId, filters, platforms: selectedPlatforms, ...adaptation }
   const searchInput = useRef(null)
   const [searchText, setSearchText] = useState(query)
   const [searchError, setSearchError] = useState('')
@@ -104,8 +109,16 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
     }
   }
 
+  function adaptedUrl(nextQuery, nextCategory, nextFilters) {
+    return criteriaUrl(nextQuery, nextCategory, nextFilters, nextCategory === categoryId
+      ? adaptation : { searchLanguage: adaptation.searchLanguage })
+  }
+
   function goTo(nextQuery, nextCategory, nextFilters, selector) {
-    const url = criteriaUrl(nextQuery, nextCategory, nextFilters)
+    navigateTo(adaptedUrl(nextQuery, nextCategory, nextFilters), selector)
+  }
+
+  function navigateTo(url, selector) {
     if (url !== window.location.pathname + window.location.search) {
       pendingFocusRef.current = selector ? { url, selector } : null
       navigate(url)
@@ -124,7 +137,8 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
     setSearchText(validation.value)
     setSearchError('')
     const criteria = cleanSearchCriteria({
-      query: validation.value, categoryId: draftCategory, filters: draftFilters, platforms: selectedPlatforms
+      query: validation.value, categoryId: draftCategory, filters: draftFilters, platforms: selectedPlatforms,
+      searchLanguage: adaptation.searchLanguage, localizedTerms: draftCategory === categoryId ? adaptation.localizedTerms : ''
     })
     const next = addRecentSearch(data, criteria, crypto.randomUUID(), Date.now())
     if (next !== data) updateData(next)
@@ -161,13 +175,14 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
 
   function restoreSearch(criteria) {
     updateData({ ...data, platforms: criteria.platforms })
-    if (criteriaUrl(criteria.query, criteria.categoryId, criteria.filters) === window.location.pathname + window.location.search) {
+    const url = criteriaUrl(criteria.query, criteria.categoryId, criteria.filters, criteria)
+    if (url === window.location.pathname + window.location.search) {
       setSearchText(criteria.query)
       setSearchError('')
       setDraftCategory(criteria.categoryId)
       setDraftFilters(criteria.filters)
     }
-    goTo(criteria.query, criteria.categoryId, criteria.filters, '#explore-search')
+    navigateTo(url, '#explore-search')
   }
 
   return (
@@ -252,7 +267,7 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
             <h2 id="explore-categories">Browse by Category</h2>
             <Link
               className="opportunity-explore-all-categories"
-              to={criteriaUrl(error ? '' : query, '', filters)}
+              to={adaptedUrl(error ? '' : query, '', filters)}
               onClick={rememberLinkFocus}
               aria-current={!categoryId ? 'true' : undefined}
             >
@@ -267,7 +282,7 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
                 <Link
                   key={id}
                   className="opportunity-hub-category"
-                  to={criteriaUrl(error ? '' : query, id, filters)}
+                  to={adaptedUrl(error ? '' : query, id, filters)}
                   onClick={rememberLinkFocus}
                   aria-current={id === categoryId ? 'true' : undefined}
                 >
@@ -319,6 +334,9 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
           query={error ? '' : query}
           filters={filters}
           selected={selectedPlatforms}
+          preferred={data.preferences.platforms}
+          adaptation={adaptation}
+          onAdapt={next => navigateTo(criteriaUrl(error ? '' : query, categoryId, filters, next), '#explore-search-language')}
           onSelect={platforms => updateData({ ...data, platforms })}
           onUsePreferences={data.platforms !== null && data.preferences.platforms.length
             ? () => updateData({ ...data, platforms: null })

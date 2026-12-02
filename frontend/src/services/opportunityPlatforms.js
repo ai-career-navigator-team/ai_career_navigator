@@ -1,3 +1,4 @@
+import { SEARCH_LANGUAGES } from './opportunitySearchLocale.js'
 import { EXPLORE_CATEGORY_DISCOVERY } from './opportunityExploreCriteria.js'
 
 export const PLATFORM_REGIONS = {
@@ -7,7 +8,8 @@ export const PLATFORM_REGIONS = {
   AT: 'Austria',
   DE: 'Germany',
   NL: 'Netherlands',
-  US: 'United States'
+  US: 'United States', PT: 'Portugal', GB: 'United Kingdom', FR: 'France',
+  ES: 'Spain', JP: 'Japan', KR: 'South Korea'
 }
 
 const allCategories = Object.keys(EXPLORE_CATEGORY_DISCOVERY)
@@ -94,19 +96,31 @@ const aliases = {
   usa: 'US', 'u.s.': 'US', 'u.s.a.': 'US', 'united states of america': 'US', '美国': 'US',
   holland: 'NL', 'the netherlands': 'NL', '荷兰': 'NL',
   deutschland: 'DE', '德国': 'DE', 'österreich': 'AT', '奥地利': 'AT',
+  portugal: 'PT', '葡萄牙': 'PT', uk: 'GB', 'great britain': 'GB', '英国': 'GB',
+  '法国': 'FR', españa: 'ES', '西班牙': 'ES', '日本': 'JP', '일본': 'JP',
+  '한국': 'KR', '대한민국': 'KR', '韩国': 'KR', 'republic of korea': 'KR', 'korea, republic of': 'KR',
   europe: 'europe', eu: 'europe', '欧洲': 'europe'
 }
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
+const cityMarkets = {
+  shanghai: 'CN', '上海': 'CN', beijing: 'CN', '北京': 'CN', shenzhen: 'CN', '深圳': 'CN',
+  amsterdam: 'NL', rotterdam: 'NL', lisboa: 'PT', lisbon: 'PT', berlin: 'DE', münchen: 'DE',
+  'new york city': 'US', 'san francisco': 'US', 'london, uk': 'GB', 'paris, france': 'FR',
+  barcelona: 'ES', tokyo: 'JP', '東京': 'JP', seoul: 'KR', '서울': 'KR'
+}
+const euresCountries = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(' ')
 const europeanCountries = 'AL AD AT BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO SM RS SK SI ES SE CH UA GB VA'.split(' ')
 
-export function resolvePlatformRegion(country, legacyLocation) {
+export function resolvePlatformRegion(country, legacyLocation, city) {
   const text = (country || legacyLocation || '').trim().normalize('NFKC').toLowerCase()
-  if (!text) return ''
+  const cityName = (city || (!country ? legacyLocation : '') || '').trim().normalize('NFKC').toLowerCase()
+  const cityRegion = Object.hasOwn(cityMarkets, cityName) ? cityMarkets[cityName] : ''
+  if (!text) return cityRegion
   if (Object.hasOwn(aliases, text)) return aliases[text]
-  return [...europeanCountries, 'CN', 'US'].find(code => (
+  return [...europeanCountries, 'CN', 'US', 'JP', 'KR'].find(code => (
     code.toLowerCase() === text || countryNames.of(code).toLowerCase() === text
-  )) ?? ''
+  )) ?? (country ? '' : cityRegion)
 }
 
 function matchesCategory(platform, category) {
@@ -117,11 +131,14 @@ function matchesCategory(platform, category) {
 function regionalScore(platform, region) {
   if (region && platform.regions.includes(region)) return 3
   if (region === 'europe' && platform.regions.some(code => europeanCountries.includes(code))) return 2
-  if (europeanCountries.includes(region) && platform.regions.includes('europe')) return 2
+  if (europeanCountries.includes(region) && platform.regions.includes('europe') &&
+      (platform.id !== 'eures' || euresCountries.includes(region))) return 2
   return platform.regions.includes('worldwide') ? 1 : 0
 }
 
-export function findOpportunityPlatforms({ category = '', location = '', region = '', name = '', recommended = false } = {}) {
+export function findOpportunityPlatforms({ category = '', location = '', region = '', name = '', recommended = false, language = 'original', preferred = [], verified = [] } = {}) {
+  const providerLanguage = language === 'zh' ? 'Simplified Chinese' : SEARCH_LANGUAGES[language]
+  const speaks = platform => Number(platform.languages.includes(providerLanguage))
   const query = name.normalize('NFKC').trim().toLowerCase()
   return OPPORTUNITY_PLATFORMS.filter(platform => (
     matchesCategory(platform, category) &&
@@ -130,6 +147,9 @@ export function findOpportunityPlatforms({ category = '', location = '', region 
   )).sort((first, second) => {
     if (!recommended) return first.name.localeCompare(second.name)
     return regionalScore(second, location) - regionalScore(first, location) ||
+      speaks(second) - speaks(first) ||
+      Number(preferred.includes(second.id)) - Number(preferred.includes(first.id)) ||
+      Number(verified.includes(second.id)) - Number(verified.includes(first.id)) ||
       Number(first.navigation === 'keyword-search') - Number(second.navigation === 'keyword-search')
   })
 }

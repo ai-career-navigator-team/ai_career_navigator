@@ -30,6 +30,12 @@ function OpportunitySearchPreview({ platformName, execution }) {
       <dl>
         <div><dt>Platform</dt><dd>{platformName}</dd></div>
         <div><dt>Method</dt><dd>{methods[method]}</dd></div>
+        <div><dt>Target country</dt><dd>{execution.targetCountry}{execution.targetCity && ` · ${execution.targetCity}`}</dd></div>
+        <div><dt>Search language</dt><dd>{execution.searchLanguage}</dd></div>
+        <div><dt>Original keywords</dt><dd>{execution.originalKeywords || 'None'}</dd></div>
+        <div><dt>Category or edited terms</dt><dd>{execution.categoryTerms
+          ? `${execution.categoryTerms} · ${execution.termSource}` : 'None sent'}</dd></div>
+        <div><dt>Regional destination</dt><dd>{new URL(destination).hostname}</dd></div>
         {query && <div><dt>Search query</dt><dd className="opportunity-search-preview-query">{query}</dd></div>}
         <div><dt>Plain-text terms</dt><dd>{textCriteria.join(', ') || 'None'}</dd></div>
         <div><dt>Native platform filters</dt><dd>{nativeCriteria.join(', ') || 'None'}</dd></div>
