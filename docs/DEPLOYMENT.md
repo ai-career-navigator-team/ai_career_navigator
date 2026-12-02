@@ -2,6 +2,18 @@
 
 Serve the frontend over HTTPS. Route same-origin `/api` requests to the backend or use a separate HTTPS API hostname. Terminate TLS at the hosting platform or reverse proxy and keep the Express listener behind it.
 
+## Vercel Hobby, Render Free, and Supabase Free
+
+The repository includes `frontend/vercel.json` for React Router deep links and `render.yaml` for the backend service. In Vercel, set the project root directory to `frontend`, use the Vite framework preset, and set `VITE_API_BASE_URL` to the Render service's HTTPS origin, such as `https://ai-career-api.onrender.com`. Use Node.js 22 for the Vercel build. The frontend value is public and must not contain backend credentials.
+
+Create an empty Supabase project and use its PostgreSQL connection URI for `DATABASE_URL`. Prefer the Supabase session pooler URI when the Render service cannot reach the project's direct IPv6 endpoint. Keep SSL enabled. Initialize only the new empty database by applying `backend/database/schema.sql`, `backend/database/seed.sql`, and `backend/database/seed-expansion.sql` in that order, then run `npm run migrate` from `backend`. This produces the career catalog and applies all versioned migrations. Do not run the base schema and seeds against an existing database. Import any existing user data as a separate, reviewed migration before directing users to the new database.
+
+Set Render's `CORS_ALLOWED_ORIGINS` to the exact HTTPS Vercel production origin, without a trailing path or slash. Add the Vercel preview origin only if preview deployments should call the production API. Render assigns `PORT`; the service blueprint preserves the active Groq primary and Gemini fallback and leaves OpenRouter disabled. Supply the database URI, a random `AUTH_TOKEN_SECRET` of at least 32 bytes, and both AI provider keys as Render secrets.
+
+Render Free services sleep when idle and can take time to wake. Supabase Free projects can pause after inactivity and have a limited database allocation. These limits can make the first request slow or temporarily unavailable. Confirm that the intended use complies with Vercel Hobby terms before publishing.
+
+The Render Docker image builds ImageMagick 7.1.2-34 with JPEG, PNG, and WebP support, and includes Python 3 plus Poppler's `pdftotext` for résumé uploads. The image verifies these binaries and image formats during build. Structured résumé editing does not depend on document extraction.
+
 ## Backend environment
 
 Set these values in the deployment platform. Inject credentials from its secret store.
