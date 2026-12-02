@@ -25,8 +25,10 @@ import CareerRoadmapHome from './pages/CareerRoadmapHome'
 import CareerRoadmapGenerator from './pages/CareerRoadmapGenerator'
 import CareerPathSetup from './pages/CareerPathSetup'
 import CareerTransitionSetup from './pages/CareerTransitionSetup'
+import CareerGrowthSetup from './pages/CareerGrowthSetup'
 
 const router = createBrowserRouter([
+  { path: '/roadmap/generator/career-growth', element: <CareerGrowthSetup /> },
   { path: '/', element: <Home /> },
   { path: '/roadmap/generator/career-path', element: <CareerPathSetup /> },
   { path: '/roadmap/generator/career-transition', element: <CareerTransitionSetup /> },

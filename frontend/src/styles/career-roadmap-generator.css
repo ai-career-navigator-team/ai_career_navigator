@@ -383,7 +383,3 @@
 [data-theme="dark"] .career-roadmap-generator-continue {
   color: #d5deeb;
 }
-
-[data-theme="dark"] .career-roadmap-generator-artwork img {
-  filter: brightness(0.78);
-}

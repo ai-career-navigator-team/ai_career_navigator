@@ -759,6 +759,11 @@
   color: #d5deeb;
 }
 
-[data-theme="dark"] .career-path-setup-artwork img {
-  filter: brightness(0.78);
+[data-theme="dark"] .career-path-primary-button {
+  color: #143e6e;
+  background: #ffcf38;
+}
+
+[data-theme="dark"] .career-path-primary-button:hover {
+  background: #ffdb68;
 }

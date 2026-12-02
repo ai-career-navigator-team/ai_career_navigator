@@ -13,7 +13,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import careerRoadmapBackground from '../assets/career-roadmap-background.png'
+import RoadmapArtwork from '../components/career-roadmap/RoadmapArtwork'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import '../styles/career-path-setup.css'
 
@@ -199,7 +199,7 @@ function CareerTransitionSetup() {
       <main className="career-path-setup-main">
         <div className="career-path-setup-layout">
           <div className="career-path-setup-artwork" aria-hidden="true">
-            <img src={careerRoadmapBackground} alt="" />
+            <RoadmapArtwork />
           </div>
 
           <section className="career-path-setup-content" aria-labelledby="career-path-setup-title">
