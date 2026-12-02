@@ -134,7 +134,11 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
     recommended
   })
 
-  const visible = platforms.slice(0, limit).map(platform => ({ platform, execution: request && safePlanPlatformSearch(request, platform.id) }))
+  const selectedExecutions = new Map(plan?.executions.map(execution => [execution.platformId, execution]))
+  const visible = platforms.slice(0, limit).map(platform => ({
+    platform,
+    execution: selectedExecutions.get(platform.id) ?? (request && safePlanPlatformSearch(request, platform.id))
+  }))
   const compatible = visible.filter(({ platform, execution }) => execution?.destination && plan.recommendedPlatforms.includes(platform.id))
     .map(({ platform }) => platform.id)
   const recommendedIds = (plan?.recommendedPlatforms ?? []).slice(0, batchSize)

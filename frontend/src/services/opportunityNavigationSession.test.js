@@ -63,3 +63,24 @@ test('only a validated destination opens a tab and the opener is removed before 
   assert.equal(openValidatedPlatform({ ...byId('google'), destination: 'https://unknown.invalid/' }, () => assert.fail('Opened unsafe URL')).result, 'invalid')
   assert.equal(calls, 1)
 })
+
+test('opening fails closed when the browser does not clear the opener or cannot close the blank tab', () => {
+  let inspected = false
+  const tab = {
+    get opener() { return {} },
+    set opener(value) {},
+    get document() { inspected = true; return {} },
+    close() { throw new Error('Access revoked') }
+  }
+  assert.deepEqual(openValidatedPlatform(byId('google'), () => tab), { result: 'blocked' })
+  assert.equal(inspected, false)
+})
+
+test('drops malformed session signatures and statuses for platforms outside the session', () => {
+  const signature = searchPlanSignature(plan.request)
+  const status = { google: { openedAt: 123, reviewed: true }, linkedin: { openedAt: 123, reviewed: true } }
+  assert.deepEqual(cleanNavigationSessions([
+    { signature: 'malformed', status },
+    { signature, status }
+  ], ['google', 'linkedin']), [{ signature, status: { google: status.google } }])
+})

@@ -8,16 +8,28 @@ const filters = {
   website: execution => execution.method === 'website'
 }
 
+function readSignaturePlatforms(signature) {
+  if (typeof signature !== 'string' || !signature || signature.length > 6000) return null
+  try {
+    const parts = JSON.parse(signature)
+    return Array.isArray(parts) && parts.length === 6 && parts.slice(0, 4).every(value => typeof value === 'string') &&
+      Array.isArray(parts[4]) && Array.isArray(parts[5]) ? parts[5] : null
+  } catch {
+    return null
+  }
+}
+
 export function cleanNavigationSessions(value, validIds) {
   if (!Array.isArray(value)) return []
   const seen = new Set()
   const sessions = []
   for (const entry of value) {
-    if (typeof entry?.signature !== 'string' || !entry.signature || entry.signature.length > 6000 ||
+    const selected = readSignaturePlatforms(entry?.signature)
+    if (!selected ||
         seen.has(entry.signature) || !entry.status || typeof entry.status !== 'object') continue
     const status = {}
     for (const id of validIds) {
-      if (!Object.hasOwn(entry.status, id)) continue
+      if (!selected.includes(id) || !Object.hasOwn(entry.status, id)) continue
       const value = entry.status[id]
       if (!value || typeof value !== 'object') continue
       const openedAt = Number.isSafeInteger(value.openedAt) && value.openedAt > 0 && value.openedAt <= 8.64e15

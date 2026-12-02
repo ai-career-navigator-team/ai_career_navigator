@@ -10,6 +10,7 @@ export function openValidatedPlatform(execution, openWindow) {
     tab = openWindow()
     if (!tab || tab.closed) return { result: 'blocked' }
     tab.opener = null
+    if (tab.opener !== null) throw new Error('Tab isolation unavailable.')
     const link = tab.document.createElement('a')
     link.href = destination
     link.target = '_self'
@@ -18,7 +19,11 @@ export function openValidatedPlatform(execution, openWindow) {
     link.click()
     return { result: 'accepted', openedAt: Date.now() }
   } catch {
-    tab?.close?.()
+    try {
+      tab?.close?.()
+    } catch {
+      // The browser may revoke access to the blank tab before cleanup.
+    }
     return { result: 'blocked' }
   }
 }

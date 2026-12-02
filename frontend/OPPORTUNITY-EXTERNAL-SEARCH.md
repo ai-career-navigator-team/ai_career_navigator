@@ -85,3 +85,11 @@ A provider uses its verified dynamic route first. Indeed's verified U.S. route i
 Preparation isolates provider failures. Retrying a provider replaces only its execution in the current plan and leaves navigation progress intact. Clipboard failures reveal selectable text containing only independently validated destinations. A stale plan hides both open and copy actions. Offline status is advisory, and Explore makes no claims about provider availability.
 
 The existing browser storage key accepts legacy unversioned records and writes schema version 1. Invalid records are dropped individually. Unsupported versions stay untouched and changes remain in memory for the visit, as they do when storage is denied or over quota. Preparing, restoring and retrying are local operations. Provider pages and cross-origin results remain outside Explore's visibility.
+
+## STEP 03.08 audit
+
+The final audit confirmed 27 registry entries, with three dynamic adapters and 24 approved website destinations. Chrome verified that the browser tab's opener is cleared before provider navigation. The destination validator now also rejects alternate URL spellings and paths that a URL parser could normalize to an approved endpoint. Saved navigation status is restricted to platforms in the session's selection.
+
+The provider capability matrix above remains the implementation contract. During the final provider review BOSS Zhipin's homepage responded. The current check could not retrieve HackerEarth and Stepstone directly, and Kaggle exposed a page shell without inspectable results. Their previously verified official destinations remain in the registry. [BOSS Zhipin](https://www.zhipin.com/) · [HackerEarth](https://www.hackerearth.com/challenges/) · [Stepstone](https://www.stepstone.de/) · [Kaggle](https://www.kaggle.com/competitions)
+
+See [SMART-EXTERNAL-SEARCH-VERIFICATION.md](SMART-EXTERNAL-SEARCH-VERIFICATION.md) for the completed QA matrix, current limitations, and publication gates.

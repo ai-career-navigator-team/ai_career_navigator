@@ -77,3 +77,17 @@ test('storage preserves valid records, future versions and in-memory recovery on
   assert.deepEqual(restored.data.saved, [valid])
   assert.equal(readSearchData(null).issue.code, 'storage-unavailable')
 })
+
+test('approved HTTPS URLs reject alternate paths, host spellings, and empty fragments', () => {
+  for (const href of [
+    'https://www.google.com/search?q=jobs#',
+    'https://www.google.com/other/../search?q=jobs',
+    'https://www.google.com/%2e/search?q=jobs',
+    'https://www.GOOGLE.com/search?q=jobs',
+    'https://www.google.com:443/search?q=jobs'
+  ]) assert.equal(validatePlatformDestination('google', 'keyword-search', href), null, href)
+
+  assert.equal(validatePlatformDestination('linkedin', 'website', 'https://www.linkedin.com/extra/../jobs/'), null)
+  assert.equal(validatePlatformDestination('google', 'keyword-search', 'https://www.google.com/search?q=C%2B%2B%23'),
+    'https://www.google.com/search?q=C%2B%2B%23')
+})

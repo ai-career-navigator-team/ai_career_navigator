@@ -60,7 +60,7 @@ export function validatePlatformDestination(platformId, method, href) {
   const platform = registry.get(platformId)
   const adapter = adapters.get(platformId)
   const expected = method === 'website' ? platform?.website : adapter && method === adapter.method ? adapter.endpoint : undefined
-  if (!expected || typeof href !== 'string' || !href.startsWith('https://') || /[\p{Cc}\s\\]/u.test(href)) return null
+  if (!expected || typeof href !== 'string' || !href.startsWith('https://') || href.includes('#') || /[\p{Cc}\s\\]/u.test(href)) return null
 
   try {
     decodeURIComponent(href)
@@ -69,7 +69,8 @@ export function validatePlatformDestination(platformId, method, href) {
     if (url.protocol !== 'https:' || url.username || url.password || url.hash ||
         url.origin !== approved.origin || url.pathname !== approved.pathname) return null
 
-    if (method === 'website') return url.href === approved.href ? url.href : null
+    if (method === 'website') return href === approved.href ? url.href : null
+    if (!href.startsWith(`${approved.origin}${approved.pathname}?`)) return null
 
     return url.searchParams.size && hasValidSearchParameters(url.searchParams, adapter.parameters) ? url.href : null
   } catch {
