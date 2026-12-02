@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useUser } from '../../../../context/UserContext'
+import { subscribeAssessmentDeletion } from '../../../../services/assessment/assessmentDeletionEvents'
 import { assessmentResultsService } from '../../../../services/assessment/assessmentResultsService'
 import AssessmentResultsDashboard from './AssessmentResultsDashboard'
 import AssessmentResultsRetake from './AssessmentResultsRetake'
@@ -52,6 +53,41 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
     if (response) heading.current?.focus()
   }, [response])
 
+  useEffect(() => {
+    if (!authorized || !service.isDeleted) return
+    const controller = new AbortController()
+    async function check() {
+      try {
+        if (!await service.isDeleted(workspaceId, sessionId, controller.signal) || controller.signal.aborted) return
+        request.current?.controller.abort()
+        setResponse({ status: 'unavailable', reason: 'missing-record' })
+      } catch {
+        // An advisory notification does not prove deletion. Actions verify storage separately.
+      }
+    }
+    const unsubscribe = subscribeAssessmentDeletion(workspaceId, id => { if (id === sessionId) check() })
+    window.addEventListener('focus', check)
+    window.addEventListener('pageshow', check)
+    check()
+    return () => {
+      controller.abort()
+      unsubscribe()
+      window.removeEventListener('focus', check)
+      window.removeEventListener('pageshow', check)
+    }
+  }, [authorized, service, workspaceId, sessionId])
+
+  const verifyExport = useCallback(async () => {
+    if (!response?.canExport?.()) return false
+    if (!service.isDeleted) return true
+    if (await service.isDeleted(workspaceId, sessionId)) {
+      request.current?.controller.abort()
+      setResponse({ status: 'unavailable', reason: 'missing-record' })
+      return false
+    }
+    return response.canExport()
+  }, [response, service, workspaceId, sessionId])
+
   function retry() {
     if (!request.current || !response || !authorized) return
     request.current.controller.abort()
@@ -77,6 +113,7 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
         viewModel={response.viewModel}
         headingRef={heading}
         canExport={response.canExport}
+        verifyExport={service.isDeleted ? verifyExport : undefined}
         retakeAction={retakeAction}
         careerIntegration={careerIntegration}
         canExplore={response.canExport}
@@ -91,6 +128,7 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
       headingRef={heading}
       viewModel={response?.viewModel}
       canExport={response?.canExport}
+      verifyExport={service.isDeleted ? verifyExport : undefined}
       retakeAction={retakeAction}
       onRetry={authorized && (response?.retryable ||
         (response?.viewModel && ['pending', 'processing', 'unavailable'].includes(response.status))) ? retry : undefined}

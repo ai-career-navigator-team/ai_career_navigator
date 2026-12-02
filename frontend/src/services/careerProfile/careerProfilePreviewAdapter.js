@@ -1,5 +1,5 @@
 import { createPreviewAssessment } from '../assessment/assessmentPreviewAdapter'
-import { AssessmentDraftChangedError, validateCompletedAssessment } from '../assessment/assessmentRepository'
+import { AssessmentDraftChangedError, CompletedAssessmentChangedError, createCompletedDeletionMarker, validateCompletedAssessment } from '../assessment/assessmentRepository'
 import { createAssessmentResultsService } from '../assessment/assessmentResultsService'
 import { createCareerProfileService } from './careerProfileService'
 
@@ -58,7 +58,7 @@ const scenarios = new Set([
   'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
   'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked',
   'preferences-complete', 'preferences-partial', 'preferences-unavailable', 'preferences-history',
-  'insights-unavailable', 'insights-history', 'insights-revoked', ...Object.keys(insightExamples)
+  'insights-unavailable', 'insights-history', 'insights-revoked', 'delete-failure', 'delete-revoked', 'delete-uncertain', ...Object.keys(insightExamples)
 ])
 
 export function createCareerProfilePreview(scenario) {
@@ -74,6 +74,7 @@ export function createCareerProfilePreview(scenario) {
       answers: session.questions.map(q => [q.id, q.type === 'open_ended' ? 'Isolated profile fixture answer' : [q.options[0].id]])
     }, workspaceId, session.id)
   })
+  const deleted = new Set()
   let revoked = false
   const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized' && !revoked
   const metadata = (sessionId, versions) => {
@@ -164,7 +165,8 @@ export function createCareerProfilePreview(scenario) {
     }
   }, {
     readCompleted: async (owner, id) => owner === workspaceId ? records.find(record => record.session.id === id) : undefined,
-    isWorkspaceActive, demonstration: true
+    isWorkspaceActive, demonstration: true,
+    async isDeleted(owner, id) { return isWorkspaceActive(owner) && deleted.has(id) }
   })
   const service = createCareerProfileService({
     results, isWorkspaceActive,
@@ -198,5 +200,31 @@ export function createCareerProfilePreview(scenario) {
       draft = makeDraft(session)
     }
   }
-  return { workspaceId, service, retakeRepository }
+  let acknowledgementLost = false
+  const deletionRepository = {
+    async wasCompletedDeleted(owner, id, signal) {
+      signal?.throwIfAborted()
+      if (!isWorkspaceActive(owner) || acknowledgementLost) {
+        acknowledgementLost = false
+        throw new Error('Synthetic deletion status is unavailable')
+      }
+      return deleted.has(id)
+    },
+    async deleteCompleted(owner, id, expected, signal) {
+      signal?.throwIfAborted()
+      if (scenario === 'delete-revoked') revoked = true
+      if (!isWorkspaceActive(owner) || scenario === 'delete-failure') throw new Error('Synthetic deletion failed')
+      if (deleted.has(id)) return
+      const index = records.findIndex(record => record.session.id === id)
+      if (index === -1) throw new CompletedAssessmentChangedError()
+      createCompletedDeletionMarker(owner, id, records[index], expected)
+      records.splice(index, 1)
+      deleted.add(id)
+      if (scenario === 'delete-uncertain') {
+        acknowledgementLost = true
+        throw new Error('Synthetic acknowledgement lost')
+      }
+    }
+  }
+  return { workspaceId, service, retakeRepository, deletionRepository, demonstration: true }
 }

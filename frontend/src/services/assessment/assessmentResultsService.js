@@ -17,7 +17,8 @@ function failed(reason, retryable = true) {
 export function createAssessmentResultsService(adapter, {
   readCompleted = assessmentRepository.getCompleted,
   isWorkspaceActive = isCVWorkspaceActive,
-  demonstration = false
+  demonstration = false,
+  isDeleted
 } = {}) {
   function canContinue(workspaceId, signal) {
     signal?.throwIfAborted()
@@ -26,6 +27,7 @@ export function createAssessmentResultsService(adapter, {
 
   return {
     isAuthorized: isWorkspaceActive,
+    isDeleted,
     async retrieve(workspaceId, sessionId, signal, project = createAssessmentResultsViewModel) {
       if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable', Boolean(workspaceId))
       let completed
@@ -61,6 +63,8 @@ export function createAssessmentResultsService(adapter, {
       try {
         const statusPayload = await adapter.getStatus(sessionId, versions, signal)
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+        if (isDeleted && await isDeleted(workspaceId, sessionId, signal)) return { status: 'unavailable', reason: 'missing-record' }
+        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
         reading = false
         const status = validateResultsStatus(statusPayload, session)
         if (status.status !== 'ready') {
@@ -72,6 +76,8 @@ export function createAssessmentResultsService(adapter, {
 
         reading = true
         const results = await adapter.getResults(sessionId, versions, signal)
+        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
+        if (isDeleted && await isDeleted(workspaceId, sessionId, signal)) return { status: 'unavailable', reason: 'missing-record' }
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
         reading = false
         if (!results || results.resultId !== status.resultId || results.methodologyVersion !== status.methodologyVersion) {
@@ -86,4 +92,4 @@ export function createAssessmentResultsService(adapter, {
   }
 }
 
-export const assessmentResultsService = createAssessmentResultsService(localAdapter)
+export const assessmentResultsService = createAssessmentResultsService(localAdapter, { isDeleted: assessmentRepository.wasCompletedDeleted })

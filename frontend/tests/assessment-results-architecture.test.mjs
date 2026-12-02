@@ -879,3 +879,44 @@ test('the delete confirmation has an accessible name and a cancel action before 
   assert.match(markup, /<dialog[^>]*aria-labelledby="([^"]+)"[\s\S]*<h2 id="\1">Delete Assessment\?<\/h2>/)
   assert.match(markup, /<button type="button">Cancel<\/button><button type="button">Delete Assessment<\/button>/)
 })
+
+test('completed deletion binds confirmation to the verified workspace, identity, and revision', () => {
+  const { createCompletedDeletionMarker, CompletedAssessmentChangedError } = repository
+  const record = { ...snapshot(), revision: 'revision-1' }
+  const { completedAt, revision, session } = record
+  const expected = { sessionId: session.id, completedAt, revision, schemaVersion: session.schemaVersion,
+    frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion }
+  const marker = createCompletedDeletionMarker(owner, session.id, record, expected)
+  assert.deepEqual(marker, { workspaceId: owner, session: { id: session.id }, status: 'deleted', completed: true })
+  assert.equal(createCompletedDeletionMarker(owner, session.id, marker, expected), null)
+  for (const changed of [undefined, { ...record, workspaceId: 'other' }, { ...record, revision: 'revision-2' },
+    { ...record, status: 'in_progress' }, { ...marker, completed: undefined }]) {
+    assert.throws(() => createCompletedDeletionMarker(owner, session.id, changed, expected), CompletedAssessmentChangedError)
+  }
+  const { revision: _revision, ...legacy } = record
+  assert.deepEqual(createCompletedDeletionMarker(owner, session.id, legacy, { ...expected, revision: undefined }), marker)
+  assert.throws(() => createCompletedDeletionMarker(owner, session.id, record, { ...expected, completedAt: createdAt }),
+    CompletedAssessmentChangedError)
+})
+
+test('a completed deletion during pending analysis suppresses the late Results payload and actions', async () => {
+  let receiveAnalysis
+  let deleted = false
+  let startAnalysis
+  const started = new Promise(resolve => { startAnalysis = resolve })
+  const payload = results({ aiInsights: { summary: 'Insight from the deleted record' } })
+  const service = serviceModule.createAssessmentResultsService({
+    async getStatus() { return results(undefined) },
+    getResults() {
+      startAnalysis()
+      return new Promise(resolve => { receiveAnalysis = resolve })
+    }
+  }, {
+    readCompleted: async () => snapshot(), isWorkspaceActive: () => true, isDeleted: async () => deleted
+  })
+  const pending = service.retrieve(owner, 'session-a')
+  await started
+  deleted = true
+  receiveAnalysis(payload)
+  assert.deepEqual(await pending, { status: 'unavailable', reason: 'missing-record' })
+})

@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, ClipboardList, History, Home } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useUser } from '../../../context/UserContext'
+import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
+import { subscribeAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
 import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import AssessmentResultsRetake from '../assessment/results/AssessmentResultsRetake'
 
+import CareerProfileAssessmentHistory from './CareerProfileAssessmentHistory'
+import { assessmentHistoryDate } from './assessmentHistoryDate'
 import CareerProfileHistory from './CareerProfileHistory'
 import CareerProfileSections from './CareerProfileSections'
 
-const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
-
-function ProfileBreadcrumb({ historyOpen, otherView }) {
+function ProfileBreadcrumb({ historyOpen, assessmentsOpen, profileView, historyView }) {
   return (
     <nav className="career-test-breadcrumb career-profile-breadcrumb" aria-label="Breadcrumb">
       <ol>
@@ -19,8 +21,10 @@ function ProfileBreadcrumb({ historyOpen, otherView }) {
         <li><ChevronRight size={14} aria-hidden="true" /><Link to="/career-test">AI Career Test</Link></li>
         <li>
           <ChevronRight size={14} aria-hidden="true" />
-          {historyOpen ? <Link to={otherView}>My Career Profile</Link> : <span aria-current="page">My Career Profile</span>}
+          {historyOpen || assessmentsOpen ? <Link to={profileView}>My Career Profile</Link> : <span aria-current="page">My Career Profile</span>}
         </li>
+        {assessmentsOpen && <li><ChevronRight size={14} aria-hidden="true" /><Link to={historyView}>History &amp; Evolution</Link></li>}
+        {assessmentsOpen && <li><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">Assessment History</span></li>}
         {historyOpen && <li><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">History &amp; Evolution</span></li>}
       </ol>
     </nav>
@@ -53,23 +57,39 @@ export default function CareerProfile() {
 export function CareerProfileRequest(props) {
   const [query] = useSearchParams()
   const sessionId = query.get('assessment') ?? undefined
-  const historyOpen = query.get('view') === 'history'
+  const view = query.get('view')
+  const historyOpen = view === 'history'
+  const assessmentsOpen = view === 'assessments'
+  const compareId = query.get('compare')
   const target = new URLSearchParams(query)
-  if (historyOpen) target.delete('view')
-  else target.set('view', 'history')
-
-  const otherView = `?${target.toString()}`
+  target.delete('compare')
+  target.delete('sort')
+  target.delete('view')
+  const profileView = `?${target}`
+  target.set('view', 'history')
+  const historyView = `?${target}`
+  target.set('view', 'assessments')
+  const assessmentsView = `?${target}`
 
   return (
     <>
-      <ProfileBreadcrumb historyOpen={historyOpen} otherView={otherView} />
-      <ProfileRequest key={JSON.stringify([props.workspaceId, sessionId])} {...props}
-        sessionId={sessionId} historyOpen={historyOpen} otherView={otherView} />
+      <ProfileBreadcrumb historyOpen={historyOpen} assessmentsOpen={assessmentsOpen}
+        profileView={profileView} historyView={historyView} />
+      {assessmentsOpen ? (
+        <CareerProfileAssessmentHistory key={props.workspaceId} {...props} historyView={historyView} />
+      ) : (
+        <ProfileRequest key={JSON.stringify([props.workspaceId, sessionId])} {...props} sessionId={sessionId}
+          historyOpen={historyOpen} otherView={historyOpen ? profileView : historyView}
+          assessmentsView={assessmentsView} compareId={compareId} />
+      )}
     </>
   )
 }
 
-function ProfileRequest({ workspaceId, service = careerProfileService, retakeRepository, children, sessionId, historyOpen, otherView }) {
+function ProfileRequest({ workspaceId, service = careerProfileService, retakeRepository, children, sessionId, historyOpen, otherView,
+  assessmentsView, compareId, deletionRepository = assessmentRepository, demonstration = false
+}) {
+  const [query, setQuery] = useSearchParams()
   const [attempt, setAttempt] = useState(0)
   const [received, setReceived] = useState(null)
   const request = useRef(null)
@@ -114,6 +134,46 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
     setAttempt(value => value + 1)
   }
 
+  useEffect(() => {
+    if (!service.isAuthorized(workspaceId)) return
+    const controller = new AbortController()
+    async function checkDeleted(id) {
+      if (!id) return
+      const { signal } = controller
+      try {
+        if (!await deletionRepository.wasCompletedDeleted(workspaceId, id, signal) || signal.aborted) return
+      } catch { return }
+      if (id === sessionId || id === compareId) {
+        const target = new URLSearchParams(query)
+        if (id === sessionId) target.delete('assessment')
+        if (id === compareId) target.delete('compare')
+        setQuery(target, { replace: true })
+      }
+      if (id !== sessionId) {
+        request.current?.controller.abort()
+        request.current = null
+        setReceived(null)
+        setAttempt(value => value + 1)
+      }
+    }
+    const checkVisible = () => {
+      checkDeleted(sessionId ?? response?.selected?.sessionId)
+      if (compareId && compareId !== sessionId) checkDeleted(compareId)
+    }
+    checkVisible()
+    const unsubscribe = demonstration ? undefined : subscribeAssessmentDeletion(workspaceId, id => {
+      if (id === sessionId || id === compareId || id === response?.selected?.sessionId || !response) checkDeleted(id)
+    })
+    window.addEventListener('focus', checkVisible)
+    window.addEventListener('pageshow', checkVisible)
+    return () => {
+      controller.abort()
+      unsubscribe?.()
+      window.removeEventListener('focus', checkVisible)
+      window.removeEventListener('pageshow', checkVisible)
+    }
+  }, [workspaceId, service, demonstration, deletionRepository, sessionId, response, compareId, query, setQuery])
+
   const { profile, retake, selected } = response ?? {}
   const canRetry = response?.retryable || ['pending', 'processing', 'unavailable'].includes(status)
   const canRetake = retake?.canStart() && (!retake.demonstration || retakeRepository)
@@ -128,7 +188,7 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
       </header>
       <div className="career-profile-information">
         {canViewResults && <p>{sessionId === undefined ? 'Last assessment: ' : 'Selected assessment: '}
-          <time dateTime={selected.completedAt}>{dateFormat.format(new Date(selected.completedAt))}</time> (UTC)
+          <time dateTime={selected.completedAt}>{assessmentHistoryDate.format(new Date(selected.completedAt))}</time> (UTC)
         </p>}
         <Link to={otherView} className="career-profile-history-link">
           {historyOpen
@@ -143,7 +203,7 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
         {status === 'failed' ? 'Try Again' : 'Check Status'}
       </button>}
       {historyOpen ? (
-        <CareerProfileHistory />
+        <CareerProfileHistory assessmentsView={assessmentsView} compareRequested={Boolean(compareId)} />
       ) : (
         <>
           {profile?.partial && <p className="career-profile-status">Some profile sections are unavailable.</p>}

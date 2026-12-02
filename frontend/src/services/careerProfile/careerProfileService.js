@@ -63,6 +63,9 @@ export function createCareerProfileService({
       if (leftId === rightId) return { status: 'same-assessment' }
       const [left, right] = await Promise.all([retrieve(workspaceId, leftId, signal), retrieve(workspaceId, rightId, signal)])
       if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+      if (results.isDeleted && (await results.isDeleted(workspaceId, leftId, signal) ||
+          await results.isDeleted(workspaceId, rightId, signal))) return unavailable('missing-record')
+      if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
       return { ...compareCareerProfiles(left.profile, right.profile, resolveScale), left, right }
     },
     async evolution(workspaceId, sessionIds, signal) {
@@ -77,7 +80,10 @@ export function createCareerProfileService({
         if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
         entries.push({ sessionId: entry.sessionId, completedAt: entry.completedAt, status: reason ?? status, profile })
       }
-      return prepareProfileEvolution(entries, resolveScale)
+      if (!results.isDeleted) return prepareProfileEvolution(entries, resolveScale)
+      const deleted = await Promise.all(entries.map(entry => results.isDeleted(workspaceId, entry.sessionId, signal)))
+      if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+      return prepareProfileEvolution(entries.filter((_entry, index) => !deleted[index]), resolveScale)
     }
   }
 }

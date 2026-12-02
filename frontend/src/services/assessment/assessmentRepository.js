@@ -171,6 +171,20 @@ function latestDraft(records, workspaceId) {
 }
 
 export class AssessmentDraftChangedError extends Error {}
+export class CompletedAssessmentChangedError extends Error {}
+
+export function createCompletedDeletionMarker(workspaceId, sessionId, current, expected) {
+  if (!expected || expected.sessionId !== sessionId || !current || current.workspaceId !== workspaceId ||
+      current.session?.id !== sessionId) throw new CompletedAssessmentChangedError()
+  if (current.status === 'deleted' && current.completed === true) return null
+  if (current.status !== 'completed' || current.completedAt !== expected.completedAt ||
+      current.revision !== expected.revision ||
+      ['schemaVersion', 'frameworkVersion', 'questionSetVersion'].some(key => current.session[key] !== expected[key])) {
+    throw new CompletedAssessmentChangedError()
+  }
+  validateCompletedAssessment(current, workspaceId, sessionId)
+  return { workspaceId, session: { id: sessionId }, status: 'deleted', completed: true }
+}
 
 export function createAssessmentDeletionMarker(workspaceId, sessionId, current, expected) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) throw new Error('Invalid assessment identity.')
@@ -208,6 +222,7 @@ export const assessmentRepository = {
       session: draft.session,
       answers: draft.answers,
       status: 'completed',
+      revision: crypto.randomUUID(),
       completedAt: new Date().toISOString()
     }, workspaceId, draft.session.id)
 
@@ -232,9 +247,9 @@ export const assessmentRepository = {
     for (const record of records) {
       if (record.status !== 'completed') continue
       try {
-        const { session, completedAt, progress } = validateCompletedAssessment(record, workspaceId, record.session.id)
+        const { session, completedAt, progress, revision } = validateCompletedAssessment(record, workspaceId, record.session.id)
         const { id: sessionId, schemaVersion, frameworkVersion, questionSetVersion } = session
-        assessments.push({ sessionId, completedAt, ...progress, schemaVersion, frameworkVersion, questionSetVersion })
+        assessments.push({ sessionId, completedAt, revision, ...progress, schemaVersion, frameworkVersion, questionSetVersion })
       } catch (error) {
         if (!(error instanceof IncompatibleAssessmentCompletionError)) throw error
         incompatibleCount++
@@ -296,6 +311,19 @@ export const assessmentRepository = {
         throw new Error('The saved assessment has changed.')
       }
     })
+  },
+  async wasCompletedDeleted(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
+    return record?.status === 'deleted' && record.completed === true
+  },
+  async deleteCompleted(workspaceId, sessionId, expected, signal) {
+    await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {
+      const marker = createCompletedDeletionMarker(workspaceId, sessionId, current, expected)
+      if (!marker) return
+      store.put(marker).onsuccess = () => {
+        try { requireWorkspace(workspaceId) } catch (error) { abort(error) }
+      }
+    }, signal)
   },
   async deleteInProgress(workspaceId, sessionId, expected, signal) {
     await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {

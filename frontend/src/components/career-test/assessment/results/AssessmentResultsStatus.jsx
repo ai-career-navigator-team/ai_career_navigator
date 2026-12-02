@@ -41,7 +41,7 @@ const messages = {
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
 
-export default function AssessmentResultsStatus({ status, reason, headingRef, onRetry, viewModel, canExport, retakeAction }) {
+export default function AssessmentResultsStatus({ status, reason, headingRef, onRetry, viewModel, canExport, verifyExport, retakeAction }) {
   const { title, description, icon: Icon, retry } = messages[reason] ?? messages[status]
   return (
     <section className="career-test-completion-panel career-test-results-panel career-test-results-recovery" aria-labelledby="assessment-results-title">
@@ -63,7 +63,7 @@ export default function AssessmentResultsStatus({ status, reason, headingRef, on
       {status !== 'loading' && (
         <div className="career-test-results-actions">
           {onRetry && retry && <button className="career-test-completion-button" type="button" onClick={onRetry}>{retry}</button>}
-          {canExport && <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />}
+          {canExport && <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} verifyExport={verifyExport} />}
           {retakeAction}
           <Link className="career-test-completion-button" to="/career-test/assessment">Back to Assessment</Link>
         </div>

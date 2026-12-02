@@ -80,7 +80,11 @@ const screenshot = async (name,width,height) => {
   writeFileSync(join(screenshots, name + '.png'), Buffer.from(data, 'base64'))
 }
 const repoSetup = `(async () => {
-  window.repo=(await import('/src/services/assessment/assessmentRepository.js')).assessmentRepository
+  window.importAppModule=path=>{
+    const loaded=performance.getEntriesByType('resource').find(entry=>new URL(entry.name).pathname===path)
+    return import(loaded?.name ?? path)
+  }
+  window.repo=(await importAppModule('/src/services/assessment/assessmentRepository.js')).assessmentRepository
   window.preview=await import('/src/services/assessment/assessmentPreviewAdapter.js')
   window.workspace=${tabOwn}
   window.make=(id,all=false)=> {
@@ -244,8 +248,8 @@ try {
     repo.deleteInProgress=async (...args)=>{
       await commit(...args)
       repo.getSessionStatus=async (...readArgs)=>{
-        repo.getSessionStatus=read
-        throw Error('Injected status read failure')
+        if (!window.allowDeletionStatusRead) throw Error('Injected status read failure')
+        return read(...readArgs)
       }
       throw Error('Injected loss of deletion acknowledgment')
     }
@@ -253,6 +257,7 @@ try {
   await open()
   await click('Delete Assessment')
   await bodyTitle('Unable to confirm whether this assessment was deleted.')
+  await js('void (window.allowDeletionStatusRead=true)')
   await click('Check Status')
   await until("location.pathname==="+JSON.stringify(base)+" && !document.querySelector('dialog:modal')")
   assert.equal(await js("repo.getSessionStatus(workspace,'delete-uncertain-test')"), 'deleted')
@@ -283,6 +288,147 @@ try {
   assert.deepEqual(remaining.find(x=>x.session.id==='delete-revocation-test'), revoked)
   assert.equal(await js("repo.deleteInProgress(workspace,'delete-revocation-test',null).then(()=>false,()=>true)"), true)
   console.log('PASS workspace revocation and unauthorized deletion preserve the draft')
+  await newTab()
+  const manager = page
+  const historyPath = '/career-test/profile?view=assessments'
+  await go(historyPath,'No Assessments Yet')
+  await js(repoSetup)
+  const completedData = await js(`(async()=>{
+    const draft=await repo.save(workspace,make('keep-this-draft'))
+    const stable=await repo.complete(workspace,make('older-completed',true))
+    const source=await repo.complete(workspace,make('latest + completed',true))
+    return {workspace, draft, stable, source}
+  })()`)
+  const originalPath=base+'/results/'+encodeURIComponent(completedData.source.session.id)
+  const sourceId=JSON.stringify(completedData.source.session.id)
+  await go(historyPath,'Previous Assessments')
+  await js(repoSetup)
+  const sourceRow=`Array.from(document.querySelectorAll('.career-profile-assessment-row')).find(row=>row.querySelector('a').pathname===${JSON.stringify(originalPath)})`
+  await until(sourceRow)
+  await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
+  await bodyTitle('Delete Assessment?')
+  await js(`(()=>{
+    const put=IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put=function(value,...keys){
+      if(value.status==='deleted' && value.completed){
+        IDBObjectStore.prototype.put=put
+        throw Error('Injected completed marker write failure')
+      }
+      return put.call(this,value,...keys)
+    }
+  })()`)
+  await click('Delete Assessment')
+  await bodyTitle('Unable to delete this assessment.')
+  assert.deepEqual(await js(`repo.getCompleted(workspace,${sourceId})`),completedData.source)
+  await click('Cancel')
+  await until('!'+modal)
+  await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
+  await js(`(async()=>{
+    await new Promise((resolve,reject)=>{
+      const open=indexedDB.open('ai-career-assessments')
+      open.onerror=()=>reject(open.error)
+      open.onsuccess=()=>{
+        const db=open.result, tx=db.transaction('drafts','readwrite'), store=tx.objectStore('drafts')
+        const req=store.get([workspace,${sourceId}])
+        req.onsuccess=()=>store.put({...req.result,revision:'changed-completion-revision'})
+        tx.oncomplete=()=>{db.close();resolve()}
+        tx.onabort=()=>{db.close();reject(tx.error)}
+      }
+    })
+  })()`)
+  await click('Delete Assessment')
+  await bodyTitle('This assessment has changed.')
+  await click('Check Again')
+  await until('!'+modal)
+  assert.equal(await js(`repo.getSessionStatus(workspace,${sourceId})`),'completed')
+
+  await newTab()
+  const resultsTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go(historyPath,'Previous Assessments')
+  await js(repoSetup)
+  await js(`(async()=>{
+    const { assessmentResultsService, createAssessmentResultsService }=await importAppModule('/src/services/assessment/assessmentResultsService.js')
+    const metadata={sessionId:${sourceId},schemaVersion:'1',frameworkVersion:'preview-1',questionSetVersion:'preview-1',
+      status:'ready',resultId:'browser-test-results',methodologyVersion:'browser-test',
+      createdAt:'2026-01-01T12:00:00Z',completedAt:'2026-01-01T12:00:00Z'}
+    assessmentResultsService.retrieve=createAssessmentResultsService({
+      getStatus:async()=>metadata,
+      getResults:async()=>({...metadata,sections:{careerRecommendations:[{careerId:'test-role',title:'Test recommendation'}]}})
+    },{isDeleted:repo.wasCompletedDeleted}).retrieve
+  })()`)
+  await js(`(${sourceRow}).querySelector('a').click()`)
+  await until("location.pathname==="+JSON.stringify(originalPath)+" && "+text('Your Assessment Results'))
+  await js("document.querySelector('.career-test-results-career-trigger').click()")
+  await until("document.querySelector('.career-test-recommendation-dialog:modal')")
+  await newTab()
+  const retakeTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go(originalPath,'Analysis Unavailable')
+  await js("document.querySelector('.career-test-results-retake').click()")
+  await until("document.querySelector('dialog:modal') && "+text('You have an unfinished assessment.'))
+  await newTab()
+  const profileTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go('/career-test/profile?assessment='+encodeURIComponent(completedData.source.session.id),'Selected assessment:')
+
+  page=manager
+  await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
+  await until(modal)
+  await js(`(()=>{
+    const commit=repo.deleteCompleted
+    window.completedDeletes=0
+    repo.deleteCompleted=async (...args)=>{
+      completedDeletes++
+      await new Promise(resolve=>{window.releaseCompletedDelete=resolve})
+      return commit(...args)
+    }
+    const target=${button('Delete Assessment')}
+    target.click();target.click();target.click()
+  })()`)
+  await until(text('Deleting...'))
+  assert.equal(await js('completedDeletes'),1)
+  await js('releaseCompletedDelete()')
+  await until("!document.querySelector('dialog:modal') && document.querySelectorAll('.career-profile-assessment-row').length===1")
+  assert.equal(await js(`repo.wasCompletedDeleted(workspace,${sourceId})`),true)
+  assert.deepEqual(await js(`readAll().then(records=>records.find(record=>record.session.id===${sourceId}))`),{
+    workspaceId:completedData.workspace,session:{id:completedData.source.session.id},status:'deleted',completed:true
+  })
+  for (const method of ['save','complete']) {
+    assert.equal(await js(`repo.${method}(workspace,make(${sourceId},true)).then(()=>false,()=>true)`),true)
+  }
+  assert.equal(await js(`(async()=>repo.startRetake(workspace,${sourceId},make('must-not-start').session,await repo.getLatest(workspace)).then(()=>false,()=>true))()`),true)
+  assert.deepEqual(await js("repo.get(workspace,'keep-this-draft')"),completedData.draft)
+  assert.deepEqual(await js("repo.getCompleted(workspace,'older-completed')"),completedData.stable)
+  page=resultsTab
+  await bodyTitle('Assessment Not Found')
+  assert.equal(await js("!!document.querySelector('dialog:modal') || document.body.innerText.includes('Download Results')"),false)
+  await js('history.back()')
+  await bodyTitle('Previous Assessments')
+  await js('history.forward()')
+  await bodyTitle('Assessment Not Found')
+  page=retakeTab
+  await bodyTitle('Assessment Not Found')
+  assert.equal(await js("document.querySelector('dialog:modal')"),null)
+  await go(originalPath,'Assessment Not Found')
+  page=profileTab
+  await until("!location.search.includes('assessment=') && "+text('Last assessment:'))
+  await js(repoSetup)
+  await go(historyPath,'Previous Assessments')
+  await open()
+  await click('Delete Assessment')
+  await bodyTitle('No Assessments Yet')
+  assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),0)
+  console.log('PASS completed deletion revision conflicts, duplicate UI submissions, cross-tab Results and dialogs, historical fallback, stale writes and retake protection, direct and history URL invalidation, final deletion, and draft preservation')
+  resultsTab.close()
+  retakeTab.close()
+  manager.close()
   sessionTab.close()
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {

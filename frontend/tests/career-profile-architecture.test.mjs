@@ -340,3 +340,22 @@ test('AI Insights follows verified historical selection and rejects analysis aft
   assert.equal(response.reason, 'workspace-unavailable')
   assert.equal(response.profile, undefined)
 })
+
+test('completed deletion invalidates the latest profile, explicit historical Results, and comparison references', async () => {
+  const { service, deletionRepository, workspaceId } = createCareerProfilePreview('history')
+  const { entries: [latest, next, older] } = await service.history(workspaceId)
+  await assert.rejects(deletionRepository.deleteCompleted('foreign', latest.sessionId, latest))
+  await Promise.all([
+    deletionRepository.deleteCompleted(workspaceId, latest.sessionId, latest),
+    deletionRepository.deleteCompleted(workspaceId, latest.sessionId, latest)
+  ])
+  assert.equal((await service.current(workspaceId)).selected.sessionId, next.sessionId)
+  assert.equal((await service.current(workspaceId, undefined, latest.sessionId)).reason, 'missing-record')
+  assert.equal((await service.compare(workspaceId, older.sessionId, latest.sessionId)).reason, 'missing-record')
+  const evolution = await service.evolution(workspaceId, [older.sessionId, latest.sessionId])
+  assert.deepEqual(evolution.points.map(point => point.sessionId), [older.sessionId])
+  for (const entry of [older, next]) await deletionRepository.deleteCompleted(workspaceId, entry.sessionId, entry)
+  const history = await service.history(workspaceId)
+  assert.equal(history.status, 'empty')
+  assert.deepEqual(history.entries, [])
+})
