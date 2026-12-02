@@ -239,8 +239,8 @@ function OpportunitySearchLibrary({ data, update, current, available, categories
             <input type="checkbox" checked={data.recording} onChange={event => update({ ...data, recording: event.target.checked })} />
             Record search history
           </label>
-          <button type="button" disabled={!data.history.length} onClick={() => {
-            if (window.confirm('Clear all recent searches on this browser?')) update({ ...data, history: [] })
+          <button type="button" disabled={!data.history.length && !data.navigation?.length} onClick={() => {
+            if (window.confirm('Clear recent searches and stored navigation progress on this browser?')) update({ ...data, history: [], navigation: [] })
           }}>Clear history</button>
         </div>
         {data.history.length ? (

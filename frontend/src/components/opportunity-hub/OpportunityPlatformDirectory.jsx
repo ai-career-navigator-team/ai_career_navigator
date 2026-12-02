@@ -11,6 +11,7 @@ import {
 import {
   createExternalSearchPlan, getPlatformRecommendationContext, mergePlatformSelections, planPlatformSearch
 } from '../../services/opportunityExternalSearch'
+import { platformNavigationStatus } from '../../services/opportunityNavigationSession'
 import OpportunityPreparedSearches from './OpportunityPreparedSearches'
 import OpportunitySearchLanguage from './OpportunitySearchLanguage'
 import OpportunitySearchPreview from './OpportunitySearchPreview'
@@ -30,7 +31,7 @@ const icons = {
   search: Search
 }
 
-function PlatformCard({ platform, selected, onToggle, execution, prepared = false }) {
+function PlatformCard({ platform, selected, onToggle, execution, prepared = false, navigation, onOpen, onReview }) {
   const Icon = icons[platform.icon]
   const searchLabel = execution?.method === 'keyword-search' ? 'Keyword search'
     : execution?.method === 'structured-search' ? 'Platform search' : ''
@@ -53,10 +54,23 @@ function PlatformCard({ platform, selected, onToggle, execution, prepared = fals
       <p className="opportunity-platform-market">
         {platform.regions.map(region => PLATFORM_REGIONS[region]).join(' · ')} / {platform.languages.join(', ')}
       </p>
+      {prepared && (
+        <p className="opportunity-navigation-state">
+          {navigation.reviewed ? 'Reviewed' : navigation.openedAt ? 'Opened' : 'Not opened'}
+          {navigation.openedAt && <>
+            {' · Last opening '}<time dateTime={new Date(navigation.openedAt).toISOString()}>{new Date(navigation.openedAt).toLocaleString()}</time>
+          </>}
+        </p>
+      )}
       <div className="opportunity-platform-card-actions">
         <button type="button" aria-pressed={prepared ? undefined : selected} aria-label={`${prepared ? 'Remove' : 'Select'} ${platform.name}`} onClick={onToggle}>
           {prepared ? 'Remove' : selected ? 'Selected' : 'Select'}
         </button>
+        {prepared && (
+          <button type="button" aria-pressed={navigation.reviewed} onClick={onReview}>
+            {navigation.reviewed ? 'Unmark reviewed' : 'Mark as reviewed'}
+          </button>
+        )}
         {!prepared && execution?.destination && (
           <a
             href={execution.destination}
@@ -74,13 +88,15 @@ function PlatformCard({ platform, selected, onToggle, execution, prepared = fals
           key={execution.destination}
           platformName={platform.name}
           execution={execution}
+          onOpen={prepared ? onOpen : undefined}
+          opened={Boolean(navigation?.openedAt)}
         />
       )}
     </li>
   )
 }
 
-function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences, categoryName, prepared, onPrepare, onSave, criteriaValid }) {
+function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences, categoryName, prepared, onPrepare, onSave, criteriaValid, navigationSessions, onProgress }) {
   const [view, setView] = useState('recommended')
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
@@ -173,8 +189,10 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
         onPrepare={onPrepare}
         onSave={onSave}
         categoryName={categoryName}
+        navigationSessions={navigationSessions}
+        onProgress={onProgress}
       >
-        {executions => (
+        {(executions, navigation) => (
           <ul className="opportunity-platform-grid" aria-label="Prepared platform searches">
             {executions.map(execution => (
               <PlatformCard
@@ -183,6 +201,9 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
                 execution={execution}
                 selected
                 prepared
+                navigation={platformNavigationStatus(navigation.status, execution.platformId)}
+                onOpen={fallback => navigation.onOpen(execution, fallback)}
+                onReview={() => navigation.onReview(execution.platformId)}
                 onToggle={() => {
                   toggle(execution.platformId)
                   document.getElementById('opportunity-prepare-searches').focus()

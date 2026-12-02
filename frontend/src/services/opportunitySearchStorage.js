@@ -3,7 +3,8 @@ import {
   normalizeExploreFilters, validateExploreQuery
 } from './opportunityExploreCriteria.js'
 import { normalizeLocalizedTerms, normalizeSearchLanguage } from './opportunitySearchLocale.js'
-import { parsePlatformSelections } from './opportunityPlatforms.js'
+import { cleanNavigationSessions } from './opportunityNavigationSession.js'
+import { OPPORTUNITY_PLATFORMS, parsePlatformSelections } from './opportunityPlatforms.js'
 
 export const SEARCH_HISTORY_LIMIT = 50
 export const SEARCH_NAME_LIMIT = 80
@@ -105,8 +106,10 @@ export function readSearchData(storage, userId) {
       return { data: emptySearchData(), available: true }
     }
 
+    const navigation = cleanNavigationSessions(value?.navigation, OPPORTUNITY_PLATFORMS.map(platform => platform.id))
     return {
       data: {
+        ...(navigation.length && { navigation }),
         recording: value?.recording !== false,
         history: cleanEntries(value?.history, false).slice(0, SEARCH_HISTORY_LIMIT),
         saved: cleanEntries(value?.saved, true),

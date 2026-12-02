@@ -9,7 +9,7 @@ const methods = {
   unavailable: 'Unavailable'
 }
 
-function OpportunitySearchPreview({ platformName, execution }) {
+function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
   const [message, setMessage] = useState('')
   const { compatible, destination, method, query, unsupported, fallback, explanations, fallbackReason } = execution
   const textCriteria = Object.keys(compatible.text).map(searchCriterionLabel)
@@ -52,18 +52,29 @@ function OpportunitySearchPreview({ platformName, execution }) {
       {fallbackReason && <p>{fallbackReason}</p>}
       {unsupported.length > 0 && <p>Apply any additional filters on the provider’s website.</p>}
       <div className="opportunity-platform-card-actions">
-        <a href={destination} target="_blank" rel="noopener noreferrer">
+        {onOpen ? (
+          <button type="button" onClick={() => onOpen(false)}>
+            {opened ? 'Reopen Search' : method === 'website' ? 'Open official site' : 'Open Search'}
+            <ArrowUpRight size={15} aria-hidden="true" />
+            <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
+          </button>
+        ) : <a href={destination} target="_blank" rel="noopener noreferrer">
           {method === 'website' ? 'Open official site' : 'Open Search'}
           <ArrowUpRight size={15} aria-hidden="true" />
           <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
-        </a>
+        </a>}
         <button type="button" onClick={copyUrl}>
           <Copy size={14} aria-hidden="true" />
           {method === 'website' ? 'Copy site URL' : 'Copy Search URL'}
         </button>
       </div>
       {fallback && fallback.destination !== destination && (
-        <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer">
+        onOpen ? (
+          <button className="opportunity-search-fallback" type="button" onClick={() => onOpen(true)}>
+            Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
+            <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
+          </button>
+        ) : <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer">
           Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
           <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
         </a>

@@ -325,3 +325,59 @@
   background: #fff;
   box-shadow: 0 2px 6px rgb(7 27 96 / 8%);
 }
+
+.opportunity-navigation-progress {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.opportunity-navigation-progress label,
+.opportunity-navigation-controls label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.opportunity-navigation-progress progress {
+  width: min(100%, 420px);
+  height: 12px;
+  appearance: none;
+  overflow: hidden;
+  background: #dce7f5;
+  border: 0;
+  border-radius: 999px;
+}
+
+.opportunity-navigation-controls {
+  align-items: end;
+}
+
+.opportunity-navigation-controls select {
+  min-height: 40px;
+  padding: 4px 8px;
+  background: #fff;
+  border: 1px solid var(--explore-control-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.opportunity-platform-card .opportunity-navigation-state {
+  color: #071b60;
+  font-weight: 700;
+}
+
+
+.opportunity-navigation-progress progress::-webkit-progress-bar {
+  background: #dce7f5;
+}
+
+.opportunity-navigation-progress progress::-webkit-progress-value {
+  background: #0055ff;
+}
+
+.opportunity-navigation-progress progress::-moz-progress-bar {
+  background: #0055ff;
+}

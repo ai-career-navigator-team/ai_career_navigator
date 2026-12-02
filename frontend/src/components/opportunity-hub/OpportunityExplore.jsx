@@ -12,6 +12,7 @@ import {
 } from '../../services/opportunityExploreCriteria'
 import OpportunityExploreFilters from './OpportunityExploreFilters'
 import { parseSearchAdaptation } from '../../services/opportunitySearchLocale'
+import { updateNavigationSession } from '../../services/opportunityNavigationSession'
 import OpportunityPlatformDirectory from './OpportunityPlatformDirectory'
 import OpportunitySearchLibrary from './OpportunitySearchLibrary'
 import {
@@ -58,7 +59,7 @@ function criteriaUrl(query, category, filters, adaptation) {
   return `${path}?${params.size ? params : 'defaults=off'}`
 }
 
-function ExploreSearch({ params, data, available, updateData, pendingFocusRef, prepared, onPrepare }) {
+function ExploreSearch({ params, data, available, updateData, pendingFocusRef, prepared, onPrepare, navigationSessions, onProgress }) {
   const navigate = useNavigate()
   const { query, categoryId, filters, error } = parseExploreCriteria(params)
   const adaptation = parseSearchAdaptation(params)
@@ -338,6 +339,8 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef, p
           categoryName={categoryOptions.find(([id]) => id === categoryId)?.[1]}
           prepared={prepared}
           onPrepare={onPrepare}
+          navigationSessions={navigationSessions}
+          onProgress={onProgress}
           onSave={() => {
             const input = document.getElementById('opportunity-saved-search-name')
             input.closest('details').open = true
@@ -369,10 +372,20 @@ function ExploreWorkspace({ params, userId }) {
   const [initialPreferences] = useState(data.preferences)
   const pendingFocusRef = useRef(null)
   const [prepared, setPrepared] = useState(null)
+  const [privateNavigation, setPrivateNavigation] = useState([])
   const effective = withSearchDefaults(params, initialPreferences)
 
   function updateData(next) {
+    if (next.recording !== data.recording) setPrivateNavigation([])
     setWorkspace({ data: next, available: writeSearchData(browserStorage(), userId, next) })
+  }
+
+  function updateProgress(signature, status) {
+    if (!data.recording) {
+      setPrivateNavigation(previous => updateNavigationSession(previous, signature, status))
+      return
+    }
+    updateData({ ...data, navigation: updateNavigationSession(data.navigation ?? [], signature, status) })
   }
 
   return (
@@ -385,6 +398,8 @@ function ExploreWorkspace({ params, userId }) {
       pendingFocusRef={pendingFocusRef}
       prepared={prepared}
       onPrepare={setPrepared}
+      navigationSessions={data.recording ? data.navigation ?? [] : privateNavigation}
+      onProgress={updateProgress}
     />
   )
 }
