@@ -5,16 +5,20 @@ import {
 } from 'lucide-react'
 import { EXPLORE_CATEGORY_DISCOVERY } from '../../services/opportunityExploreCriteria'
 import {
-  findOpportunityPlatforms, PLATFORM_REGIONS
+  findOpportunityPlatforms, OPPORTUNITY_PLATFORMS, PLATFORM_REGIONS
 } from '../../services/opportunityPlatforms'
 
-import { getPlatformRecommendationContext, planPlatformSearch, validateSearchRequest } from '../../services/opportunityExternalSearch'
+import {
+  createExternalSearchPlan, getPlatformRecommendationContext, mergePlatformSelections, planPlatformSearch
+} from '../../services/opportunityExternalSearch'
+import OpportunityPreparedSearches from './OpportunityPreparedSearches'
 import OpportunitySearchLanguage from './OpportunitySearchLanguage'
 import OpportunitySearchPreview from './OpportunitySearchPreview'
 import '../../styles/opportunity-platforms.css'
 
 const batchSize = 6
 const categoryOptions = Object.entries(EXPLORE_CATEGORY_DISCOVERY)
+const registry = new Map(OPPORTUNITY_PLATFORMS.map(platform => [platform.id, platform]))
 const icons = {
   award: Award,
   briefcase: BriefcaseBusiness,
@@ -26,7 +30,7 @@ const icons = {
   search: Search
 }
 
-function PlatformCard({ platform, selected, onToggle, execution }) {
+function PlatformCard({ platform, selected, onToggle, execution, prepared = false }) {
   const Icon = icons[platform.icon]
   const searchLabel = execution?.method === 'keyword-search' ? 'Keyword search'
     : execution?.method === 'structured-search' ? 'Platform search' : ''
@@ -35,21 +39,25 @@ function PlatformCard({ platform, selected, onToggle, execution }) {
     : platform.categories.map(id => EXPLORE_CATEGORY_DISCOVERY[id].name).join(' · ')
 
   return (
-    <li className="opportunity-platform-card" data-platform={platform.id}>
+    <li className="opportunity-platform-card" data-platform={prepared ? undefined : platform.id}>
       <div className="opportunity-platform-card-heading">
         <span className="opportunity-hub-category-icon"><Icon size={19} aria-hidden="true" /></span>
         <h3>{platform.name}</h3>
       </div>
-      <p>{platform.description}</p>
+      {prepared ? (
+        <p>{searchLabel || (execution.destination ? 'Official website' : 'Unavailable')}
+          {execution.destination && ` · ${new URL(execution.destination).hostname}`}
+        </p>
+      ) : <p>{platform.description}</p>}
       <p className="opportunity-platform-categories">{categories}</p>
       <p className="opportunity-platform-market">
         {platform.regions.map(region => PLATFORM_REGIONS[region]).join(' · ')} / {platform.languages.join(', ')}
       </p>
       <div className="opportunity-platform-card-actions">
-        <button type="button" aria-pressed={selected} aria-label={`Select ${platform.name}`} onClick={onToggle}>
-          {selected ? 'Selected' : 'Select'}
+        <button type="button" aria-pressed={prepared ? undefined : selected} aria-label={`${prepared ? 'Remove' : 'Select'} ${platform.name}`} onClick={onToggle}>
+          {prepared ? 'Remove' : selected ? 'Selected' : 'Select'}
         </button>
-        {execution?.destination && (
+        {!prepared && execution?.destination && (
           <a
             href={execution.destination}
             target="_blank"
@@ -72,13 +80,14 @@ function PlatformCard({ platform, selected, onToggle, execution }) {
   )
 }
 
-function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences }) {
+function OpportunityPlatformDirectory({ categoryId, query, filters, selected, preferred, adaptation, onAdapt, onSelect, onUsePreferences, categoryName, prepared, onPrepare, onSave, criteriaValid }) {
   const [view, setView] = useState('recommended')
   const [name, setName] = useState('')
   const [category, setCategory] = useState('')
   const [region, setRegion] = useState('')
   const [limit, setLimit] = useState(batchSize)
-  const { request } = validateSearchRequest({ categoryId, query, filters, platforms: selected, ...adaptation })
+  const { plan } = createExternalSearchPlan({ categoryId, query, filters, platforms: selected, ...adaptation }, { platforms: preferred })
+  const request = plan?.request
   const recommended = view === 'recommended'
   const ranking = request ? getPlatformRecommendationContext(request, [...new Set([...selected, ...preferred])]) : {}
   const platforms = findOpportunityPlatforms({
@@ -88,6 +97,13 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
     name,
     recommended
   })
+
+  const visible = platforms.slice(0, limit).map(platform => ({ platform, execution: request && planPlatformSearch(request, platform.id) }))
+  const compatible = visible.filter(({ platform, execution }) => execution?.destination && plan.recommendedPlatforms.includes(platform.id))
+    .map(({ platform }) => platform.id)
+  const recommendedIds = (plan?.recommendedPlatforms ?? []).slice(0, batchSize)
+  const allVisibleSelected = compatible.every(id => selected.includes(id))
+  const allRecommendedSelected = recommendedIds.every(id => selected.includes(id))
 
   function toggle(id) {
     onSelect(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id])
@@ -114,6 +130,14 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
             {onUsePreferences && <button type="button" onClick={onUsePreferences}>Use preferred platforms</button>}
             <button type="button" disabled={!selected.length} onClick={() => onSelect([])}>Clear selections</button>
           </div>
+        </div>
+        <div className="opportunity-prepared-actions" role="group" aria-label="Bulk platform selection">
+          <button type="button" disabled={allVisibleSelected} onClick={() => onSelect(mergePlatformSelections(selected, compatible))}>
+            Select all visible compatible platforms
+          </button>
+          <button type="button" disabled={allRecommendedSelected} onClick={() => onSelect(mergePlatformSelections(selected, recommendedIds))}>
+            Select recommended platforms
+          </button>
         </div>
         <OpportunitySearchLanguage categoryId={categoryId} adaptation={adaptation} onApply={onAdapt} />
         <div className="opportunity-platform-fields">
@@ -143,15 +167,40 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, pr
         </div>
         <p>Official site links open the provider. Open a search preview to see which criteria will be sent.</p>
       </div>
+      <OpportunityPreparedSearches
+        plan={criteriaValid ? plan : null}
+        prepared={prepared}
+        onPrepare={onPrepare}
+        onSave={onSave}
+        categoryName={categoryName}
+      >
+        {executions => (
+          <ul className="opportunity-platform-grid" aria-label="Prepared platform searches">
+            {executions.map(execution => (
+              <PlatformCard
+                key={execution.platformId}
+                platform={registry.get(execution.platformId)}
+                execution={execution}
+                selected
+                prepared
+                onToggle={() => {
+                  toggle(execution.platformId)
+                  document.getElementById('opportunity-prepare-searches').focus()
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </OpportunityPreparedSearches>
       {platforms.length ? (
         <>
           <ul className="opportunity-platform-grid" aria-label="Search platforms">
-            {platforms.slice(0, limit).map(platform => (
+            {visible.map(({ platform, execution }) => (
               <PlatformCard
                 key={platform.id}
                 platform={platform}
                 selected={selected.includes(platform.id)}
-                execution={request && planPlatformSearch(request, platform.id)}
+                execution={execution}
                 onToggle={() => toggle(platform.id)}
               />
             ))}

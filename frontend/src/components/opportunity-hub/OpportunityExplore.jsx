@@ -58,7 +58,7 @@ function criteriaUrl(query, category, filters, adaptation) {
   return `${path}?${params.size ? params : 'defaults=off'}`
 }
 
-function ExploreSearch({ params, data, available, updateData, pendingFocusRef }) {
+function ExploreSearch({ params, data, available, updateData, pendingFocusRef, prepared, onPrepare }) {
   const navigate = useNavigate()
   const { query, categoryId, filters, error } = parseExploreCriteria(params)
   const adaptation = parseSearchAdaptation(params)
@@ -334,6 +334,15 @@ function ExploreSearch({ params, data, available, updateData, pendingFocusRef })
           query={error ? '' : query}
           filters={filters}
           selected={selectedPlatforms}
+          criteriaValid={!error}
+          categoryName={categoryOptions.find(([id]) => id === categoryId)?.[1]}
+          prepared={prepared}
+          onPrepare={onPrepare}
+          onSave={() => {
+            const input = document.getElementById('opportunity-saved-search-name')
+            input.closest('details').open = true
+            input.focus()
+          }}
           preferred={data.preferences.platforms}
           adaptation={adaptation}
           onAdapt={next => navigateTo(criteriaUrl(error ? '' : query, categoryId, filters, next), '#explore-search-language')}
@@ -359,6 +368,7 @@ function ExploreWorkspace({ params, userId }) {
   const [{ data, available }, setWorkspace] = useState(() => readSearchData(browserStorage(), userId))
   const [initialPreferences] = useState(data.preferences)
   const pendingFocusRef = useRef(null)
+  const [prepared, setPrepared] = useState(null)
   const effective = withSearchDefaults(params, initialPreferences)
 
   function updateData(next) {
@@ -373,6 +383,8 @@ function ExploreWorkspace({ params, userId }) {
       available={available}
       updateData={updateData}
       pendingFocusRef={pendingFocusRef}
+      prepared={prepared}
+      onPrepare={setPrepared}
     />
   )
 }

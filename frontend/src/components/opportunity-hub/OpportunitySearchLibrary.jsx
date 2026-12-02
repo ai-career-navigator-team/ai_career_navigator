@@ -122,7 +122,7 @@ function SavedSearches({ entries, current, categories, onChange, onRestore }) {
     <details className="opportunity-search-panel">
       <summary>Saved Searches <span>{entries.length}</span></summary>
       <form className="opportunity-search-inline" onSubmit={saveCurrent}>
-        <label>Search name <input value={name} onChange={event => setName(event.target.value)} maxLength={SEARCH_NAME_LIMIT} /></label>
+        <label>Search name <input id="opportunity-saved-search-name" value={name} onChange={event => setName(event.target.value)} maxLength={SEARCH_NAME_LIMIT} /></label>
         <button type="submit" disabled={!current}>Save current search</button>
       </form>
       {error && <p role="alert">{error}</p>}

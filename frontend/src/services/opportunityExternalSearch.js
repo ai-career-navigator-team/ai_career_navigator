@@ -176,3 +176,35 @@ export function createExternalSearchPlan(input, preferences) {
     }
   }
 }
+
+export function mergePlatformSelections(selected, additions) {
+  return [...new Set([...selected, ...additions])].filter(id => registry.has(id))
+}
+
+export function searchPlanSignature(request) {
+  return JSON.stringify([
+    request.query, request.categoryId, request.searchLanguage ?? 'original', request.localizedTerms ?? '',
+    Object.entries(request.filters).sort(([first], [second]) => first.localeCompare(second)),
+    [...request.platforms].sort()
+  ])
+}
+
+export function countSearchExecutions(executions) {
+  const counts = { dynamic: 0, website: 0, unavailable: 0 }
+  for (const { method } of executions) {
+    if (method === 'website') counts.website += 1
+    else if (method === 'unavailable') counts.unavailable += 1
+    else counts.dynamic += 1
+  }
+  return counts
+}
+
+export function formatSearchPlanLinks(plan) {
+  return plan.executions.flatMap(({ platformId, method, destination }) => {
+    const url = validatePlatformDestination(platformId, method, destination)
+    const platform = registry.get(platformId)
+    if (!url || !platform) return []
+    const label = method === 'website' ? 'Official website' : 'Search'
+    return [`${platform.name} — ${label}\n${url}`]
+  }).join('\n\n')
+}
