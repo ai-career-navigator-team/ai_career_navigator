@@ -190,3 +190,9 @@ Before enabling production charts and dominance, the backend partner must confir
 My Career Profile uses the validated optional `interestsAndStrengths.interests`, `strengths`, and `explanations` string arrays associated with the selected verified assessment. Professional Interests and Personal Strengths are display headings. Lists and explanation paragraphs retain their supplied order and render as direction-aware plain text. Each group distinguishes a missing field from an explicitly empty array. An absent or empty section shows an unavailable message.
 
 Historical selection preserves the assessment date and reads each section through the same workspace and cancellation checks as the rest of the profile. Assessment-derived strengths reflect responses and AI interpretation. Verified skills and professional proficiency require independent evidence. The section adds no skill records, network requests, or writes. Development previews use the isolated profile adapter, including a workspace authorization change during analysis retrieval.
+
+### STEP 04.07 — Work Preferences
+
+My Career Profile displays the selected verified assessment's optional `workPreferences.environments`, `values`, `collaboration`, and `motivations` lists. The section preserves the supplied order and renders the entries as direction-aware plain text. Each group distinguishes an omitted field from an explicitly empty list. An absent or empty section shows an unavailable message.
+
+Work Preferences Explanation provides general guidance for using the section. Results schema `"1"` currently supplies no personalized explanation for Work Preferences. A future personalized explanation requires an agreed optional backend field and frontend validation. The development previews use isolated synthetic fixtures for complete, partial, unavailable, and historical content.

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Brain, ChartNoAxesColumn, ChevronDown, Compass, Heart, Sparkles, Star, Target } from 'lucide-react'
+import { Brain, Building2, ChartNoAxesColumn, ChevronDown, Compass, Heart, Sparkles, Star, Target, Users, Zap } from 'lucide-react'
 
 import CareerProfileRiasec from './CareerProfileRiasec'
 
@@ -65,7 +65,7 @@ function CareerPersonality({ personality }) {
   )
 }
 
-function InterestPanel({ icon: Icon, title, entries, variant, unavailable, empty, paragraphs = false }) {
+function ProfileTextPanel({ icon: Icon, title, entries, variant, unavailable, empty, paragraphs = false }) {
   return (
     <div className={`career-profile-interest-panel career-profile-interest-panel--${variant}`}>
       <h3><Icon size={16} aria-hidden="true" />{title}</h3>
@@ -84,14 +84,14 @@ function InterestsAndStrengths({ content }) {
       {content && Object.keys(content).length > 0 ? (
         <>
           <div className="career-profile-groups">
-            <InterestPanel icon={Heart} title="Professional Interests" variant="interests"
+            <ProfileTextPanel icon={Heart} title="Professional Interests" variant="interests"
               entries={content.interests} unavailable="Professional interests are unavailable."
               empty="No professional interests were identified." />
-            <InterestPanel icon={Star} title="Personal Strengths" variant="strengths"
+            <ProfileTextPanel icon={Star} title="Personal Strengths" variant="strengths"
               entries={content.strengths} unavailable="Personal strengths are unavailable."
               empty="No personal strengths were identified." />
           </div>
-          <InterestPanel icon={Sparkles} title="Interests & Strengths Explanation" variant="explanation"
+          <ProfileTextPanel icon={Sparkles} title="Interests & Strengths Explanation" variant="explanation"
             entries={content.explanations} unavailable="An explanation is unavailable."
             empty="No explanations were provided." paragraphs />
         </>
@@ -103,12 +103,35 @@ function InterestsAndStrengths({ content }) {
   )
 }
 
+function WorkPreferences({ content }) {
+  return (
+    <div className="career-profile-work-preferences">
+      {content && Object.keys(content).length > 0 ? (
+        <div className="career-profile-groups">
+          <ProfileTextPanel icon={Building2} title="Work Environment" variant="interests"
+            entries={content.environments} unavailable="Work environment preferences are unavailable."
+            empty="No work environment preferences were reported." />
+          <ProfileTextPanel icon={Heart} title="Work Values" variant="strengths"
+            entries={content.values} unavailable="Work values are unavailable."
+            empty="No work values were reported." />
+          <ProfileTextPanel icon={Users} title="Collaboration" variant="interests"
+            entries={content.collaboration} unavailable="Collaboration preferences are unavailable."
+            empty="No collaboration preferences were reported." />
+          <ProfileTextPanel icon={Zap} title="Motivations" variant="strengths"
+            entries={content.motivations} unavailable="Motivations are unavailable."
+            empty="No motivations were reported." />
+        </div>
+      ) : <p>Work preferences are not available yet.</p>}
+      <div className="career-profile-interest-panel career-profile-interest-panel--explanation">
+        <h3><Sparkles size={16} aria-hidden="true" />Work Preferences Explanation</h3>
+        <p>Use the preferences reported by this assessment to compare work settings, team practices, and what matters to you in a role.</p>
+      </div>
+    </div>
+  )
+}
+
 export default function CareerProfileSections({ sections, riasec }) {
   const { careerPersonality, interestsAndStrengths, workPreferences, aiInsights } = sections ?? {}
-  const preferences = [
-    ['Environments', workPreferences?.environments], ['Values', workPreferences?.values],
-    ['Collaboration', workPreferences?.collaboration], ['Motivations', workPreferences?.motivations]
-  ].filter(([, entries]) => entries?.length)
   const hasInsight = aiInsights?.summary || [aiInsights?.interpretations,
     aiInsights?.developmentSuggestions, aiInsights?.limitations].some(entries => entries?.length)
 
@@ -124,13 +147,7 @@ export default function CareerProfileSections({ sections, riasec }) {
         <InterestsAndStrengths content={interestsAndStrengths} />
       </ProfileCard>
       <ProfileCard icon={Compass} title="Work Preferences">
-        {preferences.length > 0 && (
-          <div className="career-profile-groups">
-            {preferences.map(([title, entries]) => <Group key={title} title={title} entries={entries} />)}
-          </div>
-        )}
-        <TextList entries={workPreferences?.explanations} />
-        {!preferences.length && !workPreferences?.explanations?.length && <p>Work preferences are not available yet.</p>}
+        <WorkPreferences content={workPreferences} />
       </ProfileCard>
       <ProfileCard icon={Sparkles} title="AI Insights" insight>
         {hasInsight ? (

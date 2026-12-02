@@ -1886,15 +1886,19 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   background: #4c34b2;
 }
 
-.career-test .career-profile-interests {
+.career-test :is(.career-profile-interests, .career-profile-work-preferences) {
   display: grid;
   gap: var(--ct-space-sm);
   overflow-wrap: anywhere;
 }
 
-.career-test .career-profile-interests .career-profile-groups {
+.career-test :is(.career-profile-interests, .career-profile-work-preferences) .career-profile-groups {
   gap: var(--ct-space-sm);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.career-test .career-profile-work-preferences .career-profile-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, calc((100% - var(--ct-space-sm)) / 2))), 1fr));
 }
 
 .career-test .career-profile-interest-panel {

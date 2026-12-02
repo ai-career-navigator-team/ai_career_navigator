@@ -10,7 +10,8 @@ const scenarios = new Set([
   'personality-no-summary', 'personality-unavailable', 'personality-history',
   'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
   'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
-  'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked'
+  'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked',
+  'preferences-complete', 'preferences-partial', 'preferences-unavailable', 'preferences-history'
 ])
 
 const interestExamples = {
@@ -31,11 +32,18 @@ const interestExamples = {
   }
 }
 
+const workPreferencesExample = {
+  environments: ['Quiet space for focused work', 'Flexible work arrangements'],
+  values: ['Autonomy', 'Learning opportunities'],
+  collaboration: ['Shared problem-solving', 'Regular feedback'],
+  motivations: ['Solving practical problems', 'Seeing the impact of my work']
+}
+
 export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history'].includes(scenario) ? 3 : 1
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history', 'preferences-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
     const completedAt = `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -108,6 +116,16 @@ export function createCareerProfilePreview(scenario) {
           explanations: ['Synthetic interpretation from the earlier assessment.'] }
         : interestExamples['interests-complete']
       if (scenario === 'interests-revoked') revoked = true
+      if (scenario === 'preferences-complete' || scenario === 'preferences-history') {
+        sections.workPreferences = scenario === 'preferences-history' && index === 0
+          ? { environments: ['Hands-on studio work'] }
+          : workPreferencesExample
+      }
+      if (scenario === 'preferences-partial') sections.workPreferences = {
+        environments: ['مساحة هادئة للعمل المركّز', 'SyntheticLongPreferenceWithoutSpaces'.repeat(8)],
+        values: []
+      }
+      if (scenario === 'preferences-unavailable') delete sections.workPreferences
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }

@@ -136,9 +136,55 @@ try {
   assert.equal(await js(text('Interests and strengths are not available yet.')),true)
   assert.equal(await js(text('Earlier interest in prototyping')),false)
   assert.equal(await js(text('Structured problem-solving')),false)
+  const workSection = "document.querySelector('.career-profile-work-preferences')"
+  const workCard = workSection + ".closest('.career-profile-card')"
+  const workButton = workCard + ".querySelector('h2 button')"
+  await go(preview+'preferences-complete','Quiet space for focused work')
+  assert.deepEqual(await js(`Array.from(${workSection}.querySelectorAll('h3'), heading => heading.textContent)`),
+    ['Work Environment', 'Work Values', 'Collaboration', 'Motivations', 'Work Preferences Explanation'])
+  assert.deepEqual(await js(`Array.from(${workSection}.querySelectorAll('li'), item => item.textContent)`),
+    ['Quiet space for focused work', 'Flexible work arrangements', 'Autonomy', 'Learning opportunities',
+      'Shared problem-solving', 'Regular feedback', 'Solving practical problems', 'Seeing the impact of my work'])
+  await js(workButton+'.focus()')
+  await press('Enter')
+  await until(workButton+".getAttribute('aria-expanded')==='false'")
+  assert.equal(await js(`document.getElementById(${workButton}.getAttribute('aria-controls')).hidden`),true)
+  assert.equal(await js(workButton+'===document.activeElement'),true)
+  await press(' ')
+  await until(workButton+".getAttribute('aria-expanded')==='true'")
+  for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(layout)
+    const columns=await js(`getComputedStyle(${workSection}.querySelector('.career-profile-groups')).gridTemplateColumns.split(' ').length`)
+    assert.equal(columns,width<500?1:2)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      const clip=await js(`(() => {
+        document.activeElement.blur()
+        const rect=${workCard}.getBoundingClientRect()
+        return {x:0,y:Math.floor(rect.top+scrollY),width:innerWidth,height:Math.ceil(rect.height)+1,scale:1}
+      })()`)
+      const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/work-preferences-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  await resize(320,640)
+  await go(preview+'preferences-partial','No work values were reported.')
+  await until(layout)
+  assert.equal(await js(text('Collaboration preferences are unavailable.')),true)
+  assert.equal(await js(text('Motivations are unavailable.')),true)
+  assert.equal(await js(`getComputedStyle(${workSection}.querySelector('li')).direction`),'rtl')
+  assert.equal(await js(`Array.from(${workSection}.querySelectorAll('li')).every(el=>el.scrollWidth<=el.clientWidth+1)`),true)
+  await go(preview+'preferences-unavailable','Work preferences are not available yet.')
+  assert.equal(await js(`${workSection}.querySelectorAll('li').length`),0)
+  await go(preview+'preferences-history?assessment=profile-fixture-1','Hands-on studio work')
+  assert.equal(await js(text('Quiet space for focused work')),false)
+  assert.equal(await js("document.querySelector('.career-profile-information time').dateTime"),'2026-01-02T12:00:00Z')
+  await go(preview+'preferences-history','Quiet space for focused work')
+  assert.equal(await js(text('Hands-on studio work')),false)
+  console.log('PASS work preferences labels, supplied order, keyboard disclosure, responsive layout, RTL and long text, partial data, and historical selection')
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
-  console.log('PASS historical selection, mid-request workspace revocation and synthetic storage isolation')
+  console.log('PASS synthetic storage isolation and no browser errors')
 } finally {
   page?.close()
   await browser.send('Target.disposeBrowserContext',{browserContextId})
