@@ -36,10 +36,12 @@ test('plans distinguish text transfer and direct navigation and keep recommendat
   const [google, linkedin] = plan.executions
   assert.equal(google.method, 'keyword-search')
   assert.deepEqual(google.compatible, {
-    parameters: {}, text: { query: 'data &next=https://example.invalid', categoryId: 'jobs' }
+    parameters: {}, text: {
+      query: 'data &next=https://example.invalid', categoryId: 'jobs', country: 'China', workType: 'Remote'
+    }
   })
-  assert.deepEqual([...new URL(google.destination).searchParams], [['q', 'jobs and job openings data &next=https://example.invalid']])
-  assert.deepEqual(google.unsupported.map(item => item.key), ['country', 'workType'])
+  assert.deepEqual([...new URL(google.destination).searchParams], [['q', 'data &next=https://example.invalid jobs China Remote']])
+  assert.deepEqual(google.unsupported.map(item => item.key), [])
   assert.deepEqual(google.fallback, { method: 'website', destination: 'https://www.google.com/' })
   assert.equal(linkedin.method, 'website')
   assert.equal(linkedin.destination, 'https://www.linkedin.com/jobs/')

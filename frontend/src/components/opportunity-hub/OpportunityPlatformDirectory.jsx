@@ -10,6 +10,7 @@ import {
 } from '../../services/opportunityPlatforms'
 
 import { planPlatformSearch, validateSearchRequest } from '../../services/opportunityExternalSearch'
+import OpportunitySearchPreview from './OpportunitySearchPreview'
 import '../../styles/opportunity-platforms.css'
 
 const batchSize = 6
@@ -60,6 +61,13 @@ function PlatformCard({ platform, selected, onToggle, execution }) {
           </a>
         )}
       </div>
+      {execution?.destination && (
+        <OpportunitySearchPreview
+          key={execution.destination}
+          platformName={platform.name}
+          execution={execution}
+        />
+      )}
     </li>
   )
 }
@@ -132,7 +140,7 @@ function OpportunityPlatformDirectory({ categoryId, query, filters, selected, on
             </select>
           </label>
         </div>
-        <p>Official site links open the provider. Keyword search sends your search text and category as web search terms.</p>
+        <p>Official site links open the provider. Open a search preview to see which criteria will be sent.</p>
       </div>
       {platforms.length ? (
         <>

@@ -1,6 +1,6 @@
 # Opportunity Hub external search
 
-STEP 03.01 introduces an execution planner for Explore Opportunities. Planning is local and side-effect-free. A user opens one destination by choosing a platform link.
+STEP 03.01 introduced an execution planner for Explore Opportunities. Planning is local and side-effect-free. STEP 03.02 adds dynamic query and URL generation with an expandable search preview. A user opens one destination by choosing a platform link.
 
 ## Service contracts
 
@@ -16,13 +16,13 @@ STEP 03.01 introduces an execution planner for Explore Opportunities. Planning i
 
 | Provider | Method | Criteria transmitted | Fallback |
 | --- | --- | --- | --- |
-| Google Web Search | Keyword search | Search text and the configured category terms, encoded together as one `q` value | Official Google homepage |
+| Google Web Search | Keyword search | Search text, category, location and compatible filter values encoded as one `q` value | Official Google homepage |
 | Other registered platforms | Direct website navigation | None | The same verified official destination |
 
-Google currently uses plain-text search. The planner declares no supported structured parameters for location, category, language or additional filters. Unsupported criteria remain visible in the plan and stay in Explore. Category filter normalization occurs first, so criteria incompatible with the chosen category are excluded from the normalized request.
+Google uses plain-text search terms. The adapter generates an ordered query and avoids repeating matching phrases already in the keywords. When keywords specify a different value for a recognized exclusive filter, the query preserves the keywords and the preview explains the omission. Date posted and Worldwide stay in Explore. The preview lists the query, supported terms, unsupported criteria, and native filters separately. Category filter normalization runs first. [Google Search Help](https://support.google.com/websearch/answer/134479)
 
 ## Adapter and backend extension points
 
-A future verified adapter declares its method, exact HTTPS endpoint, accepted query keys, criterion mappings and URL builder. The planner passes only declared criteria to the builder. Destination validation checks the expected origin and path, rejects credentials and fragments, and enforces the declared query keys. An invalid or failing adapter falls back to the exact HTTPS directory URL. User-profile fields are excluded from the normalized request.
+A future verified adapter declares its method, exact HTTPS endpoint, required and optional query keys, criterion mappings, and a builder that supplies parameter values. The planner passes only declared criteria to the adapter. A shared URL utility safely encodes the returned values. Destination validation checks the expected origin and path, rejects credentials and fragments, and enforces the declared query keys. An invalid or failing adapter falls back to the exact HTTPS directory URL. User-profile fields are excluded from the normalized request.
 
-If a future feature requires backend functionality, the proposed boundary is a versioned request with the normalized criteria and selected platform IDs. A backend would validate the same fields and return per-platform methods, supported and unsupported criteria, destinations and explanations. The frontend would still validate destinations before exposing navigation. Browser history, saved searches, user profile data and credentials remain outside this contract. STEP 03.01 is frontend-only.
+If a future feature requires backend functionality, the proposed boundary is a versioned request with the normalized criteria and selected platform IDs. A backend would validate the same fields and return per-platform methods, supported and unsupported criteria, destinations and explanations. The frontend would still validate destinations before exposing navigation. Browser history, saved searches, user profile data and credentials remain outside this contract. The integration is frontend-only.

@@ -1,7 +1,7 @@
 import { EXPLORE_FILTERS } from './opportunityExploreCriteria.js'
-import { parseOpportunityExploreParams } from './opportunityHubNavigation.js'
 import { findOpportunityPlatforms, OPPORTUNITY_PLATFORMS, resolvePlatformRegion } from './opportunityPlatforms.js'
-import { buildOpportunitySearchUrl } from './opportunitySearchLinks.js'
+import { buildExternalSearchUrl, hasValidSearchParameters } from './opportunitySearchLinks.js'
+import { buildOpportunityQuery, googleTextCriteria } from './opportunitySearchQuery.js'
 import { cleanSearchCriteria } from './opportunitySearchStorage.js'
 
 const registry = new Map(OPPORTUNITY_PLATFORMS.map(platform => [platform.id, platform]))
@@ -12,19 +12,16 @@ const adapters = new Map([
   ['google', {
     method: 'keyword-search',
     endpoint: 'https://www.google.com/search',
-    parameters: ['q'],
-    criteria: { query: 'text', categoryId: 'text' },
-    build(candidate) {
-      const { category } = parseOpportunityExploreParams(new URLSearchParams(
-        candidate.categoryId ? { category: candidate.categoryId } : {}
-      ))
-      const terms = category?.id === 'research'
-        ? 'research opportunities and fellowships'
-        : category?.terms ?? 'opportunities'
-      return buildOpportunitySearchUrl(terms, candidate.query)
-    }
+    parameters: { q: { required: true } },
+    criteria: googleTextCriteria,
+    build: buildOpportunityQuery,
+    values: result => ({ q: result.query })
   }]
 ])
+
+export function searchCriterionLabel(key) {
+  return locationLabels[key] ?? EXPLORE_FILTERS[key]?.label ?? (key === 'query' ? 'Keywords' : 'Category')
+}
 
 export function validateSearchRequest(input, preferences) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -66,9 +63,10 @@ export function validatePlatformDestination(platformId, method, href) {
   const platform = registry.get(platformId)
   const adapter = adapters.get(platformId)
   const expected = method === 'website' ? platform?.website : adapter && method === adapter.method ? adapter.endpoint : undefined
-  if (!expected || typeof href !== 'string') return null
+  if (!expected || typeof href !== 'string' || !href.startsWith('https://') || /[\p{Cc}\s\\]/u.test(href)) return null
 
   try {
+    decodeURIComponent(href)
     const url = new URL(href)
     const approved = new URL(expected)
     if (url.protocol !== 'https:' || url.username || url.password || url.hash ||
@@ -76,11 +74,7 @@ export function validatePlatformDestination(platformId, method, href) {
 
     if (method === 'website') return url.href === approved.href ? url.href : null
 
-    for (const key of url.searchParams.keys()) {
-      if (!adapter.parameters.includes(key) || url.searchParams.getAll(key).length !== 1) return null
-    }
-    if (adapter.parameters.some(key => !url.searchParams.get(key))) return null
-    return url.href
+    return hasValidSearchParameters(url.searchParams, adapter.parameters) ? url.href : null
   } catch {
     return null
   }
@@ -99,7 +93,10 @@ function buildSearchDestination(platformId, adapter, active) {
   if (!adapter) return null
   const supported = Object.fromEntries(Object.entries(active).filter(([key]) => Object.hasOwn(adapter.criteria, key)))
   try {
-    return validatePlatformDestination(platformId, adapter.method, adapter.build(supported))
+    const result = adapter.build(supported)
+    const href = buildExternalSearchUrl(adapter.endpoint, adapter.parameters, adapter.values(result))
+    const destination = validatePlatformDestination(platformId, adapter.method, href)
+    return destination ? { ...result, destination } : null
   } catch {
     return null
   }
@@ -120,24 +117,26 @@ export function planPlatformSearch(request, platformId) {
 
   for (const [key, value] of Object.entries(active)) {
     if (!value) continue
-    const support = candidate && adapter.criteria[key]
+    const reason = candidate?.omitted?.[key]
+    const support = candidate && !reason && Object.hasOwn(adapter.criteria, key) && adapter.criteria[key]
     if (support === 'parameter') compatible.parameters[key] = value
     else if (support === 'text') compatible.text[key] = value
     else unsupported.push({
-      key, value,
-      label: locationLabels[key] ?? EXPLORE_FILTERS[key]?.label ?? (key === 'query' ? 'Keywords' : 'Category')
+      key, value, reason,
+      label: searchCriterionLabel(key)
     })
   }
 
   const explanation = method === 'keyword-search'
-    ? 'Opens a web search using keywords and category terms as plain text.'
+    ? 'Opens a web search with compatible criteria as plain text.'
     : method === 'structured-search'
       ? 'Opens an external search with the supported platform parameters.'
       : method === 'website' ? 'Opens the official website. Apply criteria on the provider’s site.'
         : 'This platform has no approved destination.'
 
   return {
-    platformId, method, destination: candidate || fallback?.destination || null,
+    platformId, method, destination: candidate?.destination ?? fallback?.destination ?? null,
+    query: candidate?.query ?? null,
     fallback, compatible, unsupported,
     explanations: [explanation, ...(unsupported.length
       ? [`Criteria kept in Explore: ${unsupported.map(item => item.label).join(', ')}.`] : [])]
