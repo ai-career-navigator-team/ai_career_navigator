@@ -222,3 +222,28 @@ button.roadmap-generating-cancel {
   outline: 3px solid #aa3bff;
   outline-offset: 4px;
 }
+
+.roadmap-generating-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 12px 28px;
+  border-radius: 12px;
+  background: #ffcf38;
+  color: #08060d;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+
+.roadmap-generating-view:hover {
+  background: #ffc20e;
+}
+
+.roadmap-generating-view:focus-visible {
+  outline: 3px solid #aa3bff;
+  outline-offset: 4px;
+}

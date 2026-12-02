@@ -163,10 +163,14 @@ function RoadmapGenerating() {
                 {roadmap?.title}
               </p>
 
-              <p className="roadmap-generating-status">
-                The generated roadmap page will be connected
-                in the next development step.
-              </p>
+              <Link
+                to="/roadmap/generated"
+                state={{ roadmap, roadmapType, form }}
+                replace
+                className="roadmap-generating-view"
+              >
+                View My Roadmap
+              </Link>
             </div>
           )}
 
