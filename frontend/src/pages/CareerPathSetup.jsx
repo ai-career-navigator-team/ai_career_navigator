@@ -12,7 +12,8 @@ import {
   Target,
   Trash2
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
 import RoadmapArtwork from '../components/career-roadmap/RoadmapArtwork'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import '../styles/career-path-setup.css'
@@ -84,7 +85,20 @@ function readDraft() {
 }
 
 function CareerPathSetup() {
-  const [form, setForm] = useState(emptyForm)
+  const navigate = useNavigate()
+  const { state } = useLocation()
+
+  const [form, setForm] = useState(() => {
+    if (
+      state?.roadmapType === 'career-path' &&
+      state?.form &&
+      typeof state.form === 'object'
+    ) {
+      return { ...emptyForm, ...state.form }
+    }
+
+    return emptyForm
+  })
   const [skillInput, setSkillInput] = useState('')
   const [draftAvailable, setDraftAvailable] = useState(() => readDraft() !== null)
   const [message, setMessage] = useState('')
@@ -169,8 +183,22 @@ function CareerPathSetup() {
     }
 
     setPreferencesError('')
-    setMessage('Your Career Path setup is ready. Roadmap generation will be added in a later step.')
-    setMessageType('status')
+    const request = createRoadmapRequest('career-path', form)
+
+    if (!request.success) {
+      setMessage(Object.values(request.errors).join(' '))
+      setMessageType('error')
+      return
+    }
+
+    setMessage('')
+
+    navigate('/roadmap/generator/generating', {
+      state: {
+        roadmapType: 'career-path',
+        form: request.data.setup
+      }
+    })
   }
 
   const summaryItems = [
