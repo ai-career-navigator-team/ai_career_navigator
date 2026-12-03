@@ -19,9 +19,7 @@ RUN apt-get -o Acquire::Retries=3 update --error-on=any \
     done
 
 COPY package.json package-lock.json ./
-RUN --mount=type=secret,id=build_ca \
-    if [ -f /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi \
-    && npm ci --omit=dev --no-audit --no-fund \
+RUN npm ci --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 COPY --chown=node:node src/ ./src/
