@@ -5,6 +5,22 @@ import { reserveGroqTokens } from './groq-budget.js';
 
 export const GROQ_MODEL = 'openai/gpt-oss-20b';
 const GPT_41_MINI = 'openai/gpt-4.1-mini';
+const groqAccessErrors = new Set(['model_permission_blocked', 'permission_denied', 'insufficient_permissions']);
+const groqRefusalErrors = new Set([
+  'content_filter', 'content_filter_error', 'content_policy_violation', 'prompt_blocked', 'safety', 'safety_violation',
+]);
+const groqRefusalMessage = /\b(?:content policy violation|violates (?:our |the )?content policy|blocked by (?:the |a )?content filter|blocked (?:for|due to) safety)\b/i;
+
+function groqErrorDisposition(error) {
+  const identifiers = [error?.code, error?.type];
+  if (identifiers.some((id) => groqRefusalErrors.has(id)) ||
+      (typeof error?.message === 'string' && groqRefusalMessage.test(error.message))) {
+    return { contentRefusal: true };
+  }
+  // A forbidden response needs a structured access error before using another provider.
+  if (identifiers.some((id) => groqAccessErrors.has(id))) return { providerAccessDenied: true };
+  return {};
+}
 
 function openAiStructuredSchema(schema) {
   // Only project supported wire constraints. The application validates against the original schema.
@@ -141,10 +157,17 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
         body: JSON.stringify(payload(request)),
       });
       if (!response.ok) {
-        await response.body?.cancel().catch(() => {});
+        let disposition;
+        if (groq) {
+          const result = await response.json().catch(() => undefined);
+          disposition = groqErrorDisposition(result?.error);
+        } else {
+          await response.body?.cancel().catch(() => {});
+        }
         throw Object.assign(new Error('OpenAI-compatible request failed'), {
           status: response.status,
           retryAfter: response.headers.get('retry-after'),
+          ...disposition,
         });
       }
       const result = await response.json();
@@ -155,6 +178,8 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
         throw Object.assign(new Error('Chat completion was rejected'), {
           status: blocked ? 403 : Number(error?.code) || Number(error?.status) || undefined,
           retryAfter: response.headers.get('retry-after'), usage,
+          ...(groq && groqErrorDisposition(error)),
+          ...(blocked && { contentRefusal: true }),
         });
       }
       if (openRouter && model.endsWith(':free') && Number(usage?.cost) > 0) {

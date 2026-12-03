@@ -78,10 +78,13 @@ function retryAfterMs(error) {
   return 0;
 }
 
-function failureFor(error) {
+function failureFor(error, canFailOverAccess = false) {
   const status = Number(error?.status || error?.response?.status);
-  if (status === 401) return { reason: 'provider_authentication', retry: false };
-  if (status === 402) return { reason: 'provider_billing', retry: false };
+  if (error?.contentRefusal) return { reason: 'unavailable', retry: false };
+  if (status === 401 || (status === 403 && error?.providerAccessDenied)) {
+    return { reason: 'provider_authentication', retry: false, tryBackup: canFailOverAccess };
+  }
+  if (status === 402) return { reason: 'provider_billing', retry: false, tryBackup: canFailOverAccess };
   if (status === 400) return { reason: 'provider_request_rejected', retry: false, tryBackup: true };
   if (status === 404) return { reason: 'model_unavailable', retry: false, tryBackup: true };
   if (status === 429) return { reason: 'quota_exceeded', retry: true, retryAfter: retryAfterMs(error) || 15_000 };
@@ -248,7 +251,7 @@ async function runProviders(providers, request, options) {
         providerError = error;
         usage ??= error?.usage;
         if (!(await settleUsage(reservation.spending, error?.usage, deadline))) return fallback('spending_limit');
-        failure = failureFor(error);
+        failure = failureFor(error, hasBackup && provider.id === 'groq' && providers[index + 1]?.id === 'gemini');
       }
       logAttempt(provider, limits.unlimited, usage, failure.reason, providerError);
 

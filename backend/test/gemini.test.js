@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import { after, afterEach, test } from 'node:test';
+import pool from '../src/db/pool.js';
 import { geminiProvider } from '../src/services/ai-providers.js';
 import { generateAiJson, setAiProvidersForTests } from '../src/services/ai-service.js';
 import {
@@ -9,6 +10,7 @@ import {
   resetGeminiStateForTests,
   setGeminiClientForTests,
 } from '../src/services/gemini.js';
+import { isolateAiQuotaTables } from './fixtures/ai-quota-tables.js';
 
 const context = {
   answers: [{ question_id: 'q1', option_id: 'q1-analytical' }],
@@ -41,9 +43,11 @@ const validResponse = {
 afterEach(() => {
   resetGeminiStateForTests();
 });
+after(() => pool.end());
 
 test('Gemini ranking uses JSON mode after the structured request would exceed the decoder state limit', async (t) => {
-  const vars = ['NODE_ENV', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_HTTP_PROXY'];
+  const vars = ['NODE_ENV', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_HTTP_PROXY',
+    'GEMINI_DAILY_REQUEST_LIMIT', 'GEMINI_DAILY_PRIORITY_RESERVE'];
   const previous = new Map(vars.map((name) => [name, process.env[name]]));
   t.after(() => {
     for (const [name, value] of previous) {
@@ -53,6 +57,8 @@ test('Gemini ranking uses JSON mode after the structured request would exceed th
   });
   process.env.NODE_ENV = 'development';
   process.env.GEMINI_API_KEY = 'synthetic-do-not-log-key';
+  process.env.GEMINI_DAILY_REQUEST_LIMIT = '1';
+  process.env.GEMINI_DAILY_PRIORITY_RESERVE = '0';
   delete process.env.GEMINI_MODEL;
   delete process.env.GEMINI_HTTP_PROXY;
   const answer = 'Synthetic assessment answer';
@@ -80,6 +86,8 @@ test('Gemini ranking uses JSON mode after the structured request would exceed th
   });
   const request = { contents: answer, systemInstruction: 'Return JSON.', schema, maxOutputTokens: 3800 };
   const provider = geminiProvider();
+  const database = process.env.RUN_SKILLS_POSTGRES_TEST === '1' ? await isolateAiQuotaTables(t) : null;
+  const reserve = database ? null : t.mock.method(provider, 'reserveSpend', async () => ({}));
   await assert.rejects(provider.generate({ ...request, timeoutMs: 15000 }), { status: 400 });
   setAiProvidersForTests([provider]);
   assert.deepEqual(await generateAiJson({ ...request, careerRanking: true, includeModel: true,
@@ -87,6 +95,12 @@ test('Gemini ranking uses JSON mode after the structured request would exceed th
     provider: 'gemini', model: 'gemini-fixture-version', cached: false });
   assert.equal(fetchMock.mock.callCount(), 2);
   assert.equal(schema.properties.answers.uniqueItems, true);
+  if (database) {
+    const { rows } = await database.query('SELECT provider, request_count FROM ai_provider_daily_requests');
+    assert.deepEqual(rows, [{ provider: 'gemini', request_count: 1 }]);
+  } else {
+    assert.equal(reserve.mock.callCount(), 1);
+  }
 });
 
 test('Gemini wire compatibility preserves local constraints and reports the returned model', async () => {
