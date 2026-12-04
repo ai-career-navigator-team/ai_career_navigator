@@ -4,7 +4,26 @@
 
 AI Career Navigator helps students and career explorers connect their interests and experience to occupational options, then decide what to learn or practise next. It supports English and Simplified Chinese and keeps assessment results, learning progress, and other saved work in one account.
 
-[Demo Video](#demo-video) · [Features](#features) · [Technology and architecture](#technology-and-architecture) · [AI workflow](#ai-workflow) · [Judge installation](#local-installation-for-competition-judges) · [Testing](#testing) · [Reference](#reference)
+[Live Demo](#live-demo) · [Demo Video](#demo-video) · [Features](#features) · [Technology and architecture](#technology-and-architecture) · [AI workflow](#ai-workflow) · [Judge installation](#local-installation-for-competition-judges) · [Testing](#testing) · [Reference](#reference)
+
+## Live Demo
+
+AI Career Navigator is a deployed MVP. Judges can try it in a browser without local installation.
+
+| | Public deployment |
+| --- | --- |
+| Live application | [ai-career-navigator-b7o.pages.dev](https://ai-career-navigator-b7o.pages.dev) |
+| Backend health check | [Railway API health](https://aicareernavigator-production.up.railway.app/api/health) |
+| Frontend hosting | Cloudflare Pages |
+| Backend hosting | Railway |
+| Database | Supabase PostgreSQL |
+| AI providers | Groq (primary), Gemini (fallback) |
+
+1. Open the live application and select **Get Started** or **Sign In**.
+2. Choose **Create an Account**, complete the registration form, and submit it to open your dashboard.
+3. Start with **Career Test** to explore career recommendations. You can also browse the **Learning Hub**, practise with the **Interview Simulator**, or open the **AI Assistant** from the dashboard.
+
+Some workflows depend on provider availability and usage limits. The [local setup](#local-installation-for-competition-judges) is also available.
 
 ## Demo Video
 
@@ -218,7 +237,7 @@ VITE_API_BASE_URL=http://127.0.0.1:13000 npm --prefix frontend run build
 
 The Express API lives in `backend`. It reads `DATABASE_URL` from `backend/.env` and exposes active career roles at `GET /api/careers`. Optional query parameters are `cluster`, `category`, and `niche_pivot_friendly=true|false`. `cluster` filters `career_roles.cluster`. `category` filters the `career_field` metadata in `market_pulse`. The response uses the database column names, including `slug`, `title`, `cluster`, `summary`, and `is_active`.
 
-For production setup, see the [deployment guide](docs/DEPLOYMENT.md).
+The public frontend runs on Cloudflare Pages and calls the Railway API over HTTPS. The API connects to Supabase PostgreSQL. For backend environment variables and database startup requirements, see the [deployment guide](docs/DEPLOYMENT.md).
 
 ### Groq and Gemini
 
