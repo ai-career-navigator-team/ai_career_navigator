@@ -1,0 +1,60 @@
+name: Sync main to HUST
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-hust-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out current GitHub main
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fast-forward HUST main
+        shell: bash
+        env:
+          HUST_TOKEN: ${{ secrets.HUST_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+          LC_ALL: C
+        run: |
+          set -euo pipefail
+          : "${HUST_TOKEN:?The HUST_TOKEN repository secret is required}"
+          hust_url=https://git.hust.edu.cn/I202420014/ai_career_navigator.git
+          askpass=$(mktemp "$RUNNER_TEMP/hust-askpass.XXXXXX")
+          trap 'rm -f "$askpass"' EXIT
+          cat >"$askpass" <<'ASKPASS'
+          #!/bin/sh
+          case "$1" in
+            *Password*) printf '%s\n' "$HUST_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass"
+
+          hust_git() {
+            git -c credential.helper= -c credential.username=I202420014 \
+              -c http.followRedirects=false "$@"
+          }
+
+          hust_git fetch --no-tags "$hust_url" refs/heads/main
+          if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo 'HUST main is ahead of or has diverged from GitHub main. Sync stopped.'
+            exit 1
+          fi
+          hust_git push --no-follow-tags "$hust_url" HEAD:refs/heads/main
