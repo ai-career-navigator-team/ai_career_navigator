@@ -1,19 +1,17 @@
 import './env.js';
 import app from './app.js';
 import pool from './db/pool.js';
+import { verifyProductionDatabase } from './db/production-readiness.js';
 import { validateProductionEnvironment } from './deployment.js';
 import { localUnlimitedAi } from './services/ai-config.js';
 
 validateProductionEnvironment();
 if (process.env.NODE_ENV === 'production') {
   try {
-    const { rows: [schema] } = await pool.query(
-      "SELECT to_regclass('groq_token_reservations') IS NOT NULL AND to_regclass('ai_provider_daily_requests') IS NOT NULL AS ready",
-    );
-    if (!schema.ready) throw new Error();
-  } catch {
+    await verifyProductionDatabase(pool);
+  } catch (error) {
     await pool.end();
-    throw new Error('Production requires a reachable PostgreSQL database with migrations 027 and 028 applied.');
+    throw error;
   }
 }
 

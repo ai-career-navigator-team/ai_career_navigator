@@ -1,6 +1,6 @@
 FROM node:22-trixie-slim
 
-ENV NODE_ENV=production
+ENV NODE_ENV=production HOST=0.0.0.0
 WORKDIR /app/backend
 
 RUN apt-get -o Acquire::Retries=3 update --error-on=any \
