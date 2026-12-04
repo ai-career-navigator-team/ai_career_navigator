@@ -10,7 +10,7 @@ AI 职业导航帮助学生和职业探索者将自己的兴趣与经历和职�
 
 这段 11 分钟的项目演示介绍 AI 职业导航，并展示应用中的职业指导流程。
 
-**[前往 GitHub v1.0.0 发布页面观看演示](https://github.com/jeren001/ai_career_navigator/releases/tag/v1.0.0)**
+**[前往 GitHub v1.0.0 发布页面观看演示](https://github.com/ai-career-navigator-team/ai_career_navigator/releases/tag/v1.0.0)**
 
 ## 主要功能
 
@@ -96,7 +96,7 @@ command -v python3 pdftotext magick
 ```bash
 JUDGE_ROOT="$(mktemp -d /tmp/career-judge.XXXXXX)"
 git clone --branch main --single-branch \
-  https://github.com/jeren001/ai_career_navigator.git "$JUDGE_ROOT/app"
+  https://github.com/ai-career-navigator-team/ai_career_navigator.git "$JUDGE_ROOT/app"
 cd "$JUDGE_ROOT/app"
 pwd
 git rev-parse HEAD

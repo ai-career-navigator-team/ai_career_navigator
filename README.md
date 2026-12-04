@@ -29,7 +29,7 @@ Some workflows depend on provider availability and usage limits. The [local setu
 
 Watch the 11-minute project demonstration for a walkthrough of AI Career Navigator and its career guidance workflows.
 
-**[Watch the demo on GitHub Release v1.0.0](https://github.com/jeren001/ai_career_navigator/releases/tag/v1.0.0)**
+**[Watch the demo on GitHub Release v1.0.0](https://github.com/ai-career-navigator-team/ai_career_navigator/releases/tag/v1.0.0)**
 
 ## Features
 
@@ -115,7 +115,7 @@ Run in a Bash terminal. Keep it open for the database and backend commands.
 ```bash
 JUDGE_ROOT="$(mktemp -d /tmp/career-judge.XXXXXX)"
 git clone --branch main --single-branch \
-  https://github.com/jeren001/ai_career_navigator.git "$JUDGE_ROOT/app"
+  https://github.com/ai-career-navigator-team/ai_career_navigator.git "$JUDGE_ROOT/app"
 cd "$JUDGE_ROOT/app"
 pwd
 git rev-parse HEAD
