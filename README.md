@@ -6,6 +6,20 @@ AI Career Navigator helps students and career explorers connect their interests 
 
 [Demo Video](#demo-video) · [Features](#features) · [Technology and architecture](#technology-and-architecture) · [AI workflow](#ai-workflow) · [Judge installation](#local-installation-for-competition-judges) · [Testing](#testing) · [Reference](#reference)
 
+## 🌐 Live Demo / 在线演示
+
+**Website / 项目网址:** https://ai-career-navigator-b7o.pages.dev
+
+The application is deployed and publicly accessible. No local installation is required. Open the website, register an account, and explore the application.
+
+本项目已完成部署，可直接在线访问，无需本地安装。打开网站并注册账号即可体验系统功能。
+
+**Deployment architecture:**
+- Frontend: Cloudflare Pages
+- Backend: Railway
+- Database: Supabase PostgreSQL
+- AI: Groq + Gemini fallback
+
 ## Demo Video
 
 Watch the 11-minute project demonstration for a walkthrough of AI Career Navigator and its career guidance workflows.
