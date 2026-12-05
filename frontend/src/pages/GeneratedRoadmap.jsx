@@ -435,14 +435,44 @@ function GeneratedRoadmap() {
 
                         <div className="generated-roadmap-phase-details-content">
                           <ul className="generated-roadmap-milestone-list">
-                            {phase.milestones.map((milestone, milestoneIndex) => (
+                            {phase.milestones.map((milestone, milestoneIndex) => {
+                              const totalTasks = milestone.tasks.length
+                              const completedTasks = milestone.tasks.filter(
+                                task => task.status === 'completed'
+                              ).length
+                              const inProgressTasks = milestone.tasks.filter(
+                                task => task.status === 'in-progress'
+                              ).length
+
+                              const percentage = totalTasks > 0
+                                ? Math.round(completedTasks / totalTasks * 100)
+                                : 0
+
+                              const isCompleted = totalTasks > 0 &&
+                                completedTasks === totalTasks
+
+                              const isStarted = completedTasks > 0 ||
+                                inProgressTasks > 0
+
+                              const milestoneStatus = isCompleted
+                                ? 'Completed'
+                                : isStarted ? 'In Progress' : 'Not Started'
+
+                              const milestoneStatusClass = isCompleted
+                                ? 'completed'
+                                : isStarted ? 'in-progress' : 'not-started'
+
+                              return (
                               <li
                                 key={milestone.id}
                                 className="generated-roadmap-milestone-item"
                               >
                                 <article className="generated-roadmap-milestone-card">
                                   <div className="generated-roadmap-milestone-icon">
-                                    <Flag size={22} aria-hidden="true" />
+                                    {isCompleted
+                                      ? <CheckCircle2 size={22} aria-hidden="true" />
+                                      : <Flag size={22} aria-hidden="true" />
+                                    }
                                   </div>
 
                                   <div className="generated-roadmap-milestone-content">
@@ -451,6 +481,10 @@ function GeneratedRoadmap() {
                                     </span>
 
                                     <h4>{milestone.title}</h4>
+
+                                    <span className={`generated-roadmap-milestone-status ${milestoneStatusClass}`}>
+                                      {milestoneStatus}
+                                    </span>
 
                                     <div className="generated-roadmap-milestone-stats">
                                       <div className="generated-roadmap-milestone-stat">
@@ -481,10 +515,36 @@ function GeneratedRoadmap() {
                                         <span>Resources</span>
                                       </div>
                                     </div>
+
+                                    <div className="generated-roadmap-milestone-progress">
+                                      <div className="generated-roadmap-milestone-progress-header">
+                                        <span>Milestone progress</span>
+                                        <strong>{percentage}%</strong>
+                                      </div>
+
+                                      <div
+                                        className="generated-roadmap-milestone-progress-track"
+                                        role="progressbar"
+                                        aria-label={`${milestone.title} progress`}
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={percentage}
+                                      >
+                                        <div
+                                          className={`generated-roadmap-milestone-progress-fill ${milestoneStatusClass}`}
+                                          style={{ width: `${percentage}%` }}
+                                        />
+                                      </div>
+
+                                      <span className="generated-roadmap-milestone-completed-tasks">
+                                        {completedTasks} of {totalTasks} tasks completed
+                                      </span>
+                                    </div>
                                   </div>
                                 </article>
                               </li>
-                            ))}
+                              )
+                            })}
                           </ul>
                         </div>
                       </details>
