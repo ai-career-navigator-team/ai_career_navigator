@@ -1339,3 +1339,162 @@
     transition: none;
   }
 }
+
+
+/* STEP 06.06.02 — Individual Task Cards */
+
+.generated-roadmap-task-item {
+  min-width: 0;
+  list-style: none;
+}
+
+.generated-roadmap-task-card {
+  padding: 16px;
+  border: 1px solid var(--gr-border);
+  border-radius: 12px;
+  background: var(--gr-background);
+  color: var(--gr-text);
+}
+
+.generated-roadmap-task-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.generated-roadmap-task-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.generated-roadmap-task-icon.completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.generated-roadmap-task-icon.in-progress {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.generated-roadmap-task-icon.not-started {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+.generated-roadmap-task-icon svg {
+  color: inherit;
+}
+
+.generated-roadmap-task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.generated-roadmap-task-content h5 {
+  margin: 0 0 6px;
+  color: var(--gr-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.generated-roadmap-task-status {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.generated-roadmap-task-status.completed {
+  color: #15803d;
+}
+
+.generated-roadmap-task-status.in-progress {
+  color: #92400e;
+}
+
+.generated-roadmap-task-status.not-started {
+  color: var(--gr-secondary);
+}
+
+.generated-roadmap-task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gr-border);
+}
+
+.generated-roadmap-task-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gr-secondary);
+  font-size: 12px;
+}
+
+.generated-roadmap-task-meta svg {
+  color: inherit;
+  flex-shrink: 0;
+}
+
+/* Dark Mode */
+
+[data-theme="dark"] .generated-roadmap-task-icon.completed {
+  background: #173b2a;
+  color: #86efac;
+}
+
+[data-theme="dark"] .generated-roadmap-task-icon.in-progress {
+  background: #453719;
+  color: #fde68a;
+}
+
+[data-theme="dark"] .generated-roadmap-task-icon.not-started {
+  background: #393047;
+  color: #c4b5d4;
+}
+
+[data-theme="dark"] .generated-roadmap-task-status.completed {
+  color: #86efac;
+}
+
+[data-theme="dark"] .generated-roadmap-task-status.in-progress {
+  color: #fde68a;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .generated-roadmap-task-card {
+    padding: 12px;
+  }
+
+  .generated-roadmap-task-header {
+    gap: 10px;
+  }
+
+  .generated-roadmap-task-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .generated-roadmap-task-content h5 {
+    font-size: 13px;
+  }
+
+  .generated-roadmap-task-meta {
+    gap: 12px;
+  }
+
+  .generated-roadmap-task-meta span {
+    font-size: 11px;
+  }
+}

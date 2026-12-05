@@ -640,15 +640,58 @@ function GeneratedRoadmap() {
                                       </summary>
 
                                       <ul className="generated-roadmap-task-list">
-                                        {milestone.tasks.map(task => (
-                                          <li
-                                            key={task.id}
-                                            className="generated-roadmap-task-preview"
-                                          >
-                                            <Circle size={16} aria-hidden="true" />
-                                            <span>{task.title}</span>
-                                          </li>
-                                        ))}
+                                        {milestone.tasks.map(task => {
+                                          const taskStatus = task.status === 'completed'
+                                            ? 'Completed'
+                                            : task.status === 'in-progress'
+                                              ? 'In Progress'
+                                              : 'Not Started'
+
+                                          const TaskIcon = task.status === 'completed'
+                                            ? CheckCircle2
+                                            : task.status === 'in-progress'
+                                              ? Clock
+                                              : Circle
+
+                                          return (
+                                            <li
+                                              key={task.id}
+                                              className="generated-roadmap-task-item"
+                                            >
+                                              <article className="generated-roadmap-task-card">
+                                                <div className="generated-roadmap-task-header">
+                                                  <div className={`generated-roadmap-task-icon ${task.status}`}>
+                                                    <TaskIcon size={21} aria-hidden="true" />
+                                                  </div>
+
+                                                  <div className="generated-roadmap-task-content">
+                                                    <h5>{task.title}</h5>
+
+                                                    <span className={`generated-roadmap-task-status ${task.status}`}>
+                                                      {taskStatus}
+                                                    </span>
+                                                  </div>
+                                                </div>
+
+                                                <div className="generated-roadmap-task-meta">
+                                                  <span>
+                                                    <Clock size={15} aria-hidden="true" />
+                                                    {task.estimatedHours} h
+                                                  </span>
+
+                                                  <span>
+                                                    <BookOpen size={15} aria-hidden="true" />
+                                                    {task.resources.length}
+                                                    {' '}
+                                                    {task.resources.length === 1
+                                                      ? 'resource'
+                                                      : 'resources'}
+                                                  </span>
+                                                </div>
+                                              </article>
+                                            </li>
+                                          )
+                                        })}
                                       </ul>
                                     </details>
                                   </div>
