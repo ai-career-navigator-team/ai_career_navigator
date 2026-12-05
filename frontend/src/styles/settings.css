@@ -997,3 +997,40 @@
 :where(html[data-theme="dark"]) .dashboard-main:has(.settings-page) {
   background: #222730;
 }
+
+/* STEP 05.04: responsive settings controls */
+@media (max-width: 1200px) {
+  .settings-page { padding: 0; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-navigation {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  }
+  .settings-nav-button { min-width: 0; white-space: normal; min-height: 44px; }
+  .settings-nav-button span { min-width: 0; overflow-wrap: anywhere; }
+  .settings-option { flex-wrap: wrap; }
+  .settings-action-button { white-space: normal; max-width: 100%; min-height: 44px; }
+}
+
+@media (max-width: 600px) {
+  .settings-card { padding: clamp(12px, 4vw, 20px); }
+  .settings-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-card-header > div { min-width: 0; }
+  .settings-page :is(h2, h3, p, label, button) { overflow-wrap: anywhere; }
+  .settings-notification-row { gap: 10px; }
+  .settings-notification-row > :not(.settings-toggle) { min-width: 0; }
+  .settings-language-option { gap: 10px; padding: 12px; min-height: 44px; }
+  .settings-delete-confirmation { padding: 12px; }
+  .settings-delete-confirmation input { font-size: 16px; min-width: 0; }
+  .settings-confirmation-actions button { min-height: 44px; white-space: normal; }
+  .appearance-option { grid-template-columns: 18px 32px minmax(0, 1fr); gap: 8px; padding: 10px; }
+  .appearance-option-icon { width: 32px; height: 32px; }
+  .settings-page .custom-dropdown-trigger { min-height: 44px; }
+  .settings-page .custom-dropdown-search input { font-size: 16px; }
+}
+
+@media (max-width: 360px) {
+  .settings-navigation { grid-template-columns: minmax(0, 1fr); }
+  .settings-language-option { flex-wrap: wrap; }
+  .settings-private-information { padding: 10px; gap: 8px; }
+}

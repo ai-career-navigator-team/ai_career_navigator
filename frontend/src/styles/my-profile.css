@@ -1107,3 +1107,35 @@
 :where(html[data-theme="dark"]) .profile-username-validation.invalid {
   color: #e39696;
 }
+
+/* STEP 05.04: responsive profile controls */
+@media (max-width: 1100px) and (min-width: 901px) {
+  .profile-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .my-profile-page :is(.profile-overview-card, .personal-information-card, .profile-language-card) {
+    padding: clamp(12px, 4vw, 20px);
+  }
+  .profile-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-overview-edit, .profile-avatar-camera { width: 44px; height: 44px; }
+  .profile-avatar-menu button { min-height: 44px; }
+  .profile-completeness-header { flex-wrap: wrap; }
+  .my-profile-page :is(.profile-save-button, .profile-cancel-button, .profile-language-button) {
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .my-profile-page .custom-dropdown-trigger { min-height: 44px; }
+  .my-profile-page .custom-dropdown-search input { font-size: 16px; }
+  .my-profile-page :is(.personal-information-header, .profile-language-header) > div { min-width: 0; }
+  .my-profile-page :is(h2, p, label) { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 400px) {
+  .profile-overview-header { flex-wrap: wrap; }
+  .profile-overview-details { flex: 1 1 100%; order: 1; }
+  .profile-overview-edit { margin-left: auto; }
+  .profile-avatar-error { width: min(220px, calc(100vw - 64px)); box-sizing: border-box; }
+  .profile-avatar-menu { max-width: calc(100vw - 64px); box-sizing: border-box; }
+}
