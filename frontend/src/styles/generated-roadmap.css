@@ -1206,3 +1206,136 @@
     transition: none;
   }
 }
+
+
+/* STEP 06.06.01 — Expandable Milestones */
+
+.generated-roadmap-milestone-details {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gr-border);
+}
+
+.generated-roadmap-milestone-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  color: #8533d1;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 6px;
+}
+
+.generated-roadmap-milestone-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.generated-roadmap-milestone-toggle::marker {
+  content: "";
+}
+
+.generated-roadmap-milestone-toggle:focus-visible {
+  outline: 3px solid #aa3bff;
+  outline-offset: 3px;
+}
+
+.generated-roadmap-milestone-chevron {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 180ms ease;
+}
+
+.generated-roadmap-milestone-details[open]
+.generated-roadmap-milestone-chevron {
+  transform: rotate(225deg);
+}
+
+.generated-roadmap-hide-tasks {
+  display: none;
+}
+
+.generated-roadmap-milestone-details[open]
+.generated-roadmap-show-tasks {
+  display: none;
+}
+
+.generated-roadmap-milestone-details[open]
+.generated-roadmap-hide-tasks {
+  display: inline;
+}
+
+.generated-roadmap-task-list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.generated-roadmap-task-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--gr-border);
+  border-radius: 10px;
+  background: var(--gr-background);
+  color: var(--gr-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.generated-roadmap-task-preview svg {
+  flex-shrink: 0;
+}
+
+.generated-roadmap-task-preview span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Dark Mode */
+
+[data-theme="dark"] .generated-roadmap-milestone-toggle {
+  color: #d8b4fe;
+}
+
+[data-theme="dark"] .generated-roadmap-task-preview {
+  background: var(--gr-background);
+  border-color: var(--gr-border);
+  color: var(--gr-text);
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .generated-roadmap-milestone-details {
+    margin-top: 14px;
+    padding-top: 10px;
+  }
+
+  .generated-roadmap-task-preview {
+    padding: 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .generated-roadmap-milestone-toggle {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generated-roadmap-milestone-chevron {
+    transition: none;
+  }
+}

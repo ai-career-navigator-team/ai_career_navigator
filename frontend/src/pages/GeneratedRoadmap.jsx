@@ -618,6 +618,39 @@ function GeneratedRoadmap() {
                                         {completedTasks} of {totalTasks} tasks completed
                                       </span>
                                     </div>
+
+                                    <details className="generated-roadmap-milestone-details">
+                                      <summary className="generated-roadmap-milestone-toggle">
+                                        <ListChecks size={17} aria-hidden="true" />
+
+                                        <span className="generated-roadmap-show-tasks">
+                                          View Tasks
+                                        </span>
+
+                                        <span className="generated-roadmap-hide-tasks">
+                                          Hide Tasks
+                                        </span>
+
+                                        <span>({totalTasks})</span>
+
+                                        <span
+                                          className="generated-roadmap-milestone-chevron"
+                                          aria-hidden="true"
+                                        />
+                                      </summary>
+
+                                      <ul className="generated-roadmap-task-list">
+                                        {milestone.tasks.map(task => (
+                                          <li
+                                            key={task.id}
+                                            className="generated-roadmap-task-preview"
+                                          >
+                                            <Circle size={16} aria-hidden="true" />
+                                            <span>{task.title}</span>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </details>
                                   </div>
                                 </article>
                               </li>
