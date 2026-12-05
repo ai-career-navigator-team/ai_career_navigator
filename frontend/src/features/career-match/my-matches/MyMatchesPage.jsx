@@ -42,6 +42,7 @@ import {
 } from './careerMatchUtils'
 import { savedCareerRepository } from './savedCareerRepository'
 import MatchHistoryPanel from './MatchHistoryPanel'
+import MatchScoreBreakdown from './MatchScoreBreakdown'
 import CareerMatchSummary from './CareerMatchSummary'
 import ProfileReadiness from './ProfileReadiness'
 import './my-matches.css'
@@ -159,6 +160,8 @@ function CareerCard({
           />
         )}
       </div>
+
+      <MatchScoreBreakdown career={career} source={source} />
 
       <div className="my-matches-card__actions">
         <button
