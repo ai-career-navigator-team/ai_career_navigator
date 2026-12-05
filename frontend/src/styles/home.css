@@ -420,3 +420,170 @@ MOBILE LAYOUT ADJUSTMENTS
   }
 
 }
+
+/* 14. HOME PAGE DARK MODE */
+
+[data-theme="dark"] .home-page {
+  background: #101d35;
+  color: #f1f5ff;
+}
+
+[data-theme="dark"] .home-page .home-content {
+  background: transparent;
+}
+
+/* Hero section */
+
+[data-theme="dark"] .home-page .hero-section {
+  background: transparent;
+}
+
+[data-theme="dark"] .home-page .hero-label {
+  background: #35264f;
+  color: #e5d5ff;
+}
+
+[data-theme="dark"] .home-page .hero-title {
+  color: #f1f5ff;
+}
+
+[data-theme="dark"] .home-page .hero-highlight {
+  color: #6595ff;
+}
+
+[data-theme="dark"] .home-page .hero-description {
+  color: #b5c3df;
+}
+
+[data-theme="dark"] .home-page .hero-button {
+  background: #0755ff;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .home-page .hero-button:hover {
+  background: #0045db;
+}
+
+/* Navigation */
+
+[data-theme="dark"] .home-page .navbar {
+  background: #141b2d;
+  color: #f1f5ff;
+}
+
+[data-theme="dark"] .home-page .nav-links a {
+  color: #d5dff2;
+}
+
+[data-theme="dark"] .home-page .nav-links a.active,
+[data-theme="dark"] .home-page .nav-links a:hover {
+  color: #6595ff;
+}
+
+[data-theme="dark"] .home-page .nav-links a.active::after {
+  background: #6595ff;
+}
+
+[data-theme="dark"] .home-page .language-selector {
+  background: #24334d;
+}
+
+[data-theme="dark"] .home-page .language-selector button {
+  color: #b5c3df;
+}
+
+[data-theme="dark"] .home-page .language-selector button.selected {
+  background: #0755ff;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .home-page .nav-signin {
+  color: #83a9ff;
+  border-color: #6595ff;
+}
+
+[data-theme="dark"] .home-page .nav-signin:hover {
+  background: #0755ff;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .home-page .mobile-menu {
+  color: #f1f5ff;
+}
+
+@media (max-width: 900px) {
+  [data-theme="dark"] .home-page .nav-links {
+    background: #141b2d;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* Search bar */
+
+[data-theme="dark"] .home-page .command-bar {
+  background: #24334d;
+  color: #b5c3df;
+}
+
+[data-theme="dark"] .home-page .command-bar input {
+  color: #f1f5ff;
+  background: transparent;
+}
+
+[data-theme="dark"] .home-page .command-bar input::placeholder {
+  color: #a5b4d0;
+}
+
+[data-theme="dark"] .home-page .command-shortcut {
+  background: #141b2d;
+  color: #b5c3df;
+}
+
+[data-theme="dark"] .home-page .command-clear {
+  color: #b5c3df;
+}
+
+/* Search results */
+
+[data-theme="dark"] .home-page .command-results {
+  background: #141b2d;
+  border-color: #344563;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .home-page .command-item {
+  color: #f1f5ff;
+}
+
+[data-theme="dark"] .home-page .command-item:hover,
+[data-theme="dark"] .home-page .command-item.active {
+  background: #24334d;
+}
+
+[data-theme="dark"] .home-page .command-item-icon {
+  background: #24334d;
+  color: #83a9ff;
+}
+
+[data-theme="dark"] .home-page .command-results-title,
+[data-theme="dark"] .home-page .command-item-text small,
+[data-theme="dark"] .home-page .command-empty {
+  color: #b5c3df;
+}
+
+/* Decorative waves */
+
+[data-theme="dark"] .home-page .wave-background {
+  opacity: 0.65;
+}
+
+[data-theme="dark"] .home-page .wave-background svg {
+  filter: brightness(0.55) saturate(0.85);
+}
+
+/* Keyboard accessibility */
+
+[data-theme="dark"] .home-page :focus-visible {
+  outline: 2px solid #83a9ff;
+  outline-offset: 4px;
+}
