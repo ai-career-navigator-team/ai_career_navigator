@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useUser } from '../../../../context/UserContext'
 import { subscribeAssessmentDeletion } from '../../../../services/assessment/assessmentDeletionEvents'
 import { assessmentResultsService } from '../../../../services/assessment/assessmentResultsService'
+import { assessmentResultsSessionId } from '../assessmentResultsRoute'
+import { profileResultsReturn } from '../../profile/profileResultsNavigation'
 import AssessmentResultsDashboard from './AssessmentResultsDashboard'
 import AssessmentResultsRetake from './AssessmentResultsRetake'
 import AssessmentResultsStatus from './AssessmentResultsStatus'
@@ -11,11 +13,18 @@ const unauthorizedResponse = { status: 'failed', reason: 'workspace-unavailable'
 
 export default function AssessmentResults() {
   const { cvWorkspace: workspaceId } = useUser()
-  const { sessionId } = useParams()
-  return <ResultsRequest key={JSON.stringify([workspaceId, sessionId])} workspaceId={workspaceId} sessionId={sessionId} />
+  return <RoutedResults workspaceId={workspaceId} />
 }
 
-export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository, careerIntegration }) {
+export function RoutedResults({ workspaceId, previewProfilePath, ...props }) {
+  const location = useLocation()
+  const sessionId = assessmentResultsSessionId(location.pathname)
+  const profileReturn = profileResultsReturn(location.state?.profileResults, sessionId, previewProfilePath)
+  return <ResultsRequest key={JSON.stringify([workspaceId, sessionId])} {...props}
+    workspaceId={workspaceId} sessionId={sessionId} profileReturn={profileReturn} />
+}
+
+export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository, careerIntegration, profileReturn }) {
   const [attempt, setAttempt] = useState(0)
   const [retrieved, setResponse] = useState(null)
   const request = useRef(null)
@@ -117,6 +126,7 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
         retakeAction={retakeAction}
         careerIntegration={careerIntegration}
         canExplore={response.canExport}
+        profileReturn={profileReturn}
       />
     )
   }
@@ -130,6 +140,7 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
       canExport={response?.canExport}
       verifyExport={service.isDeleted ? verifyExport : undefined}
       retakeAction={retakeAction}
+      profileReturn={profileReturn}
       onRetry={authorized && (response?.retryable ||
         (response?.viewModel && ['pending', 'processing', 'unavailable'].includes(response.status))) ? retry : undefined}
     />

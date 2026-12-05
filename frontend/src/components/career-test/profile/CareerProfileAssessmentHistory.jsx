@@ -4,8 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
 import AssessmentDeleteControl from '../assessment/AssessmentDeleteControl'
-import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
+import CareerProfileResultsLink from './CareerProfileResultsLink'
 
 import { useVerifiedAssessmentHistory } from './useVerifiedAssessmentHistory'
 const formatDate = date => assessmentHistoryDate.format(new Date(date))
@@ -77,7 +77,7 @@ export default function CareerProfileAssessmentHistory({
               const target = new URLSearchParams(query)
               if (event.target.value === 'oldest') target.set('sort', 'oldest')
               else target.delete('sort')
-              setQuery(target, { replace: true })
+              setQuery(target, { replace: true, preventScrollReset: true, flushSync: true })
             }}>
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -99,9 +99,7 @@ export default function CareerProfileAssessmentHistory({
                     {latest.sessionId === entry.sessionId && <span className="career-profile-assessment-latest">Latest</span>}
                   </div>
                   <div className="career-profile-assessment-actions">
-                    {demonstration ? <button type="button" className="career-profile-assessment-demo" disabled
-                      aria-label="View Results unavailable in preview" title="View Results unavailable in preview">View Results</button> :
-                      <Link to={assessmentResultsPath(entry.sessionId)}>View Results</Link>}
+                    <CareerProfileResultsLink sessionId={entry.sessionId} />
                     <Link to={`?${compare}`}>Compare</Link>
                     <AssessmentDeleteControl workspaceId={workspaceId} sessionId={entry.sessionId} completion={entry}
                       completionDate={date} repository={deletionRepository} isAuthorized={service.isAuthorized}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { subscribeAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 
 const unavailable = { status: 'failed', reason: 'workspace-unavailable' }
@@ -42,5 +42,6 @@ export function useVerifiedAssessmentHistory(workspaceId, service, demonstration
     }
   }, [workspaceId, service, refresh, demonstration])
 
-  return { response, setListing, reload: () => setRefresh(value => value + 1) }
+  const reload = useCallback(() => setRefresh(value => value + 1), [])
+  return { response, setListing, reload }
 }

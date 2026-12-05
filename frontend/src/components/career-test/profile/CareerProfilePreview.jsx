@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { createCareerProfilePreview } from '../../../services/careerProfile/careerProfilePreviewAdapter'
+import { RoutedResults } from '../assessment/results/AssessmentResults'
 import { CareerProfileRequest } from './CareerProfile'
 
 function PreviewData({ response, service, workspaceId, signal }) {
@@ -26,16 +27,20 @@ function PreviewData({ response, service, workspaceId, signal }) {
 }
 
 export default function CareerProfilePreview() {
-  const { scenario = 'complete' } = useParams()
+  const { scenario = 'complete', sessionId } = useParams()
   const preview = useMemo(() => createCareerProfilePreview(scenario), [scenario])
   if (!preview) return <p role="status">Unknown career profile demonstration.</p>
+  const { resultsService, ...profile } = preview
   return (
     <>
       <p className="career-test-results-demo-note">Development preview · synthetic career profile data</p>
-      <CareerProfileRequest key={scenario} {...preview}>
+      {sessionId !== undefined ? (
+        <RoutedResults key={scenario} workspaceId={preview.workspaceId} service={resultsService} retakeRepository={preview.retakeRepository}
+          previewProfilePath={`/career-test/profile-preview/${encodeURIComponent(scenario)}`} />
+      ) : <CareerProfileRequest key={scenario} {...profile}>
         {(response, signal) => response && <PreviewData key={`preview-history-${response.selected?.sessionId ?? 'none'}`} response={response}
           service={preview.service} workspaceId={preview.workspaceId} signal={signal} />}
-      </CareerProfileRequest>
+      </CareerProfileRequest>}
     </>
   )
 }

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
-import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
 import CareerProfileEvolutionChart from './CareerProfileEvolutionChart'
+import CareerProfileResultsLink from './CareerProfileResultsLink'
 import { ProfileAnalysisText } from './ProfileAnalysisText'
 import { qualitativeSections } from './profileAnalysisFields'
+import { evolutionPreferences } from './profileResultsNavigation'
 import { useVerifiedAssessmentHistory } from './useVerifiedAssessmentHistory'
 
 const formatDate = value => assessmentHistoryDate.format(new Date(value))
@@ -28,7 +29,10 @@ export default function CareerProfileEvolution({
   workspaceId, service = careerProfileService, demonstration = false, historyView, compareView
 }) {
   const { response, reload } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
-  const [period, setPeriod] = useState('all')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const preferences = evolutionPreferences(location.state?.evolution)
+  const { period, hidden } = preferences
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState(null)
   const heading = useRef(null)
@@ -60,6 +64,9 @@ export default function CareerProfileEvolution({
 
   const points = result?.points ?? []
   const authorized = service.isAuthorized(workspaceId) && result?.reason !== 'workspace-unavailable'
+  const updatePreferences = change => navigate(location, {
+    replace: true, preventScrollReset: true, flushSync: true, state: { evolution: { ...preferences, ...change } }
+  })
 
   return (
     <section className="career-profile-panel" aria-labelledby="career-profile-title">
@@ -78,7 +85,7 @@ export default function CareerProfileEvolution({
             {entries.length > 0 && (
               <>
                 <label className="career-profile-evolution-period">Assessment period
-                  <select value={period} onChange={event => setPeriod(event.target.value)}>
+                  <select value={period} onChange={event => updatePreferences({ period: event.target.value })}>
                     <option value="all">All assessments</option>
                     <option value="3">Last 3 months</option>
                     <option value="6">Last 6 months</option>
@@ -101,19 +108,20 @@ export default function CareerProfileEvolution({
               </p>
             )}
           </section>
-          {points.length > 0 && <EvolutionSections points={points} scale={result.scale} compareView={compareView} demonstration={demonstration} />}
+          {points.length > 0 && <EvolutionSections points={points} scale={result.scale} compareView={compareView}
+            hidden={hidden} onVisibilityChange={next => updatePreferences({ hidden: next })} />}
         </>
       )}
     </section>
   )
 }
 
-function EvolutionSections({ points, scale, compareView, demonstration }) {
+function EvolutionSections({ points, scale, compareView, hidden, onVisibilityChange }) {
   return (
     <>
       <details className="career-profile-card career-profile-evolution-section" open>
         <summary>RIASEC Evolution Chart</summary>
-        <CareerProfileEvolutionChart points={points} scale={scale} />
+        <CareerProfileEvolutionChart points={points} scale={scale} hidden={hidden} onVisibilityChange={onVisibilityChange} />
       </details>
       <details className="career-profile-card career-profile-evolution-section" open>
         <summary>Career Profile Timeline</summary>
@@ -127,10 +135,7 @@ function EvolutionSections({ points, scale, compareView, demonstration }) {
                 <p><time dateTime={point.completedAt}>{formatDate(point.completedAt)}</time> (UTC)</p>
                 {point.status !== 'ready' && <p>Profile analysis is unavailable for this assessment.</p>}
                 <div className="career-profile-comparison-nav">
-                  {demonstration ? (
-                    <button className="career-profile-assessment-demo" disabled type="button"
-                      aria-label="View Results unavailable in preview">View Results</button>
-                  ) : <Link className="career-profile-history-link" to={assessmentResultsPath(point.sessionId)}>View Results</Link>}
+                  <CareerProfileResultsLink className="career-profile-history-link" sessionId={point.sessionId} />
                   <Link className="career-profile-history-link" to={`?${compare}`}>Compare Results</Link>
                 </div>
               </li>

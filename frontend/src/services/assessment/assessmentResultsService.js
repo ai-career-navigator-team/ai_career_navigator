@@ -30,6 +30,7 @@ export function createAssessmentResultsService(adapter, {
     isDeleted,
     async retrieve(workspaceId, sessionId, signal, project = createAssessmentResultsViewModel) {
       if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable', Boolean(workspaceId))
+      if (typeof sessionId !== 'string' || !sessionId.trim()) return { status: 'unavailable', reason: 'missing-record' }
       let completed
       try {
         completed = await readCompleted(workspaceId, sessionId)

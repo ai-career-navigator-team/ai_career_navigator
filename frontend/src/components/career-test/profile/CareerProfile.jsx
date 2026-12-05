@@ -5,7 +5,6 @@ import { useUser } from '../../../context/UserContext'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
 import { subscribeAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
-import { assessmentResultsPath } from '../assessment/assessmentResultsRoute'
 import AssessmentResultsRetake from '../assessment/results/AssessmentResultsRetake'
 
 import CareerProfileAssessmentHistory from './CareerProfileAssessmentHistory'
@@ -13,6 +12,7 @@ import { assessmentHistoryDate } from './assessmentHistoryDate'
 import CareerProfileCompare from './CareerProfileCompare'
 import CareerProfileEvolution from './CareerProfileEvolution'
 import CareerProfileHistory from './CareerProfileHistory'
+import CareerProfileResultsLink from './CareerProfileResultsLink'
 import CareerProfileSections from './CareerProfileSections'
 
 function ProfileBreadcrumb({ historyOpen, assessmentsOpen, compareOpen, evolutionOpen, profileView, historyView }) {
@@ -221,15 +221,11 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
           <CareerProfileSections key={selected?.sessionId} sections={profile?.sections} riasec={profile?.riasec} />
           <footer className="career-profile-actions">
             {status === 'empty' && !children && <Link className="career-test-completion-button" to="/career-test/assessment">Start Assessment</Link>}
-            {canViewResults && (children ? (
-              <button type="button" className="career-test-completion-button career-profile-secondary" disabled>
+            {canViewResults && (
+              <CareerProfileResultsLink className="career-test-completion-button career-profile-secondary" sessionId={selected.sessionId}>
                 <ClipboardList size={16} aria-hidden="true" /> View Results
-              </button>
-            ) : (
-              <Link className="career-test-completion-button career-profile-secondary" to={assessmentResultsPath(selected.sessionId)}>
-                <ClipboardList size={16} aria-hidden="true" /> View Results
-              </Link>
-            ))}
+              </CareerProfileResultsLink>
+            )}
             {selected && canRetake && (
               <AssessmentResultsRetake workspaceId={workspaceId} sessionId={selected.sessionId}
                 canRetake={retake.canStart} repository={retakeRepository} demonstration={retake.demonstration} />

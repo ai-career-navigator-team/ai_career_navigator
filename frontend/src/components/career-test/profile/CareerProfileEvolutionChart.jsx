@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { riasecDimensions } from '../../../services/careerProfile/riasecPresentation'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
 
@@ -8,8 +7,7 @@ const width = 720
 const height = 240
 const padding = 14
 
-export default function CareerProfileEvolutionChart({ points, scale }) {
-  const [hidden, setHidden] = useState([])
+export default function CareerProfileEvolutionChart({ points, scale, hidden = [], onVisibilityChange }) {
   const dimensions = riasecDimensions.map((dimension, index) => ({
     ...dimension, color: colors[index], dash: dashPatterns[index],
     hasValues: points.some(point => Number.isFinite(point.scores[dimension.id]))
@@ -28,7 +26,7 @@ export default function CareerProfileEvolutionChart({ points, scale }) {
               <input type="checkbox" disabled={!hasValues} checked={hasValues && !hidden.includes(id)}
                 onChange={event => {
                   const checked = event.target.checked
-                  setHidden(current => checked ? current.filter(item => item !== id) : [...current, id])
+                  onVisibilityChange(checked ? hidden.filter(item => item !== id) : [...hidden, id])
                 }} />
               <svg width="22" height="12" aria-hidden="true"><line x1="1" y1="6" x2="21" y2="6"
                 stroke={color} strokeWidth="3" strokeDasharray={dash} /></svg>

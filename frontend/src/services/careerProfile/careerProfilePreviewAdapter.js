@@ -54,6 +54,7 @@ const scenarios = new Set([
   'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
   'history', 'compatible', 'incompatible', 'gaps', 'comparison-complete', 'comparison-partial', 'comparison-revoked', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
   'evolution-complete', 'evolution-gaps', 'evolution-incompatible', 'evolution-revoked',
+  'results-integration', 'results-unavailable', 'results-deleted', 'results-revoked',
   'personality-no-summary', 'personality-unavailable', 'personality-history',
   'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
   'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
@@ -65,10 +66,13 @@ const scenarios = new Set([
 export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
+  const resultsIntegration = scenario.startsWith('results-')
+  const spacedDates = resultsIntegration || scenario.startsWith('evolution-')
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) || scenario.startsWith('comparison-') || scenario.startsWith('evolution-') ? 3 : 1
+    length: spacedDates || scenario.startsWith('comparison-') || ['history', 'compatible', 'incompatible', 'gaps', 'personality-history',
+      'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
-    const completedAt = scenario.startsWith('evolution-')
+    const completedAt = spacedDates
       ? ['2026-01-02T12:00:00Z', '2026-05-03T12:00:00Z', '2026-09-30T12:00:00Z'][index]
       : `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -78,11 +82,12 @@ export function createCareerProfilePreview(scenario) {
     }, workspaceId, session.id)
   })
   const deleted = new Set()
+  if (scenario === 'results-deleted') deleted.add(records.shift().session.id)
   let revoked = false
   const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized' && !revoked
   const metadata = (sessionId, versions) => {
     const index = records.findIndex(record => record.session.id === sessionId)
-    const unavailable = scenario === 'unavailable' || (['gaps', 'evolution-gaps'].includes(scenario) && index === 1)
+    const unavailable = scenario === 'unavailable' || (['gaps', 'evolution-gaps', 'results-unavailable'].includes(scenario) && index === 1)
     const base = { sessionId, ...versions, schemaVersion: '1' }
     return unavailable ? { ...base, status: 'unavailable' } : {
       ...base, status: 'ready', resultId: `profile-analysis-${index}`,
@@ -177,7 +182,7 @@ export function createCareerProfilePreview(scenario) {
         delete sections.aiInsights
       }
       if (scenario === 'comparison-revoked') revoked = true
-      if (scenario.startsWith('evolution-')) {
+      if (spacedDates) {
         sections.riasecProfile = {
           methodology: 'profile-fixture-axis',
           scores: { realistic: index, investigative: 4 - index, artistic: 1 + index,
@@ -187,6 +192,12 @@ export function createCareerProfilePreview(scenario) {
         sections.workPreferences = index === 0 ? { environments: ['Quiet studio work'] } : workPreferencesExample
         sections.aiInsights = index === 0 ? { summary: 'Synthetic early evolution note about hands-on learning.' } : completeInsights
         if (scenario === 'evolution-revoked' && index === 0) revoked = true
+      }
+      if (resultsIntegration) {
+        sections.careerPersonality.summary = `Synthetic profile from assessment completed ${records[index].completedAt.slice(0, 10)}.`
+        sections.careerRecommendations = [{ careerId: 'synthetic-ux-researcher', title: 'UX Researcher',
+          shortDescription: 'Investigate how people use products and services.', explanations: ['This is an illustrative recommendation.'] }]
+        if (scenario === 'results-revoked') revoked = true
       }
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
@@ -256,5 +267,5 @@ export function createCareerProfilePreview(scenario) {
       }
     }
   }
-  return { workspaceId, service, retakeRepository, deletionRepository, demonstration: true }
+  return { workspaceId, service, resultsService: results, retakeRepository, deletionRepository, demonstration: true }
 }

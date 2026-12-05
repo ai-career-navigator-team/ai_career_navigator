@@ -374,7 +374,7 @@ try {
   await go(preview+'failure?view=assessments','Your completed assessments could not be read.')
   await js("document.querySelector('.career-profile-status button').click()")
   await until(text('Previous Assessments'))
-  await js(`${rows}[0].querySelector('a').click()`)
+  await js(`Array.from(${rows}[0].querySelectorAll('a')).find(link=>link.textContent==='Compare').click()`)
   const selectors = "document.querySelectorAll('.career-profile-compare-form select')"
   const compareButton = "document.querySelector('.career-profile-compare-form button[type=submit]')"
   const clearButton = "document.querySelector('.career-profile-compare-form button[type=button]')"
@@ -385,7 +385,7 @@ try {
   await until(text('You need two completed assessments to compare results.'))
   assert.equal(await js("new URLSearchParams(location.search).get('compare')"),'profile-fixture-1')
   await go(preview+'comparison-complete?view=assessments','Previous Assessments')
-  await js(`${rows}[2].querySelector('a').click()`)
+  await js(`Array.from(${rows}[2].querySelectorAll('a')).find(link=>link.textContent==='Compare').click()`)
   await until(selectors+'.length===2')
   assert.equal(await js("new URLSearchParams(location.search).get('view')"),'compare')
   assert.equal(await js(selectors+'[0].value'),'profile-fixture-1')
@@ -485,7 +485,7 @@ try {
     }
   }
   assert.equal(await js(timeline+'.length'),3)
-  await js(`${timeline}[0].querySelector('a').click()`)
+  await js(`Array.from(${timeline}[0].querySelectorAll('a')).find(link=>link.textContent==='Compare Results').click()`)
   await until(selectors+'.length===2')
   assert.equal(await js(selectors+'[0].value'),'profile-fixture-1')
   for (const scenario of ['evolution-gaps','evolution-incompatible']) {
@@ -498,6 +498,110 @@ try {
   await go(evolutionPreview('evolution-revoked'),'Profile Evolution is unavailable in the current workspace.')
   assert.equal(await js("document.querySelectorAll('.career-profile-evolution-section').length"),0)
   console.log('PASS evolution period filtering, keyboard toggles and disclosures, genuine gaps, history and compare navigation, responsive RTL, empty and revoked workspaces')
+
+  const integration = preview+'results-integration'
+  const fixture = index => `profile-fixture-${index}`
+  const resultsPath = (index, root = integration) => `${root}/results/${fixture(index)}`
+  const link = label => `Array.from(document.querySelectorAll('a')).find(link=>link.textContent.trim()===${JSON.stringify(label)})`
+  const openLink = label => js(`${link(label)}.click()`)
+  const day = index => ['2026-01-02','2026-05-03','2026-09-30'][index-1]
+  const profileText = index => 'Synthetic profile from assessment completed '+day(index)+'.'
+  async function resultsFor(index) {
+    await until(`location.pathname===${JSON.stringify(resultsPath(index))} && ${text('Your Assessment Results')} && ${text(profileText(index))}`)
+    assert.equal(await js('location.search'),'')
+  }
+  await go(integration,profileText(3))
+  await js(`${link('View Results')}.focus()`)
+  await press('Enter')
+  await resultsFor(3)
+  await openLink('Back to My Career Profile')
+  await until(text('Last assessment:'))
+  await go(integration+'?assessment='+fixture(1),profileText(1))
+  await openLink('View Results')
+  await resultsFor(1)
+  await js('history.back()')
+  await until("location.search.includes('assessment=profile-fixture-1') && "+text('Selected assessment:'))
+  await js('history.forward()')
+  await resultsFor(1)
+  await page.send('Page.reload')
+  await until(`performance.getEntriesByType('navigation')[0].type==='reload' && ${text(profileText(1))}`)
+  await openLink('Back to My Career Profile')
+  await until("location.search.includes('assessment=profile-fixture-1') && "+text('Selected assessment:'))
+
+  await go(integration+'?view=assessments&assessment='+fixture(2),'Previous Assessments')
+  await js("document.querySelector('select').value='oldest';document.querySelector('select').dispatchEvent(new Event('change',{bubbles:true}))")
+  await until(`location.search.includes('sort=oldest') && ${rows}[0].querySelector('time').dateTime==='2026-01-02T12:00:00Z'`)
+  await js(`${rows}[0].querySelector('a').click()`)
+  await resultsFor(1)
+  await openLink('Back to Assessment History')
+  await until("location.search.includes('sort=oldest') && location.search.includes('assessment=profile-fixture-2') && "+text('Previous Assessments'))
+  assert.deepEqual(await dateOrder(),[1,2,3].map(index=>day(index)+'T12:00:00Z'))
+
+  await go(integration+'?view=evolution','3 completed assessments')
+  await setPeriod('6')
+  await until(text('2 completed assessments'))
+  await js(dimensions+'[0].click()')
+  await until(dimensions+'[0].checked===false')
+  await js(`${timeline}[0].querySelector('a').click()`)
+  await resultsFor(2)
+  await openLink('Back to Profile Evolution')
+  await until(`${period}.value==='6' && ${dimensions}[0].checked===false`)
+  assert.equal(await js(timeline+'.length'),2)
+
+  await go(integration+'?view=compare','Compare Assessments')
+  await chooseAssessment(0,fixture(1))
+  await until(selectors+"[0].value==='profile-fixture-1'")
+  await chooseAssessment(1,fixture(3))
+  await until(selectors+"[1].value==='profile-fixture-3'")
+  await js(compareButton+'.click()')
+  await until(text('Comparison Results'))
+  for (const [side,index] of [['A',1],['B',3]]) {
+    await openLink('View Results for Assessment '+side)
+    await resultsFor(index)
+    await openLink('Back to Compare Results')
+    await until(text('Comparison Results'))
+    assert.deepEqual(await js(`Array.from(${selectors},select=>select.value)`),[fixture(1),fixture(3)])
+  }
+  await openLink('View Results for Assessment A')
+  await resultsFor(1)
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(`document.documentElement.scrollWidth===innerWidth &&
+      [...document.querySelectorAll('.career-test-results-panel,.career-test-results-section')].every(element=>element.scrollWidth<=element.clientWidth+1)`)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      await js('document.activeElement.blur();scrollTo(0,0)')
+      const contentHeight=await js('document.documentElement.scrollHeight')
+      const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,
+        clip:{x:0,y:0,width,height:contentHeight,scale:1}})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/profile-results-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  await js(`window.open=()=>{
+    const frame=document.body.appendChild(document.createElement('iframe'))
+    const target=frame.contentWindow
+    target.focus=()=>{}
+    target.print=()=>{window.printedProfile=target.document.body.innerText}
+    return target
+  }
+  Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Download Results').click()`)
+  await until('window.printedProfile')
+  assert.match(await js('printedProfile'),/January 2, 2026|Jan 2, 2026/)
+  assert.match(await js('printedProfile'),/Synthetic profile from assessment completed 2026-01-02/)
+  assert.doesNotMatch(await js('printedProfile'),/profile-fixture-|Isolated profile fixture answer|profile-analysis-/)
+
+  await go(resultsPath(3),'Your Assessment Results')
+  assert.equal(await js(text('Back to Compare Results')),false)
+  await go(resultsPath(2,preview+'results-unavailable'),'Analysis Unavailable')
+  assert.equal(await js(text('Download Results')),true)
+  for (const [scenario,index,message] of [
+    ['results-deleted',1,'Assessment Not Found'], ['unauthorized',1,'Assessment Unavailable'],
+    ['results-revoked',1,'Assessment Unavailable']
+  ]) {
+    await go(resultsPath(index,preview+scenario),message)
+    assert.equal(await js(text('Download Results')),false)
+    assert.equal(await js(text('Your Assessment Results')),false)
+  }
+  console.log('PASS exact Profile, History, Evolution and Compare Results round trips, browser history and reload, verified export and responsive Results, unavailable and inaccessible records')
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation and no browser errors')

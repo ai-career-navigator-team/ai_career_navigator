@@ -7,12 +7,43 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 const server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, ws: false } })
 after(() => server.close())
-const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles }, { assessmentResultsPath }] = await Promise.all([
+const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles },
+  { assessmentResultsPath, assessmentResultsSessionId }, { profileResultsOrigin, profileResultsReturn }] = await Promise.all([
   server.ssrLoadModule('/src/services/careerProfile/careerProfilePreviewAdapter.js'),
   server.ssrLoadModule('/src/services/careerProfile/careerProfileService.js'),
   server.ssrLoadModule('/src/services/careerProfile/careerProfileComparison.js'),
-  server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js')
+  server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js'),
+  server.ssrLoadModule('/src/components/career-test/profile/profileResultsNavigation.js')
 ])
+
+test('Results navigation round-trips encoded IDs exactly and scopes the return to the opened assessment', () => {
+  const id = 'historical/%2F + 分析?'
+  assert.equal(assessmentResultsSessionId(assessmentResultsPath(id)), id)
+  assert.equal(assessmentResultsSessionId('/career-test/assessment/results/%broken'), undefined)
+  const state = profileResultsOrigin({ search: '?view=assessments&sort=oldest&assessment=earlier&return=https://example.invalid' }, id)
+  assert.equal(profileResultsReturn(state, 'other-assessment'), undefined)
+  assert.equal(profileResultsReturn({ ...state, source: 'https://example.invalid' }, id), undefined)
+  const result = profileResultsReturn({ ...state, pathname: '//example.invalid' }, id)
+  assert.equal(result.to.pathname, '/career-test/profile')
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(result.to.search)), {
+    assessment: 'earlier', view: 'assessments', sort: 'oldest'
+  })
+})
+
+test('Results navigation carries only view-specific preferences and treats comparison selections as unverified', () => {
+  const id = 'earlier'
+  const evolution = profileResultsOrigin({ search: '?view=evolution', state: {
+    evolution: { period: '6', hidden: ['artistic', 'artistic', 'unknown'], rawAnswers: ['private'] }
+  } }, id)
+  assert.deepEqual(profileResultsReturn(evolution, id).state.evolution, { period: '6', hidden: ['artistic'] })
+  assert.doesNotMatch(JSON.stringify(evolution), /private|unknown/)
+  const compare = profileResultsOrigin({ search: '?view=compare', state: { comparison: {
+    left: id, right: 'later', submitted: true, result: 'private-analysis'
+  } } }, id)
+  assert.deepEqual(profileResultsReturn(compare, id).state.comparison, { left: id, right: 'later', submitted: true })
+  assert.doesNotMatch(JSON.stringify(compare), /private-analysis/)
+  assert.equal(profileResultsReturn({ ...compare, comparison: { left: id, right: id, submitted: true } }, id).state.comparison.submitted, false)
+})
 
 test('the shared Results boundary projects the five validated sections without exposing underlying assessment records', async () => {
   const { service, workspaceId } = createCareerProfilePreview('complete')

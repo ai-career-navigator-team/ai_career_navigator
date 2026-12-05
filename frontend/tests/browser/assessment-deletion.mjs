@@ -296,7 +296,7 @@ try {
   const completedData = await js(`(async()=>{
     const draft=await repo.save(workspace,make('keep-this-draft'))
     const stable=await repo.complete(workspace,make('older-completed',true))
-    const source=await repo.complete(workspace,make('latest + completed',true))
+    const source=await repo.complete(workspace,make('latest/%2F + completed',true))
     return {workspace, draft, stable, source}
   })()`)
   const originalPath=base+'/results/'+encodeURIComponent(completedData.source.session.id)
@@ -349,16 +349,22 @@ try {
   })
   await go(historyPath,'Previous Assessments')
   await js(repoSetup)
-  await js(`(async()=>{
+  const installResults = delayed => js(`(async()=>{
     const { assessmentResultsService, createAssessmentResultsService }=await importAppModule('/src/services/assessment/assessmentResultsService.js')
     const metadata={sessionId:${sourceId},schemaVersion:'1',frameworkVersion:'preview-1',questionSetVersion:'preview-1',
       status:'ready',resultId:'browser-test-results',methodologyVersion:'browser-test',
       createdAt:'2026-01-01T12:00:00Z',completedAt:'2026-01-01T12:00:00Z'}
     assessmentResultsService.retrieve=createAssessmentResultsService({
       getStatus:async()=>metadata,
-      getResults:async()=>({...metadata,sections:{careerRecommendations:[{careerId:'test-role',title:'Test recommendation'}]}})
+      getResults:async(_id,_versions,signal)=>{
+        if (${delayed}) await new Promise(resolve=>{
+          window.releaseDeletedResults=()=>{window.deletedResultsAborted=signal.aborted;resolve()}
+        })
+        return {...metadata,sections:{careerRecommendations:[{careerId:'test-role',title:'Test recommendation'}]}}
+      }
     },{isDeleted:repo.wasCompletedDeleted}).retrieve
   })()`)
+  await installResults(false)
   await js(`(${sourceRow}).querySelector('a').click()`)
   await until("location.pathname==="+JSON.stringify(originalPath)+" && "+text('Your Assessment Results'))
   await js("document.querySelector('.career-test-results-career-trigger').click()")
@@ -421,6 +427,26 @@ try {
   assert.equal(await js(`Array.from(document.querySelectorAll('.career-profile-evolution-timeline a'))
     .some(link=>link.pathname===${JSON.stringify(originalPath)})`),true)
 
+  await newTab()
+  const foreignTab=page
+  await go(originalPath,'Assessment Not Found')
+  assert.equal(await js(text('Download Results')),false)
+  foreignTab.close()
+
+  await newTab()
+  const delayedTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go('/career-test/profile?view=compare','Compare Assessments')
+  await js(repoSetup)
+  await js(choosePair)
+  await js(compareForm+".querySelector('button[type=submit]').click()")
+  await bodyTitle('Comparison Results')
+  await installResults(true)
+  await js("Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='View Results for Assessment A').click()")
+  await until('window.releaseDeletedResults')
+
   page=manager
   await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
   await until(modal)
@@ -468,8 +494,18 @@ try {
   await bodyTitle('1 completed assessment')
   assert.equal(await js(`Array.from(document.querySelectorAll('.career-profile-evolution-timeline a'))
     .some(link=>link.pathname===${JSON.stringify(originalPath)})`),false)
+  page=delayedTab
+  await bodyTitle('Assessment Not Found')
+  await js('releaseDeletedResults()')
+  assert.equal(await js('deletedResultsAborted'),true)
+  assert.equal(await js(text('Test recommendation')),false)
+  await js("Array.from(document.querySelectorAll('a')).find(link=>link.textContent.trim()==='Back to Compare Results').click()")
+  await bodyTitle('A selected assessment is no longer available.')
+  assert.equal(await js(text('Comparison Results')),false)
+  assert.equal(await js("Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='View Results for Assessment B').pathname"),base+'/results/older-completed')
   evolutionTab.close()
   compareTab.close()
+  delayedTab.close()
   page=profileTab
   await until("!location.search.includes('assessment=') && "+text('Last assessment:'))
   await js(repoSetup)
