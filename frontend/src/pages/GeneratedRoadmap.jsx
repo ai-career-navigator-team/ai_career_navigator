@@ -451,6 +451,36 @@ function GeneratedRoadmap() {
                                     </span>
 
                                     <h4>{milestone.title}</h4>
+
+                                    <div className="generated-roadmap-milestone-stats">
+                                      <div className="generated-roadmap-milestone-stat">
+                                        <Clock size={17} aria-hidden="true" />
+                                        <strong>
+                                          {Number(milestone.tasks.reduce(
+                                            (total, task) => total + task.estimatedHours,
+                                            0
+                                          ).toFixed(2))} h
+                                        </strong>
+                                        <span>Estimated time</span>
+                                      </div>
+
+                                      <div className="generated-roadmap-milestone-stat">
+                                        <ListChecks size={17} aria-hidden="true" />
+                                        <strong>{milestone.tasks.length}</strong>
+                                        <span>Tasks</span>
+                                      </div>
+
+                                      <div className="generated-roadmap-milestone-stat">
+                                        <BookOpen size={17} aria-hidden="true" />
+                                        <strong>
+                                          {milestone.tasks.reduce(
+                                            (total, task) => total + task.resources.length,
+                                            0
+                                          )}
+                                        </strong>
+                                        <span>Resources</span>
+                                      </div>
+                                    </div>
                                   </div>
                                 </article>
                               </li>
