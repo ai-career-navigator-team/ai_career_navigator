@@ -11,14 +11,14 @@
 }
 
 .opportunity-search-local-note {
-  color: #334155;
+  color: var(--explore-muted);
   font-size: 13px;
 }
 
 .opportunity-search-panel {
   min-width: 0;
   padding: 0 14px;
-  background: #fff;
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 12px;
 }
@@ -38,14 +38,14 @@
 .opportunity-search-panel > summary span {
   margin-left: 6px;
   padding: 2px 6px;
-  color: #071b60;
-  background: #edf4ff;
+  color: var(--explore-text);
+  background: var(--explore-selection);
   border-radius: 6px;
   font-size: 12px;
 }
 
 .opportunity-search-panel p {
-  color: #334155;
+  color: var(--explore-muted);
   font-size: 13px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -76,8 +76,8 @@
   min-width: 0;
   min-height: 40px;
   padding: 6px 8px;
-  color: #334155;
-  background: #fff;
+  color: var(--explore-muted);
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 8px;
   font: inherit;
@@ -87,9 +87,9 @@
 .opportunity-search-library .opportunity-search-choices summary {
   min-height: 38px;
   padding: 5px 9px;
-  color: #071b60;
-  background: #edf4ff;
-  border: 1px solid #9bb9ea;
+  color: var(--explore-text);
+  background: var(--explore-selection);
+  border: 1px solid var(--explore-selection-border);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
@@ -97,18 +97,18 @@
 }
 
 .opportunity-search-library button:hover:not(:disabled) {
-  border-color: #0055ff;
+  border-color: var(--explore-accent);
 }
 
 .opportunity-search-library button:disabled {
-  color: #334155;
-  background: #f8fafc;
+  color: var(--explore-muted);
+  background: var(--explore-subtle);
   border-color: var(--explore-border);
   cursor: default;
 }
 
 .opportunity-search-library :is(input, textarea):focus-visible {
-  outline: 2px solid #0055ff;
+  outline: 2px solid var(--explore-accent);
   outline-offset: 3px;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .opportunity-search-library input[type="checkbox"] {
-  accent-color: #0055ff;
+  accent-color: var(--explore-accent);
 }
 
 .opportunity-search-list {

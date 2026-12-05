@@ -1,4 +1,16 @@
 .opportunity-explore {
+  --explore-text: #071b60;
+  --explore-muted: #334155;
+  --explore-selection: #edf4ff;
+  --explore-subtle: #f8fafc;
+  --explore-selection-border: #9bb9ea;
+  --explore-selection-hover: #dbe9ff;
+  --explore-background: #e5e9f0;
+  --explore-track: #dce7f5;
+  --explore-warning-text: #805400;
+  --explore-warning-surface: #fff3cb;
+  --explore-surface: #fff;
+  --explore-accent: #0055ff;
   --explore-border: #b6c3d6;
   --explore-control-border: #64748b;
 }
@@ -29,19 +41,19 @@
   width: 32px;
   min-height: 36px;
   padding: 0;
-  color: #334155;
+  color: var(--explore-muted);
   background: transparent;
 }
 
 .opportunity-explore .opportunity-explore-clear-search:hover {
-  color: #071b60;
-  background: #edf4ff;
+  color: var(--explore-text);
+  background: var(--explore-selection);
 }
 
 .opportunity-explore-filter-panel {
   margin-top: 16px;
   padding: 16px;
-  background: #fff;
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 16px;
 }
@@ -56,7 +68,7 @@
 }
 
 .opportunity-explore-filter-toolbar span {
-  color: #334155;
+  color: var(--explore-muted);
   font-size: 13px;
   font-weight: 700;
 }
@@ -68,9 +80,9 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 10px;
-  color: #071b60;
-  background: #edf4ff;
-  border: 1px solid #9bb9ea;
+  color: var(--explore-text);
+  background: var(--explore-selection);
+  border: 1px solid var(--explore-selection-border);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
@@ -79,12 +91,12 @@
 
 .opportunity-explore-filter-panel button:hover:not(:disabled),
 .opportunity-explore-filters summary:hover {
-  background: #dbe9ff;
+  background: var(--explore-selection-hover);
 }
 
 .opportunity-explore-filter-panel button:disabled {
-  color: #334155;
-  background: #f8fafc;
+  color: var(--explore-muted);
+  background: var(--explore-subtle);
   border-color: var(--explore-border);
   cursor: default;
 }
@@ -122,8 +134,8 @@
   width: 100%;
   min-height: 44px;
   padding: 0 9px;
-  color: #334155;
-  background: #fff;
+  color: var(--explore-muted);
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 8px;
   font: inherit;
@@ -131,7 +143,7 @@
 }
 
 .opportunity-explore-filter-grid input:disabled {
-  background: #e5e9f0;
+  background: var(--explore-background);
 }
 
 .opportunity-explore-filter-grid .opportunity-explore-worldwide {
@@ -143,7 +155,7 @@
 .opportunity-explore-worldwide input {
   width: 18px;
   height: 18px;
-  accent-color: #0055ff;
+  accent-color: var(--explore-accent);
 }
 
 .opportunity-explore-filters details {
@@ -203,8 +215,8 @@
   margin: 0;
   padding: 18px 18px max(18px, env(safe-area-inset-bottom));
   overflow-y: auto;
-  color: #071b60;
-  background: #fff;
+  color: var(--explore-text);
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 18px 18px 0 0;
 }
@@ -240,16 +252,16 @@
 
 .opportunity-explore-grid .opportunity-hub-category[aria-current],
 .opportunity-explore-grid .opportunity-hub-category:hover {
-  border-color: #0055ff;
+  border-color: var(--explore-accent);
 }
 
 .opportunity-explore-grid .opportunity-hub-category[aria-current] {
-  box-shadow: inset 0 0 0 1px #0055ff;
+  box-shadow: inset 0 0 0 1px var(--explore-accent);
 }
 
 .opportunity-explore-grid .opportunity-hub-category:nth-child(3n + 2) .opportunity-hub-category-icon {
-  color: #0055ff;
-  background: #edf4ff;
+  color: var(--explore-accent);
+  background: var(--explore-selection);
 }
 
 .opportunity-explore-empty {
@@ -257,7 +269,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #fff;
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 14px;
 }
@@ -271,7 +283,7 @@
 
 .opportunity-explore-empty p {
   margin-top: 4px;
-  color: #334155;
+  color: var(--explore-muted);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -281,12 +293,12 @@
 }
 
 .opportunity-explore-empty .opportunity-hub-category-icon {
-  color: #805400;
-  background: #fff3cb;
+  color: var(--explore-warning-text);
+  background: var(--explore-warning-surface);
 }
 
 .opportunity-explore :is(a, button, select, summary, .opportunity-explore-filters input):focus-visible {
-  outline: 2px solid #0055ff;
+  outline: 2px solid var(--explore-accent);
   outline-offset: 3px;
 }
 
@@ -366,8 +378,8 @@
   align-items: center;
   min-height: 40px;
   padding: 5px 10px;
-  color: #071b60;
-  background: #fff;
+  color: var(--explore-text);
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 8px;
   font-size: 13px;
@@ -377,14 +389,14 @@
 .opportunity-explore-all-categories[aria-current],
 .opportunity-explore-discovery-actions button[aria-pressed="true"],
 .opportunity-explore-grid .opportunity-hub-category[aria-current] {
-  color: #071b60;
-  background: #edf4ff;
-  border-color: #0055ff;
+  color: var(--explore-text);
+  background: var(--explore-selection);
+  border-color: var(--explore-accent);
 }
 
 .opportunity-explore-all-categories:hover,
 .opportunity-explore-discovery-actions button:hover {
-  border-color: #0055ff;
+  border-color: var(--explore-accent);
 }
 
 .opportunity-explore-category-copy {
@@ -395,7 +407,7 @@
 }
 
 .opportunity-explore-category-description {
-  color: #334155;
+  color: var(--explore-muted);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.45;
@@ -404,7 +416,7 @@
 .opportunity-explore-discovery {
   margin-top: 12px;
   padding: 16px;
-  background: #fff;
+  background: var(--explore-surface);
   border: 1px solid var(--explore-border);
   border-radius: 14px;
 }
@@ -423,7 +435,7 @@
 
 .opportunity-explore-discovery h4 {
   margin-bottom: 6px;
-  color: #334155;
+  color: var(--explore-muted);
   font-size: 13px;
   font-weight: 700;
 }
@@ -460,4 +472,74 @@
 
 .opportunity-explore .opportunity-hub-search input {
   border: 0;
+}
+
+[data-theme="dark"] .opportunity-hub-main:has(.opportunity-explore) {
+  color-scheme: dark;
+  background: var(--app-background);
+}
+
+[data-theme="dark"] .opportunity-explore {
+  --explore-text: var(--app-text);
+  --explore-muted: var(--app-text-muted);
+  --explore-selection: var(--app-selection);
+  --explore-subtle: var(--app-surface-subtle);
+  --explore-selection-border: #7694bf;
+  --explore-selection-hover: var(--app-selection-hover);
+  --explore-background: var(--app-background);
+  --explore-track: var(--app-surface-hover);
+  --explore-warning-text: #ffe092;
+  --explore-warning-surface: #403419;
+  --explore-surface: var(--app-surface);
+  --explore-accent: var(--app-accent);
+  --explore-border: var(--app-border);
+  --explore-control-border: #8190a8;
+  color: var(--explore-text);
+}
+
+[data-theme="dark"] .opportunity-hub-main:has(.opportunity-explore)
+  :is(.opportunity-hub-brand, .opportunity-hub-menu-button, .opportunity-hub-page-title),
+[data-theme="dark"] .opportunity-explore
+  :is(.opportunity-hub-hero h1, .opportunity-hub-category) {
+  color: var(--app-text);
+}
+
+[data-theme="dark"] .opportunity-explore
+  :is(.opportunity-hub-intro, .opportunity-hub-search input, .opportunity-hub-search input::placeholder) {
+  color: var(--explore-muted);
+}
+
+[data-theme="dark"] .opportunity-explore-hero {
+  background: var(--explore-surface);
+}
+
+[data-theme="dark"] .opportunity-explore .opportunity-hub-search {
+  background: var(--explore-surface);
+  border-color: var(--explore-control-border);
+}
+
+[data-theme="dark"] .opportunity-explore .opportunity-hub-destination-back {
+  color: var(--explore-accent);
+}
+
+[data-theme="dark"] .opportunity-explore .opportunity-hub-search-error {
+  color: var(--app-danger);
+}
+
+[data-theme="dark"] .opportunity-explore :focus-visible,
+[data-theme="dark"] .opportunity-hub-main:has(.opportunity-explore) .opportunity-hub-menu-button:focus-visible {
+  outline-color: var(--app-accent);
+}
+
+[data-theme="dark"] .opportunity-hub-main:has(.opportunity-explore) .opportunity-hub-menu-button:hover {
+  background: var(--app-surface-hover);
+}
+
+[data-theme="dark"] .opportunity-explore .opportunity-hub-search:focus-within {
+  outline: 2px solid var(--explore-accent);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .opportunity-explore :is(input, select, textarea, dialog button) {
+  border-color: var(--explore-control-border);
 }

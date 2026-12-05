@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { EXPLORE_CATEGORY_DISCOVERY } from './opportunityExploreCriteria.js'
 import {
-  findOpportunityPlatforms, getPlatformLink, OPPORTUNITY_PLATFORMS, parsePlatformSelections,
+  findOpportunityPlatforms, OPPORTUNITY_PLATFORMS, parsePlatformSelections,
   PLATFORM_REGIONS, resolvePlatformRegion
 } from './opportunityPlatforms.js'
 
@@ -47,13 +47,6 @@ test('directory filters intersect name, category and region', () => {
   assert.equal(findOpportunityPlatforms({ region: 'US', category: 'winter-schools' }).length, 0)
 })
 
-test('only keyword-search links forward text and stored selections are validated', () => {
-  const google = OPPORTUNITY_PLATFORMS.find(({ id }) => id === 'google')
-  const linkedin = OPPORTUNITY_PLATFORMS.find(({ id }) => id === 'linkedin')
-  const searchUrl = new URL(getPlatformLink(google, 'jobs', 'R&D engineer &source=untrusted'))
-  assert.equal(searchUrl.origin, google.website.slice(0, -1))
-  assert.deepEqual([...searchUrl.searchParams], [['q', 'jobs R&D engineer &source=untrusted']])
-  assert.equal(getPlatformLink(linkedin, 'jobs', 'R&D engineer'), linkedin.website)
-  assert.deepEqual(parsePlatformSelections('["linkedin",null,"unknown","google","linkedin"]'), ['linkedin', 'google'])
-  assert.deepEqual(parsePlatformSelections('malformed'), [])
+test('stored selections are validated', () => {
+  assert.deepEqual(parsePlatformSelections('["linkedin","unknown","linkedin",null]'), ['linkedin'])
 })

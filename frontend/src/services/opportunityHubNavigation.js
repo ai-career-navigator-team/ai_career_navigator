@@ -1,16 +1,16 @@
 export const MAX_OPPORTUNITY_QUERY_LENGTH = 200
 
 export const OPPORTUNITY_CATEGORIES = [
-  { id: 'jobs', name: 'Jobs', terms: 'jobs and job openings' },
+  { id: 'jobs', name: 'Jobs', terms: 'jobs' },
   { id: 'internships', name: 'Internships', terms: 'internships' },
   { id: 'scholarships', name: 'Scholarships', terms: 'scholarships' },
-  { id: 'academic-programs', name: 'Academic programs', terms: 'short-term and long-term academic programs' },
+  { id: 'academic-programs', name: 'Academic programs', terms: 'academic programs' },
   { id: 'summer-winter-schools', name: 'Summer & winter schools', terms: 'summer schools and winter schools' },
   { id: 'events-conferences', name: 'Events & conferences', terms: 'events and conferences' },
   { id: 'volunteering', name: 'Volunteering', terms: 'volunteer opportunities' },
   { id: 'competitions-hackathons', name: 'Competitions & hackathons', terms: 'competitions and hackathons' },
   { id: 'exchange-programs', name: 'Exchange programs', terms: 'student exchange programs' },
-  { id: 'research', name: 'Research', terms: 'research opportunities' }
+  { id: 'research', name: 'Research', terms: 'research fellowships' }
 ]
 
 export const MY_OPPORTUNITY_SECTIONS = [
