@@ -5,7 +5,8 @@ import {
   filterAndSortMatches,
   getCareerMatchStats,
   getMatchLevel,
-  getMatchLevelLabel
+  getMatchLevelLabel,
+  getProfileReadiness
 } from './careerMatchUtils.js'
 import {
   getSavedCareerStorageKey,
@@ -93,15 +94,90 @@ test('sorting supports both score directions and alphabetical order', () => {
   assert.equal(sort('alphabetical')[0].name, 'AI Engineer')
 })
 
-test('summary stats are derived from supplied matches and saved IDs', () => {
+test('summary stats include the complete dataset and valid compatibility scores', () => {
   const matches = DEMO_CAREERS.slice(0, 3)
   const stats = getCareerMatchStats(matches, ['ai-engineer', 'ai-engineer'])
 
   assert.deepEqual(stats, {
-    careerMatches: 3,
+    totalMatches: 3,
     strongMatches: 3,
+    bestMatch: {
+      id: 'ai-product-manager',
+      name: 'AI Product Manager',
+      compatibilityPercent: 92
+    },
+    averageCompatibility: 89,
+    ratedMatches: 3,
     savedCareers: 1
   })
+})
+
+test('summary stats safely handle empty and invalid-score datasets', () => {
+  assert.deepEqual(getCareerMatchStats([], []), {
+    totalMatches: 0,
+    strongMatches: 0,
+    bestMatch: null,
+    averageCompatibility: null,
+    ratedMatches: 0,
+    savedCareers: 0
+  })
+
+  const matches = [
+    { id: 'valid-low', name: 'Valid Low', demoCompatibilityPercent: 84 },
+    { id: 'valid-best', name: 'Valid Best', demoCompatibilityPercent: 94 },
+    { id: 'unavailable', name: 'Unavailable', demoCompatibilityPercent: null },
+    { id: 'too-high', name: 'Too High', demoCompatibilityPercent: 101 },
+    { id: 'negative', name: 'Negative', demoCompatibilityPercent: -1 },
+    { id: 'not-finite', name: 'Not Finite', demoCompatibilityPercent: NaN }
+  ]
+
+  assert.deepEqual(getCareerMatchStats(matches, ['valid-best']), {
+    totalMatches: 6,
+    strongMatches: 1,
+    bestMatch: {
+      id: 'valid-best',
+      name: 'Valid Best',
+      compatibilityPercent: 94
+    },
+    averageCompatibility: 89,
+    ratedMatches: 2,
+    savedCareers: 1
+  })
+})
+
+test('profile readiness only reports supported fields and distinguishes unavailable integrations', () => {
+  assert.deepEqual(getProfileReadiness(null), [])
+  assert.deepEqual(getProfileReadiness({ profileComplete: null }), [])
+
+  const demoReadiness = getProfileReadiness({
+    source: 'demonstration',
+    profileComplete: false,
+    careerTestCompleted: false,
+    skillsAvailable: false
+  })
+
+  assert.deepEqual(
+    demoReadiness.map(({ key, status }) => [key, status]),
+    [
+      ['personal-profile', 'incomplete'],
+      ['career-test', 'unavailable'],
+      ['skills-profile', 'unavailable']
+    ]
+  )
+
+  const connectedReadiness = getProfileReadiness({
+    source: 'connected',
+    careerTestCompleted: false,
+    skillsAvailable: false
+  })
+
+  assert.deepEqual(
+    connectedReadiness.map(({ key, status }) => [key, status]),
+    [
+      ['career-test', 'incomplete'],
+      ['skills-profile', 'unavailable']
+    ]
+  )
 })
 
 test('saved careers persist uniquely and are isolated by profile identity', () => {

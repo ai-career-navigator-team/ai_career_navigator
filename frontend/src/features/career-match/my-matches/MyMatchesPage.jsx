@@ -9,12 +9,10 @@ import {
   Brain,
   BriefcaseBusiness,
   Building2,
-  CheckSquare,
   ChevronRight,
   CircleDollarSign,
   Cloud,
   Code2,
-  Compass,
   Database,
   FileText,
   LayoutGrid,
@@ -44,6 +42,8 @@ import {
 } from './careerMatchUtils'
 import { savedCareerRepository } from './savedCareerRepository'
 import MatchHistoryPanel from './MatchHistoryPanel'
+import CareerMatchSummary from './CareerMatchSummary'
+import ProfileReadiness from './ProfileReadiness'
 import './my-matches.css'
 
 const CAREER_ICONS = {
@@ -336,9 +336,6 @@ function MyMatchesPage() {
     }
   }
 
-  const profileIncomplete = !dataStatus?.profileComplete
-  const skillsUnavailable = dataStatus && !dataStatus.skillsAvailable
-  const careerTestIncomplete = dataStatus && !dataStatus.careerTestCompleted
   const filtersAreClear =
     filters.search === '' &&
     filters.category === 'all' &&
@@ -475,10 +472,7 @@ function MyMatchesPage() {
               <aside className="my-matches-demo-notice" role="note">
                 <strong>Demonstration data</strong>
                 <span>
-                  Sample scores are not personalized or AI-generated.
-                  {careerTestIncomplete && ' No completed Career Test is connected.'}
-                  {profileIncomplete && ' Your profile is incomplete.'}
-                  {skillsUnavailable && ' Skills data is unavailable.'}
+                  Sample recommendations and scores are not personalized or AI-generated.
                 </span>
               </aside>
             )}
@@ -498,37 +492,11 @@ function MyMatchesPage() {
               </div>
             )}
 
-            <section className="my-matches-stats" aria-label="Match summary">
-              <article className="my-matches-stat">
-                <span className="my-matches-stat__icon" aria-hidden="true">
-                  <Compass size={18} />
-                </span>
-                <div>
-                  <span className="my-matches-stat__value">{stats.careerMatches}</span>
-                  <span className="my-matches-stat__label">Career Matches</span>
-                </div>
-              </article>
-              <article className="my-matches-stat">
-                <span className="my-matches-stat__icon" aria-hidden="true">
-                  <CheckSquare size={18} />
-                </span>
-                <div>
-                  <span className="my-matches-stat__value">{stats.strongMatches}</span>
-                  <span className="my-matches-stat__label">Strong Matches</span>
-                </div>
-              </article>
-              <article className="my-matches-stat">
-                <span className="my-matches-stat__icon" aria-hidden="true">
-                  <BookmarkCheck size={18} />
-                </span>
-                <div>
-                  <span className="my-matches-stat__value">
-                    {savedState === 'ready' ? stats.savedCareers : '—'}
-                  </span>
-                  <span className="my-matches-stat__label">Saved Careers</span>
-                </div>
-              </article>
-            </section>
+            <CareerMatchSummary
+              stats={stats}
+              savedReady={savedState === 'ready'}
+            />
+            <ProfileReadiness dataStatus={dataStatus} />
 
             <section className="my-matches-controls" aria-label="Search and filter careers">
               <label className="my-matches-search">

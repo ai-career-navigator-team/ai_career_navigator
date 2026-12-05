@@ -61,11 +61,97 @@ export function filterAndSortMatches(matches, filters) {
 }
 
 export function getCareerMatchStats(matches, savedCareerIds) {
+  const ratedMatches = matches.filter(career =>
+    getMatchLevel(career.demoCompatibilityPercent) !== null
+  )
+  const bestCareer = ratedMatches.reduce((best, career) => (
+    !best ||
+    career.demoCompatibilityPercent > best.demoCompatibilityPercent
+      ? career
+      : best
+  ), null)
+
   return {
-    careerMatches: matches.length,
+    totalMatches: matches.length,
     strongMatches: matches.filter(
       career => getMatchLevel(career.demoCompatibilityPercent)?.value === 'strong'
     ).length,
+    bestMatch: bestCareer
+      ? {
+          id: bestCareer.id,
+          name: bestCareer.name,
+          compatibilityPercent: bestCareer.demoCompatibilityPercent
+        }
+      : null,
+    averageCompatibility: ratedMatches.length
+      ? Math.round(
+          ratedMatches.reduce(
+            (total, career) => total + career.demoCompatibilityPercent,
+            0
+          ) / ratedMatches.length
+        )
+      : null,
+    ratedMatches: ratedMatches.length,
     savedCareers: new Set(savedCareerIds).size
   }
+}
+
+export function getProfileReadiness(dataStatus) {
+  if (!dataStatus) return []
+
+  const items = []
+
+  if (typeof dataStatus.profileComplete === 'boolean') {
+    items.push({
+      key: 'personal-profile',
+      title: 'Personal Profile',
+      status: dataStatus.profileComplete ? 'complete' : 'incomplete',
+      statusLabel: dataStatus.profileComplete ? 'Complete' : 'Incomplete',
+      description: dataStatus.profileComplete
+        ? 'Current status and career goal are on file.'
+        : 'Add your current status and career goal to complete your profile.'
+    })
+  }
+
+  if (typeof dataStatus.careerTestCompleted === 'boolean') {
+    const status = dataStatus.careerTestCompleted
+      ? 'complete'
+      : dataStatus.source === 'demonstration'
+        ? 'unavailable'
+        : 'incomplete'
+
+    items.push({
+      key: 'career-test',
+      title: 'Career Test Results',
+      status,
+      statusLabel: {
+        complete: 'Complete',
+        incomplete: 'Incomplete',
+        unavailable: 'Unavailable'
+      }[status],
+      description: {
+        complete: 'Career Test results are available.',
+        incomplete: 'Complete the Career Test to add assessment results.',
+        unavailable: 'The Career Test integration is unavailable in demo mode.'
+      }[status]
+    })
+  }
+
+  if (typeof dataStatus.skillsAvailable === 'boolean') {
+    const status = dataStatus.skillsAvailable ? 'available' : 'unavailable'
+
+    items.push({
+      key: 'skills-profile',
+      title: 'Skills Profile',
+      status,
+      statusLabel: status === 'available' ? 'Available' : 'Unavailable',
+      description: dataStatus.skillsAvailable
+        ? 'Skills profile data is available to Career Match.'
+        : dataStatus.source === 'demonstration'
+          ? 'The skills integration is unavailable in demo mode.'
+          : 'Skills profile data is not available.'
+    })
+  }
+
+  return items
 }
