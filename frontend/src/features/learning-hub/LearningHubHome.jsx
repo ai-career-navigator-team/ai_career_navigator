@@ -1,10 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import brandLogo from '../../assets/mascot.png'
-import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
-import Sidebar from '../../components/dashboard/Sidebar'
-import ThemeToggleButton from '../../components/ThemeToggleButton'
+import LearningHubNavigation from './LearningHubNavigation'
 import mascot from './mascot.webp'
 import './learning-hub.css'
 
@@ -16,17 +13,11 @@ const sections = [
   { title: 'Saved Resources', description: 'Find the courses and materials you saved.', icon: Bookmark, detail: 'Keep the resources you want to use later in one place.' },
   { title: 'Certificates', description: 'View and organize your earned certificates.', icon: Award, detail: 'Collect certificates and associate them with your skills.' },
 ]
-const myBook = { title: 'My Book', detail: 'Organize notebooks and write notes alongside your courses.' }
-const quickNote = { title: 'Quick Note', detail: 'Capture a thought and organize it into a notebook later.' }
+const myBookPath = '/learning-hub/my-book'
 
 export default function LearningHubHome() {
   const dialog = useRef(null)
   const [preview, setPreview] = useState(null)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-
-  function closeSidebar() {
-    setSidebarOpen(false)
-  }
 
   function openPreview(section) {
     setPreview(section)
@@ -35,33 +26,16 @@ export default function LearningHubHome() {
 
   return (
     <div className="learning-hub">
-      {sidebarOpen && (
-        <button
-          type="button"
-          className="sidebar-overlay"
-          aria-label="Close navigation menu"
-          onClick={closeSidebar}
-        />
-      )}
-      <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
-
       <main>
         <section className="learning-hub-hero" aria-labelledby="learning-hub-title">
-          <header className="learning-hub-nav">
-            <DashboardMenuButton onClick={() => setSidebarOpen(true)} isOpen={sidebarOpen} />
-            <Link to="/" className="learning-hub-brand">
-              <img src={brandLogo} alt="" width="36" height="30" />
-              <span>AI Learning Hub</span>
-            </Link>
-            <ThemeToggleButton className="learning-hub-theme-toggle" />
-          </header>
+          <LearningHubNavigation />
           <div className="learning-hub-hero-inner">
             <div className="learning-hub-hero-copy">
               <h1 id="learning-hub-title">Learning Hub</h1>
               <p>Find courses, build skills, and keep your notes in one place.</p>
               <div className="learning-hub-actions">
                 <button className="learning-hub-primary" onClick={() => openPreview(sections[0])}>Explore Learning</button>
-                <a className="learning-hub-outline" href="#learning-hub-book">Open My Book</a>
+                <Link className="learning-hub-outline" to={myBookPath}>Open My Book</Link>
               </div>
             </div>
             <img src={mascot} alt="" width="1000" height="708" />
@@ -90,8 +64,8 @@ export default function LearningHubHome() {
               <p>Your notebooks and quick notes.</p>
             </div>
             <div className="learning-hub-actions">
-              <button className="learning-hub-blue" onClick={() => openPreview(myBook)}>Open notebooks</button>
-              <button className="learning-hub-purple" onClick={() => openPreview(quickNote)}>+ Quick Note</button>
+              <Link className="learning-hub-blue" to={myBookPath}>Open notebooks</Link>
+              <Link className="learning-hub-purple" to={myBookPath + '?quick-note=1'}>+ Quick Note</Link>
             </div>
           </section>
         </section>

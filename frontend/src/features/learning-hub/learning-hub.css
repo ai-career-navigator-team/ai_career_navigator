@@ -122,8 +122,8 @@
 
 .learning-hub-book h2 { font-size: 1.65rem; }
 .learning-hub-book .learning-hub-actions { margin-inline-start: auto; }
-.learning-hub-blue { color: white; background: #0939d9; }
-.learning-hub-purple { color: #5b12b7; border-color: currentColor; }
+.learning-hub .learning-hub-blue { color: white; background: #0939d9; }
+.learning-hub .learning-hub-purple { color: #5b12b7; border-color: currentColor; }
 
 .learning-hub-dialog {
   position: fixed;
@@ -204,7 +204,7 @@
   background: #211736;
 }
 
-:where(html[data-theme="dark"]) .learning-hub-purple {
+:where(html[data-theme="dark"]) .learning-hub .learning-hub-purple {
   color: #b891e8;
 }
 

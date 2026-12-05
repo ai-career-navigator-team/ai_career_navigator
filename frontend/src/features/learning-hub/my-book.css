@@ -1,0 +1,31 @@
+.my-book-navigation { background: #083878; }
+.my-book h1 { font-size: clamp(2.25rem, 6vw, 4rem); font-weight: 800; }
+.my-book h2 { font-size: 1.35rem; }
+.my-book-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; }
+.my-book-panel {
+  margin-block: 1rem;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid #cbb4ff;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.my-book-panel ul { padding: 0; list-style: none; }
+.my-book-panel li { margin-top: .65rem; white-space: pre-wrap; }
+.my-book-form { display: grid; gap: .5rem; margin: .75rem 0; }
+.my-book-form input, .my-book-form textarea {
+  width: 100%;
+  padding: .65rem;
+  border: 1px solid #8f87a9;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+.my-book-form textarea { resize: vertical; }
+.my-book .my-book-link { color: #5521a6; font-weight: 650; }
+.my-book [aria-pressed="true"] { text-decoration: underline; text-underline-offset: .25em; }
+html[data-theme="dark"] .my-book-panel { background: #18223a; border-color: #6c6195; }
+html[data-theme="dark"] .my-book .my-book-link { color: #d7baff; }
+@media (max-width: 650px) {
+  .my-book-workspace { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

@@ -127,6 +127,11 @@ const router = createBrowserRouter([
     hydrateFallbackElement: <p role="status">Loading Learning Hub…</p>
   },
   {
+    path: '/learning-hub/my-book',
+    lazy: async () => ({ Component: (await import('./features/learning-hub/MyBook')).default }),
+    hydrateFallbackElement: <p role="status">Loading My Book…</p>
+  },
+  {
     path: '/job-finder',
     lazy: async () => ({
       Component: (await import('./components/opportunity-hub/OpportunityHubHome')).default
