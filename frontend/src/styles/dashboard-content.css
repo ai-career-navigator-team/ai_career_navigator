@@ -444,3 +444,63 @@
     font-size: 46px;
   }
 }
+
+
+/* 18. DASHBOARD DARK MODE */
+
+[data-theme="dark"] .dashboard-hero {
+  background: linear-gradient(
+    135deg,
+    #201735 0%,
+    #101d35 55%,
+    #123f50 100%
+  );
+}
+
+[data-theme="dark"] .dashboard-background {
+  background: transparent;
+}
+
+[data-theme="dark"] #blueWave stop:first-child {
+  stop-color: #23465e;
+}
+
+[data-theme="dark"] #blueWave stop:last-child {
+  stop-color: #126079;
+}
+
+[data-theme="dark"] #yellowWave stop:first-child {
+  stop-color: #54451e;
+}
+
+[data-theme="dark"] #yellowWave stop:last-child {
+  stop-color: #80601a;
+}
+
+[data-theme="dark"] .dashboard-background-waves
+path[fill="#C5F2FF"] {
+  fill: #18384d;
+}
+
+[data-theme="dark"] .dashboard-star {
+  color: #b5c3df;
+  opacity: 0.65;
+}
+
+[data-theme="dark"] .dashboard-welcome
+.dashboard-welcome-title,
+[data-theme="dark"] .dashboard-welcome-description h2,
+[data-theme="dark"] .dashboard-welcome-message strong {
+  color: #f1f5ff;
+}
+
+[data-theme="dark"] .dashboard-welcome-description {
+  color: #b5c3df;
+}
+
+[data-theme="dark"] .dashboard-progress-button {
+  background: #ffbe00;
+  color: #071b60;
+  border-color: #ffbe00;
+  box-shadow: 0 8px 24px rgba(255, 190, 0, 0.12);
+}
