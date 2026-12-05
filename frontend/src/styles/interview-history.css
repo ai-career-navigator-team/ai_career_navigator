@@ -228,3 +228,49 @@
     font-size: 1rem;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .interview-history-breadcrumb a {
+  color: #9ea9dc;
+}
+
+:where(html[data-theme="dark"]) .interview-history-stats > div,
+:where(html[data-theme="dark"]) .interview-history-controls,
+:where(html[data-theme="dark"]) .interview-history-record {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-history-stats > div {
+  background: linear-gradient(110deg, #172736, #221736);
+}
+
+:where(html[data-theme="dark"]) .interview-history-filter-grid input,
+:where(html[data-theme="dark"]) .interview-history-filter-grid select {
+  border: 1px solid #38425b;
+  background: #161c33;
+}
+
+:where(html[data-theme="dark"]) .interview-history-icon {
+  background: #172136;
+  color: #97abe2;
+}
+
+:where(html[data-theme="dark"]) .interview-history-icon[data-type="behavioral"] {
+  background: #231736;
+  color: #b6a0da;
+}
+
+:where(html[data-theme="dark"]) .interview-history-icon[data-type="general"] {
+  background: #182c37;
+  color: #98cfe2;
+}
+
+:where(html[data-theme="dark"]) .interview-history-icon[data-type="custom"],
+:where(html[data-theme="dark"]) .interview-history-status {
+  background: #1c1736;
+  color: #a9a4d5;
+}
+
+:where(html[data-theme="dark"]) .interview-history-delete {
+  color: #dd9ca9;
+}

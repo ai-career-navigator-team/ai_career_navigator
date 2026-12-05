@@ -67,3 +67,17 @@
     overflow: auto;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .custom-question-list button {
+  background: #1c1736;
+}
+
+:where(html[data-theme="dark"]) .custom-question-list button:disabled {
+  background: #1e222e;
+  color: #c9cfd9;
+}
+
+:where(html[data-theme="dark"]) .custom-question-list button:not(:disabled):hover {
+  background: #20193a;
+}

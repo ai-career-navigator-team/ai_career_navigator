@@ -543,3 +543,19 @@
 [data-theme="dark"] .opportunity-explore :is(input, select, textarea, dialog button) {
   border-color: var(--explore-control-border);
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .opportunity-explore {
+  --explore-text: #8fa3eb;
+  --explore-muted: #c8cfda;
+  --explore-selection: #172335;
+  --explore-selection-border: #233044;
+  --explore-selection-hover: #182539;
+  --explore-background: #222730;
+  --explore-track: #1e2835;
+  --explore-warning-text: #f2cd88;
+  --explore-warning-surface: #3b3419;
+  --explore-surface: #1e2229;
+  --explore-accent: #88abf2;
+  --explore-border: #3d4757;
+}

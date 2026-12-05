@@ -362,3 +362,15 @@
     transform: none;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .career-roadmap-location-pin path {
+  fill: #f2d788;
+  stroke: #c7cddb;
+}
+
+:where(html[data-theme="dark"]) .career-roadmap-location-pin circle {
+  stroke: #c7cddb;
+}
+
+[data-theme="dark"] .career-roadmap-page { background-color: #182d49; }

@@ -161,3 +161,34 @@
     gap: 8px;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .interview-session-overview {
+  background: linear-gradient(110deg, #172736, #231737);
+}
+
+:where(html[data-theme="dark"]) .interview-session-warning {
+  color: #f0bc89;
+}
+
+:where(html[data-theme="dark"]) .interview-session-warning.urgent,
+:where(html[data-theme="dark"]) .interview-session-error {
+  color: #dd9ca9;
+}
+
+:where(html[data-theme="dark"]) .interview-session-panel {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-session-answer textarea {
+  border: 1px solid #38425b;
+  background: #161d33;
+}
+
+:where(html[data-theme="dark"]) .interview-session-answer textarea:disabled {
+  background: #1d232f;
+}
+
+:where(html[data-theme="dark"]) .interview-session-paused {
+  background: #1c1736;
+}

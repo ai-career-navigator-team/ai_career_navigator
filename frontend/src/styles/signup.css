@@ -130,3 +130,17 @@
 .signup-form .password-match.invalid {
   color: #dc2626;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .signup-form .password-rule {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .signup-form .password-rule.valid,
+:where(html[data-theme="dark"]) .signup-form .password-match.valid {
+  color: #94e5b2;
+}
+
+:where(html[data-theme="dark"]) .signup-form .password-match.invalid {
+  color: #e39696;
+}

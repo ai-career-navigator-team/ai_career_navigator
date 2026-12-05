@@ -880,3 +880,64 @@
     transition: none;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .my-matches-header {
+  border-bottom: 1px solid rgb(61 70 87 / 0.16);
+}
+
+:where(html[data-theme="dark"]) .my-matches-alert {
+  border-color: rgb(102 78 46 / 0.6);
+  border-left-color: #66502e;
+}
+
+:where(html[data-theme="dark"]) .my-matches-stat {
+  border: 1px solid rgb(61 70 87 / 0.2);
+}
+
+:where(html[data-theme="dark"]) .my-matches-controls {
+  border: 1px solid rgb(61 70 87 / 0.19);
+}
+
+:where(html[data-theme="dark"]) .my-matches-search,
+:where(html[data-theme="dark"]) .my-matches-select {
+  border: 1px solid rgb(61 70 87 / 0.23);
+}
+
+:where(html[data-theme="dark"]) .my-matches-view-toggle {
+  border: 1px solid rgb(61 70 87 / 0.22);
+}
+
+:where(html[data-theme="dark"]) .my-matches-view-toggle button[aria-pressed="true"] {
+  color: #bea8d1;
+}
+
+:where(html[data-theme="dark"]) .my-matches-card {
+  border: 1px solid rgb(61 70 87 / 0.25);
+}
+
+:where(html[data-theme="dark"]) .my-matches-card__progress {
+  background: rgb(30 34 41 / 0.2);
+}
+
+:where(html[data-theme="dark"]) .my-matches-card__progress--unavailable {
+  background: repeating-linear-gradient(
+      135deg,
+      rgb(30 34 41 / 0.2) 0,
+      rgb(30 34 41 / 0.2) 4px,
+      transparent 4px,
+      transparent 8px
+    );
+}
+
+:where(html[data-theme="dark"]) .my-matches-state {
+  border: 1px solid rgb(61 70 87 / 0.22);
+}
+
+:where(html[data-theme="dark"]) .my-matches-state__spinner {
+  border: 2px solid rgb(61 70 87 / 0.35);
+}
+
+:where(html[data-theme="dark"]) .my-matches-details-notice button:hover {
+  background: rgb(30 34 41 / 0.1);
+}

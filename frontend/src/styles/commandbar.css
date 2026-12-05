@@ -215,3 +215,30 @@
     font-size: 11px;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .command-bar {
+  background: #182337;
+}
+
+:where(html[data-theme="dark"]) .command-bar input::placeholder {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .command-shortcut {
+  background: #1e2229;
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .command-results {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .command-item:hover,
+:where(html[data-theme="dark"]) .command-item.active {
+  background: #172135;
+}
+
+:where(html[data-theme="dark"]) .command-item-icon {
+  background: #182337;
+}

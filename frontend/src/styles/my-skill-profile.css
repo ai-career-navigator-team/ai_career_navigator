@@ -569,3 +569,170 @@
 .skill-profile__assessment-link:hover h2 {
   text-decoration: underline;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .skill-profile {
+  color: #a3a8d7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__back {
+  background: #251735;
+  color: #ba93e7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__intro p {
+  color: #a3a8d7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__panel {
+  border: 1px solid #3d4657;
+  background: #211633;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__storage button {
+  background: #291b37;
+  color: #ba93e7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__metric {
+  border: 1px solid #4a385c;
+  background: #261934;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__icon {
+  background: #291b38;
+  color: #b993e6;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__add {
+  border: 1px solid #483262;
+  background: #291b37;
+  color: #bd98e2;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__add:hover {
+  background: #2c1e3a;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__search,
+:where(html[data-theme="dark"]) .skill-profile__field select {
+  background: #1e2229;
+  color: #cfc8da;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__filter-select svg {
+  color: #bc97e3;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__search input::placeholder {
+  color: #cfcad8;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__search button {
+  color: #ba93e7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__search button:hover,
+:where(html[data-theme="dark"]) .skill-profile__results button:hover {
+  background: #291b37;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__results button {
+  color: #ba93e7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__no-results {
+  border: 1px solid #4a385c;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__table {
+  border: 1px solid #4a385c;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__table thead {
+  background: #261a35;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__table tbody :is(th, td) {
+  border-top: 1px solid #4a385c;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__skill-card {
+  border: 1px solid #4a385c;
+  background: #271b32;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__skill-detail,
+:where(html[data-theme="dark"]) .skill-profile__assessment-status,
+:where(html[data-theme="dark"]) .skill-profile__proficiency {
+  color: #cbc6dd;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__category svg {
+  color: #bc97e3;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__proficiency strong {
+  color: #a3a8d7;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__segments span {
+  background: #211633;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__actions-trigger {
+  border: 1px solid #4a3a5a;
+  background: #211633;
+  color: #cfc8da;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__actions-trigger:hover,
+:where(html[data-theme="dark"]) .skill-profile__actions-trigger[aria-expanded="true"] {
+  background: #291b37;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__actions [role="menu"] {
+  border: 1px solid #4a3a5a;
+  background: #211633;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__actions [role="menuitem"]:is(:focus, :hover) {
+  background: #291b37;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__actions [role="menuitem"]:last-child {
+  color: #e396a8;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__empty p,
+:where(html[data-theme="dark"]) .skill-profile__feature p {
+  color: #cbc6dd;
+}
+
+:where(html[data-theme="dark"]) .skill-insights__status {
+  background: #271b35;
+  color: #bca6d4;
+}
+
+:where(html[data-theme="dark"]) .skill-insights__section {
+  border-bottom: 1px solid #4a385c;
+}
+
+:where(html[data-theme="dark"]) .skill-insights__section svg {
+  color: #b993e6;
+}
+
+:where(html[data-theme="dark"]) .skill-insights__section p,
+:where(html[data-theme="dark"]) .skill-insights__note,
+:where(html[data-theme="dark"]) .skill-insights__updated {
+  color: #cbc6dd;
+}
+
+:where(html[data-theme="dark"]) .skill-insights__actions button:is(:disabled, [aria-disabled="true"]) {
+  background: #291e34;
+  color: #d1c9d9;
+}
+
+:where(html[data-theme="dark"]) .skill-profile__assessment-link > svg {
+  color: #b993e6;
+}

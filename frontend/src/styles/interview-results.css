@@ -301,3 +301,40 @@
     box-shadow: none;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .interview-results-panel {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-results-overview {
+  background: linear-gradient(110deg, #172736, #221736);
+}
+
+:where(html[data-theme="dark"]) .interview-score {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-score-ring {
+  background: conic-gradient(#5a44c8 var(--score), #1c1b35 0);
+}
+
+:where(html[data-theme="dark"]) .interview-score-ring span {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-results-stats > div {
+  background: #161a33;
+}
+
+:where(html[data-theme="dark"]) .interview-results-filters button[aria-pressed="true"] {
+  background: #1e1837;
+}
+
+:where(html[data-theme="dark"]) .interview-review-list details {
+  background: #161c33;
+}
+
+:where(html[data-theme="dark"]) .interview-review-status {
+  background: #1d1736;
+}

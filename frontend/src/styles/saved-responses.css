@@ -449,3 +449,107 @@
   }
 
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .saved-responses-page {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .saved-page-heading h1 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .saved-page-heading p {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .saved-back-button,
+:where(html[data-theme="dark"]) .saved-page-icon {
+  background: #1e2229;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .saved-back-button:hover {
+  background: #211735;
+}
+
+:where(html[data-theme="dark"]) .saved-search {
+  background: #1e2229;
+  border: 1px solid #3e2e66;
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .saved-search:focus-within {
+  border-color: #422e66;
+}
+
+:where(html[data-theme="dark"]) .saved-search input {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .saved-search input::placeholder {
+  color: #caced8;
+}
+
+:where(html[data-theme="dark"]) .saved-response-item {
+  background: #1e2229;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .saved-response-icon {
+  background: #211735;
+}
+
+:where(html[data-theme="dark"]) .saved-response-header h2 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .saved-response-content {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .saved-response-footer {
+  border-top: 1px solid #423262;
+}
+
+:where(html[data-theme="dark"]) .saved-response-date {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .saved-response-action {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .saved-response-action:hover {
+  background: #211735;
+}
+
+:where(html[data-theme="dark"]) .saved-response-action.is-copied {
+  background: #211735;
+}
+
+:where(html[data-theme="dark"]) .saved-response-remove:hover {
+  background: #361717;
+  color: #e2979e;
+}
+
+:where(html[data-theme="dark"]) .saved-back-button:focus-visible,
+:where(html[data-theme="dark"]) .saved-response-action:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .saved-copy-error {
+  color: #e2979e;
+}
+
+:where(html[data-theme="dark"]) .saved-empty-icon {
+  background: #22193a;
+}
+
+:where(html[data-theme="dark"]) .saved-empty-state h2 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .saved-empty-state p {
+  color: #c9ced9;
+}

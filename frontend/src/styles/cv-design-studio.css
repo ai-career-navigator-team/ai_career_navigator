@@ -1218,3 +1218,279 @@
   opacity: 0.55;
   cursor: default;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .cv-studio-navigation {
+  background: #172735;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-nav-item {
+  color: #8fa3eb;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-nav-item:hover {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-nav-item.active {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-panel,
+:where(html[data-theme="dark"]) .cv-studio-preview {
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-panel > h3,
+:where(html[data-theme="dark"]) .cv-preview-heading h3 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-panel > p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-preview {
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-preview-caption {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-field {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-field input,
+:where(html[data-theme="dark"]) .cv-gallery-field select {
+  background: #1e2229;
+  color: #8fa3eb;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-status,
+:where(html[data-theme="dark"]) .cv-gallery-empty p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-category {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-thumbnail-sidebar {
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-pagination {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-pagination button,
+:where(html[data-theme="dark"]) .cv-gallery-empty button {
+  color: #8fa3eb;
+  background: #1e2229;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-pagination button:enabled:hover,
+:where(html[data-theme="dark"]) .cv-gallery-empty button:hover {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-empty {
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-gallery-thumbnail[data-entry-style="grid"] .cv-gallery-thumbnail-entry {
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-design-group {
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-design-group legend {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-design-group p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-design-group [role="alert"] {
+  color: #de9c9c;
+}
+
+:where(html[data-theme="dark"]) .cv-design-swatches button {
+  border: 2px solid #3d4657;
+}
+
+:where(html[data-theme="dark"]) .cv-design-checkbox {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-design-action {
+  color: #8fa3eb;
+  background: #172735;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-design-action:hover:enabled {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-section-editor {
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-sections-panel p,
+:where(html[data-theme="dark"]) .cv-section-editor h4,
+:where(html[data-theme="dark"]) .cv-sections-group h4 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-section-item {
+  border: 1px solid #37485d;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-section-item[data-drop-target="true"] {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-section-item .cv-section-actions button {
+  border: 1px solid #37485d;
+  color: #8fa3eb;
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-section-item .cv-section-actions button:hover:enabled {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-section-fields textarea {
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-section-edit-form .cv-experience-card,
+:where(html[data-theme="dark"]) .cv-section-edit-form .cv-language-item,
+:where(html[data-theme="dark"]) .cv-section-edit-form .cv-section-entry-card,
+:where(html[data-theme="dark"]) .cv-section-edit-form .cv-skill-category:not(.cv-language-category) {
+  border: 1px solid #37485d;
+  background: #161f33;
+}
+
+:where(html[data-theme="dark"]) .cv-section-entry-card h5 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-panel[data-panel="international"] {
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-international-card {
+  background: #1e2229;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-international-card h4 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-international-card svg {
+  color: #96bce3;
+}
+
+:where(html[data-theme="dark"]) .cv-international-card p,
+:where(html[data-theme="dark"]) .cv-international-card small,
+:where(html[data-theme="dark"]) .cv-international-card dd {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-international-card dt,
+:where(html[data-theme="dark"]) .cv-international-card summary {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-international-fields {
+  border-top: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-international-recommendations > div {
+  border-bottom: 1px solid #324761;
+}
+
+:where(html[data-theme="dark"]) .cv-international-badge {
+  background: #40391c;
+}
+
+:where(html[data-theme="dark"]) .cv-international-details textarea {
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-studio-preview[data-expanded] {
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-format {
+  border: 1px solid #37485d;
+  background: #1e2229;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-export-options {
+  border: 1px solid #37485d;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-export-options button {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-export-options button:hover {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-controls {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-group + .cv-preview-group {
+  border-inline-start: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-controls :is(button, select):hover:enabled {
+  background: #182837;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-controls .cv-preview-display button[aria-pressed="true"],
+:where(html[data-theme="dark"]) .cv-studio-preview[data-expanded] .cv-preview-display [data-preview-fullscreen] {
+  color: #93b9e7;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-display button[aria-pressed="true"]::before,
+:where(html[data-theme="dark"]) .cv-studio-preview[data-expanded] .cv-preview-display [data-preview-fullscreen]::before {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .cv-preview-viewport {
+  background: #1e2732;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-pdf-dialog {
+  color: #8fa3eb;
+  background: #1e2229;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-pdf-dialog p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-pdf-dialog [role="alert"] {
+  color: #de9c9c;
+}

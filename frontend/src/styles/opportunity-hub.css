@@ -863,3 +863,230 @@
 .opportunity-hub-main {
   color-scheme: light;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .opportunity-hub-main {
+  background: #222730;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-navigation {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-menu-button {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-menu-button:hover {
+  background: #172336;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-brand {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-page-title {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-hero {
+  background-color: #1e2229;
+  background-image: linear-gradient(
+      90deg,
+      rgb(30 34 41 / 0.98) 0%,
+      rgb(30 34 41 / 0.96) 50%,
+      rgb(30 34 41 / 0.82) 68%,
+      rgb(30 34 41 / 0.35) 85%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    url("../assets/opportunity-hub/opportunity-background.png");
+  border: 1px solid #2e4866;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-eyebrow,
+:where(html[data-theme="dark"]) .opportunity-hub-section-kicker {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-hero h1 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-intro {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-search {
+  color: #c8cfda;
+  background: #1e2229;
+  border: 1px solid #314563;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-search input {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-search input::placeholder {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-search-note {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-search-error {
+  color: #e59a94;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module {
+  background: #1e2229;
+  border: 1px solid #35405f;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module-icon,
+:where(html[data-theme="dark"]) .opportunity-hub-activity-icon {
+  color: #88abf2;
+  background: #172336;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module:nth-child(2) .opportunity-hub-module-icon {
+  color: #bc97e3;
+  background: #241736;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module:nth-child(3) .opportunity-hub-module-icon {
+  color: #8bdfee;
+  background: #1a3236;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module:nth-child(4) .opportunity-hub-module-icon {
+  color: #f2cd88;
+  background: #393118;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module h2 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-module-link {
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-section-heading h2 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-section-heading > div > p:last-child {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-category {
+  color: #8fa3eb;
+  background: #1e2229;
+  border: 1px solid #35405f;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-category:hover {
+  border-color: #2e4266;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-category-icon {
+  color: #88abf2;
+  background: #172335;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-category:nth-child(3n) .opportunity-hub-category-icon {
+  color: #f2cf88;
+  background: #393118;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-category:nth-child(3n + 2) .opportunity-hub-category-icon {
+  color: #bc97e3;
+  background: #241736;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-category-arrow {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-disclaimer {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-activity-badge {
+  color: #88abf2;
+  background: #172335;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-activity-card {
+  background: #1e2229;
+  border: 1px solid #35405f;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-activity-card h3 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-activity-card > p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-empty-state {
+  color: #c8cfda;
+  background: #161e33;
+  border: 1px dashed #39455b;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-destination {
+  color: #8fa3eb;
+  background: #1e2229;
+  border: 1px solid #2e4866;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-destination-back {
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-destination h1 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-destination > p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-destination-alert {
+  color: #e59a94 !important;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-section-links a {
+  color: #8fa3eb;
+  background: #161e33;
+  border: 1px solid #35405f;
+}
+
+:where(html[data-theme="dark"]) .opportunity-hub-section-links a[aria-current="page"] {
+  color: #88abf2;
+  background: #172335;
+  border-color: #2e4266;
+}
+
+@media (max-width: 640px)  {
+:where(html[data-theme="dark"]) .opportunity-hub-hero {
+  background-image: linear-gradient(
+        90deg,
+        rgb(30 34 41 / 0.98) 0%,
+        rgb(30 34 41 / 0.98) 94%,
+        rgb(30 34 41 / 0.35) 100%
+      ),
+      url("../assets/opportunity-hub/opportunity-background.png");
+}
+}

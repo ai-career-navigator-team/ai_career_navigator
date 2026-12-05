@@ -203,3 +203,47 @@ a.skill-assessment__continue:hover {
 .skill-assessment__summary dd {
   font-weight: 700;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .skill-assessment__start p,
+:where(html[data-theme="dark"]) .skill-assessment__details {
+  color: #cbc6dd;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__option,
+:where(html[data-theme="dark"]) .skill-assessment__selection {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__option:has(input:checked),
+:where(html[data-theme="dark"]) .skill-assessment__selection {
+  background: #281837;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__start button {
+  background: #2b1d37;
+  color: #ba93e7;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__start button:disabled {
+  background: #291e34;
+  color: #d1c9d9;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__continue:disabled {
+  background: #291e34;
+  color: #d1c9d9;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__types svg {
+  color: #b993e6;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__summary > div {
+  border: 1px solid #4a385c;
+  background: #261934;
+}
+
+:where(html[data-theme="dark"]) .skill-assessment__summary dt {
+  color: #cbc6dd;
+}

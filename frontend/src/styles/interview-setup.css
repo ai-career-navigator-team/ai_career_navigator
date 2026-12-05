@@ -251,3 +251,52 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .interview-setup-back {
+  color: #9ea9dc;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-heading {
+  background: linear-gradient(110deg, #172736, #231737);
+}
+
+:where(html[data-theme="dark"]) .interview-setup-panel {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-field input[type="text"],
+:where(html[data-theme="dark"]) .interview-setup-field textarea {
+  border: 1px solid #3b4459;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-secondary,
+:where(html[data-theme="dark"]) .interview-setup-suggestions button,
+:where(html[data-theme="dark"]) .interview-setup-option {
+  border: 1px solid #39435b;
+  background: #161d33;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-secondary:disabled {
+  background: #1e222e;
+  color: #c9cfd9;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-option:has(:checked),
+:where(html[data-theme="dark"]) .interview-setup-secondary:not(:disabled):hover,
+:where(html[data-theme="dark"]) .interview-setup-suggestions button:hover {
+  background: #1c1736;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-error {
+  color: #dd9ca9;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-tags li {
+  background: #1d1736;
+}
+
+:where(html[data-theme="dark"]) .interview-setup-tags button:hover {
+  background: #20193a;
+}

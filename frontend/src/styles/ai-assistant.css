@@ -1729,3 +1729,200 @@
   }
 
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .ai-assistant-page {
+  background: #1f1c32;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-brand-icon {
+  background: #201634;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-brand-text h1 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-brand-text p {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .assistant-header-button {
+  background: #1d1634;
+  color: #8fa3eb;
+  border: 1px solid #3f2e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-header-button:hover {
+  background: #231838;
+}
+
+:where(html[data-theme="dark"]) .assistant-header-button:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-background {
+  background: #1f1c32;
+}
+
+:where(html[data-theme="dark"]) .assistant-welcome-title {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-welcome-description {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .assistant-input-box {
+  background: #1e2229;
+  border: 1.5px solid #402e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-input-box:focus-within {
+  border-color: #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-textarea {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-textarea::placeholder {
+  color: #ccd0d6;
+}
+
+:where(html[data-theme="dark"]) .assistant-send-button:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-input-slogan {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .assistant-input-slogan svg {
+  color: #f2dd88;
+}
+
+:where(html[data-theme="dark"]) .assistant-message-bubble {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-message-user .assistant-message-bubble {
+  background: #22193a;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-message-ai .assistant-message-bubble {
+  background: #1e2229;
+  border: 1px solid #433a5a;
+}
+
+:where(html[data-theme="dark"]) .assistant-message-avatar {
+  background: #231634;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-loading-bubble {
+  background: #1e2229;
+  border: 1px solid #433a5a;
+}
+
+:where(html[data-theme="dark"]) .assistant-action-button {
+  color: #c9ced9;
+}
+
+:where(html[data-theme="dark"]) .assistant-action-button:hover:not(:disabled) {
+  background: #231838;
+}
+
+:where(html[data-theme="dark"]) .assistant-action-button:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-copy-error {
+  color: #e59a94;
+}
+
+:where(html[data-theme="dark"]) .assistant-edit-form {
+  background: #22193a;
+  border: 1px solid #402e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-edit-textarea {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-edit-cancel {
+  background: #1e2229;
+  color: #c9ced9;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-edit-cancel:hover {
+  background: #211735;
+}
+
+:where(html[data-theme="dark"]) .assistant-edit-cancel:focus-visible,
+:where(html[data-theme="dark"]) .assistant-edit-send:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-edit-form:focus-within {
+  border-color: #422e66;
+}
+
+:where(html[data-theme="dark"]) .history-item-menu[aria-expanded="true"] {
+  background: #231838;
+}
+
+:where(html[data-theme="dark"]) .history-options-menu {
+  background: #1e2229;
+  border: 1px solid #3e2e66;
+}
+
+:where(html[data-theme="dark"]) .history-option {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .history-option:first-child svg {
+  color: #e5d394;
+}
+
+:where(html[data-theme="dark"]) .history-option:hover:not(:disabled) {
+  background: #221736;
+}
+
+:where(html[data-theme="dark"]) .history-menu-divider {
+  background: #272030;
+}
+
+:where(html[data-theme="dark"]) .history-option-delete,
+:where(html[data-theme="dark"]) .history-option-delete svg {
+  color: #e19898;
+}
+
+:where(html[data-theme="dark"]) .history-option-delete:hover:not(:disabled) {
+  background: #351717;
+}
+
+:where(html[data-theme="dark"]) .history-option:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-menu-button {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .assistant-menu-button:hover {
+  background: #22193a;
+}
+
+:where(html[data-theme="dark"]) .assistant-menu-button:focus-visible,
+:where(html[data-theme="dark"]) .assistant-home-link:focus-visible {
+  outline: 2px solid #422e66;
+}
+
+:where(html[data-theme="dark"]) .assistant-sidebar-container .sidebar-close-button {
+  color: #8fa3eb;
+}

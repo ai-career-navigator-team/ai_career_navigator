@@ -1076,3 +1076,402 @@
 .analysis-library label { max-width: 100%; }
 .analysis-library article { display: grid; gap: 6px; min-width: 0; }
 .analysis-action-dialog :focus-visible, .analysis-library :focus-visible { outline: 2px solid #1767c1; outline-offset: 2px; }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .analyze-cv {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-card {
+  background: #1e2229;
+  border: 1px solid #334a61;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-icon {
+  border: 1px solid #2e4c66;
+  background: #172a36;
+  color: #93b9e7;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv .analyze-cv-support {
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-field small {
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-field :is(input, select) {
+  border: 1px solid #384a5b;
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-field input::placeholder,
+:where(html[data-theme="dark"]) .analyze-cv-field select:disabled {
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-field select:disabled {
+  background: #182633;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-button {
+  border: 1px solid #36495d;
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-button:hover:enabled {
+  background: #172835;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-button:disabled {
+  border-color: #39485b;
+  background: #182633;
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-primary:disabled {
+  border-color: #655a2f;
+  background: #3e371a;
+  color: #d9c8a0;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-card[data-dragging] {
+  background: #172835;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv .analyze-cv-success {
+  color: #9bdebd;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv .analyze-cv-upload-error:not(:empty) {
+  border: 1px solid #623232;
+  background: #341616;
+  color: #e09999;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-pdf-dialog {
+  border: 1px solid #334a61;
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-pdf-dialog iframe {
+  border: 1px solid #334a61;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-picker-footer {
+  border-top: 1px solid #334a61;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-picker-card {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-picker-card[aria-pressed="true"] {
+  background: #172a36;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-picker-badge {
+  background: #203529;
+  color: #91e9c2;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-field-error {
+  color: #e09999;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-search-trigger {
+  color: #8fa3eb;
+  background: #1e2229;
+  border: 1px solid #384a5b;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-search-popup {
+  border: 1px solid #384a5b;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-search-options button:hover,
+:where(html[data-theme="dark"]) .analyze-cv-search-options button[aria-pressed="true"] {
+  background: #172a36;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-market-group {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-market-option:hover,
+:where(html[data-theme="dark"]) .analyze-cv-market-option[aria-selected="true"],
+:where(html[data-theme="dark"]) .analyze-cv-market-clear:hover {
+  background: #172a36;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-market-option[data-active] {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-demo-label {
+  color: #f2d488;
+  background: #40391b;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress h1 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress-document {
+  border: 1px solid #334a61;
+  background: #172835;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress-bar {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress-stages li {
+  background: #1b2430;
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress-stages [data-status="Completed"] {
+  color: #9bdebd;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress-stages [data-status="Processing"] {
+  color: #93b9e7;
+}
+
+:where(html[data-theme="dark"]) .analyze-cv-progress-stages [data-status="Failed"] {
+  color: #e09999;
+}
+
+:where(html[data-theme="dark"]) .analysis-results {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-results p {
+  color: #c6cddd;
+}
+
+:where(html[data-theme="dark"]) .analysis-result-heading > svg {
+  color: #93bae6;
+}
+
+:where(html[data-theme="dark"]) .analysis-results-demo,
+:where(html[data-theme="dark"]) .analysis-results-notice {
+  background: #383218;
+  border: 1px solid #65582f;
+}
+
+:where(html[data-theme="dark"]) .analysis-result-metadata > div {
+  background: #172635;
+}
+
+:where(html[data-theme="dark"]) .analysis-result-metadata dt {
+  color: #c6cddd;
+}
+
+:where(html[data-theme="dark"]) .analysis-score-ring circle + circle {
+  stroke: var(--analysis-score-color, #8cb9ed);
+}
+
+:where(html[data-theme="dark"]) [data-band="excellent"] {
+  --analysis-score-text: #9bdebc;
+}
+
+:where(html[data-theme="dark"]) [data-band="very_good"] {
+  --analysis-score-text: #94b8e5;
+}
+
+:where(html[data-theme="dark"]) [data-band="good"] {
+  --analysis-score-text: #9ebedb;
+}
+
+:where(html[data-theme="dark"]) [data-band="needs_improvement"] {
+  --analysis-score-text: #eccb8e;
+}
+
+:where(html[data-theme="dark"]) [data-band="significant_improvement_needed"] {
+  --analysis-score-text: #daa19f;
+}
+
+:where(html[data-theme="dark"]) .analysis-findings-card {
+  border: 1px solid #3b5948;
+  background: #1c3125;
+  color: #9bdebc;
+}
+
+:where(html[data-theme="dark"]) .analysis-findings-card[data-kind="improvement"] {
+  color: #eccb8e;
+  background: #362d17;
+  border-color: #625432;
+}
+
+:where(html[data-theme="dark"]) .analysis-findings-card[data-kind="critical"] {
+  color: #daa19f;
+  background: #351917;
+  border-color: #5e3736;
+}
+
+:where(html[data-theme="dark"]) .analysis-category-dialog {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-category-dialog li {
+  border-bottom: 1px solid #344860;
+}
+
+:where(html[data-theme="dark"]) .analysis-findings-jump {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-tabs {
+  background: #172635;
+  border: 1px solid #334a61;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-tabs button {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-tabs button:hover {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-tabs [aria-selected="true"] {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-tabs button span {
+  background: #182939;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-card,
+:where(html[data-theme="dark"]) .analysis-feedback-message,
+:where(html[data-theme="dark"]) .analysis-section-card,
+:where(html[data-theme="dark"]) .analysis-recommendation-card {
+  background: #1e2229;
+  border: 1px solid #334a61;
+}
+
+:where(html[data-theme="dark"]) :is(.analysis-feedback-trigger, .analysis-section-trigger, .analysis-recommendation-trigger):hover {
+  background: #162534;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-label small {
+  color: #c6cddd;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-icon {
+  color: #9bdebc;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-card[data-kind="improvement"] .analysis-feedback-icon {
+  color: #eccb8e;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-card[data-kind="critical"] .analysis-feedback-icon {
+  color: #daa19f;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-priority {
+  background: #172737;
+  color: #94b8e5;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-priority[data-priority="medium"] {
+  background: #393018;
+  color: #eccb8e;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-priority[data-priority="high"] {
+  background: #351a19;
+  color: #daa19f;
+}
+
+:where(html[data-theme="dark"]) :is(.analysis-feedback-body, .analysis-section-body, .analysis-recommendation-body):not([hidden]) {
+  border-top: 1px solid #334b61;
+}
+
+:where(html[data-theme="dark"]) :is(.analysis-feedback-body, .analysis-section-body, .analysis-recommendation-body) h4 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-evidence li,
+:where(html[data-theme="dark"]) .analysis-feedback-recommendation {
+  background: #172635;
+}
+
+:where(html[data-theme="dark"]) .analysis-feedback-evidence blockquote {
+  border-inline-start: 2px solid #2e4a66;
+}
+
+:where(html[data-theme="dark"]) .analysis-section-metrics > div {
+  background: #172635;
+  border: 1px solid #334a61;
+}
+
+:where(html[data-theme="dark"]) .analysis-section-metrics dt {
+  color: #c6cddd;
+}
+
+:where(html[data-theme="dark"]) .analysis-section-icon {
+  color: #94b8e5;
+}
+
+:where(html[data-theme="dark"]) .analysis-section-insights {
+  background: #1c3125;
+}
+
+:where(html[data-theme="dark"]) .analysis-section-insights[data-kind="improvement"] {
+  background: #362d17;
+}
+
+:where(html[data-theme="dark"]) .analysis-section-related button {
+  color: #94b8e5;
+}
+
+:where(html[data-theme="dark"]) .analysis-recommendation-before,
+:where(html[data-theme="dark"]) .analysis-recommendation-after {
+  background: #20252d;
+}
+
+:where(html[data-theme="dark"]) .analysis-recommendation-after {
+  background: #172836;
+}
+
+:where(html[data-theme="dark"]) .analysis-recommendation-filters select {
+  border: 1px solid #334a61;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .analysis-recommendation-filters [aria-pressed="true"] {
+  background: #182d39;
+}
+
+:where(html[data-theme="dark"]) .analysis-review-dialog {
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-next,
+:where(html[data-theme="dark"]) .analysis-library,
+:where(html[data-theme="dark"]) .analysis-action-dialog {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .analysis-action-dialog {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .analysis-action-dialog input,
+:where(html[data-theme="dark"]) .analysis-library :is(input, select) {
+  background: #1e2229;
+}

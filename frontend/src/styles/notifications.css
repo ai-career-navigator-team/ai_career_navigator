@@ -468,3 +468,115 @@
   font-size: .8125rem;
   font-weight: 650;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .notification-bell-trigger {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .notification-bell-trigger:hover,
+:where(html[data-theme="dark"]) .notification-bell-trigger[aria-expanded="true"] {
+  background: #172736;
+}
+
+:where(html[data-theme="dark"]) .notification-bell-panel {
+  border: 1px solid #35405f;
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .notification-bell-panel button:hover:enabled {
+  background: #172535;
+}
+
+:where(html[data-theme="dark"]) .notification-bell-panel button:disabled {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .notification-center-toolbar {
+  border-bottom: 1px solid #35405f;
+}
+
+:where(html[data-theme="dark"]) .notification-center-tabs button:hover::before {
+  background: #172535;
+}
+
+:where(html[data-theme="dark"]) .notification-center-tabs [aria-selected="true"] {
+  color: #92bce7;
+}
+
+:where(html[data-theme="dark"]) .notification-center-tabs [aria-selected="true"]::before {
+  background: #172737;
+}
+
+:where(html[data-theme="dark"]) .notification-center-tabs span {
+  background: #182939;
+  color: #94bae5;
+}
+
+:where(html[data-theme="dark"]) .notification-center-item {
+  border: 1px solid #3a4659;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .notification-center-item[data-unread] {
+  border-color: #2e4766;
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .notification-item-icon {
+  background: #172637;
+  color: #93b9e7;
+}
+
+:where(html[data-theme="dark"]) .notification-item-content p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .notification-item-meta {
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .notification-item-unread {
+  color: #92bce7;
+}
+
+:where(html[data-theme="dark"]) .notification-center-empty svg {
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .notification-center-empty p,
+:where(html[data-theme="dark"]) .notification-center-error {
+  color: #c9cfda;
+}
+
+:where(html[data-theme="dark"]) .notification-center-footer {
+  border-top: 1px solid #35405f;
+}
+
+:where(html[data-theme="dark"]) .notification-delete-dialog {
+  border: 1px solid #35405f;
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .notification-delete-dialog-icon {
+  background: #351917;
+  color: #d9a0a0;
+}
+
+:where(html[data-theme="dark"]) .notification-delete-dialog p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .notification-delete-dialog .notification-delete-dialog-error {
+  color: #d9a0a0;
+}
+
+:where(html[data-theme="dark"]) .notification-delete-dialog-actions button {
+  border: 1px solid #3a485a;
+}
+
+:where(html[data-theme="dark"]) .notification-bell-panel .notification-item-open {
+  color: #93b9e7;
+}

@@ -2156,3 +2156,170 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
 [data-theme="dark"] .career-test-home .dashboard-sidebar-dialog::backdrop {
   background: rgb(0 0 0 / 60%);
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .career-test .career-test-completion-panel .career-test-completion-icon {
+  background: #1f3126;
+  color: #9ae0bd;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-results-section {
+  background: #161c34;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-results-section[aria-labelledby="assessment-results-insight"] {
+  background: #1e1735;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-results-recommendations li:has(.career-test-results-career-trigger:hover) {
+  background: #161c34;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-results-footer button:disabled {
+  background: #161c34;
+  color: #cacdd9;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-recommendation-dialog header button:hover {
+  background: #161c34;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-recommendation-explanations {
+  background: #1e1735;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-recommendation-skills li {
+  background: #1e1735;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-recommendation-explore:disabled {
+  background: #1e1735;
+  color: #cacdd9;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-status {
+  background: var(--ct-completion-summary, #161c34);
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-history-note {
+  color: #cacdd9;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-insight {
+  background: #1e1735;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-panel .career-profile-secondary:disabled {
+  color: #cacdd9;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-personality-notice {
+  background: #161c34;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-assessment-delete {
+  color: #e39696;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-assessment-delete-trigger:enabled:hover {
+  background: #351917;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-assessment-delete-icon {
+  color: #e39696;
+  background: #351917;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-test-assessment-delete-close:enabled:hover {
+  background: #161c34;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-riasec-radar {
+  background: #1c1634;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-riasec-radar svg {
+  color: #a89fdb;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-riasec-shape {
+  stroke: #aba0da;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-riasec-dimension {
+  border: 1px solid #433a59;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-riasec-dimension summary span + span {
+  color: #cecad8;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-riasec-bar {
+  background: #251f31;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-interest-panel {
+  border: 1px solid #433a59;
+  background: #1f1735;
+}
+
+:where(html[data-theme="dark"]) .career-test .career-profile-interest-panel--strengths {
+  border-color: #645730;
+}
+
+[data-theme="dark"] .career-test:not(.career-test-home) {
+  --ct-cream-50: #141b2d;
+  --ct-cream-100: #19243b;
+  --ct-cream-200: #202e49;
+  --ct-cream-300: #293953;
+  --ct-cream-400: #344563;
+
+  --ct-text: #f1f5ff;
+  --ct-accent: #ffc400;
+  --ct-surface: #202c43;
+  --ct-border: #344563;
+
+  /* Assessment */
+  --ct-assessment-accent: #38d5ff;
+  --ct-assessment-soft: #24576c;
+  --ct-assessment-tint: #153c50;
+  --ct-assessment-surface: #19394b;
+  --ct-assessment-ink: #8be7ff;
+
+  /* My Career Profile */
+  --ct-profile-accent: #ffc400;
+  --ct-profile-soft: #66501c;
+  --ct-profile-tint: #493b20;
+  --ct-profile-surface: #3b321f;
+  --ct-profile-ink: #ffdc73;
+
+  /* Career Guidance */
+  --ct-guidance-accent: #d18aff;
+  --ct-guidance-soft: #613780;
+  --ct-guidance-tint: #39234f;
+  --ct-guidance-surface: #342344;
+  --ct-guidance-ink: #e5b5ff;
+
+  /* Background */
+  --ct-gradient-soft: linear-gradient(
+    145deg, #141b2d, #19243b, #202e49
+  );
+
+  --ct-gradient-warm: linear-gradient(
+    145deg, #202e49, #293953, #344563
+  );
+
+  --ct-orbit-line: rgb(150 175 225 / 14%);
+
+  /* Shadows and interactions */
+  --ct-shadow-card: 0 4px 14px rgb(0 0 0 / 20%);
+  --ct-shadow-card-hover: 0 8px 24px rgb(0 0 0 / 35%);
+  --ct-hover-border: #83a9ff;
+  --ct-active-surface: #293953;
+  --ct-focus-ring: 2px solid #83a9ff;
+
+  color: var(--ct-text);
+}
+[data-theme="dark"] .career-test:not(.career-test-home) { --ct-completion-summary: #293953; }
+
+[data-theme="dark"] .career-test :is(button, a)[class*="completion-button"] { color: #141b2d; }

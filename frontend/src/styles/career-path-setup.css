@@ -663,3 +663,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .career-path-field input[aria-invalid="true"],
+:where(html[data-theme="dark"]) .career-path-field select[aria-invalid="true"] {
+  border-color: #66552e;
+}
+
+:where(html[data-theme="dark"]) .career-path-custom-checkbox {
+  color: #97bce2;
+}
+
+:where(html[data-theme="dark"]) .career-path-feedback.is-error {
+  border-color: #66582e;
+}

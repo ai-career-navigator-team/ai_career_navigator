@@ -156,3 +156,64 @@
   .learning-hub-grid { grid-template-columns: 1fr; }
   .learning-hub-book .learning-hub-actions { margin-inline-start: 0; }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .learning-hub {
+  background: #181c32;
+  color: #a3aad6;
+}
+
+@media (width > 900px)  {
+:where(html[data-theme="dark"]) .learning-hub .sidebar-close-button {
+  color: #8fa3eb;
+}
+}
+
+:where(html[data-theme="dark"]) .learning-hub .learning-hub-outline {
+  border-color: #3d4657;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-card {
+  background: #1e2229;
+  border: 1px solid #3b4459;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-card > svg {
+  color: #89abf0;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-icon {
+  background: #182537;
+  color: #8babee;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-card:nth-child(2) .learning-hub-icon,
+:where(html[data-theme="dark"]) .learning-hub-card:nth-child(4) .learning-hub-icon,
+:where(html[data-theme="dark"]) .learning-hub-book .learning-hub-icon {
+  background: #251839;
+  color: #b695e5;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-card:nth-child(5) .learning-hub-icon {
+  background: #3c331a;
+  color: #f2c588;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-book {
+  border: 1px solid #3f2e66;
+  background: #211736;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-purple {
+  color: #b891e8;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-dialog {
+  border: 1px solid #3b4459;
+  background: #1e2229;
+  color: #a3aad6;
+}
+
+:where(html[data-theme="dark"]) .learning-hub-preview-label {
+  color: #cacdd9;
+}

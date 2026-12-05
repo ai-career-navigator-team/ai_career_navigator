@@ -133,3 +133,8 @@
 .career-roadmap-drawer .sidebar-close-button {
   display: flex;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .career-roadmap-brand-highlight {
+  color: #f2d888;
+}

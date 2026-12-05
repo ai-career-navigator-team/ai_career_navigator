@@ -1411,3 +1411,304 @@
     flex: 1 1 100%;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .create-cv-page {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .create-cv-breadcrumb {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .create-cv-home-link {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .create-cv-breadcrumb-button {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .create-cv-home-link:hover,
+:where(html[data-theme="dark"]) .create-cv-breadcrumb-button:hover {
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .create-cv-breadcrumb span[aria-current="page"] {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .create-cv-heading-icon {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .create-cv-title {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .create-cv-description {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .create-cv-container {
+  background: #1e2229;
+  border: 1px solid #37495d;
+}
+
+:where(html[data-theme="dark"]) .cv-step-indicator {
+  border-bottom: 1px solid #36495e;
+}
+
+:where(html[data-theme="dark"]) .cv-step-circle {
+  background: #182d39;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-step-label {
+  color: #c7cfdb;
+}
+
+:where(html[data-theme="dark"]) .cv-step-item.active .cv-step-label {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-step-item.completed .cv-step-label {
+  color: #96bce3;
+}
+
+:where(html[data-theme="dark"]) .cv-step-connector {
+  background: #182739;
+}
+
+:where(html[data-theme="dark"]) .cv-form-section-header {
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .cv-form-section-header h2 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-form-section-header p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-form-field label {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-required {
+  color: #e09a9a;
+}
+
+:where(html[data-theme="dark"]) .cv-form-field input,
+:where(html[data-theme="dark"]) .cv-form-field select,
+:where(html[data-theme="dark"]) .cv-form-field textarea,
+:where(html[data-theme="dark"]) .cv-skill-input-row input {
+  background: #1e2229;
+  border: 1px solid #38495b;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-form-field input::placeholder,
+:where(html[data-theme="dark"]) .cv-form-field textarea::placeholder,
+:where(html[data-theme="dark"]) .cv-skill-input-row input::placeholder {
+  color: #c9d0d9;
+}
+
+:where(html[data-theme="dark"]) .cv-form-field select:invalid {
+  color: #c9d0d9;
+}
+
+:where(html[data-theme="dark"]) .cv-form-field input:disabled,
+:where(html[data-theme="dark"]) .cv-form-field select:disabled {
+  background: #1d252f;
+  color: #cad0d8;
+}
+
+:where(html[data-theme="dark"]) .cv-field-error {
+  color: #d9a0a0;
+}
+
+:where(html[data-theme="dark"]) .cv-character-counter {
+  color: #c9d0d9;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-empty {
+  background: #162333;
+  border: 1.5px dashed #2e4966;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-empty > svg {
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-empty h3 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-empty p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-card {
+  background: #161f33;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-header {
+  border-bottom: 1px solid #36495e;
+}
+
+:where(html[data-theme="dark"]) .cv-experience-header h3 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-remove-button {
+  background: #341616;
+  border: 1px solid #623232;
+  color: #e09a9a;
+}
+
+:where(html[data-theme="dark"]) .cv-remove-button:hover {
+  background: #371818;
+}
+
+:where(html[data-theme="dark"]) .cv-checkbox-label {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-add-button {
+  background: #172736;
+  border: 1px solid #2e4966;
+  color: #92b9e7;
+}
+
+:where(html[data-theme="dark"]) .cv-add-button:hover {
+  background: #182939;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-category {
+  border: 1px solid #37485d;
+  background: #161f33;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-category-header {
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-category-header h3 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-category-header p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-add-button {
+  border: 1px solid #2e4966;
+  background: #172736;
+  color: #92b9e7;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-add-button:hover:not(:disabled) {
+  background: #182939;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-tag {
+  background: #182737;
+  border: 1px solid #2e4666;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-tag button {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-tag button:hover {
+  background: #1a293c;
+}
+
+:where(html[data-theme="dark"]) .cv-skill-empty {
+  color: #c9d0d9;
+}
+
+:where(html[data-theme="dark"]) .cv-template-card {
+  background: #1e2229;
+  border: 2px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-template-card:hover {
+  border-color: #2e4966;
+}
+
+:where(html[data-theme="dark"]) .cv-template-card.selected {
+  background: #172735;
+}
+
+:where(html[data-theme="dark"]) .cv-template-selected {
+  background: #1e2229;
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .cv-template-name {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-template-description {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-template-note {
+  background: #172736;
+  color: #8cb9ed;
+}
+
+:where(html[data-theme="dark"]) .cv-template-note p {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .cv-form-navigation {
+  border-top: 1px solid #36495e;
+}
+
+:where(html[data-theme="dark"]) .cv-navigation-back,
+:where(html[data-theme="dark"]) .cv-navigation-next {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-navigation-back {
+  background: #1e2229;
+  border: 1px solid #37485d;
+}
+
+:where(html[data-theme="dark"]) .cv-navigation-back:hover:not(:disabled) {
+  background: #172736;
+}
+
+:where(html[data-theme="dark"]) .cv-phone-input {
+  background: #1e2229;
+  border: 1px solid #38495b;
+}
+
+:where(html[data-theme="dark"]) .cv-phone-input .PhoneInputCountry {
+  border-right: 1px solid #38495b;
+}
+
+:where(html[data-theme="dark"]) .cv-form-field .cv-phone-input .PhoneInputInput {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-month-year-picker select {
+  border: 1px solid #38495b;
+  background-color: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .cv-month-year-picker select:disabled {
+  background-color: #1f262e;
+  color: #cad0d9;
+}
+
+:where(html[data-theme="dark"]) .cv-save-settings p {
+  color: #a8bad2;
+}

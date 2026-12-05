@@ -586,3 +586,117 @@
   outline: 2px solid #2987f5;
   outline-offset: 2px;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .signin-page {
+  background: radial-gradient(
+    ellipse at center,
+    #182938 0%,
+    #1a2432 55%,
+    #191f30 100%
+  );
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-brand {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-header .language-selector {
+  background: #1d2334;
+}
+
+:where(html[data-theme="dark"]) .signin-header .language-selector button {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-header .language-selector button.selected {
+  background: #1e2229;
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .signin-card {
+  background: rgb(30 34 41 / 0.8);
+  border: 1px solid rgb(61 70 87 / 0.9);
+}
+
+:where(html[data-theme="dark"]) .signin-heading h1 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-heading p {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .signin-input {
+  border: 1px solid #39455b;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-input input {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-input input::placeholder {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .password-toggle {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .forgot-password {
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .signin-divider {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .signin-divider::before,
+:where(html[data-theme="dark"]) .signin-divider::after {
+  background: #222835;
+}
+
+:where(html[data-theme="dark"]) .social-buttons button {
+  color: #a8b5d2;
+  border: 1px solid #39455b;
+}
+
+:where(html[data-theme="dark"]) .social-buttons button:hover {
+  background: #172135;
+}
+
+:where(html[data-theme="dark"]) .google-symbol {
+  color: #8db1ec;
+}
+
+:where(html[data-theme="dark"]) .signin-register {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .signin-register a {
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .signin-message {
+  color: #cbd0d7;
+}
+
+:where(html[data-theme="dark"]) .signin-rays {
+  stroke: #f2d788;
+}
+
+:where(html[data-theme="dark"]) .username-suggestions {
+  background: #172736;
+}
+
+:where(html[data-theme="dark"]) .username-suggestions-title {
+  color: #91b1e8;
+}
+
+:where(html[data-theme="dark"]) .username-suggestion {
+  background: #1e2229;
+  border: 1px solid #2e4366;
+  color: #a8bad2;
+}

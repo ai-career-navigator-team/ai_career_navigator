@@ -504,3 +504,43 @@ path[fill="#C5F2FF"] {
   border-color: #ffbe00;
   box-shadow: 0 8px 24px rgba(255, 190, 0, 0.12);
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .dashboard-background {
+  background: radial-gradient(
+      ellipse at top left,
+      rgba(173, 80, 255, 0.30) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at bottom left,
+      rgba(173, 80, 255, 0.25) 0%,
+      transparent 50%
+    ),
+    linear-gradient(
+      135deg,
+      #172435 0%,
+      #1a353d 45%,
+      #8EE6FA 100%
+    );
+}
+
+:where(html[data-theme="dark"]) .dashboard-welcome-title {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .dashboard-welcome-description {
+  color: #c4ccde;
+}
+
+:where(html[data-theme="dark"]) .dashboard-welcome-description h2 {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .dashboard-welcome-message strong {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .dashboard-welcome .dashboard-welcome-title {
+  color: #8fa3eb;
+}

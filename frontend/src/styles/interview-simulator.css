@@ -476,3 +476,85 @@ body:has(.interview-drawer[open]) {
   display: flex;
   justify-content: flex-end;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .interview-simulator {
+  --interview-ink: #9babde;
+  --interview-muted: #c9ceda;
+  --interview-border: #35405f;
+}
+
+:where(html[data-theme="dark"]) .interview-menu-button:hover {
+  background: #171d36;
+}
+
+:where(html[data-theme="dark"]) .interview-hero {
+  border: 1px solid #2e3766;
+  background: radial-gradient(ellipse at 91% 30%, #231a3c 0, transparent 58%),
+    linear-gradient(115deg, #172736 12%, #171b36 55%, #231737 100%);
+}
+
+:where(html[data-theme="dark"]) .interview-hero-art::before,
+:where(html[data-theme="dark"]) .interview-hero-art::after {
+  border: 1px solid rgb(60 51 97 / 0.584);
+}
+
+:where(html[data-theme="dark"]) .interview-hero-art::after {
+  border-color: rgb(46 61 102 / 0.533);
+}
+
+:where(html[data-theme="dark"]) .interview-type-card {
+  --type-ink: #97abe2;
+  --type-background: #172136;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-type-card[data-color="purple"] {
+  --type-ink: #b6a0da;
+  --type-background: #231736;
+}
+
+:where(html[data-theme="dark"]) .interview-type-card[data-color="cyan"] {
+  --type-ink: #98cfe2;
+  --type-background: #182c37;
+}
+
+:where(html[data-theme="dark"]) .interview-type-card[data-color="violet"] {
+  --type-ink: #a9a4d5;
+  --type-background: #1c1736;
+}
+
+:where(html[data-theme="dark"]) .interview-type-icon,
+:where(html[data-theme="dark"]) .interview-empty-icon {
+  background: var(--type-background, #1d1736);
+  color: var(--type-ink, #a9a4d5);
+}
+
+:where(html[data-theme="dark"]) .interview-view-all {
+  color: #9ea9dc;
+}
+
+:where(html[data-theme="dark"]) .interview-empty {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-dialog {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .interview-secondary {
+  border: 1px solid #38425b;
+  background: #161a33;
+}
+
+:where(html[data-theme="dark"]) .interview-secondary:not(:disabled):hover {
+  background: #1c1736;
+}
+
+:where(html[data-theme="dark"]) .interview-dialog .interview-confirmation-error {
+  color: #dd9ca9;
+}
+
+:where(html[data-theme="dark"]) .interview-resume {
+  background: #1a1735;
+}

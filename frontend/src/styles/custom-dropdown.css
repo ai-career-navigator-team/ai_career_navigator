@@ -258,3 +258,86 @@
   }
 
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .custom-dropdown label {
+  color: #c6d0dc;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-trigger {
+  background-color: #162133;
+  border: 1px solid #35475e;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-trigger:hover:not(:disabled) {
+  border-color: #3d2e66;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-trigger.is-open {
+  border-color: #3d2e66;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-trigger:disabled {
+  background-color: #1c242f;
+  color: #c9d0d9;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-placeholder {
+  color: #cad0d8;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-arrow {
+  color: #cad0d8;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-menu {
+  background-color: #1e2229;
+  border: 1px solid #35475e;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-search {
+  background-color: #1c242f;
+  border: 1px solid #35475e;
+  color: #cad0d8;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-search input {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-search:focus-within {
+  border-color: #3d2e66;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-search input::placeholder {
+  color: #cad0d8;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-option {
+  background-color: #1e2229;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-option:hover {
+  background-color: #172736;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-option.selected {
+  background-color: #211736;
+  color: #b4a3d6;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-trigger:focus-visible,
+:where(html[data-theme="dark"]) .custom-dropdown-option:focus-visible {
+  outline: 2px solid #3d2e66;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-empty {
+  color: #cad0d8;
+}
+
+:where(html[data-theme="dark"]) .custom-dropdown-option.custom-entry {
+  color: #b4a3d6;
+  border-top: 1px solid #37475c;
+}

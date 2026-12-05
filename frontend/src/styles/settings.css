@@ -988,3 +988,12 @@
   font-size: 13px;
   line-height: 1.4;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .settings-page {
+  --settings-muted: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .dashboard-main:has(.settings-page) {
+  background: #222730;
+}

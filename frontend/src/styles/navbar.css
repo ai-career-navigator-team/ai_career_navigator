@@ -224,3 +224,52 @@
   background: #0055ff;
   color: #ffffff;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .navbar {
+  background: #1e2229;
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .nav-links a {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .nav-links a:hover {
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .language-selector {
+  background: #1d2333;
+}
+
+:where(html[data-theme="dark"]) .language-selector button {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .language-selector button.selected {
+  background: #1e2229;
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .nav-signin {
+  color: #8fa3eb;
+}
+
+:where(html[data-theme="dark"]) .nav-signin:hover {
+  color: #88abf2;
+}
+
+:where(html[data-theme="dark"]) .mobile-menu {
+  color: #8fa3eb;
+}
+
+@media (max-width: 900px)  {
+:where(html[data-theme="dark"]) .nav-links {
+  background: #1e2229;
+}
+}
+
+:where(html[data-theme="dark"]) .nav-signin {
+  color: #88abf2;
+}

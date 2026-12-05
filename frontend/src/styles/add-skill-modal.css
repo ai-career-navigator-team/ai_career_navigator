@@ -160,3 +160,34 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .skill-dialog {
+  border: 1px solid #4a385c;
+  background: #211633;
+  color: #a3a8d7;
+}
+
+:where(html[data-theme="dark"]) .add-skill-dialog__field label span,
+:where(html[data-theme="dark"]) .add-skill-dialog__suggestions [role="status"] {
+  color: #cfc8da;
+}
+
+:where(html[data-theme="dark"]) .add-skill-dialog__field :is(input, select, textarea) {
+  background: #1e2229;
+  color: #a3a8d7;
+}
+
+:where(html[data-theme="dark"]) .add-skill-dialog__field input::placeholder {
+  color: #d0ccd6;
+}
+
+:where(html[data-theme="dark"]) .add-skill-dialog__error {
+  color: #ba93e7;
+}
+
+:where(html[data-theme="dark"]) .skill-dialog button {
+  border: 1px solid #4a3c58;
+  background: #281a36;
+  color: #bb95e4;
+}

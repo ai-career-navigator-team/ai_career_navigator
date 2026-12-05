@@ -873,3 +873,237 @@
 .profile-username-validation.invalid {
   color: #dc2626;
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .dashboard-main:has(.my-profile-page) {
+  background: #222730;
+}
+
+:where(html[data-theme="dark"]) .profile-completeness-header span {
+  color: #b4a3d6;
+}
+
+:where(html[data-theme="dark"]) .profile-completeness-header strong {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-progress-track {
+  background-color: #172736;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-card {
+  background-color: #1e2229;
+  border: 1px solid #35475e;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-avatar {
+  background-color: #221837;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-details h2 {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-username {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-details p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-edit {
+  background-color: #211736;
+}
+
+:where(html[data-theme="dark"]) .profile-overview-edit:hover {
+  background-color: #231839;
+}
+
+:where(html[data-theme="dark"]) .my-profile-heading h1 {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .my-profile-heading p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .personal-information-card {
+  background-color: #1e2229;
+  border: 1px solid #35475e;
+}
+
+:where(html[data-theme="dark"]) .personal-information-header {
+  border-bottom: 1px solid #37475c;
+}
+
+:where(html[data-theme="dark"]) .personal-information-icon {
+  background-color: #211736;
+}
+
+:where(html[data-theme="dark"]) .personal-information-header h2 {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .personal-information-header p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-form-field label {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-form-field input,
+:where(html[data-theme="dark"]) .profile-form-field select,
+:where(html[data-theme="dark"]) .profile-form-field textarea {
+  border: 1px solid #35475e;
+  background-color: #162133;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-form-field input::placeholder,
+:where(html[data-theme="dark"]) .profile-form-field textarea::placeholder {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-form-field input:focus,
+:where(html[data-theme="dark"]) .profile-form-field select:focus,
+:where(html[data-theme="dark"]) .profile-form-field textarea:focus {
+  border-color: #3d2e66;
+}
+
+:where(html[data-theme="dark"]) .profile-form-field input:disabled,
+:where(html[data-theme="dark"]) .profile-form-field select:disabled,
+:where(html[data-theme="dark"]) .profile-form-field textarea:disabled {
+  background-color: #1c242f;
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-character-count {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-privacy-note {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-privacy-note a {
+  color: #b4a3d6;
+}
+
+:where(html[data-theme="dark"]) .profile-save-button:disabled {
+  background-color: #241a3c;
+}
+
+:where(html[data-theme="dark"]) .profile-success-message {
+  background-color: #172736;
+  border: 1px solid #2e4866;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-cancel-button {
+  background-color: #1e2229;
+  border: 1px solid #35475e;
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-cancel-button:hover {
+  background-color: #172736;
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-image {
+  background-color: #221837;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-camera {
+  border: 3px solid #3d4657;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-menu {
+  background-color: #1e2229;
+  border: 1px solid #35475e;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-menu button {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-menu button:hover {
+  background-color: #211736;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-menu .remove-photo-button {
+  color: #dc9da2;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-menu .remove-photo-button svg {
+  color: #dc9da2;
+}
+
+:where(html[data-theme="dark"]) .profile-avatar-error {
+  background-color: #351719;
+  color: #d9a0a6;
+}
+
+:where(html[data-theme="dark"]) .profile-language-card {
+  background: #1e2229;
+  border: 1px solid #3b4859;
+}
+
+:where(html[data-theme="dark"]) .profile-language-icon {
+  background: #211736;
+}
+
+:where(html[data-theme="dark"]) .profile-language-header h2 {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-language-header p {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-language-divider {
+  background: #212831;
+}
+
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown label,
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown-placeholder,
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown-search input::placeholder,
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown-empty {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown-search,
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown-arrow {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .my-profile-page .custom-dropdown-trigger:disabled {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-current-language span {
+  color: #c8cfda;
+}
+
+:where(html[data-theme="dark"]) .profile-current-language strong {
+  color: #a8bad2;
+}
+
+:where(html[data-theme="dark"]) .profile-language-button {
+  border: 1px solid #3d2e66;
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .profile-language-button:focus-visible {
+  outline: 2px solid #3d2e66;
+}
+
+:where(html[data-theme="dark"]) .profile-username-validation.valid {
+  color: #97e3b3;
+}
+
+:where(html[data-theme="dark"]) .profile-username-validation.invalid {
+  color: #e39696;
+}

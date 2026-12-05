@@ -238,3 +238,50 @@
     transition: none;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .my-skills {
+  background: #271a36 url("../assets/my-skills-background.png") center top / 100% auto repeat-y;
+  color: #ad9ddd;
+}
+
+:where(html[data-theme="dark"]) .my-skills__menu:hover {
+  background: rgb(30 34 41 / 0.502);
+}
+
+:where(html[data-theme="dark"]) .my-skills__label {
+  color: #b692e7;
+}
+
+:where(html[data-theme="dark"]) .my-skills__hero p:not(.my-skills__label),
+:where(html[data-theme="dark"]) .my-skills__card p {
+  color: #cbc6dd;
+}
+
+:where(html[data-theme="dark"]) .my-skills__hero p:not(.my-skills__label) {
+  color: #b4a9d0;
+}
+
+:where(html[data-theme="dark"]) .my-skills__card {
+  border: 2px solid rgb(61 70 87 / 0.851);
+  background: linear-gradient(120deg, #211633, #251a34);
+}
+
+:where(html[data-theme="dark"]) .my-skills__card-icon {
+  color: #b792e7;
+  background: linear-gradient(145deg, #281a36, #2c1c3d);
+}
+
+:where(html[data-theme="dark"]) .my-skills__card-copy {
+  border-left: 2px solid #45365e;
+}
+
+:where(html[data-theme="dark"]) .my-skills__arrow {
+  background: #231633;
+}
+
+:where(html[data-theme="dark"]) .my-skills__section-preview a {
+  color: #b692e7;
+}
+
+[data-theme="dark"] .my-skills { background-image: linear-gradient(rgb(28 20 46 / 86%), rgb(28 20 46 / 86%)), url("../assets/my-skills-background.png"); }

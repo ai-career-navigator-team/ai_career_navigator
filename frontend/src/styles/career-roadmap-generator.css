@@ -325,3 +325,13 @@
     transform: none;
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .career-roadmap-generator-back:hover,
+:where(html[data-theme="dark"]) .career-roadmap-generator-breadcrumb a:hover {
+  color: #f2d888;
+}
+
+:where(html[data-theme="dark"]) .career-roadmap-generator-option-indicator {
+  color: #f2d888;
+}

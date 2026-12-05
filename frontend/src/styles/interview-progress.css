@@ -385,3 +385,63 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Global dark theme: UI color overrides */
+:where(html[data-theme="dark"]) .progress-panel {
+  background: #1e2229;
+}
+
+:where(html[data-theme="dark"]) .progress-breadcrumb a {
+  color: #9ea9dc;
+}
+
+:where(html[data-theme="dark"]) .progress-inline-field select,
+:where(html[data-theme="dark"]) .progress-filter-grid select,
+:where(html[data-theme="dark"]) .progress-filter-grid input {
+  border: 1px solid #38425b;
+  background: #161c33;
+}
+
+:where(html[data-theme="dark"]) .progress-comparison-warning {
+  background: #352617;
+  color: #f0b989;
+}
+
+:where(html[data-theme="dark"]) .progress-stat-cards > div,
+:where(html[data-theme="dark"]) .progress-type,
+:where(html[data-theme="dark"]) .progress-comparison-interview {
+  background: #161a33;
+}
+
+:where(html[data-theme="dark"]) .progress-stat-cards > div {
+  background: linear-gradient(110deg, #172736, #221736);
+}
+
+:where(html[data-theme="dark"]) .progress-score-point span {
+  border: 2px solid #3d4657;
+}
+
+:where(html[data-theme="dark"]) .progress-score-tooltip {
+  border: 1px solid #3b3361;
+  background: #1e1634;
+}
+
+:where(html[data-theme="dark"]) .progress-data-details summary {
+  color: #9ea9dc;
+}
+
+:where(html[data-theme="dark"]) .progress-table-scroll thead {
+  background: #1c1736;
+}
+
+:where(html[data-theme="dark"]) .progress-table-scroll a {
+  color: #9ea9dc;
+}
+
+:where(html[data-theme="dark"]) .progress-positive {
+  color: #9edbc8;
+}
+
+:where(html[data-theme="dark"]) .progress-negative {
+  color: #dd9ca9;
+}
