@@ -411,6 +411,43 @@ function GeneratedRoadmap() {
                         />
                       </div>
 
+                      <details className="generated-roadmap-phase-details">
+                        <summary className="generated-roadmap-phase-toggle">
+                          <Layers size={18} aria-hidden="true" />
+
+                          <span className="generated-roadmap-show-milestones">
+                            View Milestones
+                          </span>
+
+                          <span className="generated-roadmap-hide-milestones">
+                            Hide Milestones
+                          </span>
+
+                          <span>
+                            ({phase.milestones.length})
+                          </span>
+
+                          <span
+                            className="generated-roadmap-phase-chevron"
+                            aria-hidden="true"
+                          />
+                        </summary>
+
+                        <div className="generated-roadmap-phase-details-content">
+                          <ul className="generated-roadmap-milestone-list">
+                            {phase.milestones.map(milestone => (
+                              <li
+                                key={milestone.id}
+                                className="generated-roadmap-milestone-item"
+                              >
+                                <Flag size={18} aria-hidden="true" />
+                                <span>{milestone.title}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </details>
+
                     </article>
                   </li>
                 )

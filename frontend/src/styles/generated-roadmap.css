@@ -698,3 +698,123 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Expandable Phase Cards */
+
+.generated-roadmap-phase-details {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--gr-border);
+}
+
+.generated-roadmap-phase-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #8533d1;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 6px;
+}
+
+.generated-roadmap-phase-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.generated-roadmap-phase-toggle:focus-visible {
+  outline: 3px solid #aa3bff;
+  outline-offset: 4px;
+}
+
+.generated-roadmap-phase-chevron {
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  margin-right: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 180ms ease;
+  flex-shrink: 0;
+}
+
+.generated-roadmap-phase-details[open]
+.generated-roadmap-phase-chevron {
+  transform: rotate(225deg);
+}
+
+.generated-roadmap-hide-milestones {
+  display: none;
+}
+
+.generated-roadmap-phase-details[open]
+.generated-roadmap-hide-milestones {
+  display: inline;
+}
+
+.generated-roadmap-phase-details[open]
+.generated-roadmap-show-milestones {
+  display: none;
+}
+
+.generated-roadmap-phase-details-content {
+  padding-top: 16px;
+}
+
+.generated-roadmap-milestone-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.generated-roadmap-milestone-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--gr-border);
+  border-radius: 12px;
+  background: var(--gr-background);
+  color: var(--gr-text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.generated-roadmap-milestone-item svg {
+  flex-shrink: 0;
+  color: #8533d1;
+}
+
+/* Dark Mode */
+
+[data-theme="dark"] .generated-roadmap-phase-toggle,
+[data-theme="dark"] .generated-roadmap-milestone-item svg {
+  color: #d8b4fe;
+}
+
+/* Responsive Design */
+
+@media (max-width: 600px) {
+  .generated-roadmap-phase-toggle {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .generated-roadmap-milestone-item {
+    padding: 12px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generated-roadmap-phase-chevron {
+    transition: none;
+  }
+}
