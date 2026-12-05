@@ -312,3 +312,16 @@
     outline-offset: 2px;
   }
 }
+
+
+@media (max-width: 900px) {
+  .dashboard-sidebar { overscroll-behavior: contain; }
+  .dashboard-sidebar .sidebar-brand { min-width: 0; }
+  .dashboard-sidebar .sidebar-brand img { flex-shrink: 0; }
+  .dashboard-sidebar .sidebar-brand span { white-space: normal; line-height: 1.15; }
+  .dashboard-sidebar .sidebar-close-button { min-width: 44px; min-height: 44px; }
+  .dashboard-sidebar .sidebar-language { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-sidebar { transition: none; }
+}

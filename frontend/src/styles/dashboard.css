@@ -70,12 +70,8 @@
   }
 }
 
-
-.dashboard-main {
-  flex: 1;
-  min-width: 0;
-
-  padding: 32px;
-
-  background: var(--app-background);
+@media (max-width: 600px) {
+  .dashboard-layout:not(.dashboard-layout-overlay) > .dashboard-workspace > .dashboard-main {
+    padding: 12px;
+  }
 }

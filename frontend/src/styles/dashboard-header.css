@@ -380,3 +380,39 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Shared header: compact desktop and narrow mobile layouts */
+.dashboard-header .command-container {
+  margin: 0;
+  min-width: 0;
+}
+.dashboard-header .profile-dropdown {
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .dashboard-header { padding-inline: 20px; gap: 12px; }
+  .dashboard-header-actions { gap: 12px; }
+  .dashboard-header .profile-information { display: none; }
+  .dashboard-header .profile-button > svg { display: none; }
+}
+@media (max-width: 900px) {
+  .dashboard-header .mobile-menu-button,
+  .dashboard-header .profile-button,
+  .dashboard-header .theme-toggle-button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .dashboard-header .mobile-brand {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 360px) {
+  .dashboard-header { column-gap: 8px; }
+  .dashboard-header .command-bar { padding-inline: 12px; gap: 8px; }
+  .dashboard-header .command-shortcut { display: none; }
+}
