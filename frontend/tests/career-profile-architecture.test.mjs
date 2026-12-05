@@ -57,6 +57,40 @@ test('the shared Results boundary projects the five validated sections without e
   assert.equal(assessmentResultsPath('a/b + c'), '/career-test/assessment/results/a%2Fb%20%2B%20c')
 })
 
+test('retake preview failures preserve saved answers and the source until a separately confirmed replacement succeeds', async () => {
+  for (const scenario of ['retake-generation-failure', 'retake-replacement-failure', 'retake-conflict']) {
+    const { workspaceId, retakeRepository, retakeGenerate, service } = createCareerProfilePreview(scenario)
+    const sourceId = 'profile-fixture-1'
+    const source = await retakeRepository.getCompleted(workspaceId, sourceId)
+    const draft = await retakeRepository.getLatest(workspaceId)
+    const signal = new AbortController().signal
+    if (scenario === 'retake-generation-failure') {
+      await assert.rejects(retakeGenerate(signal), /Synthetic generation failure/)
+    } else {
+      await assert.rejects(retakeRepository.startRetake(workspaceId, sourceId, await retakeGenerate(signal), draft, signal))
+    }
+    const checkedAgain = await retakeRepository.getLatest(workspaceId)
+    assert.equal(checkedAgain.session.id, draft.session.id)
+    assert.equal(checkedAgain.questionIndex, 2)
+    assert.deepEqual(checkedAgain.answers, draft.answers)
+    const session = await retakeGenerate(signal)
+    const replacement = await retakeRepository.startRetake(workspaceId, sourceId, session, checkedAgain, signal)
+    assert.notEqual(replacement.session.id, draft.session.id)
+    assert.equal(replacement.questionIndex, 0)
+    assert.deepEqual(replacement.answers, [])
+    assert.deepEqual(await retakeRepository.getCompleted(workspaceId, sourceId), source)
+    assert.equal((await service.history(workspaceId)).entries.length, 3)
+  }
+})
+
+test('retake navigation encodes the exact saved session without including workspace or answers', async () => {
+  const { assessmentSessionPath } = await server.ssrLoadModule('/src/components/career-test/assessment/assessmentSessionRoute.js')
+  const sessionId = 'saved/%2F + 历史'
+  const path = new URL(assessmentSessionPath(sessionId), 'https://example.invalid')
+  assert.equal(path.pathname, '/career-test/assessment/session')
+  assert.deepEqual([...path.searchParams], [['resume', sessionId]])
+})
+
 test('history ordering is deterministic and current never silently substitutes older analysis', async () => {
   const entries = [{ sessionId: 'b', completedAt: '2026-01-06T00:00:00Z' },
     { sessionId: 'a', completedAt: '2026-01-06T00:00:00Z' }, { sessionId: 'c', completedAt: '2026-01-01T00:00:00Z' }]
@@ -136,7 +170,7 @@ test('revocation or cancellation during retrieval prevents returning private his
   const preview = createCareerProfilePreview('draft')
   assert.equal((await preview.service.history('foreign')).reason, 'workspace-unavailable')
   assert.equal((await preview.retakeRepository.getLatest(preview.workspaceId)).status, 'in_progress')
-  assert.equal(await preview.retakeRepository.getLatest('foreign'), undefined)
+  await assert.rejects(preview.retakeRepository.getLatest('foreign'), /Preview workspace is unavailable/)
 })
 
 test('invalid current analysis keeps the verified identity and independent Retake eligibility', async () => {

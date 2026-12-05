@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
 import AssessmentDeleteControl from '../assessment/AssessmentDeleteControl'
+import AssessmentRetake from '../assessment/AssessmentRetake'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
 import CareerProfileResultsLink from './CareerProfileResultsLink'
 
@@ -14,7 +15,7 @@ const oldestFirst = (a, b) => Date.parse(a.completedAt) - Date.parse(b.completed
 
 export default function CareerProfileAssessmentHistory({
   workspaceId, service = careerProfileService, deletionRepository = assessmentRepository,
-  historyView, demonstration = false
+  historyView, demonstration = false, retakeRepository, retakeGenerate
 }) {
   const { response, setListing, reload } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
   const [query, setQuery] = useSearchParams()
@@ -101,6 +102,11 @@ export default function CareerProfileAssessmentHistory({
                   <div className="career-profile-assessment-actions">
                     <CareerProfileResultsLink sessionId={entry.sessionId} />
                     <Link to={`?${compare}`}>Compare</Link>
+                    {(!demonstration || retakeRepository) && (
+                      <AssessmentRetake workspaceId={workspaceId} sessionId={entry.sessionId}
+                        isAuthorized={service.isAuthorized} repository={retakeRepository}
+                        generateSession={retakeGenerate} demonstration={demonstration} />
+                    )}
                     <AssessmentDeleteControl workspaceId={workspaceId} sessionId={entry.sessionId} completion={entry}
                       completionDate={date} repository={deletionRepository} isAuthorized={service.isAuthorized}
                       onRefresh={reload} onDeleted={() => {

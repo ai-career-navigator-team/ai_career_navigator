@@ -375,8 +375,22 @@ try {
     source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
   })
   await go(originalPath,'Analysis Unavailable')
+  await js(repoSetup)
   await js("document.querySelector('.career-test-results-retake').click()")
   await until("document.querySelector('dialog:modal') && "+text('You have an unfinished assessment.'))
+  await js(`(()=>{
+    const start=repo.startRetake
+    repo.startRetake=async (...args)=>{
+      window.blockedRetakeId=args[2].id
+      await new Promise(resolve=>{window.releaseInvalidRetake=resolve})
+      window.retakeWasAborted=args[4].aborted
+      return start(...args)
+    }
+    Array.from(document.querySelectorAll('dialog:modal button')).find(button=>button.textContent==='Start New Assessment').click()
+  })()`)
+  await until("Array.from(document.querySelectorAll('dialog:modal button')).some(button=>button.textContent==='Replace and Start New' && !button.disabled)")
+  await js("Array.from(document.querySelectorAll('dialog:modal button')).find(button=>button.textContent==='Replace and Start New').click()")
+  await until('window.releaseInvalidRetake')
   await newTab()
   const profileTab=page
   await page.send('Page.addScriptToEvaluateOnNewDocument',{
@@ -485,6 +499,9 @@ try {
   page=retakeTab
   await bodyTitle('Assessment Not Found')
   assert.equal(await js("document.querySelector('dialog:modal')"),null)
+  await js('releaseInvalidRetake()')
+  await until('window.retakeWasAborted')
+  assert.equal(await js("repo.get(workspace,blockedRetakeId).then(Boolean)"),false)
   await go(originalPath,'Assessment Not Found')
   page=compareTab
   await bodyTitle('A selected assessment is no longer available.')
@@ -519,6 +536,195 @@ try {
   retakeTab.close()
   manager.close()
   sessionTab.close()
+
+  await newTab()
+  const retakeFlow = page
+  const profilePath = '/career-test/profile'
+  const retakeDialog = "document.querySelector('.career-test-save-exit-dialog:modal')"
+  const retakeButton = label => `[...${retakeDialog}.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(label)})`
+  const retakeClick = label => js(retakeButton(label)+'.click()')
+  const openRetake = async (selector = "document.querySelector('.career-test-results-retake')") => {
+    await until(selector+' && !'+selector+'.disabled')
+    await js(selector+'.click()')
+    await until(retakeDialog+` && ${retakeButton('Start New Assessment')}`)
+  }
+  const dialogText = label => until(retakeDialog+`.innerText.includes(${JSON.stringify(label)})`)
+  await go(profilePath,'No Assessments Yet')
+  assert.equal(await js(text('Retake Assessment')),false)
+  await js(repoSetup)
+  const retakeData = await js(`(async()=>{
+    const earlier=await repo.complete(workspace,make('z-early-retake-source',true))
+    const latest=await repo.complete(workspace,make('a-latest-retake-source',true))
+    return {workspace,earlier,latest}
+  })()`)
+  const earlierId = JSON.stringify(retakeData.earlier.session.id)
+  const latestId = JSON.stringify(retakeData.latest.session.id)
+  const earlierProfile = profilePath+'?assessment='+encodeURIComponent(retakeData.earlier.session.id)
+  const latestResults = base+'/results/'+encodeURIComponent(retakeData.latest.session.id)
+  async function captureSourceRead() {
+    await js(repoSetup)
+    await js(`(()=>{
+      const get=repo.getCompleted
+      repo.getCompleted=async (...args)=>{
+        window.retakeSourceRead=args[1]
+        return get(...args)
+      }
+    })()`)
+  }
+  for (const [path,label,id] of [
+    [profilePath,'Last assessment:',retakeData.latest.session.id],
+    [earlierProfile,'Selected assessment:',retakeData.earlier.session.id],
+    [latestResults,'Analysis Unavailable',retakeData.latest.session.id]
+  ]) {
+    await go(path,label)
+    await captureSourceRead()
+    await openRetake()
+    await dialogText('Retake Assessment?')
+    assert.equal(await js('retakeSourceRead'),id)
+    assert.equal(await js("document.activeElement.textContent"),'Cancel')
+    assert.equal(await js(`${retakeDialog}.innerText.includes('Your previous assessment results will be preserved.')`),true)
+    await page.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+    await until('!'+retakeDialog+" && document.activeElement.classList.contains('career-test-results-retake')")
+    assert.equal(await js('repo.getLatest(workspace).then(Boolean)'),false)
+  }
+
+  const saved = await js(`(async()=>{
+    const snapshot=make('saved/%2F + draft')
+    const question=snapshot.session.questions[1]
+    snapshot.answers.set(question.id,[question.options[1].id])
+    snapshot.questionIndex=2
+    return repo.save(workspace,snapshot)
+  })()`)
+  const savedId = JSON.stringify(saved.session.id)
+  const savedPath = base+'/session?resume='+encodeURIComponent(saved.session.id)
+  await go(historyPath,'Previous Assessments')
+  await captureSourceRead()
+  const historicalRetake = `Array.from(document.querySelectorAll('.career-profile-assessment-row'))
+    .find(row=>row.querySelector('a').pathname.endsWith('z-early-retake-source')).querySelector('.career-test-results-retake')`
+  await openRetake(historicalRetake)
+  await dialogText('Assessment in Progress')
+  assert.equal(await js('retakeSourceRead'),retakeData.earlier.session.id)
+  assert.equal(await js(`${retakeDialog}.querySelector('[role=progressbar]').getAttribute('aria-valuetext')`),'2 of 20 questions answered (10%)')
+  assert.equal(await js(`${retakeDialog}.querySelector('time').dateTime`),saved.updatedAt)
+  await retakeClick('Resume Assessment')
+  await until(`new URLSearchParams(location.search).get('resume')===${savedId} && ${text('Question 3 of 20')}`)
+  await js('history.back()')
+  await bodyTitle('Previous Assessments')
+  await js('history.forward()')
+  await bodyTitle('Question 3 of 20')
+  await page.send('Page.reload')
+  await until(`performance.getEntriesByType('navigation')[0].type==='reload' && ${text('Question 3 of 20')}`)
+  await js(repoSetup)
+  assert.deepEqual(await js(`repo.get(workspace,${savedId})`),saved)
+
+  const evolutionPath = profilePath+'?view=evolution'
+  await go(evolutionPath,'2 completed assessments')
+  await captureSourceRead()
+  await js(`(()=>{
+    const period=document.querySelector('.career-profile-evolution-period select')
+    period.value='3'
+    period.dispatchEvent(new Event('change',{bubbles:true}))
+  })()`)
+  await openRetake()
+  assert.equal(await js('retakeSourceRead'),retakeData.latest.session.id)
+  await retakeClick('Start New Assessment')
+  await dialogText('Replace your saved assessment?')
+  await retakeClick('Cancel')
+  await until('!'+retakeDialog)
+  assert.equal(await js("document.querySelector('.career-profile-evolution-period select').value"),'3')
+  assert.deepEqual(await js(`repo.get(workspace,${savedId})`),saved)
+  await openRetake()
+  await retakeClick('Start New Assessment')
+  await dialogText('Replace your saved assessment?')
+  await js(`(()=>{
+    const add=IDBObjectStore.prototype.add
+    IDBObjectStore.prototype.add=function(value,...keys){
+      if(value.status==='in_progress'){
+        IDBObjectStore.prototype.add=add
+        throw Error('Test retake write failure')
+      }
+      return add.call(this,value,...keys)
+    }
+  })()`)
+  await retakeClick('Replace and Start New')
+  await dialogText('Unable to start a new assessment.')
+  assert.deepEqual(await js(`repo.get(workspace,${savedId})`),saved)
+  await js(`(()=>{
+    const start=repo.startRetake
+    window.retakeCalls=0
+    repo.startRetake=(...args)=>{
+      retakeCalls++
+      window.releaseRetake=undefined
+      return new Promise(resolve=>{window.releaseRetake=resolve}).then(()=>start(...args))
+    }
+    const button=${retakeButton('Replace and Start New')}
+    button.click();button.click();button.click()
+  })()`)
+  await until('window.releaseRetake')
+  assert.equal(await js('retakeCalls'),1)
+  assert.deepEqual(await js(`repo.get(workspace,${savedId})`),saved)
+  const revised = await js(`(async()=>{
+    const draft=await repo.get(workspace,${savedId})
+    return repo.save(workspace,{session:draft.session,answers:new Map(draft.answers),questionIndex:3})
+  })()`)
+  await js('releaseRetake()')
+  await dialogText('Saved progress changed. Check again before continuing.')
+  assert.deepEqual(await js(`repo.get(workspace,${savedId})`),revised)
+  await retakeClick('Check Again')
+  await dialogText('Question 4 of 20')
+  await retakeClick('Start New Assessment')
+  await dialogText('Replace your saved assessment?')
+  await retakeClick('Replace and Start New')
+  await until('window.releaseRetake && retakeCalls===2')
+  await js('releaseRetake()')
+  await bodyTitle('Question 1 of 20')
+  const createdId = await js("new URLSearchParams(location.search).get('resume')")
+  assert.ok(createdId && ![saved.session.id,retakeData.earlier.session.id,retakeData.latest.session.id].includes(createdId))
+  assert.equal(await js(text('0 of 20 questions answered')),true)
+  const createdArg = JSON.stringify(createdId)
+  const created = await js(`repo.get(workspace,${createdArg})`)
+  assert.deepEqual(created.answers,[])
+  assert.equal(await js(`repo.getSessionStatus(workspace,${savedId})`),'replaced')
+  assert.deepEqual(await js(`repo.getCompleted(workspace,${earlierId})`),retakeData.earlier)
+  assert.deepEqual(await js(`repo.getCompleted(workspace,${latestId})`),retakeData.latest)
+
+  await newTab()
+  await go(base+'/session?resume='+encodeURIComponent(createdId),'The saved assessment could not be found.')
+  page.close()
+  page=retakeFlow
+  await go(savedPath,'The saved assessment could not be found.')
+  await go(historyPath,'Previous Assessments')
+  assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),2)
+  await go(evolutionPath,'2 completed assessments')
+  await js(repoSetup)
+  const soonDeleted = await js("repo.save(workspace,make('retake-draft-deletion'))")
+  await openRetake()
+  await dialogText('1 of 20 questions answered')
+  await newTab()
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(retakeData.workspace)})`
+  })
+  await go(base,'Assessment in Progress')
+  await open()
+  await click('Delete Assessment')
+  await until('!'+modal)
+  page.close()
+  page=retakeFlow
+  await dialogText('Saved progress changed. Check again before continuing.')
+  assert.equal(await js(`!!${retakeButton('Resume Assessment')}`),false)
+  assert.equal(await js(`repo.getSessionStatus(workspace,${JSON.stringify(soonDeleted.session.id)})`),'deleted')
+  await retakeClick('Cancel')
+  await js(`(async()=>{
+    const {session}=await repo.get(workspace,${createdArg})
+    await repo.complete(workspace,{ ...make(session.id,true), session })
+  })()`)
+  await go(earlierProfile,'Selected assessment:')
+  assert.equal(await js('new URLSearchParams(location.search).get("assessment")'),retakeData.earlier.session.id)
+  await go(historyPath,'Previous Assessments')
+  assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),3)
+  await go(evolutionPath,'3 completed assessments')
+  console.log('PASS all Retake entry points, verified exact source and draft, Escape and focus, resume and history navigation, failed and atomic replacement, duplicate clicks, workspace isolation, and completed-only history')
+
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {
   page?.close()

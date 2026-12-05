@@ -1,7 +1,7 @@
 import { isCVWorkspaceActive as isWorkspaceActive } from '../cvWorkspace'
 import { getAssessmentProgress, isValidAnswer, validateAssessmentAnswers } from './assessmentAnswers'
 import { hasPreviewAssessmentVersions, isAssessmentTimestamp, validateAssessmentSession } from './assessmentData'
-import { InvalidAssessmentDraftError, restoreAssessmentDraft } from './assessmentDraft'
+import { InvalidAssessmentDraftError, matchesAssessmentDraft, restoreAssessmentDraft } from './assessmentDraft'
 
 const databaseName = 'ai-career-assessments'
 // Drafts and completed snapshots share one workspace/session key. Existing drafts
@@ -236,8 +236,8 @@ export const assessmentRepository = {
       ? validateCompletedAssessment(existing, workspaceId, draft.session.id)
       : record
   },
-  async getCompleted(workspaceId, sessionId) {
-    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+  async getCompleted(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
     return record?.status === 'completed' ? validateCompletedAssessment(record, workspaceId, sessionId) : undefined
   },
   async listCompleted(workspaceId, signal) {
@@ -257,17 +257,17 @@ export const assessmentRepository = {
     }
     return { assessments, incompatibleCount }
   },
-  async get(workspaceId, sessionId) {
-    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+  async get(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
     return ['replaced', 'deleted'].includes(record?.status) ? undefined : record
   },
-  async getSessionStatus(workspaceId, sessionId) {
-    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+  async getSessionStatus(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
     if (record?.status === 'completed') validateCompletedAssessment(record, workspaceId, sessionId)
     return record?.status
   },
-  async getLatest(workspaceId) {
-    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId))
+  async getLatest(workspaceId, signal) {
+    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId), signal)
     return latestDraft(records, workspaceId)
   },
   async startRetake(workspaceId, completedId, session, expectedDraft, signal) {
@@ -282,8 +282,7 @@ export const assessmentRepository = {
           const records = request.result
           validateCompletedAssessment(records.find(record => record.session.id === completedId), workspaceId, completedId)
           const current = latestDraft(records, workspaceId)
-          if (current?.session.id !== expectedDraft?.session.id || current?.revision !== expectedDraft?.revision ||
-            current?.updatedAt !== expectedDraft?.updatedAt) {
+          if (!matchesAssessmentDraft(current, expectedDraft)) {
             throw new AssessmentDraftChangedError('Saved progress changed. Check for a draft again.')
           }
           if (current) restoreAssessmentDraft(current, workspaceId)

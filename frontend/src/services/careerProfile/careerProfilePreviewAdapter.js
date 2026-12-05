@@ -1,5 +1,6 @@
 import { createPreviewAssessment } from '../assessment/assessmentPreviewAdapter'
-import { AssessmentDraftChangedError, CompletedAssessmentChangedError, createCompletedDeletionMarker, validateCompletedAssessment } from '../assessment/assessmentRepository'
+import { CompletedAssessmentChangedError, createCompletedDeletionMarker, validateCompletedAssessment } from '../assessment/assessmentRepository'
+import { createRetakePreview } from '../assessment/assessmentRetakePreviewAdapter'
 import { createAssessmentResultsService } from '../assessment/assessmentResultsService'
 import { createCareerProfileService } from './careerProfileService'
 
@@ -73,6 +74,8 @@ const scenarios = new Set([
   'comparison-corrections', 'comparison-list-states', 'comparison-invalid',
   'evolution-complete', 'evolution-gaps', 'evolution-incompatible', 'evolution-revoked',
   'results-integration', 'results-unavailable', 'results-deleted', 'results-revoked',
+  'retake-no-draft', 'retake-draft', 'retake-generation-failure', 'retake-replacement-failure', 'retake-conflict',
+  'retake-unavailable', 'retake-invalid-analysis', 'retake-deleted', 'retake-revoked',
   'personality-no-summary', 'personality-unavailable', 'personality-history',
   'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
   'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
@@ -81,11 +84,11 @@ const scenarios = new Set([
   'insights-unavailable', 'insights-history', 'insights-revoked', 'delete-failure', 'delete-revoked', 'delete-uncertain', ...Object.keys(insightExamples)
 ])
 
-export function createCareerProfilePreview(scenario) {
+export function createCareerProfilePreview(scenario, onRevoke) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const resultsIntegration = scenario.startsWith('results-')
-  const spacedDates = resultsIntegration || scenario.startsWith('evolution-')
+  const spacedDates = resultsIntegration || scenario.startsWith('evolution-') || scenario.startsWith('retake-')
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
     length: spacedDates || scenario.startsWith('comparison-') || ['history', 'compatible', 'incompatible', 'gaps', 'personality-history',
       'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) ? 3 : 1
@@ -100,12 +103,17 @@ export function createCareerProfilePreview(scenario) {
     }, workspaceId, session.id)
   })
   const deleted = new Set()
-  if (scenario === 'results-deleted') deleted.add(records.shift().session.id)
+  if (['results-deleted', 'retake-deleted'].includes(scenario)) deleted.add(records.shift().session.id)
   let revoked = false
   const isWorkspaceActive = owner => owner === workspaceId && scenario !== 'unauthorized' && !revoked
+  async function getCompleted(owner, id, signal) {
+    signal?.throwIfAborted()
+    return isWorkspaceActive(owner) ? records.find(record => record.session.id === id) : undefined
+  }
   const metadata = (sessionId, versions) => {
     const index = records.findIndex(record => record.session.id === sessionId)
-    const unavailable = scenario === 'unavailable' || (['gaps', 'evolution-gaps', 'results-unavailable'].includes(scenario) && index === 1)
+    const unavailable = ['unavailable', 'retake-unavailable'].includes(scenario) ||
+      (['gaps', 'evolution-gaps', 'results-unavailable'].includes(scenario) && index === 1)
     const base = { sessionId, ...versions, schemaVersion: '1' }
     return unavailable ? { ...base, status: 'unavailable' } : {
       ...base, status: 'ready', resultId: `profile-analysis-${index}`,
@@ -226,13 +234,13 @@ export function createCareerProfilePreview(scenario) {
           shortDescription: 'Investigate how people use products and services.', explanations: ['This is an illustrative recommendation.'] }]
         if (scenario === 'results-revoked') revoked = true
       }
-      if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
+      if (['invalid', 'retake-invalid-analysis'].includes(scenario)) sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }
         : sections }
     }
   }, {
-    readCompleted: async (owner, id) => owner === workspaceId ? records.find(record => record.session.id === id) : undefined,
+    readCompleted: getCompleted,
     isWorkspaceActive, demonstration: true,
     async isDeleted(owner, id) { return isWorkspaceActive(owner) && deleted.has(id) }
   })
@@ -252,22 +260,14 @@ export function createCareerProfilePreview(scenario) {
       methodology === 'profile-fixture-axis' ? { unit: 'synthetic points', min: 0, max: 5, dominance: 'highest-score' } : undefined
   })
 
-  function makeDraft(session) {
-    return {
-      draftVersion: 1, workspaceId, status: 'in_progress', session, questionIndex: 0,
-      currentQuestionId: session.questions[0].id, updatedAt: session.createdAt, answers: []
+  const retake = createRetakePreview({
+    workspaceId, getCompleted, isAuthorized: isWorkspaceActive, scenario,
+    hasDraft: ['draft', 'retake-draft', 'retake-generation-failure', 'retake-replacement-failure', 'retake-conflict', 'retake-revoked'].includes(scenario),
+    revoke() {
+      revoked = true
+      onRevoke?.()
     }
-  }
-  let draft = scenario === 'draft' ? makeDraft(createPreviewAssessment('profile-fixture-draft', '2026-01-06T12:00:00Z')) : undefined
-  const retakeRepository = {
-    async getLatest(owner) { return isWorkspaceActive(owner) ? draft : undefined },
-    async startRetake(owner, source, session, expected, signal) {
-      signal.throwIfAborted()
-      if (!isWorkspaceActive(owner) || !records.some(record => record.session.id === source)) throw new Error('Preview unavailable')
-      if (expected !== draft) throw new AssessmentDraftChangedError()
-      draft = makeDraft(session)
-    }
-  }
+  })
   let acknowledgementLost = false
   const deletionRepository = {
     async wasCompletedDeleted(owner, id, signal) {
@@ -294,5 +294,5 @@ export function createCareerProfilePreview(scenario) {
       }
     }
   }
-  return { workspaceId, service, resultsService: results, retakeRepository, deletionRepository, demonstration: true }
+  return { workspaceId, service, resultsService: results, ...retake, deletionRepository, demonstration: true }
 }

@@ -28,14 +28,16 @@ function PreviewData({ response, service, workspaceId, signal }) {
 
 export default function CareerProfilePreview() {
   const { scenario = 'complete', sessionId } = useParams()
-  const preview = useMemo(() => createCareerProfilePreview(scenario), [scenario])
+  const [, refreshAuthorization] = useState(0)
+  const preview = useMemo(() => createCareerProfilePreview(scenario, () => refreshAuthorization(value => value + 1)), [scenario])
   if (!preview) return <p role="status">Unknown career profile demonstration.</p>
   const { resultsService, ...profile } = preview
   return (
     <>
       <p className="career-test-results-demo-note">Development preview · synthetic career profile data</p>
       {sessionId !== undefined ? (
-        <RoutedResults key={scenario} workspaceId={preview.workspaceId} service={resultsService} retakeRepository={preview.retakeRepository}
+        <RoutedResults key={scenario} workspaceId={preview.workspaceId} service={resultsService}
+          retakeRepository={preview.retakeRepository} retakeGenerate={preview.retakeGenerate}
           previewProfilePath={`/career-test/profile-preview/${encodeURIComponent(scenario)}`} />
       ) : <CareerProfileRequest key={scenario} {...profile}>
         {(response, signal) => response && <PreviewData key={`preview-history-${response.selected?.sessionId ?? 'none'}`} response={response}

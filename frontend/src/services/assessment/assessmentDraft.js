@@ -3,6 +3,11 @@ import { hasPreviewAssessmentVersions, isAssessmentTimestamp, validateAssessment
 
 export class InvalidAssessmentDraftError extends Error {}
 
+export function matchesAssessmentDraft(current, expected) {
+  return current?.session.id === expected?.session.id && current?.revision === expected?.revision &&
+    current?.updatedAt === expected?.updatedAt
+}
+
 export function restoreAssessmentDraft(draft, workspaceId) {
   try {
     if (draft?.draftVersion !== 1 || draft.workspaceId !== workspaceId || draft.status !== 'in_progress' ||

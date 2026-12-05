@@ -674,6 +674,82 @@ try {
     assert.equal(await js(text('Your Assessment Results')),false)
   }
   console.log('PASS exact Profile, History, Evolution and Compare Results round trips, browser history and reload, verified export and responsive Results, unavailable and inaccessible records')
+
+  const retakeDialog = "document.querySelector('.career-test-save-exit-dialog:modal')"
+  const retakeTrigger = "document.querySelector('.career-test-results-retake')"
+  const retakeAction = label => `Array.from(${retakeDialog}.querySelectorAll('button')).find(button=>button.textContent.trim()===${JSON.stringify(label)})`
+  async function showRetake() {
+    await until(retakeTrigger)
+    await js(retakeTrigger+'.click()')
+    await until(retakeAction('Start New Assessment'))
+  }
+  const clickRetake = label => js(retakeAction(label)+'.click()')
+
+  for (const [scenario,dialogTitle] of [['retake-no-draft','Retake Assessment?'], ['retake-draft','Assessment in Progress']]) {
+    await go(preview+scenario,'Retake Assessment')
+    await showRetake()
+    assert.equal(await js(retakeDialog+".querySelector('h2').textContent"),dialogTitle)
+    assert.equal(await js("document.activeElement.textContent"),'Cancel')
+    for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+      await resize(width,height)
+      await until(`(() => {
+        const dialog=${retakeDialog}, rect=dialog.getBoundingClientRect()
+        return rect.top>=0 && rect.left>=0 && rect.bottom<=innerHeight && rect.right<=innerWidth &&
+          dialog.scrollWidth<=dialog.clientWidth && document.documentElement.scrollWidth===innerWidth
+      })()`)
+      if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+        const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+        writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/'+scenario+'-'+width+'.png',Buffer.from(data,'base64'))
+      }
+    }
+    if (scenario === 'retake-draft') {
+      await clickRetake('Resume Assessment')
+      await until(text('Resume would open question 3 of 20 with the saved answers.'))
+      assert.equal(await js("location.pathname.includes('/assessment/session')"),false)
+    } else {
+      await clickRetake('Start New Assessment')
+      await until(text('A new unanswered draft was created in memory.'))
+      await showRetake()
+      assert.equal(await js(retakeDialog+'.innerText.includes("0 of 20 questions answered")'),true)
+    }
+  }
+
+  for (const [scenario,message] of [
+    ['retake-generation-failure','Unable to start a new assessment.'],
+    ['retake-replacement-failure','Unable to start a new assessment.'],
+    ['retake-conflict','Saved progress changed. Check again before continuing.']
+  ]) {
+    await go(preview+scenario,'Retake Assessment')
+    await showRetake()
+    await clickRetake('Start New Assessment')
+    await until(text('Replace your saved assessment?'))
+    await clickRetake('Replace and Start New')
+    await until(text(message))
+    await clickRetake('Cancel')
+    await showRetake()
+    assert.equal(await js(retakeDialog+'.innerText.includes("2 of 20 questions answered")'),true)
+    await clickRetake('Start New Assessment')
+    await until(text('Replace your saved assessment?'))
+    await clickRetake('Replace and Start New')
+    await until(text('A new unanswered draft was created in memory.'))
+  }
+  await go(preview+'retake-revoked','Retake Assessment')
+  await showRetake()
+  await clickRetake('Start New Assessment')
+  await until(text('Replace your saved assessment?'))
+  await clickRetake('Replace and Start New')
+  await until(text('This career profile is unavailable in the current workspace.'))
+  assert.equal(await js(retakeDialog),null)
+  assert.equal(await js(retakeTrigger),null)
+  for (const [scenario,message] of [['retake-unavailable','Analysis Unavailable'],['retake-invalid-analysis','Unable to Load Results']]) {
+    await go(resultsPath(1,preview+scenario),message)
+    await showRetake()
+    await clickRetake('Cancel')
+  }
+  await go(resultsPath(1,preview+'retake-deleted'),'Assessment Not Found')
+  assert.equal(await js(retakeTrigger),null)
+  console.log('PASS isolated Retake scenarios, responsive dialogs, exact resume summary, retryable generation and storage failures, draft conflict, unavailable and invalid analysis, deletion, and revocation')
+
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation and no browser errors')

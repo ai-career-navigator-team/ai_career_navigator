@@ -5,7 +5,7 @@ import { useUser } from '../../../context/UserContext'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
 import { subscribeAssessmentDeletion } from '../../../services/assessment/assessmentDeletionEvents'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
-import AssessmentResultsRetake from '../assessment/results/AssessmentResultsRetake'
+import AssessmentRetake from '../assessment/AssessmentRetake'
 
 import CareerProfileAssessmentHistory from './CareerProfileAssessmentHistory'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
@@ -101,7 +101,7 @@ export function CareerProfileRequest(props) {
   )
 }
 
-function ProfileRequest({ workspaceId, service = careerProfileService, retakeRepository, children, sessionId, historyOpen, otherView,
+function ProfileRequest({ workspaceId, service = careerProfileService, retakeRepository, retakeGenerate, children, sessionId, historyOpen, otherView,
   assessmentsView, compareView, evolutionView, deletionRepository = assessmentRepository, demonstration = false
 }) {
   const [query, setQuery] = useSearchParams()
@@ -227,8 +227,9 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
               </CareerProfileResultsLink>
             )}
             {selected && canRetake && (
-              <AssessmentResultsRetake workspaceId={workspaceId} sessionId={selected.sessionId}
-                canRetake={retake.canStart} repository={retakeRepository} demonstration={retake.demonstration} />
+              <AssessmentRetake key={selected.sessionId} workspaceId={workspaceId} sessionId={selected.sessionId}
+                isAuthorized={service.isAuthorized} repository={retakeRepository}
+                generateSession={retakeGenerate} demonstration={retake.demonstration} />
             )}
           </footer>
           {children?.(response, received?.signal)}

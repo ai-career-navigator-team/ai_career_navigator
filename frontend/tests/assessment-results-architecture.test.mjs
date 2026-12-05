@@ -770,6 +770,14 @@ test('invalid analysis permits retake for the independently verified current ass
   assert.deepEqual(record, original)
 })
 
+test('a verified completion retains Retake after an analysis transport failure', async () => {
+  const outcome = await service({ getStatus: async () => { throw new Error('Analysis unavailable') } })
+    .retrieve(owner, 'session-a')
+  assert.equal(outcome.reason, 'analysis-read-failure')
+  assert.equal(outcome.retake.canStart(), true)
+  assert.equal(outcome.canExport, undefined)
+})
+
 test('retake eligibility is withheld for missing, incompatible, unreadable, or unauthorized records', async () => {
   const bad = () => { throw new repository.IncompatibleAssessmentCompletionError() }
   const unreadable = () => { throw new Error('Storage failure') }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { careerProfileService } from '../../../services/careerProfile/careerProfileService'
+import AssessmentRetake from '../assessment/AssessmentRetake'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
 import CareerProfileEvolutionChart from './CareerProfileEvolutionChart'
 import CareerProfileResultsLink from './CareerProfileResultsLink'
@@ -26,7 +27,7 @@ function periodStart(latest, months) {
 }
 
 export default function CareerProfileEvolution({
-  workspaceId, service = careerProfileService, demonstration = false, historyView, compareView
+  workspaceId, service = careerProfileService, demonstration = false, historyView, compareView, retakeRepository, retakeGenerate
 }) {
   const { response, reload } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
   const location = useLocation()
@@ -96,7 +97,11 @@ export default function CareerProfileEvolution({
               </>
             )}
             {(!response || (selection.length > 0 && !result)) && <p role="status">Loading profile evolution…</p>}
-            {response?.status === 'empty' && <p>No completed assessments yet.</p>}
+            {response?.status === 'empty' && (
+              <><p>No completed assessments yet.</p>
+                <Link className="career-test-completion-button" to="/career-test/assessment">Start Assessment</Link>
+              </>
+            )}
             {response?.status === 'incompatible' && <p>Your completed assessments could not be verified.</p>}
             {response?.status === 'failed' && <p role="alert">Unable to load assessment history. <button type="button" onClick={reload}>Try Again</button></p>}
             {result?.status === 'failed' && <p role="alert">Unable to load profile evolution. <button type="button" onClick={() => setAttempt(value => value + 1)}>Try Again</button></p>}
@@ -106,6 +111,11 @@ export default function CareerProfileEvolution({
                 {' · '}{formatDate(points[0].completedAt)}
                 {points.length > 1 && <> – {formatDate(points.at(-1).completedAt)}</>} (UTC)
               </p>
+            )}
+            {entries[0] && (!demonstration || retakeRepository) && (
+              <AssessmentRetake key={entries[0].sessionId} workspaceId={workspaceId} sessionId={entries[0].sessionId}
+                isAuthorized={service.isAuthorized} repository={retakeRepository}
+                generateSession={retakeGenerate} demonstration={demonstration} />
             )}
           </section>
           {points.length > 0 && <EvolutionSections points={points} scale={result.scale} compareView={compareView}

@@ -33,7 +33,7 @@ export function createAssessmentResultsService(adapter, {
       if (typeof sessionId !== 'string' || !sessionId.trim()) return { status: 'unavailable', reason: 'missing-record' }
       let completed
       try {
-        completed = await readCompleted(workspaceId, sessionId)
+        completed = await readCompleted(workspaceId, sessionId, signal)
       } catch (error) {
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
         return failed(error instanceof IncompatibleAssessmentCompletionError ? 'incompatible-record' : 'storage-failure')
@@ -87,7 +87,7 @@ export function createAssessmentResultsService(adapter, {
         return withViewModel('ready', results)
       } catch {
         if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        return reading ? failed('analysis-read-failure') : invalidAnalysis()
+        return reading ? { ...failed('analysis-read-failure'), retake } : invalidAnalysis()
       }
     }
   }

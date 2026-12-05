@@ -6,7 +6,7 @@ import { assessmentResultsService } from '../../../../services/assessment/assess
 import { assessmentResultsSessionId } from '../assessmentResultsRoute'
 import { profileResultsReturn } from '../../profile/profileResultsNavigation'
 import AssessmentResultsDashboard from './AssessmentResultsDashboard'
-import AssessmentResultsRetake from './AssessmentResultsRetake'
+import AssessmentRetake from '../AssessmentRetake'
 import AssessmentResultsStatus from './AssessmentResultsStatus'
 
 const unauthorizedResponse = { status: 'failed', reason: 'workspace-unavailable' }
@@ -24,7 +24,9 @@ export function RoutedResults({ workspaceId, previewProfilePath, ...props }) {
     workspaceId={workspaceId} sessionId={sessionId} profileReturn={profileReturn} />
 }
 
-export function ResultsRequest({ workspaceId, sessionId, service = assessmentResultsService, retakeRepository, careerIntegration, profileReturn }) {
+export function ResultsRequest({
+  workspaceId, sessionId, service = assessmentResultsService, retakeRepository, retakeGenerate, careerIntegration, profileReturn
+}) {
   const [attempt, setAttempt] = useState(0)
   const [retrieved, setResponse] = useState(null)
   const request = useRef(null)
@@ -107,11 +109,12 @@ export function ResultsRequest({ workspaceId, sessionId, service = assessmentRes
 
   const retake = response?.retake
   const retakeAction = retake?.canStart() && (!retake.demonstration || retakeRepository) && (
-    <AssessmentResultsRetake
+    <AssessmentRetake
       workspaceId={workspaceId}
       sessionId={sessionId}
-      canRetake={retake.canStart}
+      isAuthorized={service.isAuthorized}
       repository={retakeRepository}
+      generateSession={retakeGenerate}
       demonstration={retake.demonstration}
     />
   )
