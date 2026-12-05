@@ -50,9 +50,27 @@ const insightExamples = {
   }
 }
 
+const comparisonCorrectionFixtures = {
+  earlier: {
+    scores: { realistic: 0.1, investigative: 4, artistic: 2.5, social: 3.4, enterprising: 1, conventional: 0 },
+    lists: {
+      interests: ['Cafe\u0301 research', 'Café research', '  تصميم الأنظمة  ', 'Prototyping', 'Data modeling'],
+      strengths: ['Explaining complex ideas', 'Explaining complex ideas', 'Testing ideas systematically']
+    }
+  },
+  later: {
+    scores: { realistic: 0.3, investigative: 3.25, artistic: 2.5, enterprising: 5, conventional: 0.125 },
+    lists: {
+      interests: [' Café research ', 'تصميم الأنظمة', 'data modeling', 'Exploring how people use technology'],
+      strengths: ['Explaining complex ideas', 'Structured problem-solving', 'Synthèse de problèmes complexes']
+    }
+  }
+}
+
 const scenarios = new Set([
   'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
   'history', 'compatible', 'incompatible', 'gaps', 'comparison-complete', 'comparison-partial', 'comparison-revoked', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
+  'comparison-corrections', 'comparison-list-states', 'comparison-invalid',
   'evolution-complete', 'evolution-gaps', 'evolution-incompatible', 'evolution-revoked',
   'results-integration', 'results-unavailable', 'results-deleted', 'results-revoked',
   'personality-no-summary', 'personality-unavailable', 'personality-history',
@@ -181,6 +199,15 @@ export function createCareerProfilePreview(scenario) {
         sections.interestsAndStrengths = { interests: ['تصميم أنظمة تراعي احتياجات المستخدمين.', 'SyntheticComparisonWithoutSpaces'.repeat(9)], strengths: [] }
         delete sections.aiInsights
       }
+      if (scenario === 'comparison-corrections') {
+        const { scores, lists } = index < 2 ? comparisonCorrectionFixtures.earlier : comparisonCorrectionFixtures.later
+        sections.riasecProfile = { methodology: 'profile-fixture-axis', scores }
+        sections.interestsAndStrengths = lists
+      }
+      if (scenario === 'comparison-list-states') {
+        sections.interestsAndStrengths = [{ interests: [], strengths: [] }, { strengths: [] }, {}][index]
+      }
+      if (scenario === 'comparison-invalid' && index === 0) sections.interestsAndStrengths = { strengths: [42] }
       if (scenario === 'comparison-revoked') revoked = true
       if (spacedDates) {
         sections.riasecProfile = {

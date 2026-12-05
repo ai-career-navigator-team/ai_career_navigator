@@ -11,24 +11,101 @@ const scoreMessages = {
   'no-shared-scores': 'No RIASEC dimensions have valid scores in both assessments.'
 }
 
+const scoreFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
+const differenceFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+const formatScore = (format, value) => format.format(value === 0 ? 0 : value).replace(/^-/, '−')
+const dimensionLabels = new Map(riasecDimensions.map(({ id, label }) => [id, label]))
+
+function UnavailableScore() {
+  return <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>
+}
+
+function ScoreValue({ value, scale, side }) {
+  if (value === null) return <UnavailableScore />
+  const fill = (value - scale.min) / (scale.max - scale.min)
+  return (
+    <>
+      <bdi>{formatScore(scoreFormat, value)}</bdi>
+      <div className={`career-profile-riasec-bar career-profile-comparison-bar-${side}`} aria-hidden="true">
+        <span style={{ inlineSize: `${fill * 100}%` }} />
+      </div>
+    </>
+  )
+}
+
 function RiasecComparison({ comparison }) {
-  const scores = new Map(comparison.scores?.map(score => [score.id, score]))
+  const { scores, scale, status } = comparison
   return (
     <section className="career-profile-card career-profile-comparison-card">
       <h3>RIASEC Comparison</h3>
-      {comparison.status === 'comparable' ? (
-        <table>
-          <caption>Scores in <span dir="auto">{comparison.scale.unit}</span></caption>
-          <thead><tr><th scope="col">Dimension</th><th scope="col">Assessment A</th><th scope="col">Assessment B</th></tr></thead>
+      {status !== 'comparable' && <p>{scoreMessages[status] ?? 'RIASEC scores are unavailable for comparison.'}</p>}
+      {scores && (
+        <table className="career-profile-comparison-scores">
+          <caption>Scores in <bdi>{scale.unit}</bdi>. Difference is Assessment B minus Assessment A. Values show up to two decimal places.
+            {scores.some(score => score.difference === null) && ' A dash means unavailable.'}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col" aria-label="Assessment A"><span className="career-profile-score-side-label">Assessment </span>A</th>
+              <th scope="col" aria-label="Assessment B"><span className="career-profile-score-side-label">Assessment </span>B</th>
+              <th scope="col">Difference</th>
+            </tr>
+          </thead>
           <tbody>
-            {riasecDimensions.map(({ id, label }) => (
-              <tr key={id}><th scope="row">{label}</th><td>{scores.get(id)?.before ?? 'Unavailable'}</td>
-                <td>{scores.get(id)?.after ?? 'Unavailable'}</td></tr>
+            {scores.map(({ id, before, after, difference }) => (
+              <tr key={id}>
+                <th scope="row">{dimensionLabels.get(id)}</th>
+                <td><ScoreValue value={before} scale={scale} side="a" /></td>
+                <td><ScoreValue value={after} scale={scale} side="b" /></td>
+                <td>{difference === null ? <UnavailableScore /> : <bdi>{formatScore(differenceFormat, difference)}</bdi>}</td>
+              </tr>
             ))}
           </tbody>
         </table>
-      ) : <p>{scoreMessages[comparison.status] ?? 'RIASEC scores are unavailable for comparison.'}</p>}
+      )}
     </section>
+  )
+}
+
+function MatchGroup({ tone, title, labels, empty }) {
+  return (
+    <div className="career-profile-match-group" data-tone={tone}>
+      <h4>{title}</h4>
+      {labels.length ? (
+        <ul className="career-profile-match-chips" role="list">
+          {labels.map(label => <li key={label} dir="auto">{label}</li>)}
+        </ul>
+      ) : <p>{empty}</p>}
+    </div>
+  )
+}
+
+function RecordedMatches({ field, matches }) {
+  const interests = field === 'interests'
+  const noun = interests ? 'interests' : 'strengths'
+  const explanation = interests
+    ? 'Matching compares recorded interest lists. Different wording can describe the same interest.'
+    : 'These strengths reflect assessment interpretations. Professional competencies require independent verification.'
+
+  if (matches.status === 'unavailable') {
+    const { left, right } = matches.available
+    const unavailable = left ? 'Assessment B’s list is unavailable.' : right ? 'Assessment A’s list is unavailable.' : 'Both lists are unavailable.'
+    return <><p>{explanation}</p><p>Matching needs two available lists. {unavailable}</p></>
+  }
+
+  const { shared, onlyA, onlyB } = matches
+  return (
+    <>
+      <p>{explanation}</p>
+      {!onlyA.length && !onlyB.length && <p>{shared.length
+        ? `Both assessments recorded the same ${noun}.` : 'Both assessments reported empty lists.'}</p>}
+      <div className="career-profile-match-groups">
+        <MatchGroup tone="shared" title={interests ? 'Shared Interests' : 'Shared Strengths'} labels={shared} empty={`No shared ${noun}.`} />
+        <MatchGroup tone="a" title="Only in Assessment A" labels={onlyA} empty="None." />
+        <MatchGroup tone="b" title="Only in Assessment B" labels={onlyB} empty="None." />
+      </div>
+    </>
   )
 }
 
@@ -44,7 +121,8 @@ export default function CareerProfileComparisonResults({ comparison, entries }) 
           <div className="career-profile-card career-profile-comparison-side" key={entry.sessionId}>
             <h3>Assessment {index === 0 ? 'A' : 'B'}</h3>
             <p><time dateTime={entry.completedAt}>{assessmentHistoryDate.format(new Date(entry.completedAt))}</time> (UTC)</p>
-            {sides[index]?.status !== 'ready' && <p>Analysis is unavailable for this assessment.</p>}
+            {sides[index]?.status !== 'ready' && <p>{sides[index]?.reason === 'invalid-analysis'
+              ? 'Analysis could not be verified for this assessment.' : 'Analysis is unavailable for this assessment.'}</p>}
           </div>
         ))}
       </div>
@@ -68,6 +146,9 @@ export default function CareerProfileComparisonResults({ comparison, entries }) 
               )
             })}
           </div>
+          {section === 'interestsAndStrengths' && (
+            <RecordedMatches field={fields[0][0]} matches={comparison.matches[fields[0][0]]} />
+          )}
         </section>
       ))}
     </section>

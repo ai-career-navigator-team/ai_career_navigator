@@ -401,7 +401,7 @@ try {
   assert.equal(await js("document.activeElement.textContent"),'Comparison Results')
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-profile-comparison-card > h3'),h=>h.textContent)"),
     ['RIASEC Comparison','Career Personality Comparison','Professional Interests Comparison','Personal Strengths Comparison','Work Preferences Comparison','AI Insights Comparison'])
-  assert.deepEqual(await js("Array.from(document.querySelector('tbody tr').children,cell=>cell.textContent)"),['Realistic','0','2'])
+  assert.deepEqual(await js("Array.from(document.querySelector('tbody tr').children,cell=>cell.textContent)"),['Realistic','0','2','+2'])
   for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
     await resize(width,height)
     await until(layout)
@@ -424,6 +424,8 @@ try {
     await js(compareButton+'.click()')
     await until(text(message))
     assert.equal(await js(text('Explores practical ways to solve problems.')),true)
+    if (scenario === 'incompatible') assert.equal(await js("document.querySelector('.career-profile-comparison-scores')"),null)
+    if (scenario === 'gaps') assert.equal(await js("document.querySelectorAll('.career-profile-match-group').length"),0)
   }
   await resize(320,640)
   await go(comparisonPath('comparison-partial'),'Compare Assessments')
@@ -440,6 +442,76 @@ try {
   await go(preview+'comparison-complete?view=compare&compare=unverified','A selected assessment is no longer available.')
   assert.equal(await js(selectors+'[0].value'),'')
   console.log('PASS compare navigation and prefill, distinct selection, keyboard focus, ordered scores and sections, clear, partial and incompatible data, revocation, RTL, and 320–1920 px layout')
+
+  const corrections = 'comparison-corrections'
+  const differences = "Array.from(document.querySelectorAll('.career-profile-comparison-scores tbody td:last-child'),cell=>cell.firstElementChild.textContent)"
+  const groups = "Array.from(document.querySelectorAll('.career-profile-match-group'),group=>Array.from(group.querySelectorAll('li'),item=>item.textContent.trim()))"
+  async function openComparison(scenario, second = 'profile-fixture-3', first = 'profile-fixture-1') {
+    await go(comparisonPath(scenario),'Compare Assessments')
+    await chooseAssessment(0,first)
+    await chooseAssessment(1,second)
+    await js(compareButton+'.click()')
+    await until(text('Comparison Results'))
+  }
+
+  await openComparison(corrections)
+  assert.deepEqual(await js(differences),['+0.2','−0.75','0','—','+4','+0.13'])
+  assert.equal(await js("document.querySelectorAll('.career-profile-comparison-scores .career-profile-riasec-bar').length"),11)
+  assert.equal(await js("document.querySelector('.career-profile-comparison-scores td:last-child .sr-only').textContent"),'Unavailable')
+  assert.deepEqual(await js(groups),[
+    ['Cafe\u0301 research','تصميم الأنظمة'], ['Prototyping','Data modeling'], ['data modeling','Exploring how people use technology'],
+    ['Explaining complex ideas'], ['Testing ideas systematically'], ['Structured problem-solving','Synthèse de problèmes complexes']
+  ])
+  assert.equal(await js("getComputedStyle(document.querySelectorAll('.career-profile-match-chips li')[1]).direction"),'rtl')
+  assert.equal(await js(text('Professional competencies require independent verification.')),true)
+  assert.equal(await js(`Array.from(document.querySelectorAll('.career-profile-match-group h4,.career-profile-match-chips li')).every(item=>{
+    const luminance=rgb=>rgb.match(/\\d+/g).slice(0,3).map(value=>Number(value)/255)
+      .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
+      .reduce((sum,value,index)=>sum+value*[0.2126,0.7152,0.0722][index],0)
+    const ink=luminance(getComputedStyle(item).color)
+    const surface=luminance(getComputedStyle(item.matches('li')?item:item.parentElement).backgroundColor)
+    return (Math.max(ink,surface)+0.05)/(Math.min(ink,surface)+0.05)>=4.5
+  })`),true)
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(layout)
+    await until("[...document.querySelectorAll('.career-profile-match-group,.career-profile-comparison-scores')].every(box=>box.scrollWidth<=box.clientWidth+1)")
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      const clip=await js(`(() => {
+        document.activeElement.blur()
+        const top=document.querySelector('#career-profile-compared').getBoundingClientRect().top+scrollY
+        const bottom=document.querySelectorAll('.career-profile-comparison-card')[3].getBoundingClientRect().bottom+scrollY
+        return {x:0,y:Math.floor(top),width:innerWidth,height:Math.ceil(bottom-top),scale:1}
+      })()`)
+      const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/comparison-corrections-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  await chooseAssessment(0,'profile-fixture-3')
+  await chooseAssessment(1,'profile-fixture-1')
+  await js(compareButton+'.click()')
+  await until(text('Comparison Results'))
+  assert.deepEqual(await js(differences),['−0.2','+0.75','0','—','−4','−0.13'])
+  assert.deepEqual((await js(groups)).slice(1,3),[
+    ['data modeling','Exploring how people use technology'], ['Prototyping','Data modeling']
+  ])
+  await openComparison(corrections,'profile-fixture-2')
+  assert.equal(await js(text('Both assessments recorded the same interests.')),true)
+  assert.equal(await js(text('Both assessments recorded the same strengths.')),true)
+  await openComparison('comparison-complete')
+  assert.equal(await js(text('No shared interests.')),true)
+  assert.equal(await js(text('No shared strengths.')),true)
+  await openComparison('comparison-list-states','profile-fixture-2')
+  assert.equal(await js(text('Assessment B’s list is unavailable.')),true)
+  assert.equal(await js(text('Both assessments reported empty lists.')),true)
+  assert.equal(await js("document.querySelectorAll('.career-profile-match-group').length"),3)
+  await openComparison('comparison-list-states','profile-fixture-3','profile-fixture-2')
+  assert.equal(await js(text('Both lists are unavailable.')),true)
+  await openComparison('comparison-invalid')
+  assert.equal(await js(text('Analysis could not be verified for this assessment.')),true)
+  assert.equal(await js("document.querySelectorAll('.career-profile-match-group,.career-profile-comparison-scores').length"),0)
+  console.log('PASS compatible signed decimal differences and reversal, missing scores, exact-text match groups, duplicates, identical and disjoint lists, missing and empty lists, invalid analysis, RTL, and layout')
+
   const evolutionPreview = scenario => preview+scenario+'?view=evolution'
   const timeline = "document.querySelectorAll('.career-profile-evolution-section:nth-of-type(2) .career-profile-evolution-timeline > li')"
   const chart = "document.querySelector('.career-profile-evolution-plot svg')"

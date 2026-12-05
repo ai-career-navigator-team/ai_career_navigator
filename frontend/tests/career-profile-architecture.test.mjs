@@ -82,7 +82,7 @@ test('historical retrieval compares only recognized compatible dimensions and re
   const ids = entries.map(entry => entry.sessionId)
   const comparison = await service.compare(workspaceId, ids[2], ids[0])
   assert.equal(comparison.status, 'comparable')
-  assert.deepEqual(comparison.scores[0], { id: 'realistic', before: 0, after: 2 })
+  assert.deepEqual(comparison.scores[0], { id: 'realistic', before: 0, after: 2, difference: 2 })
   assert.equal(compareCareerProfiles(comparison.left.profile, comparison.right.profile).status, 'incompatible')
   assert.equal((await service.compare(workspaceId, ids[0], ids[0])).status, 'same-assessment')
   assert.equal((await service.retrieve(workspaceId, 'different-session')).reason, 'missing-record')
@@ -148,14 +148,18 @@ test('invalid current analysis keeps the verified identity and independent Retak
   assert.equal(response.retake.canStart(), true)
 })
 
-test('comparison leaves absent and out-of-range dimensions out of the numeric result', async () => {
+test('comparison preserves valid individual scores and withholds differences for absent or out-of-range scores', async () => {
   const { service, workspaceId } = createCareerProfilePreview('compatible')
   const { entries } = await service.history(workspaceId)
   const [a, b] = await Promise.all(entries.slice(0, 2).map(entry => service.retrieve(workspaceId, entry.sessionId)))
   const scale = () => ({ unit: 'points', min: 0, max: 3 })
-  assert.deepEqual(compareCareerProfiles(a.profile, b.profile, scale).scores.map(({ id }) => id), ['realistic'])
+  const paired = compareCareerProfiles(a.profile, b.profile, scale)
+  assert.deepEqual(paired.scores.filter(({ difference }) => difference !== null).map(({ id }) => id), ['realistic'])
+  assert.deepEqual(paired.scores[1], { id: 'investigative', before: null, after: null, difference: null })
   delete b.profile.sections.riasecProfile.scores.realistic
-  assert.equal(compareCareerProfiles(a.profile, b.profile, scale).status, 'no-shared-scores')
+  const unpaired = compareCareerProfiles(a.profile, b.profile, scale)
+  assert.equal(unpaired.status, 'no-shared-scores')
+  assert.deepEqual(unpaired.scores[0], { id: 'realistic', before: 2, after: null, difference: null })
 })
 
 test('explicit historical selection retains its completion identity and never falls back for an unknown ID', async () => {
@@ -399,7 +403,7 @@ test('comparison keeps the requested side order, available qualitative content, 
   assert.equal(paired.status, 'comparable')
   assert.equal(paired.left.profile.sessionId, oldest.sessionId)
   assert.equal(paired.right.profile.sessionId, newest.sessionId)
-  assert.deepEqual(paired.scores.find(({ id }) => id === 'realistic'), { id: 'realistic', before: 0, after: 2 })
+  assert.deepEqual(paired.scores.find(({ id }) => id === 'realistic'), { id: 'realistic', before: 0, after: 2, difference: 2 })
   assert.equal((await service.compare(workspaceId, newest.sessionId, newest.sessionId)).status, 'same-assessment')
   const missing = await service.compare(workspaceId, oldest.sessionId, 'unverified')
   assert.deepEqual(missing, { status: 'failed', reason: 'missing-record', retryable: false })
@@ -425,11 +429,80 @@ test('comparison renders numeric pairs and direction-aware qualitative data with
   const { entries: [first, , second] } = await service.history(workspaceId)
   const comparison = await service.compare(workspaceId, second.sessionId, first.sessionId)
   const html = renderToStaticMarkup(createElement(Comparison, { entries: [second, first], comparison }))
-  assert.match(html, /Realistic<\/th><td>0<\/td><td>2<\/td>/)
+  assert.match(html, /Realistic<\/th><td><bdi>0<\/bdi>.*?<td><bdi>2<\/bdi>.*?<td><bdi>\+2<\/bdi><\/td>/)
   assert.match(html, /dir="auto">تصميم أنظمة تراعي احتياجات المستخدمين/)
   assert.match(html, /No items were reported/)
   assert.match(html, /AI Insights Comparison.*Unavailable.*This synthetic profile illustrates/s)
   assert.doesNotMatch(html, /Isolated profile fixture answer/)
+})
+
+test('signed RIASEC differences use compatible decimal scores before rounding for display', async () => {
+  const { default: Comparison } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileComparisonResults.jsx')
+  const { service, workspaceId } = createCareerProfilePreview('comparison-corrections')
+  const { entries: [newest, , oldest] } = await service.history(workspaceId)
+  const comparison = await service.compare(workspaceId, oldest.sessionId, newest.sessionId)
+  assert.equal(comparison.scale.unit, 'synthetic points')
+  assert.deepEqual(comparison.scores.map(({ difference }) => difference), [0.2, -0.75, 0, null, 4, 0.125])
+  const reversed = await service.compare(workspaceId, newest.sessionId, oldest.sessionId)
+  assert.deepEqual(reversed.scores.map(({ difference }) => difference), [-0.2, 0.75, 0, null, -4, -0.125])
+  const html = renderToStaticMarkup(createElement(Comparison, { comparison, entries: [oldest, newest] }))
+  assert.match(html, /Assessment B minus Assessment A/)
+  assert.match(html, /<td><bdi>\+0\.2<\/bdi><\/td>/)
+  assert.match(html, /<td><bdi>−0\.75<\/bdi><\/td>/)
+  assert.match(html, /<td><bdi>\+0\.13<\/bdi><\/td>/)
+  assert.doesNotMatch(html, /0\.199999/)
+
+  const { left, right } = comparison
+  left.profile.sections.riasecProfile.scores.realistic = 0.01
+  right.profile.sections.riasecProfile.scores.realistic = 0.015
+  const scale = () => comparison.scale
+  const halfway = { ...compareCareerProfiles(left.profile, right.profile, scale), left, right }
+  assert.equal(halfway.scores[0].difference, 0.005)
+  assert.match(renderToStaticMarkup(createElement(Comparison, { comparison: halfway, entries: [oldest, newest] })), /\+0\.01/)
+  for (const key of ['schema', 'framework', 'questions', 'analysis', 'methodology']) {
+    const incompatible = { ...right.profile, versions: { ...right.profile.versions, [key]: 'different-version' } }
+    assert.equal(compareCareerProfiles(left.profile, incompatible, scale).scores, undefined)
+  }
+})
+
+test('interests and strengths match trimmed NFC text, keep original labels, and deduplicate without conflating wording', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('comparison-corrections')
+  const { entries: [newest, middle, oldest] } = await service.history(workspaceId)
+  const compare = (left, right) => service.compare(workspaceId, left.sessionId, right.sessionId)
+  const { matches, left } = await compare(oldest, newest)
+  assert.deepEqual(matches.interests, {
+    status: 'available', shared: ['Cafe\u0301 research', '  تصميم الأنظمة  '],
+    onlyA: ['Prototyping', 'Data modeling'], onlyB: ['data modeling', 'Exploring how people use technology']
+  })
+  assert.deepEqual(matches.strengths, {
+    status: 'available', shared: ['Explaining complex ideas'], onlyA: ['Testing ideas systematically'],
+    onlyB: ['Structured problem-solving', 'Synthèse de problèmes complexes']
+  })
+  assert.equal(left.profile.sections.interestsAndStrengths.interests.length, 5)
+  const reversed = (await compare(newest, oldest)).matches.interests
+  assert.deepEqual(reversed.onlyA, matches.interests.onlyB)
+  assert.deepEqual(reversed.shared, [' Café research ', 'تصميم الأنظمة'])
+  const identical = (await compare(oldest, middle)).matches
+  assert.equal(identical.interests.shared.length, 4)
+  assert.deepEqual(identical.strengths.onlyA, [])
+  assert.deepEqual(identical.strengths.onlyB, [])
+})
+
+test('list matching distinguishes explicit empty from missing and rejected analysis', async () => {
+  const fixture = createCareerProfilePreview('comparison-list-states')
+  const { entries: [newest, middle, oldest] } = await fixture.service.history(fixture.workspaceId)
+  const compare = (left, right) => fixture.service.compare(fixture.workspaceId, left.sessionId, right.sessionId)
+  const partial = (await compare(oldest, middle)).matches
+  assert.deepEqual(partial.interests, { status: 'unavailable', available: { left: true, right: false } })
+  assert.deepEqual(partial.strengths, { status: 'available', shared: [], onlyA: [], onlyB: [] })
+  assert.deepEqual((await compare(middle, newest)).matches.interests, {
+    status: 'unavailable', available: { left: false, right: false }
+  })
+  const invalid = createCareerProfilePreview('comparison-invalid')
+  const rejected = await invalid.service.compare(invalid.workspaceId, 'profile-fixture-1', 'profile-fixture-3')
+  assert.equal(rejected.left.reason, 'invalid-analysis')
+  assert.equal(rejected.matches.strengths.status, 'unavailable')
+  assert.equal(rejected.matches.strengths.shared, undefined)
 })
 
 test('evolution renders isolated compatible points without bridging a missing or incompatible assessment', async () => {

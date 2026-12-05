@@ -2172,7 +2172,17 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
 }
 
 .career-test .career-profile-comparison-side + .career-profile-comparison-side {
-  background: var(--ct-profile-surface);
+  background: #f3eeff;
+}
+
+.career-test .career-profile-comparison-side :is(h3, h4),
+.career-test .career-profile-comparison-scores thead th:nth-child(2) {
+  color: #2346a2;
+}
+
+.career-test .career-profile-comparison-side + .career-profile-comparison-side :is(h3, h4),
+.career-test .career-profile-comparison-scores thead th:nth-child(3) {
+  color: #5b3590;
 }
 
 .career-test .career-profile-compare-form label {
@@ -2205,7 +2215,7 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
 
 .career-test .career-profile-comparison-card ul {
   list-style: disc;
-  padding-inline-start: var(--ct-space-md);
+  padding-inline: var(--ct-space-md);
 }
 
 .career-test .career-profile-comparison-card table {
@@ -2224,6 +2234,115 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
   border-bottom: 1px solid var(--ct-border);
   text-align: start;
   font-size: clamp(0.8125rem, 2.5vw, 1rem);
+}
+
+.career-test .career-profile-comparison-scores :is(th, td) {
+  padding-inline: clamp(0.25rem, 1.2vw, 0.75rem);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.career-test .career-profile-comparison-scores th:first-child {
+  width: 30%;
+}
+
+@media (max-width: 480px) {
+  .career-test .career-profile-comparison-scores th {
+    font-size: 0.75rem;
+  }
+
+  .career-test .career-profile-comparison-scores th:first-child {
+    width: 38%;
+  }
+
+  .career-test .career-profile-comparison-scores th:last-child {
+    width: 29%;
+  }
+
+  .career-test .career-profile-score-side-label {
+    display: none;
+  }
+}
+
+.career-test .career-profile-comparison-scores td {
+  font-variant-numeric: tabular-nums;
+}
+
+.career-test .career-profile-comparison-scores td:last-child {
+  color: #334155;
+  font-weight: 700;
+}
+
+.career-test .career-profile-comparison-scores .career-profile-riasec-bar {
+  margin-block: 0.25rem 0;
+}
+
+.career-test .career-profile-comparison-bar-a {
+  background: #e4ecfc;
+}
+
+.career-test .career-profile-comparison-bar-a span {
+  background: #3458bc;
+}
+
+.career-test .career-profile-comparison-bar-b span {
+  background: #7447ad;
+}
+
+.career-test .career-profile-match-groups {
+  display: grid;
+  gap: var(--ct-space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.career-test .career-profile-match-group {
+  display: grid;
+  align-content: start;
+  gap: var(--ct-space-sm);
+  min-inline-size: 0;
+  padding: var(--ct-space-sm) var(--ct-space-md);
+  border: 1px solid #c3ded0;
+  border-radius: var(--ct-radius-card);
+  background: #edf8f0;
+  color: #1d593b;
+}
+
+.career-test .career-profile-match-group[data-tone="a"] {
+  border-color: #ccd9f5;
+  background: #edf3ff;
+  color: #2346a2;
+}
+
+.career-test .career-profile-match-group[data-tone="b"] {
+  border-color: #dcd0f3;
+  background: #f3eeff;
+  color: #5b3590;
+}
+
+.career-test .career-profile-match-group :is(h4, p) {
+  font: var(--ct-type-label);
+}
+
+.career-test .career-profile-match-group p {
+  font-weight: 400;
+}
+
+.career-test .career-profile-match-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+.career-test .career-profile-match-chips li {
+  max-inline-size: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.625rem;
+  background: var(--ct-surface);
+  font: var(--ct-type-caption);
+  overflow-wrap: anywhere;
 }
 
 .career-test .career-profile-comparison-field h5 {
