@@ -6,7 +6,8 @@ import {
   getCareerMatchStats,
   getMatchLevel,
   getMatchLevelLabel,
-  getProfileReadiness
+  getProfileReadiness,
+  getMatchScoreBreakdown
 } from './careerMatchUtils.js'
 import {
   getSavedCareerStorageKey,
@@ -220,5 +221,70 @@ test('saved careers persist uniquely and are isolated by profile identity', () =
     } else {
       delete globalThis.localStorage
     }
+  }
+})
+
+
+test('decimal compatibility scores have valid match levels', () => {
+  assert.equal(getMatchLevel(84.5)?.value, 'good')
+  assert.equal(getMatchLevel(69.5)?.value, 'moderate')
+  assert.equal(getMatchLevel(49.5)?.value, 'low')
+  assert.equal(getMatchLevel(85.5)?.value, 'strong')
+})
+
+test('match breakdown does not invent demonstration scores', () => {
+  const result = getMatchScoreBreakdown(DEMO_CAREERS[0], 'demonstration')
+
+  assert.equal(result.length, 4)
+  assert.ok(result.every(item => item.score === null))
+})
+
+test('match breakdown validates connected dimension scores', () => {
+  const career = {
+    matchBreakdown: {
+      skills: 85.5,
+      personality: 101,
+      interests: -1,
+      careerGoals: 0
+    }
+  }
+
+  const result = getMatchScoreBreakdown(career, 'connected')
+
+  assert.deepEqual(
+    result.map(item => item.score),
+    [85.5, null, null, 0]
+  )
+
+  assert.ok(
+    getMatchScoreBreakdown(career, 'demonstration')
+      .every(item => item.score === null)
+  )
+})
+
+test('invalid compatibility scores sort after valid scores', () => {
+  const careers = [101, -1, null, 85, 0].map((score, index) => ({
+    id: String(index),
+    name: String(index),
+    category: 'Test',
+    keywords: [],
+    demoCompatibilityPercent: score
+  }))
+
+  for (const sort of ['highest', 'lowest']) {
+    const result = filterAndSortMatches(careers, {
+      search: '',
+      category: 'all',
+      matchLevel: 'all',
+      sort
+    })
+
+    assert.ok(result.slice(0, 2).every(
+      career => getMatchLevel(career.demoCompatibilityPercent)
+    ))
+
+    assert.ok(result.slice(2).every(
+      career => getMatchLevel(career.demoCompatibilityPercent) === null
+    ))
   }
 })

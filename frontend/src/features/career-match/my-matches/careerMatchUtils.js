@@ -11,7 +11,7 @@ export function getMatchLevel(score) {
   }
 
   return MATCH_LEVELS.find(
-    level => score >= level.minimum && score <= level.maximum
+    level => score >= level.minimum
   ) ?? null
 }
 
@@ -49,8 +49,14 @@ export function filterAndSortMatches(matches, filters) {
     const firstScore = first.demoCompatibilityPercent
     const secondScore = second.demoCompatibilityPercent
 
-    if (!Number.isFinite(firstScore)) return Number.isFinite(secondScore) ? 1 : 0
-    if (!Number.isFinite(secondScore)) return -1
+    const firstValid = getMatchLevel(firstScore) !== null
+    const secondValid = getMatchLevel(secondScore) !== null
+
+    if (!firstValid && !secondValid) {
+      return first.name.localeCompare(second.name)
+    }
+    if (!firstValid) return 1
+    if (!secondValid) return -1
 
     const scoreDifference = filters.sort === 'lowest'
       ? firstScore - secondScore
@@ -154,4 +160,25 @@ export function getProfileReadiness(dataStatus) {
   }
 
   return items
+}
+
+
+const MATCH_DIMENSIONS = [
+  { key: 'skills', label: 'Skills Match' },
+  { key: 'personality', label: 'Personality Match' },
+  { key: 'interests', label: 'Interests Match' },
+  { key: 'careerGoals', label: 'Career Goals Match' }
+]
+
+export function getMatchScoreBreakdown(career, source) {
+  return MATCH_DIMENSIONS.map(dimension => {
+    const score = source === 'connected'
+      ? career?.matchBreakdown?.[dimension.key]
+      : null
+
+    return {
+      ...dimension,
+      score: getMatchLevel(score) ? score : null
+    }
+  })
 }
