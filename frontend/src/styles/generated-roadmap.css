@@ -1106,3 +1106,103 @@
     transition: none;
   }
 }
+
+
+/* Expand All / Collapse All */
+
+.generated-roadmap-phase-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0 24px;
+}
+
+.generated-roadmap-phase-control-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.generated-roadmap-phase-control-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--gr-border);
+  border-radius: 10px;
+  background: var(--gr-surface);
+  color: #8533d1;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.generated-roadmap-phase-control-button:not(:disabled):hover {
+  background: #f3e8ff;
+  border-color: #aa3bff;
+}
+
+.generated-roadmap-phase-control-button:focus-visible {
+  outline: 3px solid #aa3bff;
+  outline-offset: 3px;
+}
+
+.generated-roadmap-phase-control-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.generated-roadmap-expanded-count {
+  color: var(--gr-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Dark Mode */
+
+[data-theme="dark"] .generated-roadmap-phase-control-button {
+  color: #d8b4fe;
+}
+
+[data-theme="dark"] .generated-roadmap-phase-control-button:not(:disabled):hover {
+  background: #38254d;
+  border-color: #aa3bff;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .generated-roadmap-phase-controls {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .generated-roadmap-phase-control-buttons {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .generated-roadmap-phase-control-button {
+    flex: 1;
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .generated-roadmap-expanded-count {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generated-roadmap-phase-control-button {
+    transition: none;
+  }
+}

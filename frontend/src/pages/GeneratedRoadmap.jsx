@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import {
   ArrowLeft,
+  ChevronsDown,
+  ChevronsUp,
   Sparkles,
   CalendarDays,
   Clock,
@@ -37,6 +40,39 @@ function GeneratedRoadmap() {
   const roadmap = isDemo ? demoRoadmap : state?.roadmap
 
   const isValid = validateRoadmapResponse(roadmap).length === 0
+
+  const [expandedPhases, setExpandedPhases] = useState({})
+
+  const phaseIds = isValid
+    ? roadmap.phases.map(phase => phase.id)
+    : []
+
+  const expandedCount = phaseIds.filter(
+    id => expandedPhases[id]
+  ).length
+
+  const expandAllPhases = () => {
+    setExpandedPhases(
+      Object.fromEntries(phaseIds.map(id => [id, true]))
+    )
+  }
+
+  const collapseAllPhases = () => {
+    setExpandedPhases({})
+  }
+
+  const togglePhase = (phaseId, isOpen) => {
+    setExpandedPhases(previous => {
+      if (Boolean(previous[phaseId]) === isOpen) {
+        return previous
+      }
+
+      return {
+        ...previous,
+        [phaseId]: isOpen
+      }
+    })
+  }
 
   const tasks = isValid ? getRoadmapTasks(roadmap) : []
 
@@ -308,6 +344,39 @@ function GeneratedRoadmap() {
             Explore the phases and milestones of your roadmap.
           </p>
 
+          {isValid && (
+            <div className="generated-roadmap-phase-controls">
+              <div className="generated-roadmap-phase-control-buttons">
+                <button
+                  type="button"
+                  className="generated-roadmap-phase-control-button"
+                  onClick={expandAllPhases}
+                  disabled={expandedCount === phaseIds.length}
+                >
+                  <ChevronsDown size={17} aria-hidden="true" />
+                  Expand All
+                </button>
+
+                <button
+                  type="button"
+                  className="generated-roadmap-phase-control-button"
+                  onClick={collapseAllPhases}
+                  disabled={expandedCount === 0}
+                >
+                  <ChevronsUp size={17} aria-hidden="true" />
+                  Collapse All
+                </button>
+              </div>
+
+              <span
+                className="generated-roadmap-expanded-count"
+                aria-live="polite"
+              >
+                {expandedCount} of {phaseIds.length} phases expanded
+              </span>
+            </div>
+          )}
+
           {isValid ? (
             <ol className="generated-roadmap-timeline">
               {roadmap.phases.map((phase, index) => {
@@ -411,7 +480,16 @@ function GeneratedRoadmap() {
                         />
                       </div>
 
-                      <details className="generated-roadmap-phase-details">
+                      <details
+                        className="generated-roadmap-phase-details"
+                        open={Boolean(expandedPhases[phase.id])}
+                        onToggle={event => {
+                          togglePhase(
+                            phase.id,
+                            event.currentTarget.open
+                          )
+                        }}
+                      >
                         <summary className="generated-roadmap-phase-toggle">
                           <Layers size={18} aria-hidden="true" />
 
