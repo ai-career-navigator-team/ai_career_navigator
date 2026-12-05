@@ -91,7 +91,7 @@ function CareerCard({
   const Icon = CAREER_ICONS[career.icon] ?? BriefcaseBusiness
   const score = career.demoCompatibilityPercent
   const matchLevel = getMatchLevel(score)
-  const isAvailable = Number.isFinite(score)
+  const isAvailable = matchLevel !== null
   const levelClass = matchLevel?.value ?? 'unavailable'
 
   return (
@@ -144,13 +144,13 @@ function CareerCard({
         role={isAvailable ? 'progressbar' : 'img'}
         aria-label={
           isAvailable
-            ? `${score}% demonstration compatibility`
+            ? `${score}% ${source === 'demonstration' ? 'demonstration ' : ''}compatibility`
             : 'Compatibility score unavailable'
         }
         aria-valuemin={isAvailable ? 0 : undefined}
         aria-valuemax={isAvailable ? 100 : undefined}
         aria-valuenow={isAvailable ? score : undefined}
-        aria-valuetext={isAvailable ? `${score}% demonstration score` : undefined}
+        aria-valuetext={isAvailable ? `${score}% ${source === 'demonstration' ? 'demonstration ' : ''}score` : undefined}
       >
         {isAvailable && (
           <span
