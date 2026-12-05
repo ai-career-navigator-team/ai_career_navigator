@@ -273,3 +273,30 @@
 :where(html[data-theme="dark"]) .nav-signin {
   color: #88abf2;
 }
+
+/* STEP 05.03: compact landing navigation without hiding actions. */
+@media (max-width: 480px) {
+  .home-page .navbar {
+    gap: 8px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .home-page .nav-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .home-page .nav-signin {
+    padding: 10px 12px;
+  }
+  .home-page .mobile-menu {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  .home-page .nav-links {
+    max-height: 65dvh;
+    overflow-y: auto;
+  }
+}

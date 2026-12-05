@@ -601,3 +601,47 @@ MOBILE LAYOUT ADJUSTMENTS
 :where(html[data-theme="dark"]) .hero-button-wrapper .decorative-rays {
   stroke: #f2d788;
 }
+
+/* STEP 05.03: keep the landing hero within its available width. */
+.home-page .hero-section {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.home-page .hero-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-page .hero-title,
+.home-page .hero-highlight {
+  max-width: 100%;
+}
+@media (max-width: 1024px) {
+  .home-page .hero-section {
+    padding: 40px 5%;
+    gap: 24px;
+  }
+  .home-page .hero-title {
+    font-size: clamp(38px, 6vw, 64px);
+  }
+}
+@media (max-width: 768px) {
+  .home-page .hero-section {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+    padding: 32px 6%;
+  }
+  .home-page .hero-title {
+    font-size: clamp(36px, 10vw, 64px);
+  }
+  .home-page .hero-description {
+    margin-top: 8px;
+  }
+  .home-page .mascot-container {
+    top: 0;
+    margin-top: 12px;
+  }
+  .home-page .hero-button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}

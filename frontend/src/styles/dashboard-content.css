@@ -544,3 +544,38 @@ path[fill="#C5F2FF"] {
 :where(html[data-theme="dark"]) .dashboard-welcome .dashboard-welcome-title {
   color: #8fa3eb;
 }
+
+/* STEP 05.03: account for the desktop sidebar and long profile names. */
+.dashboard-welcome {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.dashboard-welcome-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard-progress-button {
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
+.dashboard-progress-button span {
+  min-width: 0;
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  .dashboard-welcome .dashboard-welcome-title {
+    font-size: clamp(36px, 4.5vw, 54px);
+  }
+  .dashboard-welcome {
+    gap: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .dashboard-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px clamp(16px, 4vw, 32px) 48px;
+  }
+  .dashboard-welcome .dashboard-welcome-title {
+    font-size: clamp(34px, 8vw, 56px);
+  }
+}

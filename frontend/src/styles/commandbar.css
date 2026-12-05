@@ -242,3 +242,27 @@
 :where(html[data-theme="dark"]) .command-item-icon {
   background: #182337;
 }
+
+/* STEP 05.03: allow search results to wrap on narrow screens. */
+.home-page .command-item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .home-page .command-container {
+    margin: 20px 12px 0;
+  }
+  .home-page .command-bar {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .home-page .command-bar input {
+    font-size: 16px;
+  }
+  .home-page .command-shortcut {
+    display: none;
+  }
+  .home-page .command-results {
+    max-height: min(350px, 55dvh);
+  }
+}
