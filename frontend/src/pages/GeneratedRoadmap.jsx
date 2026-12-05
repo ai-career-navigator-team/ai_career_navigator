@@ -688,6 +688,30 @@ function GeneratedRoadmap() {
                                                       : 'resources'}
                                                   </span>
                                                 </div>
+
+                                                <details className="generated-roadmap-task-details">
+                                                  <summary className="generated-roadmap-task-toggle">
+                                                    <ListChecks size={16} aria-hidden="true" />
+
+                                                    <span className="generated-roadmap-show-task-details">
+                                                      View Details
+                                                    </span>
+
+                                                    <span className="generated-roadmap-hide-task-details">
+                                                      Hide Details
+                                                    </span>
+
+                                                    <span
+                                                      className="generated-roadmap-task-chevron"
+                                                      aria-hidden="true"
+                                                    />
+                                                  </summary>
+
+                                                  <div className="generated-roadmap-task-description">
+                                                    <h6>Task Description</h6>
+                                                    <p>{task.description}</p>
+                                                  </div>
+                                                </details>
                                               </article>
                                             </li>
                                           )

@@ -1498,3 +1498,122 @@
     font-size: 11px;
   }
 }
+
+
+/* STEP 06.06.03 — Task Details */
+
+.generated-roadmap-task-details {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gr-border);
+}
+
+.generated-roadmap-task-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #8533d1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 6px;
+}
+
+.generated-roadmap-task-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.generated-roadmap-task-toggle::marker {
+  content: "";
+}
+
+.generated-roadmap-task-toggle:focus-visible {
+  outline: 3px solid #aa3bff;
+  outline-offset: 3px;
+}
+
+.generated-roadmap-task-toggle svg {
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.generated-roadmap-task-chevron {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 180ms ease;
+}
+
+.generated-roadmap-task-details[open]
+.generated-roadmap-task-chevron {
+  transform: rotate(225deg);
+}
+
+.generated-roadmap-hide-task-details {
+  display: none;
+}
+
+.generated-roadmap-task-details[open]
+.generated-roadmap-show-task-details {
+  display: none;
+}
+
+.generated-roadmap-task-details[open]
+.generated-roadmap-hide-task-details {
+  display: inline;
+}
+
+.generated-roadmap-task-description {
+  margin-top: 8px;
+  padding: 14px;
+  background: var(--gr-surface);
+  border: 1px solid var(--gr-border);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.generated-roadmap-task-description h6 {
+  margin: 0 0 8px;
+  color: var(--gr-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.generated-roadmap-task-description p {
+  margin: 0;
+  color: var(--gr-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Dark Mode */
+
+[data-theme="dark"] .generated-roadmap-task-toggle {
+  color: #d8b4fe;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .generated-roadmap-task-description {
+    padding: 10px;
+  }
+
+  .generated-roadmap-task-description p {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generated-roadmap-task-chevron {
+    transition: none;
+  }
+}
