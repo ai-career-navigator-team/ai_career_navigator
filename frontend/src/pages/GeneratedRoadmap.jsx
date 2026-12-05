@@ -435,13 +435,24 @@ function GeneratedRoadmap() {
 
                         <div className="generated-roadmap-phase-details-content">
                           <ul className="generated-roadmap-milestone-list">
-                            {phase.milestones.map(milestone => (
+                            {phase.milestones.map((milestone, milestoneIndex) => (
                               <li
                                 key={milestone.id}
                                 className="generated-roadmap-milestone-item"
                               >
-                                <Flag size={18} aria-hidden="true" />
-                                <span>{milestone.title}</span>
+                                <article className="generated-roadmap-milestone-card">
+                                  <div className="generated-roadmap-milestone-icon">
+                                    <Flag size={22} aria-hidden="true" />
+                                  </div>
+
+                                  <div className="generated-roadmap-milestone-content">
+                                    <span className="generated-roadmap-milestone-number">
+                                      MILESTONE {String(milestoneIndex + 1).padStart(2, '0')}
+                                    </span>
+
+                                    <h4>{milestone.title}</h4>
+                                  </div>
+                                </article>
                               </li>
                             ))}
                           </ul>

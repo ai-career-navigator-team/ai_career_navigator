@@ -818,3 +818,93 @@
     transition: none;
   }
 }
+
+/* Milestone Cards */
+
+.generated-roadmap-milestone-item {
+  display: block;
+  padding: 0;
+  background: var(--gr-surface);
+  border-radius: 14px;
+}
+
+.generated-roadmap-milestone-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.generated-roadmap-milestone-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f3e8ff;
+  color: #8533d1;
+}
+
+.generated-roadmap-milestone-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.generated-roadmap-milestone-number {
+  color: #8533d1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.generated-roadmap-milestone-content h4 {
+  margin: 0;
+  color: var(--gr-text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Milestone Cards — Dark Mode */
+
+[data-theme="dark"] .generated-roadmap-milestone-icon {
+  background: #38254d;
+  color: #d8b4fe;
+}
+
+[data-theme="dark"] .generated-roadmap-milestone-number {
+  color: #d8b4fe;
+}
+
+/* Milestone Cards — Responsive */
+
+@media (max-width: 600px) {
+  .generated-roadmap-milestone-item {
+    padding: 0;
+  }
+
+  .generated-roadmap-milestone-card {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .generated-roadmap-milestone-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .generated-roadmap-milestone-content h4 {
+    font-size: 14px;
+  }
+
+  .generated-roadmap-milestone-number {
+    font-size: 9px;
+  }
+}
