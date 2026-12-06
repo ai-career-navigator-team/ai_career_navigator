@@ -398,3 +398,107 @@
     gap: 12px;
   }
 }
+
+
+/* STEP 05.12.04.03 — Search fields and suggestions responsive layout */
+
+@media (max-width: 1100px) {
+  .interview-setup-input-row,
+  .interview-setup-suggestions,
+  .interview-setup-suggestions li,
+  .interview-setup-tags,
+  .interview-setup-tags li,
+  .interview-setup-tags span {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-setup-field input[type="text"],
+  .interview-setup-field textarea {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .interview-setup-suggestions button,
+  .interview-setup-input-row .interview-setup-secondary {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+
+  .interview-setup-tags span {
+    overflow-wrap: anywhere;
+  }
+
+  .interview-setup-input-row .interview-setup-secondary svg,
+  .interview-setup-tags button svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .interview-setup-field input[type="text"],
+  .interview-setup-field textarea {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  .interview-setup-input-row .interview-setup-secondary {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .interview-setup-suggestions button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .interview-setup-suggestions,
+  .interview-setup-tags {
+    gap: 8px;
+  }
+
+  .interview-setup-tags button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .interview-setup-field textarea {
+    resize: vertical;
+  }
+}
+
+@media (max-width: 580px) {
+  .interview-setup-input-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .interview-setup-suggestions button {
+    text-align: left;
+  }
+
+  .interview-setup-tags li {
+    padding-inline-start: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .interview-setup-input-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interview-setup-input-row .interview-setup-secondary {
+    width: 100%;
+  }
+
+  .interview-setup-suggestions li {
+    flex: 1 1 auto;
+  }
+
+  .interview-setup-suggestions button {
+    width: 100%;
+  }
+}
