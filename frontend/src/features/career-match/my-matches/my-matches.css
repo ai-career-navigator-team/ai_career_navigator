@@ -1671,3 +1671,96 @@
     padding-block: 18px;
   }
 }
+
+
+/* STEP 05.09.05 — Match Score Breakdown responsive refinements */
+
+@media (max-width: 1150px) {
+  .match-breakdown,
+  .match-breakdown__content,
+  .match-breakdown__item,
+  .match-breakdown__label {
+    min-width: 0;
+  }
+
+  .match-breakdown {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .match-breakdown__label > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .match-breakdown__label > strong {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .match-breakdown__progress,
+  .match-breakdown__unavailable {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .match-breakdown__note {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 900px) {
+  .match-breakdown summary {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-block: 12px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .match-breakdown__label {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .match-breakdown__note {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .match-breakdown__progress,
+  .match-breakdown__unavailable {
+    height: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .match-breakdown {
+    padding: 10px;
+  }
+
+  .match-breakdown__content {
+    gap: 14px;
+    margin-top: 10px;
+  }
+
+  .match-breakdown__label {
+    align-items: flex-start;
+  }
+
+  .career-details-dialog__body > .match-breakdown {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .match-breakdown {
+    padding-inline: 8px;
+  }
+
+  .match-breakdown__label {
+    gap: 6px;
+  }
+}
