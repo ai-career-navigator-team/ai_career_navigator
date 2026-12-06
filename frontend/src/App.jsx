@@ -211,7 +211,7 @@ const router = createBrowserRouter([
     hydrateFallbackElement: <p role="status">Loading assessment…</p>,
     loader: () => replace('/career-test/assessment')
   },
-  { path: '*', element: null }
+  { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).default }), hydrateFallbackElement: <p role="status">Loading…</p> }
 ])
 
 function App() {
