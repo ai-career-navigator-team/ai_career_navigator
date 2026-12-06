@@ -724,3 +724,148 @@
     max-width: 100%;
   }
 }
+
+
+/* STEP 05.11.03.06 — Prepared searches responsive refinements */
+
+@media (max-width: 1100px) {
+  .opportunity-prepared-searches,
+  .opportunity-prepared-summary,
+  .opportunity-prepared-summary > div,
+  .opportunity-prepared-summary dd,
+  .opportunity-prepared-actions,
+  .opportunity-prepared-recovery,
+  .opportunity-navigation-progress,
+  .opportunity-navigation-progress label,
+  .opportunity-navigation-controls,
+  .opportunity-navigation-controls label,
+  .opportunity-prepared-searches .opportunity-platform-grid,
+  .opportunity-prepared-searches .opportunity-platform-card {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .opportunity-prepared-searches h3,
+  .opportunity-prepared-summary dt,
+  .opportunity-prepared-summary dd,
+  .opportunity-navigation-progress p,
+  .opportunity-navigation-progress label,
+  .opportunity-navigation-controls label,
+  .opportunity-navigation-state,
+  .opportunity-prepared-recovery {
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-prepared-summary dd {
+    margin-inline-start: 0;
+  }
+
+  .opportunity-navigation-controls select {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .opportunity-prepared-searches :is(button, a) {
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-prepared-searches :is(button, a) svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .opportunity-prepared-searches button {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .opportunity-navigation-controls select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .opportunity-navigation-controls label {
+    flex: 1 1 100%;
+  }
+
+  .opportunity-navigation-controls button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .opportunity-navigation-progress progress {
+    max-width: 100%;
+  }
+
+  .opportunity-prepared-recovery a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-prepared-searches {
+    padding: 12px;
+  }
+
+  .opportunity-prepared-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .opportunity-prepared-actions {
+    gap: 10px;
+  }
+
+  .opportunity-prepared-actions > button {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .opportunity-navigation-controls label,
+  .opportunity-navigation-controls select {
+    width: 100%;
+  }
+
+  .opportunity-navigation-progress {
+    gap: 8px;
+  }
+
+  .opportunity-navigation-progress progress {
+    width: 100%;
+  }
+
+  .opportunity-prepared-searches .opportunity-platform-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-prepared-searches
+  .opportunity-platform-card-actions :is(button, a) {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .opportunity-prepared-recovery button {
+    width: 100%;
+    margin-top: 6px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .opportunity-prepared-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-prepared-searches {
+    padding: 10px;
+  }
+}
