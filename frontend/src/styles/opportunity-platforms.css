@@ -416,3 +416,177 @@
   color: var(--explore-text);
   text-decoration: underline;
 }
+
+
+/* STEP 05.11.03.04 — Platform directory responsive refinements */
+
+@media (max-width: 1100px) {
+  .opportunity-platform-directory,
+  .opportunity-platform-controls,
+  .opportunity-platform-toolbar,
+  .opportunity-platform-views,
+  .opportunity-platform-selection,
+  .opportunity-platform-fields,
+  .opportunity-platform-grid,
+  .opportunity-platform-card,
+  .opportunity-platform-card-heading,
+  .opportunity-platform-card-actions,
+  .opportunity-platform-empty {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .opportunity-platform-fields {
+    grid-template-columns: minmax(0, 2fr)
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .opportunity-platform-fields :is(input, select) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .opportunity-platform-directory h2,
+  .opportunity-platform-card h3,
+  .opportunity-platform-card p,
+  .opportunity-platform-controls p,
+  .opportunity-platform-fields label,
+  .opportunity-platform-selection span,
+  .opportunity-platform-empty {
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-platform-card-heading h3 {
+    min-width: 0;
+  }
+
+  .opportunity-platform-card-heading
+  .opportunity-hub-category-icon {
+    flex-shrink: 0;
+  }
+
+  .opportunity-platform-directory
+  :is(button, .opportunity-platform-card-actions a) {
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-platform-directory
+  :is(button, .opportunity-platform-card-actions a) svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .opportunity-platform-directory
+  :is(button, .opportunity-platform-card-actions a) {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .opportunity-platform-fields :is(input, select) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .opportunity-platform-toolbar {
+    align-items: flex-start;
+  }
+
+  .opportunity-platform-selection {
+    max-width: 100%;
+  }
+
+  .opportunity-platform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-platform-controls,
+  .opportunity-platform-card,
+  .opportunity-platform-empty {
+    padding: 12px;
+  }
+
+  .opportunity-platform-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .opportunity-platform-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .opportunity-platform-views button {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .opportunity-platform-selection span {
+    flex: 1 0 100%;
+  }
+
+  .opportunity-platform-selection button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .opportunity-platform-controls
+  > .opportunity-prepared-actions button {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .opportunity-platform-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .opportunity-platform-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .opportunity-platform-card-actions {
+    justify-content: flex-start;
+  }
+
+  .opportunity-platform-card-actions
+  :is(button, a) {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .opportunity-platform-directory
+  .opportunity-platform-more {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 430px) {
+  .opportunity-platform-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-platform-fields label:first-child {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .opportunity-platform-views {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-platform-selection button,
+  .opportunity-platform-card-actions :is(button, a) {
+    flex: 1 1 100%;
+  }
+}
