@@ -410,3 +410,89 @@
 html[data-theme="dark"] .career-match-page {
   --career-match-yellow: #d6b65c;
 }
+
+
+/* STEP 05.09.02 — Career Match homepage responsive refinements */
+
+@media (max-width: 1000px) {
+  .career-match-main,
+  .career-match-hero__layout,
+  .career-match-hero__copy,
+  .career-match-header__title,
+  .career-match-card__text {
+    min-width: 0;
+  }
+
+  .career-match-main {
+    box-sizing: border-box;
+  }
+
+  .career-match-hero h1,
+  .career-match-hero__description,
+  .career-match-card__title,
+  .career-match-card__description {
+    overflow-wrap: anywhere;
+  }
+
+  .career-match-header__divider {
+    flex-shrink: 0;
+  }
+
+  .career-match-page .sidebar-close-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .career-match-card {
+    padding-bottom: 52px;
+  }
+}
+
+@media (max-width: 600px) {
+  .career-match-header__menu,
+  .career-match-header__home-link {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .career-match-header__home-link img {
+    width: 36px;
+    height: 32px;
+  }
+
+  .career-match-header__title {
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .career-match-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-match-card {
+    box-sizing: border-box;
+  }
+
+  .career-match-hero__visual img {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .career-match-header {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .career-match-main {
+    padding-inline: 14px;
+  }
+
+  .career-match-hero h1 {
+    font-size: clamp(32px, 10vw, 38px);
+  }
+
+  .career-match-card {
+    padding-inline: 14px;
+  }
+}
