@@ -1265,3 +1265,95 @@
     max-width: 220px;
   }
 }
+
+
+/* STEP 05.11.04.02 — Destination responsive refinements */
+
+@media (max-width: 1100px) {
+  .opportunity-hub-destination,
+  .opportunity-hub-section-links,
+  .opportunity-hub-destination .opportunity-hub-empty-state {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .opportunity-hub-destination h1,
+  .opportunity-hub-destination > p,
+  .opportunity-hub-destination-back,
+  .opportunity-hub-destination-action,
+  .opportunity-hub-section-links a,
+  .opportunity-hub-destination .opportunity-hub-empty-state {
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-hub-destination-back,
+  .opportunity-hub-destination-action,
+  .opportunity-hub-section-links a {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .opportunity-hub-destination-back svg,
+  .opportunity-hub-destination-action svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .opportunity-hub-destination-back,
+  .opportunity-hub-destination-action,
+  .opportunity-hub-section-links a {
+    min-height: 44px;
+  }
+
+  .opportunity-hub-section-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-hub-destination {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+
+  .opportunity-hub-destination h1 {
+    margin-top: 18px;
+    font-size: clamp(26px, 7vw, 34px);
+  }
+
+  .opportunity-hub-section-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .opportunity-hub-section-links a {
+    width: 100%;
+    text-align: center;
+  }
+
+  .opportunity-hub-destination .opportunity-hub-empty-state {
+    min-height: 60px;
+    height: auto;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 380px) {
+  .opportunity-hub-destination {
+    padding: 16px 12px;
+  }
+
+  .opportunity-hub-section-links {
+    gap: 8px;
+  }
+
+  .opportunity-hub-section-links a {
+    padding: 9px 8px;
+  }
+}
