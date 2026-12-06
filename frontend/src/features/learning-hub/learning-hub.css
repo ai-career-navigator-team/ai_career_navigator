@@ -6,7 +6,10 @@
 }
 
 .learning-hub button { cursor: pointer; }
-.learning-hub a { color: inherit; text-decoration: none; }
+.learning-hub a:not(.dashboard-sidebar a) {
+  color: inherit;
+  text-decoration: none;
+}
 .learning-hub :focus-visible { outline: 3px solid #8153ef; outline-offset: 4px; }
 
 .learning-hub-nav {
