@@ -300,3 +300,101 @@
 :where(html[data-theme="dark"]) .interview-setup-tags button:hover {
   background: #20193a;
 }
+
+
+/* STEP 05.12.04.02 — Shared setup responsive layout */
+
+@media (max-width: 1100px) {
+  .interview-setup,
+  .interview-setup-heading,
+  .interview-setup-form,
+  .interview-setup-form > *,
+  .interview-setup-panel,
+  .interview-setup-fields,
+  .interview-setup-field,
+  .interview-setup-options,
+  .interview-setup-summary,
+  .custom-interview-fields {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-setup-heading h2,
+  .interview-setup-heading p,
+  .interview-setup-panel h3,
+  .interview-setup-field > label,
+  .interview-setup-options legend,
+  .interview-setup-hint,
+  .interview-setup-error,
+  .interview-setup-status {
+    overflow-wrap: anywhere;
+  }
+
+  .interview-setup-back {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .interview-setup-back svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .interview-setup-back {
+    min-height: 44px;
+  }
+
+  .interview-setup-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .interview-setup-form:has(.custom-interview-fields)
+    > .interview-setup-summary {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .interview-setup-heading,
+  .interview-setup-panel {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 580px) {
+  .interview-setup {
+    gap: 10px;
+  }
+
+  .interview-setup-heading,
+  .interview-setup-panel {
+    padding: 14px;
+  }
+
+  .interview-setup-fields {
+    gap: 14px;
+  }
+
+  .interview-setup-heading h2 {
+    max-width: 100%;
+  }
+
+  .interview-setup-form {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .interview-setup-heading,
+  .interview-setup-panel {
+    padding: 12px;
+  }
+
+  .interview-setup-fields {
+    gap: 12px;
+  }
+}
