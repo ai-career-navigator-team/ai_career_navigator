@@ -29,3 +29,139 @@ html[data-theme="dark"] .my-book .my-book-link { color: #d7baff; }
 @media (max-width: 650px) {
   .my-book-workspace { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/* STEP 05.13 — Learning Hub responsive design */
+
+
+@media (max-width: 1100px) {
+
+  .my-book-workspace,
+  .my-book-panel,
+  .my-book-form,
+  .my-book-panel ul,
+  .my-book-panel li {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .my-book h1,
+  .my-book h2,
+  .my-book-panel p,
+  .my-book-panel li,
+  .my-book-form label,
+  .my-book [role="alert"] {
+    overflow-wrap: anywhere;
+  }
+
+  .my-book-form input,
+  .my-book-form textarea {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .my-book-panel button,
+  .my-book-panel a {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .my-book-panel .learning-hub-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+
+  .my-book-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .my-book-form input,
+  .my-book-form textarea {
+    min-height: 44px;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .my-book-panel button,
+  .my-book-panel a,
+  .my-book-content > a,
+  .my-book main > a {
+    min-height: 44px;
+  }
+
+  .my-book-panel .my-book-link,
+  .my-book main > a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .my-book-panel li button {
+    text-align: left;
+    padding-block: 8px;
+  }
+
+  .my-book-panel .learning-hub-actions > * {
+    min-height: 44px;
+  }
+
+  #my-book-note {
+    min-height: 120px;
+  }
+
+  #my-book-text {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 650px) {
+
+  .my-book .learning-hub-content {
+    padding-block: 1rem 2rem;
+  }
+
+  .my-book-panel {
+    margin-block: .75rem;
+    padding: .9rem;
+  }
+
+  .my-book-panel .learning-hub-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .my-book-panel .learning-hub-actions > * {
+    flex: 1 1 140px;
+  }
+
+  .my-book-panel .my-book-link {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+
+  .my-book-panel {
+    padding: .75rem;
+  }
+
+  .my-book-panel .learning-hub-actions > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+
+  #my-book-text {
+    min-height: 150px;
+  }
+}

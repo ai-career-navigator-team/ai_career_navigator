@@ -232,3 +232,214 @@
     ),
     url('./chalkboard.webp');
 }
+
+/* STEP 05.13 — Learning Hub responsive design */
+
+
+@media (max-width: 1100px) {
+
+  .learning-hub-hero-inner,
+  .learning-hub-hero-copy,
+  .learning-hub-content,
+  .learning-hub-grid,
+  .learning-hub-card,
+  .learning-hub-card > span,
+  .learning-hub-book,
+  .learning-hub-book > div,
+  .learning-hub-actions {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .learning-hub-hero h1,
+  .learning-hub-hero p,
+  .learning-hub-content h2,
+  .learning-hub-card strong,
+  .learning-hub-card > span,
+  .learning-hub-book p {
+    overflow-wrap: anywhere;
+  }
+
+  .learning-hub-card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    height: auto;
+  }
+
+  .learning-hub-card > svg,
+  .learning-hub-icon {
+    flex-shrink: 0;
+  }
+
+  .learning-hub-actions > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .learning-hub-dialog {
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .learning-hub-dialog h2,
+  .learning-hub-dialog p {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 900px) {
+
+  .learning-hub-nav {
+    justify-content: flex-start;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+
+  .learning-hub-brand {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .learning-hub-brand img {
+    flex-shrink: 0;
+  }
+
+  .learning-hub-hero-inner {
+    width: 90%;
+    grid-template-columns:
+      minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .learning-hub-hero-copy,
+  .learning-hub-hero-inner > img,
+  .learning-hub-hero .learning-hub-actions {
+    translate: none;
+  }
+
+  .learning-hub-actions > * {
+    min-height: 44px;
+  }
+
+  .learning-hub-dialog form button,
+  .learning-hub .sidebar-close-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .learning-hub-dialog form button {
+    display: inline-grid;
+    place-items: center;
+  }
+}
+
+@media (max-width: 650px) {
+
+  .learning-hub-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 1.5rem;
+  }
+
+  .learning-hub-hero {
+    background-size: cover;
+  }
+
+  .learning-hub-hero-inner > img {
+    width: min(70%, 260px);
+  }
+
+  .learning-hub-hero h1 {
+    font-size: clamp(2.25rem, 9vw, 3.5rem);
+  }
+
+  .learning-hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+  }
+
+  .learning-hub-card {
+    min-height: 100px;
+  }
+
+  .learning-hub-book {
+    padding: 1rem;
+  }
+
+  .learning-hub-book .learning-hub-actions {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .learning-hub-actions > * {
+    flex: 1 1 140px;
+  }
+
+  .learning-hub-dialog {
+    padding: 1.15rem;
+  }
+}
+
+@media (max-width: 380px) {
+
+  .learning-hub-nav {
+    padding-inline: 12px;
+    gap: 4px;
+  }
+
+  .learning-hub-brand {
+    font-size: 1rem;
+    gap: .4rem;
+  }
+
+  .learning-hub-content {
+    width: calc(100% - 24px);
+  }
+
+  .learning-hub-card {
+    padding: .75rem;
+    gap: .65rem;
+  }
+
+  .learning-hub-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .learning-hub-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .learning-hub-card strong {
+    font-size: 1rem;
+  }
+
+  .learning-hub-actions > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+
+  .learning-hub-hero-inner {
+    min-height: 0;
+  }
+
+  .learning-hub-hero-inner > img {
+    max-width: 220px;
+  }
+
+  .learning-hub-dialog {
+    max-height: calc(100dvh - 20px);
+  }
+}
