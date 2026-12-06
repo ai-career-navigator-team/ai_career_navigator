@@ -1,5 +1,6 @@
 import { getSkillCategory } from '../profile/skillDefinitions.js'
 import { getSkillAssessmentStatus, getSkillProficiency } from '../profile/skillModel.js'
+import { skillAssessmentLabels } from '../profile/skillAssessmentProfile.js'
 
 export default function AssessmentSkillDetails({ skill, id }) {
   const category = getSkillCategory(skill.category)
@@ -13,7 +14,7 @@ export default function AssessmentSkillDetails({ skill, id }) {
         {category?.label ?? 'Uncategorized'}
       </span>
       <span>{level ?? 'Proficiency not set'}{source && ` · ${source}`}</span>
-      <span>{getSkillAssessmentStatus(skill)}</span>
+      <span>{skill.assessmentActivity ? skillAssessmentLabels[skill.assessmentActivity.status] : getSkillAssessmentStatus(skill)}</span>
     </span>
   )
 }

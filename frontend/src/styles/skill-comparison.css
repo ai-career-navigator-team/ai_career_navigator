@@ -1,0 +1,465 @@
+/* ==========================================
+   AI CAREER SKILLS
+   Skill Comparison Home
+========================================== */
+
+.skill-comparison {
+  padding-block: 24px 40px;
+}
+
+.skill-comparison__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #5914b6;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.skill-comparison__back:hover {
+  text-decoration: underline;
+}
+
+.skill-comparison__hero {
+  margin-block: 24px 36px;
+}
+
+.skill-comparison__hero h1 {
+  color: #08060d;
+}
+
+.skill-comparison__hero p {
+  max-width: 850px;
+  color: #08060d;
+  font-size: clamp(15px, 1.5vw, 22px);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.skill-comparison__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.skill-comparison__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  min-height: 220px;
+  padding: clamp(18px, 2.5vw, 36px);
+  border: 2px solid #ffffffd9;
+  border-radius: 22px;
+  background: linear-gradient(
+    120deg,
+    #faf7ff,
+    #f0e8fb
+  );
+  box-shadow: 0 5px 14px #6841b22b;
+}
+
+.skill-comparison__icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  color: #5c14b9;
+  background: linear-gradient(
+    145deg,
+    #f0e5fb,
+    #dcc3f7
+  );
+}
+
+.skill-comparison__card h2 {
+  margin: 0;
+  color: #08060d;
+  font-size: clamp(20px, 2vw, 30px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.skill-comparison__card p {
+  margin: 0;
+  color: #382e58;
+  font-size: clamp(14px, 1.2vw, 18px);
+  line-height: 1.5;
+}
+
+.skill-comparison__status {
+  margin-top: auto;
+  color: #5914b6;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .skill-comparison {
+    padding-block: 12px 24px;
+  }
+
+  .skill-comparison__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skill-comparison__hero {
+    margin-block: 16px 24px;
+  }
+
+  .skill-comparison__card {
+    min-height: 190px;
+  }
+
+  .skill-comparison__icon {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+/* STEP 04.02 — Comparison Type Selection */
+
+.comparison-types {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.comparison-types legend {
+  margin-bottom: 16px;
+  color: #08060d;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.comparison-type {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 24px);
+  min-width: 0;
+  padding: clamp(14px, 2vw, 28px);
+  border: 2px solid #b7a3d4;
+  border-radius: 18px;
+  background: #faf7ff;
+  color: #5914b6;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.comparison-type:hover {
+  border-color: #7b32cc;
+}
+
+.comparison-type--selected {
+  border-color: #5914b6;
+  background: #eee2ff;
+}
+
+.comparison-type:focus-within {
+  outline: 3px solid #5914b6;
+  outline-offset: 3px;
+}
+
+.comparison-type input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: #5914b6;
+}
+
+.comparison-type .skill-comparison__icon {
+  flex: none;
+}
+
+.comparison-type__copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.comparison-type__copy strong {
+  color: #08060d;
+  font-size: clamp(17px, 2vw, 24px);
+  font-weight: 800;
+}
+
+.comparison-type__copy > span {
+  color: #382e58;
+  font-size: clamp(13px, 1.3vw, 17px);
+  line-height: 1.5;
+}
+
+.comparison-types__actions {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.comparison-types__actions button {
+  min-height: 46px;
+  padding: 12px 32px;
+  border-radius: 12px;
+  background: #5914b6;
+  color: #fff;
+  font-weight: 700;
+}
+
+.comparison-types__actions button:disabled {
+  background: #d9cce9;
+  color: #51445f;
+  cursor: not-allowed;
+}
+
+.comparison-types__actions p {
+  color: #382e58;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .comparison-type {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .comparison-type .skill-comparison__icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .comparison-type .skill-comparison__icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .comparison-types__actions {
+    justify-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comparison-type {
+    transition: none;
+  }
+}
+
+.skill-comparison__start {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: #5914b6;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.skill-comparison__start:hover {
+  background: #46108f;
+}
+
+.skill-comparison__start:focus-visible {
+  outline: 3px solid #5914b6;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   STEP 04.03 — Skill Selection
+========================================== */
+
+.comparison-selection {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.comparison-selection__summary {
+  display: grid;
+  gap: 10px;
+  padding: clamp(16px, 2vw, 28px);
+  border: 2px solid #b7a3d4;
+  border-radius: 18px;
+  background: #faf7ff;
+  color: #08060d;
+}
+
+.comparison-selection__summary h2 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 800;
+}
+
+.comparison-selection__summary p {
+  margin: 0;
+  color: #382e58;
+}
+
+.comparison-selection__summary strong {
+  color: #5914b6;
+}
+
+.comparison-selection__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.comparison-selection__filters label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: #08060d;
+  font-weight: 700;
+}
+
+.comparison-selection__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.comparison-selection__search svg {
+  position: absolute;
+  left: 14px;
+  color: #5914b6;
+  pointer-events: none;
+}
+
+.comparison-selection__filters input,
+.comparison-selection__filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 2px solid #b7a3d4;
+  border-radius: 12px;
+  background: #faf7ff;
+  color: #08060d;
+  font: inherit;
+  font-weight: 500;
+}
+
+.comparison-selection__search input {
+  padding-left: 42px;
+}
+
+.comparison-selection__filters input:focus,
+.comparison-selection__filters select:focus {
+  outline: 2px solid #5914b6;
+  outline-offset: 2px;
+}
+
+.comparison-selection__list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.comparison-selection__list legend {
+  margin-bottom: 16px;
+  color: #08060d;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.comparison-selection__list .comparison-type {
+  min-height: 90px;
+}
+
+.comparison-selection__list .comparison-type:has(input:disabled) {
+  background: #eee8f4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .comparison-selection {
+    gap: 18px;
+  }
+
+  .comparison-selection__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparison-selection__list .comparison-type {
+    min-height: 76px;
+  }
+}
+
+.comparison-selection__clear {
+  justify-self: start;
+}
+
+.comparison-selection__clear:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+
+.comparison-selection__list .comparison-type__copy {
+  overflow-wrap: anywhere;
+}
+
+/* Use the application theme attribute when a ThemeProvider is present. */
+:where(html[data-theme="dark"]) .skill-comparison :is(
+  .skill-comparison__hero h1, .skill-comparison__hero p, .comparison-types legend,
+  .comparison-type__copy strong, .comparison-selection__summary, .comparison-selection__list legend,
+  .comparison-selection__filters label, .comparison-selection__filters input, .comparison-selection__filters select
+) {
+  color: #f5efff;
+}
+
+:where(html[data-theme="dark"]) .skill-comparison :is(
+  .comparison-type__copy > span, .comparison-types__actions p, .comparison-selection__summary p
+) {
+  color: #e0d2f3;
+}
+
+:where(html[data-theme="dark"]) .skill-comparison :is(
+  .skill-comparison__back, .comparison-selection__summary strong, .comparison-selection__search svg, .comparison-type
+) {
+  color: #dfbcff;
+}
+
+:where(html[data-theme="dark"]) .skill-comparison :is(
+  .comparison-type, .comparison-selection__summary, .comparison-selection__filters input, .comparison-selection__filters select
+) {
+  background: #261c3a;
+  border-color: #9275b5;
+}
+
+:where(html[data-theme="dark"]) .skill-comparison .comparison-type--selected {
+  background: #473064;
+  border-color: #d1a4ff;
+}
+
+:where(html[data-theme="dark"]) .comparison-selection__list .comparison-type:has(input:disabled) {
+  background: #30283c;
+}
+
+:where(html[data-theme="dark"]) .skill-comparison :is(.comparison-type:focus-within, :focus-visible) {
+  outline-color: #dfbcff;
+}
+
+:where(html[data-theme="dark"]) .my-skills:has(.skill-comparison) {
+  background-image: linear-gradient(rgb(28 20 46 / 86%), rgb(28 20 46 / 86%)), url("../assets/my-skills-background.png");
+}
+
+:where(html[data-theme="dark"]) .skill-comparison .comparison-selection__list {
+  color: #f5efff;
+}

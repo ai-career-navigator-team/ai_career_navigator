@@ -16,11 +16,19 @@ import { ThemeProvider } from './context/ThemeContext'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import MySkills from './pages/MySkills'
+import SkillComparison from './pages/SkillComparison'
+import SkillComparisonSelection from './pages/SkillComparisonSelection'
+import SkillComparisonTypes from './pages/SkillComparisonTypes'
 import MySkillProfile from './pages/MySkillProfile'
 import SkillAssessment from './pages/SkillAssessment'
+import SkillAssessmentHistory from './pages/SkillAssessmentHistory'
+import SkillAssessmentInstructions from './pages/SkillAssessmentInstructions'
 import SkillAssessmentLayout from './pages/SkillAssessmentLayout'
+import SkillAssessmentSession, { SkillAssessmentSessionPreview } from './pages/SkillAssessmentSession'
+import SkillAssessmentRetake from './pages/SkillAssessmentRetake'
+import SkillAssessmentResults from './pages/SkillAssessmentResults'
 import SkillAssessmentSetup from './pages/SkillAssessmentSetup'
-import { assessmentSetupSegment, mySkillsSections, skillAssessmentSegment, skillProfilePath } from './components/my-skills/mySkillsSections'
+import { assessmentHistorySegment, assessmentInstructionsSegment, assessmentPreviewSegment, assessmentResultsSegment, assessmentRetakeSegment, assessmentSessionSegment, assessmentSetupSegment, mySkillsSections, skillAssessmentSegment, skillComparisonSelectionPath, skillComparisonTypesPath, skillProfilePath } from './components/my-skills/mySkillsSections'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
@@ -49,6 +57,11 @@ const router = createBrowserRouter([
   },
   { path: '/my-skills', element: <MySkills /> },
   {
+    path: skillComparisonTypesPath,
+    element: <SkillComparisonTypes />,
+  },
+  { path: skillComparisonSelectionPath, element: <SkillComparisonSelection /> },
+  {
     path: skillProfilePath,
     children: [
       { index: true, element: <MySkillProfile /> },
@@ -58,13 +71,21 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <SkillAssessment /> },
           { path: assessmentSetupSegment, element: <SkillAssessmentSetup /> },
+          { path: assessmentInstructionsSegment, element: <SkillAssessmentInstructions /> },
+          { path: assessmentSessionSegment, element: <SkillAssessmentSession /> },
+          { path: assessmentPreviewSegment, element: <SkillAssessmentSessionPreview /> },
+          { path: assessmentResultsSegment, element: <SkillAssessmentResults /> },
+          { path: assessmentHistorySegment, element: <SkillAssessmentHistory /> },
+          { path: assessmentRetakeSegment, element: <SkillAssessmentRetake /> },
         ],
       },
     ],
   },
   ...mySkillsSections.filter(section => section.path !== skillProfilePath).map(section => ({
     path: section.path,
-    element: <MySkills section={section} />,
+    element: section.path === '/my-skills/comparison'
+      ? <SkillComparison />
+      : <MySkills section={section} />,
   })),
   { path: '/about', element: <About /> },
   { path: '/signin', element: <SignIn /> },

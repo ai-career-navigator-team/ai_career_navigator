@@ -5,6 +5,15 @@ function draftKey(scope, skillId) {
 }
 
 export const assessmentDraftRepository = {
+  subscribe(scope, skillId, onChange) {
+    const key = draftKey(scope, skillId)
+    function handleStorage(event) {
+      if (event.storageArea === localStorage && (event.key === key || event.key === null)) onChange()
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  },
+
   read(scope, skillId) {
     const stored = localStorage.getItem(draftKey(scope, skillId))
     if (stored === null) return null

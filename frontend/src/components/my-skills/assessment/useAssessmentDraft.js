@@ -1,19 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { assessmentDraftRepository } from '../../../services/assessmentDraftRepository.js'
 import { createAssessmentConfiguration, DEFAULT_ASSESSMENT_PREFERENCES } from './assessmentConfiguration.js'
 
-function readDraft(scope, skillId) {
+function readDraft(scope, skillId, fallback) {
   try {
     const configuration = assessmentDraftRepository.read(scope, skillId)
     if (configuration) return { configuration, failure: null }
-    return { configuration: createAssessmentConfiguration(skillId, DEFAULT_ASSESSMENT_PREFERENCES), failure: null }
+    return { configuration: (fallback ?? createAssessmentConfiguration(skillId, DEFAULT_ASSESSMENT_PREFERENCES)), failure: null }
   } catch {
-    return { configuration: createAssessmentConfiguration(skillId, DEFAULT_ASSESSMENT_PREFERENCES), failure: 'read' }
+    return { configuration: (fallback ?? createAssessmentConfiguration(skillId, DEFAULT_ASSESSMENT_PREFERENCES)), failure: 'read' }
   }
 }
 
-export default function useAssessmentDraft(scope, skillId) {
-  const [{ configuration, failure }, setDraft] = useState(() => readDraft(scope, skillId))
+export default function useAssessmentDraft(scope, skillId, { observeChanges = false, fallback } = {}) {
+  const [{ configuration, failure }, setDraft] = useState(() => readDraft(scope, skillId, fallback))
+
+  useEffect(() => {
+    if (!observeChanges) return
+    return assessmentDraftRepository.subscribe(scope, skillId, () => setDraft(readDraft(scope, skillId, fallback)))
+  }, [observeChanges, scope, skillId, fallback])
 
   function save(next) {
     try {
@@ -31,7 +36,7 @@ export default function useAssessmentDraft(scope, skillId) {
 
   function retry() {
     if (failure === 'write') save(configuration)
-    else setDraft(readDraft(scope, skillId))
+    else setDraft(readDraft(scope, skillId, fallback))
   }
 
   return { configuration, failure, update, retry }

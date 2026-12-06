@@ -312,6 +312,18 @@
   font-weight: 750;
 }
 
+.skill-profile__assessment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+}
+
+.skill-profile__assessment-actions .skill-profile__back {
+  font-size: inherit;
+  text-align: start;
+}
+
 .skill-profile__skill-detail,
 .skill-profile__assessment-status,
 .skill-profile__proficiency {

@@ -12,7 +12,7 @@ function FieldError({ id, children }) {
   return children ? <p id={id} className="add-skill-dialog__error" role="alert">{children}</p> : null
 }
 
-export default function SkillFormModal({ skills, skill = null, onSave, onDismiss }) {
+export default function SkillFormModal({ skills, skill = null, assessmentSkill, onSave, onDismiss }) {
   const id = useId()
   const nameRef = useRef(null)
   const { pending, error, perform, isPending } = useSkillMutation()
@@ -29,7 +29,7 @@ export default function SkillFormModal({ skills, skill = null, onSave, onDismiss
   const category = getSkillCategory(fields.category)
   const CategoryIcon = category?.icon
   const proficiency = getProficiencyDefinition(fields.proficiency)
-  const effectiveProficiency = skill && getSkillProficiency(skill)
+  const effectiveProficiency = skill && getSkillProficiency(assessmentSkill ?? skill)
   const assessedLevel = effectiveProficiency?.source === 'Assessed' ? effectiveProficiency.level : null
   const [duplicateName, setDuplicateName] = useState('')
   const nameError = errors.name || (error?.code === 'duplicate' && fields.name === duplicateName

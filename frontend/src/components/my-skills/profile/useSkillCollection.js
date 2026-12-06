@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { skillRepository } from '../../../services/skillRepository.js'
 import { createSelfReportedSkill } from './skillModel.js'
 
 const loading = { skills: null, error: null }
 
-export default function useSkillCollection(scope, { observeChanges = false } = {}) {
+export default function useSkillCollection(scope) {
   const [snapshot, setSnapshot] = useState(loading)
   const [attempt, setAttempt] = useState(0)
+  const refresh = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -22,15 +23,17 @@ export default function useSkillCollection(scope, { observeChanges = false } = {
       }
     }
 
-    const unsubscribe = observeChanges ? skillRepository.subscribe(scope, load) : null
-    if (observeChanges) window.addEventListener('focus', load)
+    const unsubscribe = skillRepository.subscribe(scope, load)
+    refresh.current = load
+    window.addEventListener('focus', load)
     load()
     return () => {
       active = false
-      unsubscribe?.()
-      if (observeChanges) window.removeEventListener('focus', load)
+      refresh.current = null
+      unsubscribe()
+      window.removeEventListener('focus', load)
     }
-  }, [scope, attempt, observeChanges])
+  }, [scope, attempt])
 
   function retry() {
     setSnapshot(loading)
@@ -38,20 +41,14 @@ export default function useSkillCollection(scope, { observeChanges = false } = {
   }
 
   async function save(fields, originalSkill) {
-    const saved = originalSkill
-      ? await skillRepository.update(scope, originalSkill.id, originalSkill.revision, fields)
-      : await skillRepository.create(scope, createSelfReportedSkill(fields))
-    setSnapshot(current => ({
-      ...current,
-      skills: originalSkill
-        ? current.skills.map(skill => skill.id === saved.id ? saved : skill)
-        : [...current.skills, saved],
-    }))
+    if (originalSkill) await skillRepository.update(scope, originalSkill.id, originalSkill.revision, fields)
+    else await skillRepository.create(scope, createSelfReportedSkill(fields))
+    await refresh.current?.()
   }
 
   async function remove(skill) {
     await skillRepository.remove(scope, skill.id, skill.revision)
-    setSnapshot(current => ({ ...current, skills: current.skills.filter(entry => entry.id !== skill.id) }))
+    await refresh.current?.()
   }
 
   return { ...snapshot, retry, save, remove }

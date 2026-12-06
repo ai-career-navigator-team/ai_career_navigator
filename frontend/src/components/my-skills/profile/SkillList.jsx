@@ -4,7 +4,7 @@ import SkillCard from './SkillCard'
 import SkillListFilters from './SkillListFilters'
 import { DEFAULT_SKILL_QUERY, selectVisibleSkills } from './skillListQuery.js'
 
-export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkill, onRemoveSkill }) {
+export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkill, onRemoveSkill, assessmentActions, readOnly }) {
   const titleId = useId()
   const [query, setQuery] = useState(DEFAULT_SKILL_QUERY)
   const visibleSkills = selectVisibleSkills(skills, query)
@@ -18,10 +18,10 @@ export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkil
     <section className="skill-profile__panel" aria-labelledby={titleId}>
       <div className="skill-profile__list-heading">
         <h2 id={titleId}>My Skills</h2>
-        <button ref={addButtonRef} className="skill-profile__add" type="button" aria-haspopup="dialog" onClick={onAddSkill}>
+        {!readOnly && <button ref={addButtonRef} className="skill-profile__add" type="button" aria-haspopup="dialog" onClick={onAddSkill}>
           <Plus size={17} aria-hidden="true" />
           Add Skill
-        </button>
+        </button>}
       </div>
 
       <SkillListFilters query={query} onChange={updateQuery} />
@@ -35,7 +35,8 @@ export default function SkillList({ skills, addButtonRef, onAddSkill, onEditSkil
       {count > 0 && (
         <ul className="skill-profile__skill-list" aria-labelledby={titleId} role="list">
           {visibleSkills.map(skill => (
-            <SkillCard key={skill.id} skill={skill} onEdit={onEditSkill} onRemove={onRemoveSkill} />
+            <SkillCard key={skill.id} skill={skill} onEdit={onEditSkill} onRemove={onRemoveSkill}
+              assessmentActions={assessmentActions} readOnly={readOnly} />
           ))}
         </ul>
       )}

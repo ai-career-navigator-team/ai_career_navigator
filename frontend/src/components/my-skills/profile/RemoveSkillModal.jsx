@@ -2,7 +2,7 @@ import { useId, useRef } from 'react'
 import SkillDialog from './SkillDialog'
 import useSkillMutation, { getSkillMutationMessage } from './useSkillMutation.js'
 
-export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
+export default function RemoveSkillModal({ skill, hasAttempts, onRemove, onDismiss }) {
   const id = useId()
   const cancelRef = useRef(null)
   const { pending, error, perform, isPending } = useSkillMutation()
@@ -36,6 +36,7 @@ export default function RemoveSkillModal({ skill, onRemove, onDismiss }) {
                 : 'The in-progress assessment for this skill will also be removed.'}
             </p>
           )}
+          {hasAttempts && <p>Saved attempts remain in Assessment History under an unavailable skill.</p>}
           <p><strong>This action cannot be undone.</strong></p>
         </div>
         {pending && <p role="status">Removing skill…</p>}

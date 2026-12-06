@@ -7,7 +7,7 @@ export default function AssessmentOverview({ skills }) {
   let inProgress = 0
   for (const skill of skills) {
     if (isSkillAssessed(skill)) completed += 1
-    if (skill.assessment?.status === 'in-progress') inProgress += 1
+    if (skill.assessmentActivity?.unfinished || skill.assessment?.status === 'in-progress') inProgress += 1
   }
 
   const metrics = [
