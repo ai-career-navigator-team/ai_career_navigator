@@ -1443,3 +1443,163 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* STEP 05.09.03 — My Matches responsive refinements */
+
+@media (max-width: 1150px) {
+  .my-matches-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .my-matches-search {
+    grid-column: 1 / -1;
+  }
+
+  .my-matches-select--sort {
+    grid-column: auto;
+  }
+
+  .my-matches-results--list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .my-matches-card__title,
+  .my-matches-card__description,
+  .my-matches-card__match-copy,
+  .my-matches-readiness-card__content,
+  .my-matches-state p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .my-matches-card__category {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 900px) {
+  .my-matches-controls,
+  .my-matches-card,
+  .my-matches-search,
+  .my-matches-select {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .my-matches-search,
+  .my-matches-select {
+    min-height: 44px;
+  }
+
+  .my-matches-search input,
+  .my-matches-select select {
+    font-size: 1rem;
+  }
+
+  .my-matches-view-toggle button,
+  .my-matches-card__bookmark,
+  .career-details-dialog__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .my-matches-clear,
+  .my-matches-recalculate,
+  .my-matches-card__details,
+  .my-matches-header__back,
+  .my-matches-state button {
+    min-height: 44px;
+  }
+
+  .my-matches-header .career-match-header__menu {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .my-matches-header__page-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .my-matches-results--list .my-matches-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "title top"
+      "description description"
+      "match actions"
+      "progress progress";
+    row-gap: 8px;
+  }
+
+  .my-matches-results--list .my-matches-card > .match-breakdown {
+    grid-row: 5;
+  }
+
+  .career-details-dialog {
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  .career-details-dialog__body > *,
+  .career-details-dialog__sections > *,
+  .career-details-dialog__actions > * {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .my-matches-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .my-matches-results--list .my-matches-card {
+    display: flex;
+  }
+
+  .my-matches-card__match {
+    flex-wrap: wrap;
+  }
+
+  .my-matches-card__details {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .career-details-dialog__actions button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .my-matches-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .my-matches-view-toggle {
+    justify-self: start;
+  }
+
+  .my-matches-header__brand {
+    flex-shrink: 0;
+  }
+
+  .career-details-dialog__header {
+    gap: 8px;
+  }
+
+  .career-details-dialog__icon {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) {
+  .career-details-dialog {
+    max-height: calc(100dvh - 16px);
+  }
+}
