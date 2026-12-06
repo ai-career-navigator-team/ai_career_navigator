@@ -10,6 +10,8 @@ import {
 import { Link } from 'react-router-dom'
 import Sidebar from '../../components/dashboard/Sidebar'
 import careerMatchHero from '../../assets/career-match-hero.png'
+import careerMatchHeroDark from '../../assets/career-match-hero-dark.png'
+import { useTheme } from '../../context/useTheme'
 import mascotImage from '../../assets/mascot.png'
 import './career-match.css'
 
@@ -38,6 +40,7 @@ const sections = [
 ]
 
 function CareerMatchHome() {
+  const { activeTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const menuButtonRef = useRef(null)
   const navigationRef = useRef(null)
@@ -176,7 +179,7 @@ function CareerMatchHome() {
 
               <div className="career-match-hero__visual">
                 <img
-                  src={careerMatchHero}
+                  src={activeTheme === 'dark' ? careerMatchHeroDark : careerMatchHero}
                   alt="AI mascot surrounded by a yellow career compass"
                 />
               </div>

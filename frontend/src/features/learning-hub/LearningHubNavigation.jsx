@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import brandLogo from '../../assets/mascot.png'
 import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
 import Sidebar from '../../components/dashboard/Sidebar'
-import ThemeToggleButton from '../../components/ThemeToggleButton'
 
 export default function LearningHubNavigation() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -27,7 +26,6 @@ export default function LearningHubNavigation() {
           <img src={brandLogo} alt="" width="36" height="30" />
           <span>AI Learning Hub</span>
         </Link>
-        <ThemeToggleButton className="learning-hub-theme-toggle" />
       </header>
     </>
   )

@@ -217,3 +217,15 @@
 :where(html[data-theme="dark"]) .learning-hub-preview-label {
   color: #cacdd9;
 }
+
+
+/* Learning Hub dark hero refinement */
+:where(html[data-theme="dark"]) .learning-hub-hero {
+  background-color: #071a35;
+  background-image:
+    linear-gradient(
+      rgba(5, 12, 30, 0.62),
+      rgba(5, 12, 30, 0.72)
+    ),
+    url('./chalkboard.webp');
+}

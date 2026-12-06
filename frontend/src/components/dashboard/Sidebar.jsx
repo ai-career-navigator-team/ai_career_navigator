@@ -9,6 +9,7 @@ import { Link, NavLink } from 'react-router-dom'
 
 // Import sidebar styles
 import '../../styles/sidebar.css'
+import ThemeToggleButton from '../ThemeToggleButton'
 
 // Import navigation icons
 import {
@@ -283,6 +284,12 @@ function Sidebar({ isOpen, onClose }) {
 
           </div>
 
+        </div>
+
+        {/* Global theme control */}
+        <div className="sidebar-theme-control">
+          <span>Dark Mode</span>
+          <ThemeToggleButton />
         </div>
 
       </nav>
