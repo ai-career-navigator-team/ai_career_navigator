@@ -136,9 +136,136 @@ try {
   assert.equal(await js(text('Interests and strengths are not available yet.')),true)
   assert.equal(await js(text('Earlier interest in prototyping')),false)
   assert.equal(await js(text('Structured problem-solving')),false)
+  const workSection = "document.querySelector('.career-profile-work-preferences')"
+  const workCard = workSection + ".closest('.career-profile-card')"
+  const workButton = workCard + ".querySelector('h2 button')"
+  await go(preview+'preferences-complete','Quiet space for focused work')
+  assert.deepEqual(await js(`Array.from(${workSection}.querySelectorAll('h3'), heading => heading.textContent)`),
+    ['Work Environment', 'Work Values', 'Collaboration', 'Motivations', 'Work Preferences Explanation'])
+  assert.deepEqual(await js(`Array.from(${workSection}.querySelectorAll('li'), item => item.textContent)`),
+    ['Quiet space for focused work', 'Flexible work arrangements', 'Autonomy', 'Learning opportunities',
+      'Shared problem-solving', 'Regular feedback', 'Solving practical problems', 'Seeing the impact of my work'])
+  await js(workButton+'.focus()')
+  await press('Enter')
+  await until(workButton+".getAttribute('aria-expanded')==='false'")
+  assert.equal(await js(`document.getElementById(${workButton}.getAttribute('aria-controls')).hidden`),true)
+  assert.equal(await js(workButton+'===document.activeElement'),true)
+  await press(' ')
+  await until(workButton+".getAttribute('aria-expanded')==='true'")
+  for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(layout)
+    const columns=await js(`getComputedStyle(${workSection}.querySelector('.career-profile-groups')).gridTemplateColumns.split(' ').length`)
+    assert.equal(columns,width<500?1:2)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      const clip=await js(`(() => {
+        document.activeElement.blur()
+        const rect=${workCard}.getBoundingClientRect()
+        return {x:0,y:Math.floor(rect.top+scrollY),width:innerWidth,height:Math.ceil(rect.height)+1,scale:1}
+      })()`)
+      const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/work-preferences-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  await resize(320,640)
+  await go(preview+'preferences-partial','No work values were reported.')
+  await until(layout)
+  assert.equal(await js(text('Collaboration preferences are unavailable.')),true)
+  assert.equal(await js(text('Motivations are unavailable.')),true)
+  assert.equal(await js(`getComputedStyle(${workSection}.querySelector('li')).direction`),'rtl')
+  assert.equal(await js(`Array.from(${workSection}.querySelectorAll('li')).every(el=>el.scrollWidth<=el.clientWidth+1)`),true)
+  await go(preview+'preferences-unavailable','Work preferences are not available yet.')
+  assert.equal(await js(`${workSection}.querySelectorAll('li').length`),0)
+  await go(preview+'preferences-history?assessment=profile-fixture-1','Hands-on studio work')
+  assert.equal(await js(text('Quiet space for focused work')),false)
+  assert.equal(await js("document.querySelector('.career-profile-information time').dateTime"),'2026-01-02T12:00:00Z')
+  await go(preview+'preferences-history','Quiet space for focused work')
+  assert.equal(await js(text('Hands-on studio work')),false)
+  console.log('PASS work preferences labels, supplied order, keyboard disclosure, responsive layout, RTL and long text, partial data, and historical selection')
+  const insights = "document.querySelector('.career-profile-ai-insights')"
+  const insightCard = insights + ".closest('.career-profile-card')"
+  const insightButton = insightCard + ".querySelector('h2 button')"
+  await go(preview+'insights-complete','This synthetic profile illustrates')
+  assert.match(await js('document.body.innerText'),/synthetic/i)
+  assert.deepEqual(await js(`Array.from(${insights}.querySelectorAll('h3'), heading => heading.textContent)`),
+    ['AI Profile Summary', 'AI Interpretations', 'Development Suggestions', 'Assessment Limitations'])
+  assert.equal(await js(`${insights}.querySelectorAll('p[dir="auto"]').length`),2)
+  assert.equal(await js(insightButton+".getAttribute('aria-expanded')"),'true')
+  await js(insightButton+'.focus()')
+  await press('Enter')
+  await until(insightButton+".getAttribute('aria-expanded')==='false'")
+  assert.equal(await js(`document.getElementById(${insightButton}.getAttribute('aria-controls')).hidden`),true)
+  assert.equal(await js(insightButton+"===document.activeElement && "+insightButton+".matches(':focus-visible')"),true)
+  assert.equal(await js("document.querySelectorAll('.career-profile-card h2 button[aria-expanded=true]').length"),4)
+  await press(' ')
+  await until(insightButton+".getAttribute('aria-expanded')==='true'")
+
+  for (const scheme of ['light', 'dark']) {
+    await page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:scheme}]})
+    assert.equal(await js(`matchMedia('(prefers-color-scheme: ${scheme})').matches`),true)
+    for (const [width,height] of [[320,568],[390,844],[500,900],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
+      await resize(width,height)
+      await until(layout)
+      if (scheme === 'light' && process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+        const clip=await js(`(() => {
+          document.activeElement.blur()
+          const rect=${insightCard}.getBoundingClientRect()
+          return {x:0,y:Math.floor(rect.top+scrollY),width:innerWidth,height:Math.ceil(rect.height)+1,scale:1}
+        })()`)
+        const {data}=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip})
+        writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/ai-insights-'+width+'.png',Buffer.from(data,'base64'))
+      }
+    }
+    assert.equal(await js(`(() => {
+      const luminance=color=>color.match(/\\d+/g).slice(0,3).map(number=>{
+        const value=Number(number)/255
+        return value<=0.04045 ? value/12.92 : ((value+0.055)/1.055)**2.4
+      }).reduce((total,value,index)=>total+value*[0.2126,0.7152,0.0722][index],0)
+      const contrast=(element,background)=>{
+        const foreground=luminance(getComputedStyle(element).color)
+        return (Math.max(background,foreground)+0.05)/(Math.min(background,foreground)+0.05)
+      }
+      const cardBackground=luminance(getComputedStyle(${insightCard}).backgroundColor)
+      return contrast(${insightButton},cardBackground)>=4.5 &&
+        Array.from(${insights}.children).every(panel=>{
+          if (panel.matches('p')) return contrast(panel,cardBackground)>=4.5
+          const background=luminance(getComputedStyle(panel).backgroundColor)
+          return Array.from(panel.querySelectorAll('h3,li,p,strong')).every(item=>contrast(item,background)>=4.5)
+        })
+    })()`),true)
+  }
+
+  for (const [scenario,available,missing] of [
+    ['insights-summary','This synthetic profile illustrates','AI interpretations are unavailable.'],
+    ['insights-interpretations','turning broad ideas into concrete experiments','An AI profile summary is unavailable.'],
+    ['insights-development','Try documenting the outcome','AI interpretations are unavailable.'],
+    ['insights-limitations','This example reflects responses from a single assessment','Development suggestions are unavailable.'],
+    ['insights-partial','No AI interpretations were provided.','Development suggestions are unavailable.'],
+    ['insights-empty','No assessment-specific limitations were provided.','An AI profile summary is unavailable.'],
+    ['insights-unavailable','AI insights are not available yet.','General guidance.']
+  ]) {
+    await go(preview+scenario,available)
+    assert.equal(await js(text(missing)),true)
+  }
+
+  await resize(320,640)
+  await go(preview+'insights-multilingual','SyntheticInsightWithoutSpaces')
+  await until(layout)
+  assert.deepEqual(await js(`Array.from(${insights}.querySelectorAll('p[dir]'),p=>getComputedStyle(p).direction)`),['rtl','ltr'])
+  assert.equal(await js(`Array.from(${insights}.querySelectorAll('li,p')).every(item=>item.scrollWidth<=item.clientWidth+1)`),true)
+  await go(preview+'insights-history?assessment=profile-fixture-1','hands-on prototyping')
+  assert.equal(await js(text('Selected assessment:')),true)
+  assert.equal(await js("document.querySelector('.career-profile-information time').dateTime"),'2026-01-02T12:00:00Z')
+  assert.equal(await js(text('turning broad ideas into concrete experiments')),false)
+  await go(preview+'insights-history','turning broad ideas into concrete experiments')
+  assert.equal(await js(text('hands-on prototyping')),false)
+  await go(preview+'insights-revoked','This career profile is unavailable in the current workspace.')
+  assert.equal(await js(text('AI insights are not available yet.')),true)
+  assert.equal(await js(text('This synthetic profile illustrates')),false)
+  console.log('PASS AI Insights keyboard disclosure, text contrast, both system appearance preferences, 320–1920 px layout, data states, multilingual content, history, and revocation')
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
-  console.log('PASS historical selection, mid-request workspace revocation and synthetic storage isolation')
+  console.log('PASS synthetic storage isolation and no browser errors')
 } finally {
   page?.close()
   await browser.send('Target.disposeBrowserContext',{browserContextId})

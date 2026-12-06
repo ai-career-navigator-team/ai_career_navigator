@@ -4,15 +4,6 @@ import { createAssessmentResultsService } from '../assessment/assessmentResultsS
 import { createCareerProfileService } from './careerProfileService'
 
 const workspaceId = 'isolated-career-profile-demo'
-const scenarios = new Set([
-  'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
-  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
-  'personality-no-summary', 'personality-unavailable', 'personality-history',
-  'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
-  'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
-  'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked'
-])
-
 const interestExamples = {
   'interests-complete': {
     interests: ['Designing systems', 'Exploring how people use technology'],
@@ -31,11 +22,50 @@ const interestExamples = {
   }
 }
 
+const workPreferencesExample = {
+  environments: ['Quiet space for focused work', 'Flexible work arrangements'],
+  values: ['Autonomy', 'Learning opportunities'],
+  collaboration: ['Shared problem-solving', 'Regular feedback'],
+  motivations: ['Solving practical problems', 'Seeing the impact of my work']
+}
+
+const completeInsights = {
+  summary: 'This synthetic profile illustrates an interest in solving practical problems.\n\nIt also illustrates an interest in sharing what you learn with a team.',
+  interpretations: ['You may enjoy turning broad ideas into concrete experiments.', 'You may prefer feedback while ideas are still taking shape.'],
+  developmentSuggestions: ['Try documenting the outcome of a small work experiment.', 'Ask a colleague for feedback on how you explain your decisions.'],
+  limitations: ['This example reflects responses from a single assessment.']
+}
+
+const insightExamples = {
+  'insights-complete': completeInsights,
+  'insights-summary': { summary: completeInsights.summary },
+  'insights-interpretations': { interpretations: completeInsights.interpretations },
+  'insights-development': { developmentSuggestions: completeInsights.developmentSuggestions },
+  'insights-limitations': { limitations: completeInsights.limitations },
+  'insights-partial': { summary: completeInsights.summary, interpretations: [], limitations: completeInsights.limitations },
+  'insights-empty': { interpretations: [], developmentSuggestions: [], limitations: [] },
+  'insights-multilingual': {
+    summary: 'هذا مثال توضيحي متعدد اللغات.\n\n日本語の概要です。\nCompétences en développement.',
+    interpretations: ['يمكنك استكشاف طرق جديدة للتعلّم.', 'SyntheticInsightWithoutSpaces'.repeat(12)]
+  }
+}
+
+const scenarios = new Set([
+  'complete', 'partial', 'empty', 'unavailable', 'missing-riasec', 'multilingual', 'single',
+  'history', 'compatible', 'incompatible', 'gaps', 'draft', 'pending', 'invalid', 'unauthorized', 'failure',
+  'personality-no-summary', 'personality-unavailable', 'personality-history',
+  'riasec-complete', 'riasec-partial', 'riasec-unknown-scale', 'riasec-history',
+  'interests-complete', 'interests-only', 'strengths-only', 'interests-explanations', 'interests-empty',
+  'interests-unavailable', 'interests-history', 'interests-multilingual', 'interests-revoked',
+  'preferences-complete', 'preferences-partial', 'preferences-unavailable', 'preferences-history',
+  'insights-unavailable', 'insights-history', 'insights-revoked', ...Object.keys(insightExamples)
+])
+
 export function createCareerProfilePreview(scenario) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history'].includes(scenario) ? 3 : 1
+    length: ['history', 'compatible', 'incompatible', 'gaps', 'personality-history', 'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
     const completedAt = `2026-01-0${index + 2}T12:00:00Z`
     const session = createPreviewAssessment(`profile-fixture-${index + 1}`, completedAt)
@@ -108,6 +138,25 @@ export function createCareerProfilePreview(scenario) {
           explanations: ['Synthetic interpretation from the earlier assessment.'] }
         : interestExamples['interests-complete']
       if (scenario === 'interests-revoked') revoked = true
+      if (scenario === 'preferences-complete' || scenario === 'preferences-history') {
+        sections.workPreferences = scenario === 'preferences-history' && index === 0
+          ? { environments: ['Hands-on studio work'] }
+          : workPreferencesExample
+      }
+      if (scenario === 'preferences-partial') sections.workPreferences = {
+        environments: ['مساحة هادئة للعمل المركّز', 'SyntheticLongPreferenceWithoutSpaces'.repeat(8)],
+        values: []
+      }
+      if (scenario === 'preferences-unavailable') delete sections.workPreferences
+      if (Object.hasOwn(insightExamples, scenario)) sections.aiInsights = insightExamples[scenario]
+      if (scenario === 'insights-unavailable') delete sections.aiInsights
+      if (scenario === 'insights-history') sections.aiInsights = index === 0
+        ? { summary: 'This earlier synthetic profile illustrates an interest in hands-on prototyping.' }
+        : completeInsights
+      if (scenario === 'insights-revoked') {
+        sections.aiInsights = completeInsights
+        revoked = true
+      }
       if (scenario === 'invalid') sections.aiInsights = { summary: 42 }
       return { ...metadata(sessionId, versions), sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }

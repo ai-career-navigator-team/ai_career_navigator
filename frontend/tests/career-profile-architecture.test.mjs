@@ -326,3 +326,55 @@ test('interests track verified historical selection and hide analysis after work
   assert.equal(response.reason, 'workspace-unavailable')
   assert.equal(response.profile, undefined)
 })
+
+test('AI Insights preserves summary paragraphs, escapes text and renders ordered lists', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const markup = renderToStaticMarkup(createElement(Sections, { sections: { aiInsights: {
+    summary: 'الفقرة الأولى <script>\r\n \r\nSecond paragraph\nSingle line break',
+    interpretations: ['First interpretation', 'Second interpretation'],
+    developmentSuggestions: ['First suggestion', 'Second suggestion'],
+    limitations: ['First limitation', 'Second limitation']
+  } } }))
+  assert.match(markup, /<p dir="auto">الفقرة الأولى &lt;script&gt;<\/p><p dir="auto">Second paragraph\nSingle line break<\/p>/)
+  for (const list of ['interpretation', 'suggestion', 'limitation']) {
+    assert.ok(markup.includes(`<li dir="auto">First ${list}</li><li dir="auto">Second ${list}</li>`))
+  }
+  assert.match(markup, /Second limitation.*General guidance/s)
+  assert.doesNotMatch(markup, /<script>/)
+})
+
+test('AI Insights shows each valid standalone field and distinguishes omitted and empty lists', async () => {
+  const { default: Sections } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileSections.jsx')
+  const render = aiInsights => renderToStaticMarkup(createElement(Sections, { sections: { aiInsights } }))
+  for (const [field, value, unavailable] of [
+    ['summary', 'Only summary', 'An AI profile summary is unavailable.'],
+    ['interpretations', ['Only interpretation'], 'AI interpretations are unavailable.'],
+    ['developmentSuggestions', ['Only suggestion'], 'Development suggestions are unavailable.'],
+    ['limitations', ['Only limitation'], 'Assessment-specific limitations are unavailable.']
+  ]) {
+    const markup = render({ [field]: value })
+    assert.ok(markup.includes([value].flat()[0]))
+    assert.ok(!markup.includes(unavailable))
+    assert.ok(markup.includes('General guidance.'))
+  }
+  assert.match(render({ summary: 'Available summary', interpretations: [] }),
+    /Available summary.*No AI interpretations were provided.*Development suggestions are unavailable/s)
+  assert.match(render({ interpretations: [], developmentSuggestions: [], limitations: [] }),
+    /No AI interpretations were provided.*No development suggestions were provided.*No assessment-specific limitations were provided/s)
+  for (const absent of [undefined, {}]) assert.match(render(absent), /AI insights are not available yet.*General guidance/s)
+})
+
+test('AI Insights follows verified historical selection and rejects analysis after revocation', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('insights-history')
+  const current = await service.current(workspaceId)
+  const entry = current.history.entries.at(-1)
+  const historical = await service.current(workspaceId, undefined, entry.sessionId)
+  assert.equal(historical.profile.completedAt, entry.completedAt)
+  assert.match(historical.profile.sections.aiInsights.summary, /hands-on prototyping/)
+  assert.equal(historical.profile.sections.aiInsights.interpretations, undefined)
+  assert.equal(current.profile.sections.aiInsights.interpretations.length, 2)
+  const revoked = createCareerProfilePreview('insights-revoked')
+  const response = await revoked.service.current(revoked.workspaceId)
+  assert.equal(response.reason, 'workspace-unavailable')
+  assert.equal(response.profile, undefined)
+})
