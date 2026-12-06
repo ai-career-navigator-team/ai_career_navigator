@@ -282,3 +282,235 @@
     padding: 12px;
   }
 }
+
+
+/* STEP 05.12.06 — Consolidated session responsive refinements */
+
+@media (max-width: 1100px) {
+
+  /* Overview and timer */
+
+  .interview-session-details,
+  .interview-session-details > div,
+  .interview-session-tracking,
+  .interview-session-tracking > div,
+  .interview-session-question > div,
+  .interview-session-answer,
+  .interview-session-actions {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-session-overview h2,
+  .interview-session-details dt,
+  .interview-session-details dd,
+  .interview-session-tracking span,
+  .interview-session-tracking strong,
+  .interview-session-warning {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
+  .interview-session-tracking progress {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Interviewer and question */
+
+  .interview-session-question img {
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .interview-session-question h3,
+  .interview-session-question p,
+  .interview-session-category,
+  .interview-question-text {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .interview-question-text {
+    white-space: pre-wrap;
+    line-height: 1.55;
+  }
+
+  /* Answer editor */
+
+  .interview-session-answer textarea {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .interview-session-answer label,
+  #session-answer-count,
+  .interview-session-error,
+  .interview-session-paused {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  /* Session actions */
+
+  .interview-session-actions button,
+  .interview-session-actions a,
+  .interview-session-question button {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .interview-session-actions svg,
+  .interview-session-question button svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+
+  .interview-session-details {
+    gap: 12px 16px;
+  }
+
+  .interview-session-tracking {
+    gap: 14px;
+  }
+
+  .interview-session-tracking progress {
+    height: 12px;
+  }
+
+  .interview-session-question {
+    gap: 12px;
+  }
+
+  .interview-session-answer {
+    gap: 12px;
+  }
+
+  .interview-session-answer textarea {
+    min-height: 160px;
+    font-size: 1rem;
+    line-height: 1.55;
+    padding: 12px;
+    resize: vertical;
+  }
+
+  .interview-session-actions {
+    gap: 10px;
+  }
+
+  .interview-session-actions button,
+  .interview-session-actions a,
+  .interview-session-question button {
+    min-height: 44px;
+    padding: 10px 14px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .interview-session-actions p {
+    flex-basis: 100%;
+  }
+
+  .interview-session-paused {
+    padding: 12px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 580px) {
+
+  .interview-session-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+
+  .interview-session-tracking {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .interview-session-question {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .interview-session-question img {
+    width: 48px;
+  }
+
+  .interview-session-question > div {
+    width: 100%;
+  }
+
+  .interview-session-question button {
+    width: 100%;
+  }
+
+  .interview-session-answer textarea {
+    min-height: 180px;
+  }
+
+  .interview-session-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .interview-session-actions button,
+  .interview-session-actions a {
+    flex: 1 1 140px;
+  }
+
+  .interview-session-answer .interview-session-actions button {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 380px) {
+
+  .interview-session-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interview-session-question {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interview-session-question img {
+    width: 52px;
+  }
+
+  .interview-session-actions {
+    flex-direction: column;
+  }
+
+  .interview-session-actions button,
+  .interview-session-actions a {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+
+  .interview-session-answer textarea {
+    min-height: 110px;
+  }
+
+  .interview-session-question img {
+    max-width: 56px;
+  }
+}
