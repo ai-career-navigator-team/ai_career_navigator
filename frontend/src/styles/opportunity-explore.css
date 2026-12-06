@@ -706,3 +706,129 @@
     max-height: 95dvh;
   }
 }
+
+
+/* STEP 05.11.03.03 — Categories and quick filters responsive refinements */
+
+@media (max-width: 1100px) {
+  .opportunity-explore-category-heading,
+  .opportunity-explore-grid,
+  .opportunity-explore-grid .opportunity-hub-category,
+  .opportunity-explore-category-copy,
+  .opportunity-explore-discovery,
+  .opportunity-explore-discovery-groups,
+  .opportunity-explore-discovery-groups > div,
+  .opportunity-explore-discovery-actions,
+  .opportunity-explore-empty,
+  .opportunity-explore-empty > div {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .opportunity-explore-category-heading h2,
+  .opportunity-explore-category-copy,
+  .opportunity-explore-category-description,
+  .opportunity-explore-discovery h3,
+  .opportunity-explore-discovery h4,
+  .opportunity-explore-empty h2,
+  .opportunity-explore-empty p {
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category {
+    height: auto;
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category-icon,
+  .opportunity-explore-grid .opportunity-hub-category-arrow,
+  .opportunity-explore-empty .opportunity-hub-category-icon {
+    flex-shrink: 0;
+  }
+
+  .opportunity-explore-discovery-groups {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .opportunity-explore-all-categories,
+  .opportunity-explore-discovery-actions button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+}
+
+@media (max-width: 900px) {
+  .opportunity-explore-all-categories,
+  .opportunity-explore-discovery-actions button {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category {
+    min-height: 88px;
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-explore-category-heading {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .opportunity-explore-grid {
+    gap: 10px;
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category {
+    min-height: 112px;
+    padding: 12px;
+  }
+
+  .opportunity-explore-category-copy {
+    width: 100%;
+  }
+
+  .opportunity-explore-category-description {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .opportunity-explore-discovery {
+    padding: 12px;
+  }
+
+  .opportunity-explore-discovery-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-explore-empty {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .opportunity-explore-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-explore-grid .opportunity-hub-category {
+    flex-direction: row;
+    align-items: flex-start;
+    min-height: 76px;
+  }
+
+  .opportunity-explore-all-categories {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .opportunity-explore-discovery-actions button {
+    flex: 1 1 100%;
+  }
+}
