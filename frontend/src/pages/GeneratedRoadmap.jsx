@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
+import TaskLearningResources from '../components/career-roadmap/TaskLearningResources'
 import {
   validateRoadmapResponse,
   calculateRoadmapHours,
@@ -739,6 +740,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                                                     <h6>Task Description</h6>
                                                     <p>{task.description}</p>
                                                   </div>
+                                                  <TaskLearningResources resources={task.resources} />
                                                 </details>
                                               </article>
                                             </li>

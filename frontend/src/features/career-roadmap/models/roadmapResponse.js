@@ -20,6 +20,25 @@ function isText(value) {
     value.trim().length > 0
 }
 
+export function parseRoadmapResourceUrl(value) {
+  if (typeof value !== 'string' || /[\s\\]/u.test(value)) {
+    return null
+  }
+
+  // Require an explicit HTTPS authority without user information.
+  const authority = /^https:\/\/([^/?#]+)/i.exec(value)?.[1]
+  if (!authority || authority.includes('@')) {
+    return null
+  }
+
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname ? url : null
+  } catch {
+    return null
+  }
+}
+
 export function validateRoadmapResponse(roadmap) {
   const errors = []
   const ids = new Set()
@@ -120,13 +139,7 @@ export function validateRoadmapResponse(roadmap) {
 
                 requireText(resource.title, `${resourcePath}.title`)
 
-                try {
-                  const url = new URL(resource.url)
-
-                  if (url.protocol !== 'https:') {
-                    throw new Error('Invalid protocol')
-                  }
-                } catch {
+                if (!parseRoadmapResourceUrl(resource.url)) {
                   errors.push(`${resourcePath}.url must be a valid HTTPS URL.`)
                 }
               })

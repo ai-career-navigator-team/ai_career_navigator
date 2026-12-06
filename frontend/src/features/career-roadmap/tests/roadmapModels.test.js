@@ -12,6 +12,7 @@ import {
   calculateRoadmapProgress,
   calculateRoadmapHours,
   getRoadmapTasks,
+  parseRoadmapResourceUrl,
   TASK_STATUS,
   updateRoadmapTaskStatus
 } from '../models/roadmapResponse.js'
@@ -152,12 +153,60 @@ test('Reject invalid task status', () => {
   assert.ok(validateRoadmapResponse(roadmap).length)
 })
 
-test('Reject unsafe resource URLs', () => {
-  const roadmap = fixture()
-  roadmap.phases[0].milestones[0].tasks[0].resources[0].url =
-    'javascript:alert(1)'
+test('Parse HTTPS resource URLs and extract the normalized hostname', () => {
+  const url = parseRoadmapResourceUrl('HTTPS://DOCS.PYTHON.ORG:8443/3/?q=a%20b')
 
-  assert.ok(validateRoadmapResponse(roadmap).length)
+  assert.equal(url.hostname, 'docs.python.org')
+  assert.equal(url.href, 'https://docs.python.org:8443/3/?q=a%20b')
+})
+
+for (const value of [
+  null,
+  {},
+  '',
+  'docs.python.org/3/',
+  'https:/docs.python.org/3/',
+  'https:///docs.python.org/3/',
+  'https://',
+  'https://some host.example',
+  'https://example.com:bad',
+  'https://exam\tple.com',
+  'https://example.com\\path',
+  'http://docs.python.org/3/',
+  'javascript:alert(1)',
+  'data:text/html,hello',
+  'https://docs.python.org@other.example/',
+  'https://user:pass@docs.python.org/',
+  'https://@docs.python.org/'
+]) {
+  test(`Reject invalid resource URL ${JSON.stringify(value)}`, () => {
+    const roadmap = fixture()
+    getRoadmapTasks(roadmap)[0].resources[0].url = value
+
+    assert.equal(parseRoadmapResourceUrl(value), null)
+    assert.deepEqual(validateRoadmapResponse(roadmap), [
+      'phases[0].milestones[0].tasks[0].resources[0].url must be a valid HTTPS URL.'
+    ])
+  })
+}
+
+test('Validate empty, single and multiple resources and preserve them on status updates', () => {
+  const roadmap = fixture()
+  const [single, empty] = getRoadmapTasks(roadmap)
+  assert.deepEqual([single.resources.length, empty.resources.length], [1, 0])
+  assert.deepEqual(validateRoadmapResponse(roadmap), [])
+
+  empty.resources = [
+    { title: 'Python Tutorial', url: 'https://docs.python.org/3/tutorial/' },
+    { title: 'Python Standard Library', url: 'https://docs.python.org/3/library/' }
+  ]
+  assert.deepEqual(validateRoadmapResponse(roadmap), [])
+
+  const updated = updateRoadmapTaskStatus(roadmap, empty.id, TASK_STATUS.IN_PROGRESS)
+  const [updatedSingle, updatedMultiple] = getRoadmapTasks(updated)
+  assert.equal(updatedSingle.resources, single.resources)
+  assert.equal(updatedMultiple.resources, empty.resources)
+  assert.equal(updatedMultiple.resources.length, 2)
 })
 
 test('Calculate roadmap progress', () => {
