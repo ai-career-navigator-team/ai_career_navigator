@@ -182,3 +182,21 @@
     border-right-color: var(--border);
   }
 }
+
+/* Global keyboard accessibility */
+:root :is(a[href], button, input, select, textarea, summary,
+[tabindex], [contenteditable="true"]):focus-visible {
+  outline: 2px solid #7540d8 !important;
+  outline-offset: 3px;
+}
+
+html[data-theme="dark"] :is(a[href], button, input, select,
+textarea, summary, [tabindex], [contenteditable="true"]):focus-visible {
+  outline-color: #c4a5ff !important;
+}
+
+@media (forced-colors: active) {
+  :root :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
