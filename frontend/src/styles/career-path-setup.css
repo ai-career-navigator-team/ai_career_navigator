@@ -677,3 +677,169 @@
 :where(html[data-theme="dark"]) .career-path-feedback.is-error {
   border-color: #66582e;
 }
+
+/* STEP 05.10.04 — Career Path responsive refinements */
+
+@media (max-width: 1200px) {
+  .career-path-setup-main,
+  .career-path-setup-layout,
+  .career-path-setup-workspace,
+  .career-path-setup-form,
+  .career-path-summary,
+  .career-path-field-grid,
+  .career-path-action-group {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .career-path-setup-intro h1,
+  .career-path-setup-intro p,
+  .career-path-field > label,
+  .career-path-preferences legend,
+  .career-path-feedback,
+  .career-path-field-error,
+  .career-path-summary-heading h2,
+  .career-path-summary dt,
+  .career-path-summary dd,
+  .career-path-summary-note {
+    overflow-wrap: anywhere;
+  }
+
+  .career-path-skill-list li > span,
+  .career-path-summary-goals > span,
+  .career-path-preference-options label > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .career-path-field input,
+  .career-path-field select,
+  .career-path-field textarea {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .career-path-secondary-button,
+  .career-path-primary-button {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 1024px) {
+  .career-path-field input,
+  .career-path-field select,
+  .career-path-field textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .career-path-field textarea {
+    min-height: 100px;
+  }
+
+  .career-path-skill-entry button,
+  .career-path-skill-list button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .career-path-preference-options label {
+    box-sizing: border-box;
+    min-height: 44px;
+    max-width: 100%;
+    font-size: 13px;
+  }
+
+  .career-path-secondary-button,
+  .career-path-primary-button {
+    min-height: 44px;
+    padding: 9px 12px;
+  }
+
+  .career-path-hours-control input {
+    flex: 1;
+  }
+
+  .career-path-hours-control > svg,
+  .career-path-summary-heading > svg,
+  .career-path-actions svg {
+    flex-shrink: 0;
+  }
+
+  .career-path-setup-navigation {
+    flex-wrap: wrap;
+  }
+
+  .career-path-setup-navigation nav {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .career-path-setup-navigation
+  .career-roadmap-generator-breadcrumb {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 760px) {
+  .career-path-action-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .career-path-action-group .career-path-primary-button {
+    grid-column: 1 / -1;
+  }
+
+  .career-path-summary dt,
+  .career-path-summary-intro,
+  .career-path-summary-note {
+    font-size: 12px;
+  }
+
+  .career-path-summary dd {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .career-path-setup-main {
+    padding-inline: 12px;
+  }
+
+  .career-path-setup-form,
+  .career-path-summary {
+    padding: 12px;
+  }
+
+  .career-path-summary dl,
+  .career-path-action-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-path-hours-control {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .career-path-hours-control > span {
+    font-size: 11px;
+  }
+
+  .career-path-preference-options label {
+    width: 100%;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) {
+  .career-path-setup-artwork {
+    width: min(100%, 240px);
+  }
+}
