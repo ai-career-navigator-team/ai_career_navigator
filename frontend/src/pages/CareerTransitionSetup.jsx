@@ -1,3 +1,5 @@
+import { useUser } from '../context/UserContext'
+import { isCVWorkspaceActive } from '../services/cvWorkspace'
 import CareerSelector from '../components/shared/CareerSelector'
 import { useRef, useState } from 'react'
 import {
@@ -67,9 +69,10 @@ const emptyForm = {
   personalGoals: ''
 }
 
-function readDraft() {
+function readDraft(workspaceId) {
+  if (!isCVWorkspaceActive(workspaceId)) return null
   try {
-    const savedDraft = window.localStorage.getItem(DRAFT_KEY)
+    const savedDraft = window.localStorage.getItem(DRAFT_KEY + ':' + workspaceId)
     if (!savedDraft) return null
 
     const parsedDraft = JSON.parse(savedDraft)
@@ -88,7 +91,15 @@ function readDraft() {
   }
 }
 
-function CareerTransitionSetup() {
+export default function CareerTransitionSetup() {
+  const { cvWorkspace } = useUser()
+  if (!isCVWorkspaceActive(cvWorkspace)) {
+    return <p role="alert">Workspace unavailable.</p>
+  }
+  return <CareerTransitionSetupWorkspace key={cvWorkspace} workspaceId={cvWorkspace} />
+}
+
+function CareerTransitionSetupWorkspace({ workspaceId }) {
   const navigate = useNavigate()
   const { state } = useLocation()
 
@@ -104,7 +115,7 @@ function CareerTransitionSetup() {
     return emptyForm
   })
   const [skillInput, setSkillInput] = useState('')
-  const [draftAvailable, setDraftAvailable] = useState(() => readDraft() !== null)
+  const [draftAvailable, setDraftAvailable] = useState(() => readDraft(workspaceId) !== null)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('status')
   const [preferencesError, setPreferencesError] = useState('')
@@ -150,7 +161,8 @@ function CareerTransitionSetup() {
 
   function saveDraft() {
     try {
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
+      if (!isCVWorkspaceActive(workspaceId)) throw new Error('Inactive workspace')
+      window.localStorage.setItem(DRAFT_KEY + ':' + workspaceId, JSON.stringify(form))
       setDraftAvailable(true)
       setMessage('Your Career Transition draft has been saved in this browser.')
       setMessageType('status')
@@ -161,7 +173,7 @@ function CareerTransitionSetup() {
   }
 
   function restoreDraft() {
-    const draft = readDraft()
+    const draft = readDraft(workspaceId)
     if (!draft) {
       setDraftAvailable(false)
       setMessage('No saved Career Transition draft was found in this browser.')
@@ -509,5 +521,3 @@ function CareerTransitionSetup() {
     </div>
   )
 }
-
-export default CareerTransitionSetup

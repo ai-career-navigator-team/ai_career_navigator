@@ -1,3 +1,5 @@
+import { useUser } from '../context/UserContext'
+import { isCVWorkspaceActive } from '../services/cvWorkspace'
 import CareerSelector from '../components/shared/CareerSelector'
 import { useRef, useState } from 'react'
 import {
@@ -63,9 +65,10 @@ const emptyForm = {
   personalGoals: ''
 }
 
-function readDraft() {
+function readDraft(workspaceId) {
+  if (!isCVWorkspaceActive(workspaceId)) return null
   try {
-    const savedDraft = window.localStorage.getItem(DRAFT_KEY)
+    const savedDraft = window.localStorage.getItem(DRAFT_KEY + ':' + workspaceId)
     if (!savedDraft) return null
 
     const parsedDraft = JSON.parse(savedDraft)
@@ -84,7 +87,15 @@ function readDraft() {
   }
 }
 
-function CareerPathSetup() {
+export default function CareerPathSetup() {
+  const { cvWorkspace } = useUser()
+  if (!isCVWorkspaceActive(cvWorkspace)) {
+    return <p role="alert">Workspace unavailable.</p>
+  }
+  return <CareerPathSetupWorkspace key={cvWorkspace} workspaceId={cvWorkspace} />
+}
+
+function CareerPathSetupWorkspace({ workspaceId }) {
   const navigate = useNavigate()
   const { state } = useLocation()
 
@@ -100,7 +111,7 @@ function CareerPathSetup() {
     return emptyForm
   })
   const [skillInput, setSkillInput] = useState('')
-  const [draftAvailable, setDraftAvailable] = useState(() => readDraft() !== null)
+  const [draftAvailable, setDraftAvailable] = useState(() => readDraft(workspaceId) !== null)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('status')
   const [preferencesError, setPreferencesError] = useState('')
@@ -146,7 +157,8 @@ function CareerPathSetup() {
 
   function saveDraft() {
     try {
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
+      if (!isCVWorkspaceActive(workspaceId)) throw new Error('Inactive workspace')
+      window.localStorage.setItem(DRAFT_KEY + ':' + workspaceId, JSON.stringify(form))
       setDraftAvailable(true)
       setMessage('Your Career Path draft has been saved in this browser.')
       setMessageType('status')
@@ -157,7 +169,7 @@ function CareerPathSetup() {
   }
 
   function restoreDraft() {
-    const draft = readDraft()
+    const draft = readDraft(workspaceId)
     if (!draft) {
       setDraftAvailable(false)
       setMessage('No saved Career Path draft was found in this browser.')
@@ -441,5 +453,3 @@ function CareerPathSetup() {
     </div>
   )
 }
-
-export default CareerPathSetup

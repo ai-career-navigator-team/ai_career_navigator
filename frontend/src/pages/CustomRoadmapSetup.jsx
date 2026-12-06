@@ -1,3 +1,5 @@
+import { useUser } from '../context/UserContext'
+import { isCVWorkspaceActive } from '../services/cvWorkspace'
 import { useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -62,9 +64,10 @@ const emptyForm = {
   personalGoals: ''
 }
 
-function readDraft() {
+function readDraft(workspaceId) {
+  if (!isCVWorkspaceActive(workspaceId)) return null
   try {
-    const savedDraft = window.localStorage.getItem(DRAFT_KEY)
+    const savedDraft = window.localStorage.getItem(DRAFT_KEY + ':' + workspaceId)
     if (!savedDraft) return null
 
     const parsedDraft = JSON.parse(savedDraft)
@@ -83,7 +86,15 @@ function readDraft() {
   }
 }
 
-function CustomRoadmapSetup() {
+export default function CustomRoadmapSetup() {
+  const { cvWorkspace } = useUser()
+  if (!isCVWorkspaceActive(cvWorkspace)) {
+    return <p role="alert">Workspace unavailable.</p>
+  }
+  return <CustomRoadmapSetupWorkspace key={cvWorkspace} workspaceId={cvWorkspace} />
+}
+
+function CustomRoadmapSetupWorkspace({ workspaceId }) {
   const navigate = useNavigate()
   const { state } = useLocation()
 
@@ -99,7 +110,7 @@ function CustomRoadmapSetup() {
     return emptyForm
   })
   const [skillInput, setSkillInput] = useState('')
-  const [draftAvailable, setDraftAvailable] = useState(() => readDraft() !== null)
+  const [draftAvailable, setDraftAvailable] = useState(() => readDraft(workspaceId) !== null)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('status')
   const [preferencesError, setPreferencesError] = useState('')
@@ -145,7 +156,8 @@ function CustomRoadmapSetup() {
 
   function saveDraft() {
     try {
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
+      if (!isCVWorkspaceActive(workspaceId)) throw new Error('Inactive workspace')
+      window.localStorage.setItem(DRAFT_KEY + ':' + workspaceId, JSON.stringify(form))
       setDraftAvailable(true)
       setMessage('Your Custom Roadmap draft has been saved in this browser.')
       setMessageType('status')
@@ -156,7 +168,7 @@ function CustomRoadmapSetup() {
   }
 
   function restoreDraft() {
-    const draft = readDraft()
+    const draft = readDraft(workspaceId)
     if (!draft) {
       setDraftAvailable(false)
       setMessage('No saved Custom Roadmap draft was found in this browser.')
@@ -519,5 +531,3 @@ function CustomRoadmapSetup() {
     </div>
   )
 }
-
-export default CustomRoadmapSetup

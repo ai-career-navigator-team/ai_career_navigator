@@ -1,3 +1,5 @@
+import { useUser } from '../../context/UserContext'
+import { isCVWorkspaceActive } from '../../services/cvWorkspace'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import LearningHubNavigation from './LearningHubNavigation'
@@ -6,8 +8,9 @@ import './my-book.css'
 
 const storageKey = 'ai-carrer:my-book:v1'
 
-function readBook() {
-  const raw = localStorage.getItem(storageKey)
+function readBook(workspaceId) {
+  if (!isCVWorkspaceActive(workspaceId)) throw new Error('Inactive workspace')
+  const raw = localStorage.getItem(storageKey + ':' + workspaceId)
   if (raw === null) return { notebooks: [], notes: [] }
   const book = JSON.parse(raw)
   if (!Array.isArray(book?.notebooks) || !Array.isArray(book.notes)) {
@@ -16,9 +19,9 @@ function readBook() {
   return book
 }
 
-function loadBook() {
+function loadBook(workspaceId) {
   try {
-    return readBook()
+    return readBook(workspaceId)
   } catch {
     return null
   }
@@ -29,7 +32,15 @@ function newPage() {
 }
 
 export default function MyBook() {
-  const [book, setBook] = useState(loadBook)
+  const { cvWorkspace } = useUser()
+  if (!isCVWorkspaceActive(cvWorkspace)) {
+    return <p role="alert">Workspace unavailable.</p>
+  }
+  return <MyBookWorkspace key={cvWorkspace} workspaceId={cvWorkspace} />
+}
+
+function MyBookWorkspace({ workspaceId }) {
+  const [book, setBook] = useState(() => loadBook(workspaceId))
   const [error, setError] = useState('')
   const [selection, setSelection] = useState({})
   const [drafts, setDrafts] = useState({})
@@ -42,8 +53,8 @@ export default function MyBook() {
 
   function save(change) {
     try {
-      const next = change(readBook())
-      localStorage.setItem(storageKey, JSON.stringify(next))
+      const next = change(readBook(workspaceId))
+      localStorage.setItem(storageKey + ':' + workspaceId, JSON.stringify(next))
       setBook(next)
       setError('')
       return true
