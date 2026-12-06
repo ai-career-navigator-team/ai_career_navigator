@@ -12,7 +12,7 @@ import Sidebar from '../../components/dashboard/Sidebar'
 import careerMatchHero from '../../assets/career-match-hero.png'
 import careerMatchHeroDark from '../../assets/career-match-hero-dark.png'
 import { useTheme } from '../../context/useTheme'
-import mascotImage from '../../assets/mascot.png'
+import mascotImage from '../../assets/mascot.webp'
 import './career-match.css'
 
 const sections = [

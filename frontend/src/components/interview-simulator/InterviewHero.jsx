@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import mascot from '../../assets/mascot.png'
+import mascot from '../../assets/mascot.webp'
 
 export function StartInterviewLink() {
   return (

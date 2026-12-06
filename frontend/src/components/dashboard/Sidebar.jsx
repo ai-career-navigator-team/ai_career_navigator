@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 
 // Import brand logo
-import mascotImage from '../../assets/mascot.png'
+import mascotImage from '../../assets/mascot.webp'
 
 
 // ==========================================

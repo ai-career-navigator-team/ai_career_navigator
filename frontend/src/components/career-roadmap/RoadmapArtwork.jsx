@@ -1,6 +1,6 @@
-import careerMascot from '../../assets/mascot.png'
+import careerMascot from '../../assets/mascot.webp'
 import careerRoadImage from '../../assets/career-roadmap-road.png'
-import careerRoadmapBackground from '../../assets/career-roadmap-background.png'
+import careerRoadmapBackground from '../../assets/career-roadmap-background.webp'
 import '../../styles/roadmap-artwork.css'
 
 function RoadmapArtwork() {

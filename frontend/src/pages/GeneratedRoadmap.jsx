@@ -29,7 +29,7 @@ import {
   TASK_STATUS,
   updateRoadmapTaskStatus
 } from '../features/career-roadmap/models/roadmapResponse.js'
-import mascot from '../assets/mascot.png'
+import mascot from '../assets/mascot.webp'
 import { demoRoadmap } from '../features/career-roadmap/fixtures/demoRoadmap.js'
 import '../styles/generated-roadmap.css'
 

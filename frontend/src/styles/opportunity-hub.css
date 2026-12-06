@@ -117,7 +117,7 @@
       rgba(255, 255, 255, 0.35) 85%,
       rgba(255, 255, 255, 0) 100%
     ),
-    url('../assets/opportunity-hub/opportunity-background.png');
+    url('../assets/opportunity-hub/opportunity-background.webp');
   background-position: center, center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -678,7 +678,7 @@
         rgba(255, 255, 255, 0.98) 94%,
         rgba(255, 255, 255, 0.35) 100%
       ),
-      url('../assets/opportunity-hub/opportunity-background.png');
+      url('../assets/opportunity-hub/opportunity-background.webp');
     background-position: center, right center;
   }
 
@@ -903,7 +903,7 @@
       rgb(30 34 41 / 0.35) 85%,
       rgba(255, 255, 255, 0) 100%
     ),
-    url("../assets/opportunity-hub/opportunity-background.png");
+    url("../assets/opportunity-hub/opportunity-background.webp");
   border: 1px solid #2e4866;
 }
 
@@ -1087,7 +1087,7 @@
         rgb(30 34 41 / 0.98) 94%,
         rgb(30 34 41 / 0.35) 100%
       ),
-      url("../assets/opportunity-hub/opportunity-background.png");
+      url("../assets/opportunity-hub/opportunity-background.webp");
 }
 }
 

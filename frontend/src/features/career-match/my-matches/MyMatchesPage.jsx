@@ -30,7 +30,7 @@ import {
   Workflow} from 'lucide-react'
 import { useUser } from '../../../context/UserContext'
 import Sidebar from '../../../components/dashboard/Sidebar'
-import mascotImage from '../../../assets/mascot.png'
+import mascotImage from '../../../assets/mascot.webp'
 import '../career-match.css'
 import { careerMatchService } from './careerMatchService'
 import {

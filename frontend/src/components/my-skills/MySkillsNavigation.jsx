@@ -1,7 +1,7 @@
 import { Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import logo from '../../assets/mascot.png'
+import logo from '../../assets/mascot.webp'
 import Sidebar from '../dashboard/Sidebar'
 
 export default function MySkillsNavigation({ children }) {

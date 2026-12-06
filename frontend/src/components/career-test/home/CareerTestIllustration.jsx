@@ -1,5 +1,5 @@
 import { MapPin, Star } from 'lucide-react'
-import mascot from '../../../assets/mascot.png'
+import mascot from '../../../assets/mascot.webp'
 
 export default function CareerTestIllustration() {
   return (

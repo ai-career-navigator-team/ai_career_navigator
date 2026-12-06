@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import brandLogo from '../../assets/mascot.png'
+import brandLogo from '../../assets/mascot.webp'
 import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
 import Sidebar from '../../components/dashboard/Sidebar'
 

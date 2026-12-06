@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
-import mascotImage from '../../assets/mascot.png'
+import mascotImage from '../../assets/mascot.webp'
 import Sidebar from '../dashboard/Sidebar'
 import '../../styles/dashboard.css'
 import '../../styles/opportunity-hub.css'

@@ -6,7 +6,7 @@ import {
   Route
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import careerMascot from '../assets/mascot.png'
+import careerMascot from '../assets/mascot.webp'
 import careerRoadImage from '../assets/career-roadmap-road.png'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import '../styles/career-roadmap-home.css'

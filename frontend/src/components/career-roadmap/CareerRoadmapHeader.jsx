@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import Sidebar from '../dashboard/Sidebar'
-import careerMascot from '../../assets/mascot.png'
+import careerMascot from '../../assets/mascot.webp'
 import '../../styles/career-roadmap-header.css'
 
 function CareerRoadmapHeader() {

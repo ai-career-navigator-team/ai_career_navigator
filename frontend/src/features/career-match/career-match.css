@@ -7,7 +7,7 @@
   overflow-x: clip;
   color: #fff;
   background-color: var(--career-match-purple);
-  background-image: url("../../assets/career-match-background.png");
+  background-image: url("../../assets/career-match-background.webp");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -403,7 +403,7 @@
   color: #bfa3d7;
 }
 
-[data-theme="dark"] .career-match-page { background-image: linear-gradient(rgb(20 14 40 / 70%), rgb(20 14 40 / 70%)), url("../../assets/career-match-background.png"); background-color: #251b3b; }
+[data-theme="dark"] .career-match-page { background-image: linear-gradient(rgb(20 14 40 / 70%), rgb(20 14 40 / 70%)), url("../../assets/career-match-background.webp"); background-color: #251b3b; }
 
 
 /* Career Match dark accent refinement */

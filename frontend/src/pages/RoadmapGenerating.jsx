@@ -10,7 +10,7 @@ import { Link, useLocation } from 'react-router-dom'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import { generateRoadmap } from '../services/roadmapGenerationService.js'
 import { getRoadmapErrorPresentation } from '../features/career-roadmap/models/roadmapErrors.js'
-import mascot from '../assets/mascot.png'
+import mascot from '../assets/mascot.webp'
 import '../styles/roadmap-generating.css'
 
 function RoadmapGenerating() {

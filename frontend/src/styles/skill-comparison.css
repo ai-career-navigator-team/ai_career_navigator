@@ -457,7 +457,7 @@
 }
 
 :where(html[data-theme="dark"]) .my-skills:has(.skill-comparison) {
-  background-image: linear-gradient(rgb(28 20 46 / 86%), rgb(28 20 46 / 86%)), url("../assets/my-skills-background.png");
+  background-image: linear-gradient(rgb(28 20 46 / 86%), rgb(28 20 46 / 86%)), url("../assets/my-skills-background.webp");
 }
 
 :where(html[data-theme="dark"]) .skill-comparison .comparison-selection__list {

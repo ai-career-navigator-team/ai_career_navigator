@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Circle, CircleAlert, FileText, LoaderCircle } from 'lucide-react'
 import animatedMascot from '../../../../assets/dashboard-mascot.gif'
-import staticMascot from '../../../../assets/mascot.png'
+import staticMascot from '../../../../assets/mascot.webp'
 import { CVDialog } from '../../my-cvs/CVManagementDialog'
 import { analysisStages, isAnalysisActive } from '../analysisReducer'
 import AnalysisProgressBar from './AnalysisProgressBar'

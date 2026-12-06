@@ -6,7 +6,7 @@
 
 // Import navigation tools
 import { Link } from 'react-router-dom'
-import mascot from '../../assets/mascot.png'
+import mascot from '../../assets/mascot.webp'
 
 // Import navigation icons
 import {

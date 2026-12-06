@@ -1,6 +1,6 @@
 import { Menu } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import mascot from '../../../assets/mascot.png'
+import mascot from '../../../assets/mascot.webp'
 
 export default function CareerTestHeader({ menuId, menuOpen, onMenuClick }) {
   return (
