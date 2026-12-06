@@ -1,3 +1,4 @@
+import CareerSelector from '../components/shared/CareerSelector'
 import { useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -11,26 +12,14 @@ import {
   Target,
   Trash2
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import careerRoadmapBackground from '../assets/career-roadmap-background.png'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
+import RoadmapArtwork from '../components/career-roadmap/RoadmapArtwork'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import '../styles/career-path-setup.css'
 
 const DRAFT_KEY = 'career-roadmap-career-path-draft'
 
-const careerSuggestions = [
-  'AI / Machine Learning Engineer',
-  'Business Analyst',
-  'Cybersecurity Analyst',
-  'Data Analyst',
-  'Data Scientist',
-  'Financial Analyst',
-  'Marketing Specialist',
-  'Product Manager',
-  'Project Manager',
-  'Software Engineer',
-  'UX Designer'
-]
 
 const educationLevels = [
   'High school',
@@ -96,7 +85,20 @@ function readDraft() {
 }
 
 function CareerPathSetup() {
-  const [form, setForm] = useState(emptyForm)
+  const navigate = useNavigate()
+  const { state } = useLocation()
+
+  const [form, setForm] = useState(() => {
+    if (
+      state?.roadmapType === 'career-path' &&
+      state?.form &&
+      typeof state.form === 'object'
+    ) {
+      return { ...emptyForm, ...state.form }
+    }
+
+    return emptyForm
+  })
   const [skillInput, setSkillInput] = useState('')
   const [draftAvailable, setDraftAvailable] = useState(() => readDraft() !== null)
   const [message, setMessage] = useState('')
@@ -181,8 +183,22 @@ function CareerPathSetup() {
     }
 
     setPreferencesError('')
-    setMessage('Your Career Path setup is ready. Roadmap generation will be added in a later step.')
-    setMessageType('status')
+    const request = createRoadmapRequest('career-path', form)
+
+    if (!request.success) {
+      setMessage(Object.values(request.errors).join(' '))
+      setMessageType('error')
+      return
+    }
+
+    setMessage('')
+
+    navigate('/roadmap/generator/generating', {
+      state: {
+        roadmapType: 'career-path',
+        form: request.data.setup
+      }
+    })
   }
 
   const summaryItems = [
@@ -203,7 +219,7 @@ function CareerPathSetup() {
       <main className="career-path-setup-main">
         <div className="career-path-setup-layout">
           <div className="career-path-setup-artwork" aria-hidden="true">
-            <img src={careerRoadmapBackground} alt="" />
+            <RoadmapArtwork />
           </div>
 
           <section className="career-path-setup-content" aria-labelledby="career-path-setup-title">
@@ -231,20 +247,14 @@ function CareerPathSetup() {
               <form className="career-path-setup-form" onSubmit={continueSetup}>
                 <div className="career-path-field">
                   <label htmlFor="targetCareer">Target career <span aria-hidden="true">*</span></label>
-                  <input
+                  <CareerSelector
                     id="targetCareer"
                     name="targetCareer"
-                    type="text"
-                    list="career-suggestions"
                     value={form.targetCareer}
                     onChange={updateField}
                     placeholder="Search or enter a career"
-                    autoComplete="off"
                     required
                   />
-                  <datalist id="career-suggestions">
-                    {careerSuggestions.map((career) => <option key={career} value={career} />)}
-                  </datalist>
                 </div>
 
                 <div className="career-path-field-grid">

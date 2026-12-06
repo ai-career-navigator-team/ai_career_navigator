@@ -42,7 +42,18 @@ import CareerPathSetup from './pages/CareerPathSetup'
 import CareerMatchHome from './features/career-match/CareerMatchHome'
 import MyMatchesPage from './features/career-match/my-matches/MyMatchesPage'
 
+import CareerTransitionSetup from './pages/CareerTransitionSetup'
+import CareerGrowthSetup from './pages/CareerGrowthSetup'
+import CustomRoadmapSetup from './pages/CustomRoadmapSetup'
+import RoadmapGenerating from './pages/RoadmapGenerating'
+import GeneratedRoadmap from './pages/GeneratedRoadmap'
+
 const router = createBrowserRouter([
+  { path: '/roadmap/generator/career-transition', element: <CareerTransitionSetup /> },
+  { path: '/roadmap/generator/career-growth', element: <CareerGrowthSetup /> },
+  { path: '/roadmap/generator/custom-roadmap', element: <CustomRoadmapSetup /> },
+  { path: '/roadmap/generator/generating', element: <RoadmapGenerating /> },
+  { path: '/roadmap/generated', element: <GeneratedRoadmap /> },
   { path: '/', element: <Home /> },
   { path: '/roadmap/generator/career-path', element: <CareerPathSetup /> },
   { path: '/roadmap/generator', element: <CareerRoadmapGenerator /> },

@@ -8,7 +8,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import careerRoadmapBackground from '../assets/career-roadmap-background.png'
+import RoadmapArtwork from '../components/career-roadmap/RoadmapArtwork'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import '../styles/career-roadmap-generator.css'
 
@@ -49,7 +49,7 @@ function CareerRoadmapGenerator() {
       <main className="career-roadmap-generator-main">
         <div className="career-roadmap-generator-layout">
           <div className="career-roadmap-generator-artwork" aria-hidden="true">
-            <img src={careerRoadmapBackground} alt="" />
+            <RoadmapArtwork />
           </div>
 
           <section
@@ -115,6 +115,31 @@ function CareerRoadmapGenerator() {
                 )
               })}
             </div>
+
+            {selectedType === 'custom-roadmap' && (
+              <Link
+                className="career-roadmap-generator-continue"
+                to="/roadmap/generator/custom-roadmap"
+              >
+                Continue to Custom Roadmap
+              </Link>
+            )}
+            {selectedType === 'career-growth' && (
+              <Link
+                className="career-roadmap-generator-continue"
+                to="/roadmap/generator/career-growth"
+              >
+                Continue to Career Growth
+              </Link>
+            )}
+            {selectedType === 'career-transition' && (
+              <Link
+                className="career-roadmap-generator-continue"
+                to="/roadmap/generator/career-transition"
+              >
+                Continue to Career Transition
+              </Link>
+            )}
             {selectedType === 'career-path' && (
               <Link
                 className="career-roadmap-generator-continue"
