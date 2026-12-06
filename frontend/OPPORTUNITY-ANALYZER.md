@@ -32,3 +32,9 @@ Drafts, raw content, and selections stay in memory during the current Analyzer v
 The frontend validates URL syntax and blocks common non-public destinations. Before any server-side extraction, the backend must enforce its own destination and redirect validation, check resolved addresses, and apply authorization and data handling rules. The analysis engine will also need to validate the versioned input, verify access to requested sources, handle missing evidence, and honor section and output language choices. Provider contracts belong to STEP 04.03 and STEP 04.12.
 
 The feature branch has the Analyzer's Dark Mode styles. The host application's Settings theme provider exists on the published frontend branch. Chrome can verify styling on this feature branch by applying the published theme attribute and tokens.
+
+## Analysis engine architecture
+
+STEP 04.03 adds a versioned request and response contract, a provider interface, an isolated in-memory lifecycle, and synchronous UI readiness. The Analyzer displays readiness from its validated configuration. The Analyze Opportunity button stays disabled. The default provider reports no analysis capability.
+
+See the [engine architecture and backend handoff](OPPORTUNITY-ANALYZER-ENGINE.md) and the [final verification report](OPPORTUNITY-ANALYZER-ENGINE-VERIFICATION.md).

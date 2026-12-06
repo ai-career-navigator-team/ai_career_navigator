@@ -1,3 +1,4 @@
+import { getAnalysisReadiness } from '../../services/opportunity-analyzer/readiness.js'
 import { useRef, useState } from 'react'
 import { ScanSearch } from 'lucide-react'
 import { EXPLORE_CATEGORY_DISCOVERY } from '../../services/opportunityExploreCriteria'
@@ -155,6 +156,7 @@ export default function OpportunityAnalyzerSetup() {
   const dialog = useRef(null)
   const [touched, setTouched] = useState({})
   const result = buildAnalyzerConfiguration(draft)
+  const readiness = getAnalysisReadiness(result)
   const { errors, hostname } = result
   const manual = draft.sourceType === 'url'
   const update = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
@@ -226,7 +228,13 @@ export default function OpportunityAnalyzerSetup() {
           <ScanSearch size={19} aria-hidden="true" />
           Analyze Opportunity
         </button>
-        <p id="analyzer-action-help">Analysis engine unavailable. AI-powered analysis requires backend integration.</p>
+        <p
+          id="analyzer-action-help"
+          role="status"
+          aria-live="polite"
+        >
+          {readiness.message}
+        </p>
       </div>
 
       <dialog ref={dialog} className="opportunity-analyzer-card opportunity-analyzer-dialog"
