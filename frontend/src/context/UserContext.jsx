@@ -5,7 +5,7 @@
 // ==========================================
 
 // Import React tools
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { resetInterviewWorkspace } from '../services/interviewSessionDatabase'
 import { clearCVWorkspace, getCVWorkspace, workspaceRevocationPrefix } from '../services/cvWorkspace'
 
@@ -61,53 +61,53 @@ export function UserProvider({ children }) {
 
   // Update multiple profile fields
 
-  function updateProfile(updatedData) {
+  const updateProfile = useCallback((updatedData) => {
 
     setProfile(previous => ({
       ...previous,
       ...updatedData
     }))
 
-  }
+  }, [])
 
 
   // Update profile photo
 
-  function updateProfilePhoto(photo) {
+  const updateProfilePhoto = useCallback((photo) => {
 
     setProfile(previous => ({
       ...previous,
       profilePhoto: photo
     }))
 
-  }
+  }, [])
 
 
   // Reset user profile
 
-  function resetProfile() {
+  const resetProfile = useCallback(() => {
     resetInterviewWorkspace()
     clearCVWorkspace()
     setCVWorkspace(getCVWorkspace())
 
     setProfile({ ...initialProfile })
 
-  }
+  }, [])
 
 
   // Shared user data and functions
 
-  return (
-
-    <UserContext.Provider
-      value={{
+  const value = useMemo(() => ({
         profile,
         cvWorkspace,
         setProfile,
         updateProfile,
         updateProfilePhoto,
         resetProfile
-      }}
+      }), [profile, cvWorkspace, updateProfile, updateProfilePhoto, resetProfile])
+
+  return (
+    <UserContext.Provider value={value}
     >
 
       {children}
