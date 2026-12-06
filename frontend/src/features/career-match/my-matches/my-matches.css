@@ -1603,3 +1603,71 @@
     max-height: calc(100dvh - 16px);
   }
 }
+
+
+/* STEP 05.09.04 — Match History responsive refinements */
+
+@media (max-width: 760px) {
+  .my-matches-tabs,
+  .my-matches-tab-panel,
+  .my-matches-history,
+  .my-matches-history__intro {
+    min-width: 0;
+  }
+
+  .my-matches-tab {
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  .my-matches-history__empty {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .my-matches-history__intro h2,
+  .my-matches-history__intro p,
+  .my-matches-history__empty h3,
+  .my-matches-history__empty p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .my-matches-history__icon {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .my-matches-tab {
+    flex: 1 1 0;
+  }
+
+  .my-matches-history__intro {
+    margin-bottom: 16px;
+  }
+
+  .my-matches-history__empty {
+    padding: 24px 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .my-matches-tab {
+    padding-inline: 6px;
+  }
+
+  .my-matches-history__empty {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) {
+  .my-matches-history__empty {
+    min-height: 180px;
+    padding-block: 18px;
+  }
+}
