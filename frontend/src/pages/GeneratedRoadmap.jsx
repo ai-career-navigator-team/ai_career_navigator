@@ -24,20 +24,42 @@ import {
   validateRoadmapResponse,
   calculateRoadmapHours,
   calculateRoadmapProgress,
-  getRoadmapTasks
+  getRoadmapTasks,
+  TASK_STATUS,
+  updateRoadmapTaskStatus
 } from '../features/career-roadmap/models/roadmapResponse.js'
 import mascot from '../assets/mascot.png'
 import { demoRoadmap } from '../features/career-roadmap/fixtures/demoRoadmap.js'
 import '../styles/generated-roadmap.css'
 
+const taskStatusOptions = [
+  { value: TASK_STATUS.NOT_STARTED, label: 'Not Started', icon: Circle },
+  { value: TASK_STATUS.IN_PROGRESS, label: 'In Progress', icon: Clock },
+  { value: TASK_STATUS.COMPLETED, label: 'Completed', icon: CheckCircle2 }
+]
+
 function GeneratedRoadmap() {
-  const { state, search } = useLocation()
+  const { key, state, search } = useLocation()
 
   const isDemo =
     import.meta.env.DEV &&
     new URLSearchParams(search).get('preview') === 'demo'
 
-  const roadmap = isDemo ? demoRoadmap : state?.roadmap
+  return (
+    <GeneratedRoadmapSession
+      key={key}
+      initialRoadmap={isDemo ? demoRoadmap : state?.roadmap}
+      isDemo={isDemo}
+    />
+  )
+}
+
+function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
+  const [roadmap, setRoadmap] = useState(initialRoadmap)
+
+  const changeTaskStatus = (taskId, status) => {
+    setRoadmap(previous => updateRoadmapTaskStatus(previous, taskId, status))
+  }
 
   const isValid = validateRoadmapResponse(roadmap).length === 0
 
@@ -514,17 +536,8 @@ function GeneratedRoadmap() {
                         <div className="generated-roadmap-phase-details-content">
                           <ul className="generated-roadmap-milestone-list">
                             {phase.milestones.map((milestone, milestoneIndex) => {
-                              const totalTasks = milestone.tasks.length
-                              const completedTasks = milestone.tasks.filter(
-                                task => task.status === 'completed'
-                              ).length
-                              const inProgressTasks = milestone.tasks.filter(
-                                task => task.status === 'in-progress'
-                              ).length
-
-                              const percentage = totalTasks > 0
-                                ? Math.round(completedTasks / totalTasks * 100)
-                                : 0
+                              const { totalTasks, completedTasks, inProgressTasks, percentage } =
+                                calculateRoadmapProgress({ phases: [{ milestones: [milestone] }] })
 
                               const isCompleted = totalTasks > 0 &&
                                 completedTasks === totalTasks
@@ -641,17 +654,8 @@ function GeneratedRoadmap() {
 
                                       <ul className="generated-roadmap-task-list">
                                         {milestone.tasks.map(task => {
-                                          const taskStatus = task.status === 'completed'
-                                            ? 'Completed'
-                                            : task.status === 'in-progress'
-                                              ? 'In Progress'
-                                              : 'Not Started'
-
-                                          const TaskIcon = task.status === 'completed'
-                                            ? CheckCircle2
-                                            : task.status === 'in-progress'
-                                              ? Clock
-                                              : Circle
+                                          const { label: taskStatus, icon: TaskIcon } =
+                                            taskStatusOptions.find(option => option.value === task.status)
 
                                           return (
                                             <li
@@ -688,6 +692,30 @@ function GeneratedRoadmap() {
                                                       : 'resources'}
                                                   </span>
                                                 </div>
+
+                                                <fieldset
+                                                  className="generated-roadmap-task-status-control"
+                                                  aria-label={`Task Status for ${task.title}`}
+                                                >
+                                                  <legend>Task Status</legend>
+                                                  <div className="generated-roadmap-task-status-options">
+                                                    {taskStatusOptions.map(({ value, label, icon: Icon }) => (
+                                                      <label key={value}>
+                                                        <input
+                                                          type="radio"
+                                                          name={`task-status-${task.id}`}
+                                                          value={value}
+                                                          checked={task.status === value}
+                                                          onChange={event => changeTaskStatus(task.id, event.target.value)}
+                                                        />
+                                                        <span className={`generated-roadmap-task-status ${value}`}>
+                                                          <Icon size={15} aria-hidden="true" />
+                                                          {label}
+                                                        </span>
+                                                      </label>
+                                                    ))}
+                                                  </div>
+                                                </fieldset>
 
                                                 <details className="generated-roadmap-task-details">
                                                   <summary className="generated-roadmap-task-toggle">

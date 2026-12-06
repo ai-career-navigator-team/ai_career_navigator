@@ -1617,3 +1617,65 @@
     transition: none;
   }
 }
+
+.generated-roadmap-task-status-control {
+  min-inline-size: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.generated-roadmap-task-status-control legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--gr-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.generated-roadmap-task-status-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.generated-roadmap-task-status-options label {
+  position: relative;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.generated-roadmap-task-status-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.generated-roadmap-task-status-options span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--gr-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.generated-roadmap-task-status-options svg {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.generated-roadmap-task-status-options input:checked + span {
+  border-color: currentColor;
+  background: var(--gr-surface);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.generated-roadmap-task-status-options input:focus-visible + span {
+  outline: 2px solid var(--gr-text);
+  outline-offset: 2px;
+}

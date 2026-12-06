@@ -148,6 +148,37 @@ export function getRoadmapTasks(roadmap) {
   )
 }
 
+export function updateRoadmapTaskStatus(roadmap, taskId, status) {
+  if (!Object.values(TASK_STATUS).includes(status)) {
+    return roadmap
+  }
+
+  for (const [phaseIndex, phase] of (roadmap?.phases ?? []).entries()) {
+    for (const [milestoneIndex, milestone] of phase.milestones.entries()) {
+      const taskIndex = milestone.tasks.findIndex(task => task.id === taskId)
+      if (taskIndex === -1) {
+        continue
+      }
+
+      const task = milestone.tasks[taskIndex]
+      if (task.status === status) {
+        return roadmap
+      }
+
+      const tasks = [...milestone.tasks]
+      tasks[taskIndex] = { ...task, status }
+      const milestones = [...phase.milestones]
+      milestones[milestoneIndex] = { ...milestone, tasks }
+      const phases = [...roadmap.phases]
+      phases[phaseIndex] = { ...phase, milestones }
+
+      return { ...roadmap, phases }
+    }
+  }
+
+  return roadmap
+}
+
 export function calculateRoadmapProgress(roadmap) {
   const tasks = getRoadmapTasks(roadmap)
 

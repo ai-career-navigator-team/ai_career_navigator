@@ -10,8 +10,13 @@ import {
 import {
   validateRoadmapResponse,
   calculateRoadmapProgress,
-  calculateRoadmapHours
+  calculateRoadmapHours,
+  getRoadmapTasks,
+  TASK_STATUS,
+  updateRoadmapTaskStatus
 } from '../models/roadmapResponse.js'
+
+import { demoRoadmap } from '../fixtures/demoRoadmap.js'
 
 const baseForm = {
   timeline: '6 months',
@@ -175,4 +180,70 @@ test('Calculate empty roadmap progress', () => {
 
 test('Reject invalid response', () => {
   assert.ok(validateRoadmapResponse(null).length)
+})
+
+for (const from of Object.values(TASK_STATUS)) {
+  for (const to of Object.values(TASK_STATUS)) {
+    test(`Update task status from ${from} to ${to}`, () => {
+      const roadmap = fixture()
+      const [task] = getRoadmapTasks(roadmap)
+      task.status = from
+
+      const updated = updateRoadmapTaskStatus(roadmap, task.id, to)
+
+      assert.equal(getRoadmapTasks(updated)[0].status, to)
+      assert.equal(task.status, from)
+      assert.equal(updated === roadmap, from === to)
+    })
+  }
+}
+
+test('Keep the same roadmap for an unsupported status or unknown task ID', () => {
+  const roadmap = fixture()
+
+  assert.equal(updateRoadmapTaskStatus(roadmap, 'task-1', 'invalid'), roadmap)
+  assert.equal(updateRoadmapTaskStatus(roadmap, 'unknown', TASK_STATUS.COMPLETED), roadmap)
+})
+
+test('Preserve roadmap metadata, task properties and unrelated demo branches', () => {
+  const snapshot = structuredClone(demoRoadmap)
+  const [task, sibling] = getRoadmapTasks(demoRoadmap)
+  const updated = updateRoadmapTaskStatus(demoRoadmap, task.id, TASK_STATUS.NOT_STARTED)
+  const [updatedTask, updatedSibling] = getRoadmapTasks(updated)
+
+  assert.deepEqual(demoRoadmap, snapshot)
+  assert.deepEqual(updatedTask, { ...task, status: TASK_STATUS.NOT_STARTED })
+  assert.equal(updatedTask.resources, task.resources)
+  assert.equal(updatedSibling, sibling)
+  assert.equal(updated.phases[1], demoRoadmap.phases[1])
+  assert.equal(updated.phases[0].milestones[1], demoRoadmap.phases[0].milestones[1])
+
+  const { phases, ...metadata } = demoRoadmap
+  assert.deepEqual(updated, { ...metadata, phases: [updated.phases[0], ...phases.slice(1)] })
+})
+
+test('Apply consecutive updates independently and recalculate progress', () => {
+  const roadmap = fixture()
+  const reverted = updateRoadmapTaskStatus(roadmap, 'task-1', TASK_STATUS.IN_PROGRESS)
+  const completed = updateRoadmapTaskStatus(reverted, 'task-2', TASK_STATUS.COMPLETED)
+
+  assert.deepEqual(calculateRoadmapProgress(reverted), {
+    totalTasks: 2,
+    completedTasks: 0,
+    inProgressTasks: 1,
+    remainingTasks: 2,
+    percentage: 0
+  })
+  assert.deepEqual(calculateRoadmapProgress(completed), {
+    totalTasks: 2,
+    completedTasks: 1,
+    inProgressTasks: 1,
+    remainingTasks: 1,
+    percentage: 50
+  })
+  assert.deepEqual(getRoadmapTasks(roadmap).map(task => task.status), [
+    TASK_STATUS.COMPLETED,
+    TASK_STATUS.NOT_STARTED
+  ])
+  assert.equal(calculateRoadmapHours(completed), calculateRoadmapHours(roadmap))
 })
