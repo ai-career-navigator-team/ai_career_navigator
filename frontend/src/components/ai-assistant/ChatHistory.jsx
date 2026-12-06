@@ -5,10 +5,11 @@
 // PURPOSE: Display previous conversations
 // ==========================================
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   ArrowLeft,
+  X,
   Search,
   SquarePen,
   Bookmark,
@@ -25,6 +26,7 @@ import DeleteChatModal from './DeleteChatModal'
 
 function ChatHistory({
   conversations = [],
+  drawer = false,
   onBack,
   onNewChat,
   onOpenSaved,
@@ -35,6 +37,18 @@ function ChatHistory({
 }) {
 
   // 01. STATE
+
+  const drawerRef = useRef(null)
+  const closeButtonRef = useRef(null)
+
+  useEffect(() => {
+    const dialog = drawerRef.current
+    if (!drawer || !dialog) return
+
+    dialog.showModal()
+    closeButtonRef.current?.focus()
+    return () => dialog.close()
+  }, [drawer])
 
   const [searchQuery, setSearchQuery] = useState('')
 const [renamingConversation, setRenamingConversation] = useState(null)
@@ -154,7 +168,7 @@ function handleConfirmDelete(conversationId) {
 
   // 04. PAGE LAYOUT
 
-  return (
+  const history = (
 
     <div className="chat-history">
 
@@ -165,16 +179,17 @@ function handleConfirmDelete(conversationId) {
         <button
           type="button"
           className="history-icon-button"
+          ref={closeButtonRef}
           onClick={onBack}
-          aria-label="Back to chat"
-          title="Back"
+          aria-label={drawer ? 'Close chat history' : 'Back to chat'}
+          title={drawer ? 'Close chat history' : 'Back'}
         >
-          <ArrowLeft size={23} />
+          {drawer ? <X size={23} /> : <ArrowLeft size={23} />}
         </button>
 
         <div className="chat-history-heading">
 
-          <h1>Chat History</h1>
+          <h1 id="assistant-history-title">Chat History</h1>
 
           <p>Continue your career conversations.</p>
 
@@ -357,6 +372,21 @@ function handleConfirmDelete(conversationId) {
 
   )
 
+  if (!drawer) return history
+
+  return (
+    <dialog
+      ref={drawerRef}
+      className="assistant-history-drawer"
+      aria-labelledby="assistant-history-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        onBack()
+      }}
+    >
+      {history}
+    </dialog>
+  )
 }
 
 export default ChatHistory

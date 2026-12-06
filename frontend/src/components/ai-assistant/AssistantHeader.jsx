@@ -12,7 +12,6 @@ import ThemeToggleButton from '../ThemeToggleButton'
 // Import navigation icons
 import {
   Menu,
-  Bot,
   History,
   SquarePen
 } from 'lucide-react'
@@ -20,6 +19,8 @@ import {
 
 function AssistantHeader({
   onOpenHistory,
+  historyButtonRef,
+  historyOpensDialog,
   onNewChat,
   onOpenSidebar,
   isSidebarOpen = false
@@ -89,9 +90,11 @@ function AssistantHeader({
         <button
           type="button"
           className="assistant-header-button"
+          ref={historyButtonRef}
           onClick={onOpenHistory}
           title="Chat History"
           aria-label="Open chat history"
+          aria-haspopup={historyOpensDialog ? 'dialog' : undefined}
         >
 
           <History size={21} />

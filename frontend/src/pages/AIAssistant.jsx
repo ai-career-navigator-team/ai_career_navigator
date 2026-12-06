@@ -5,7 +5,7 @@
 // PURPOSE: Career guidance assistant
 // ==========================================
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useSyncExternalStore } from 'react'
 
 // Import components
 import AssistantHeader from '../components/ai-assistant/AssistantHeader'
@@ -24,6 +24,13 @@ import { sendAssistantMessage } from '../services/assistantService'
 import '../styles/ai-assistant.css'
 
 
+const historyDrawerQuery = window.matchMedia('(max-width: 767px)')
+
+function subscribeToHistoryLayout(callback) {
+  historyDrawerQuery.addEventListener('change', callback)
+  return () => historyDrawerQuery.removeEventListener('change', callback)
+}
+
 function AIAssistant() {
 
   // 01. STATE
@@ -37,6 +44,41 @@ function AIAssistant() {
 const [conversations, setConversations] = useState([])
 const [activeConversationId, setActiveConversationId] = useState(null)
   const requestRef = useRef(null)
+  const pageRef = useRef(null)
+  const historyButtonRef = useRef(null)
+  const returnHistoryFocus = useRef(false)
+  const useHistoryDrawer = useSyncExternalStore(
+    subscribeToHistoryLayout,
+    () => historyDrawerQuery.matches
+  )
+  const showChat = activeView === 'chat' ||
+    (activeView === 'history' && useHistoryDrawer)
+
+  useEffect(() => {
+    if (activeView === 'chat' && returnHistoryFocus.current) {
+      historyButtonRef.current?.focus({ preventScroll: true })
+      returnHistoryFocus.current = false
+    }
+  }, [activeView])
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const page = pageRef.current
+    if (!viewport) return
+
+    function updateViewportHeight() {
+      // Browser zoom should keep its normal page-scrolling behavior.
+      if (viewport.scale === 1) {
+        page.style.setProperty('--assistant-viewport-height', `${viewport.height}px`)
+      } else {
+        page.style.removeProperty('--assistant-viewport-height')
+      }
+    }
+
+    updateViewportHeight()
+    viewport.addEventListener('resize', updateViewportHeight)
+    return () => viewport.removeEventListener('resize', updateViewportHeight)
+  }, [])
 
 
   // 02. CLEANUP ON PAGE EXIT
@@ -122,6 +164,8 @@ useEffect(() => {
   // 03. CHAT HISTORY NAVIGATION
 
 function handleOpenHistory() {
+
+  returnHistoryFocus.current = true
 
   setActiveView('history')
 
@@ -656,7 +700,7 @@ useEffect(() => {
   // 10. PAGE LAYOUT
 
   return (
-    <div className="ai-assistant-page">
+    <div className="ai-assistant-page" ref={pageRef}>
 
       <AssistantBackground />
 {/* DASHBOARD NAVIGATION SIDEBAR */}
@@ -684,9 +728,11 @@ useEffect(() => {
   </div>
 
 )}
-      {activeView === 'chat' && (
+      {showChat && (
 
   <AssistantHeader
+    historyButtonRef={historyButtonRef}
+    historyOpensDialog={useHistoryDrawer}
     onOpenHistory={handleOpenHistory}
     onNewChat={handleNewChat}
     onOpenSidebar={handleOpenSidebar}
@@ -697,7 +743,7 @@ useEffect(() => {
 
       {/* WELCOME SCREEN */}
 
-      {activeView === 'chat' && messages.length === 0 && (
+      {showChat && messages.length === 0 && (
 
         <main className="assistant-welcome-layout">
 
@@ -718,7 +764,7 @@ useEffect(() => {
 
       {/* ACTIVE CONVERSATION */}
 
-      {activeView === 'chat' && messages.length > 0 && (
+      {showChat && messages.length > 0 && (
 
         <>
 
@@ -749,6 +795,7 @@ useEffect(() => {
 {activeView === 'history' && (
 
   <ChatHistory
+    drawer={useHistoryDrawer}
     conversations={conversations}
     onBack={handleBackToChat}
     onNewChat={handleNewChat}

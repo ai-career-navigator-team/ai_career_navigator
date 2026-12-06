@@ -17,10 +17,10 @@
   display: flex;
   flex-direction: column;
 
-  background: #eeecfa;
+  --assistant-page-background: #eeecfa;
+  background: var(--assistant-page-background);
   color: #071b60;
 
-  overflow-x: hidden;
 }
 
 
@@ -1732,7 +1732,7 @@
 
 /* Global dark theme: UI color overrides */
 :where(html[data-theme="dark"]) .ai-assistant-page {
-  background: #1f1c32;
+  --assistant-page-background: #1f1c32;
   color: #8fa3eb;
 }
 
@@ -1925,4 +1925,101 @@
 
 :where(html[data-theme="dark"]) .assistant-sidebar-container .sidebar-close-button {
   color: #8fa3eb;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .ai-assistant-page {
+    min-height: min(100dvh, var(--assistant-viewport-height, 100dvh));
+  }
+
+  .ai-assistant-page:has(.assistant-conversation),
+  .ai-assistant-page:has(.assistant-welcome-layout),
+  .ai-assistant-page:has(.chat-history),
+  .ai-assistant-page:has(.saved-responses-page),
+  .saved-responses-page {
+    height: min(100dvh, var(--assistant-viewport-height, 100dvh));
+  }
+
+  .assistant-header,
+  .assistant-input-section,
+  .assistant-input-slogan {
+    flex-shrink: 0;
+  }
+
+  .assistant-welcome-layout {
+    min-height: 0;
+    justify-content: safe center;
+  }
+
+  .assistant-welcome-layout .assistant-welcome {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .assistant-input-section {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .assistant-textarea {
+    font-size: 16px;
+    max-height: min(160px, max(44px, calc(var(--assistant-viewport-height, 100dvh) * .25)));
+  }
+}
+
+@media (max-width: 600px) {
+  .assistant-header {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .assistant-brand,
+  .assistant-header-actions {
+    gap: 4px;
+  }
+
+  .assistant-brand-text {
+    overflow-wrap: break-word;
+  }
+
+  .assistant-menu-button,
+  .assistant-header-button,
+  .assistant-header-actions .theme-toggle-button,
+  .assistant-send-button,
+  .assistant-action-button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+  }
+
+  .assistant-menu-button {
+    margin-right: 0;
+  }
+
+  .assistant-message-actions,
+  .assistant-edit-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 440px) {
+  .assistant-header {
+    padding-block: 6px;
+  }
+
+  .assistant-brand-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .assistant-input-box {
+    padding-block: 6px;
+  }
+
+  .assistant-input-section {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .assistant-conversation {
+    padding-block: 8px;
+  }
 }

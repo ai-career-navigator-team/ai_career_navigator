@@ -1282,3 +1282,66 @@
 :where(html[data-theme="dark"]) .delete-modal-confirm:focus-visible {
   outline: 2px solid #422e66;
 }
+
+.ai-assistant-page > dialog.assistant-history-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  max-width: none;
+  height: min(100dvh, var(--assistant-viewport-height, 100dvh));
+  max-height: 100%;
+  border: 0;
+  background: var(--assistant-page-background);
+  color: inherit;
+}
+
+.assistant-history-drawer::backdrop {
+  background: rgb(7 27 96 / 40%);
+}
+
+.assistant-history-drawer > .chat-history {
+  height: 100%;
+  padding: 16px 12px max(16px, env(safe-area-inset-bottom));
+  gap: 14px;
+}
+
+.assistant-history-drawer .history-conversations {
+  overscroll-behavior: contain;
+}
+
+.assistant-history-drawer .history-icon-button,
+.assistant-history-drawer .history-item-menu {
+  width: 44px;
+  height: 44px;
+}
+
+.assistant-history-drawer .history-item {
+  flex-wrap: wrap;
+}
+
+.assistant-history-drawer .history-menu-container:has([aria-expanded="true"]) {
+  flex-basis: 100%;
+}
+
+.assistant-history-drawer .history-options-menu {
+  position: static;
+  width: auto;
+  margin-top: 6px;
+}
+
+.assistant-history-drawer .history-option {
+  min-height: 44px;
+}
+
+@media (max-height: 360px) {
+  .assistant-history-drawer > .chat-history {
+    overflow-y: auto;
+  }
+
+  .assistant-history-drawer .history-conversations {
+    flex: 1 0 auto;
+  }
+}

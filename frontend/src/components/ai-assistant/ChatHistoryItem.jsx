@@ -64,6 +64,7 @@ function ChatHistoryItem({
     function handleKeyDown(event) {
 
       if (event.key === 'Escape') {
+        event.preventDefault()
         setIsMenuOpen(false)
         menuButtonRef.current?.focus()
       }
@@ -101,6 +102,7 @@ function ChatHistoryItem({
 
   function handleAction(action) {
 
+    menuButtonRef.current?.focus()
     setIsMenuOpen(false)
 
     action?.(conversation.id)
