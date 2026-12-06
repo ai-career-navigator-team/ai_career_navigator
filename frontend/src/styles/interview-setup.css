@@ -579,3 +579,87 @@
     padding: 8px 12px;
   }
 }
+
+
+/* STEP 05.12.04.06 — Setup summary and actions responsive layout */
+
+@media (max-width: 1100px) {
+  .interview-setup-summary,
+  .interview-setup-summary dl,
+  .interview-setup-summary dl > div,
+  .interview-setup-summary dt,
+  .interview-setup-summary dd {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-setup-summary h3,
+  .interview-setup-summary dt,
+  .interview-setup-summary dd,
+  .interview-setup-summary .interview-setup-status {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .interview-setup-summary .interview-primary {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .interview-setup-summary .interview-primary svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .interview-setup-summary {
+    gap: 14px;
+  }
+
+  .interview-setup-summary dl > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 10px;
+    padding-block: 10px;
+  }
+
+  .interview-setup-summary .interview-primary {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    padding: 10px 14px;
+  }
+
+  .interview-setup-summary .interview-setup-status:not(:empty) {
+    margin-top: 0;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 580px) {
+  .interview-setup-summary {
+    gap: 12px;
+  }
+
+  .interview-setup-summary dl > div {
+    gap: 8px;
+  }
+
+  .interview-setup-summary .interview-primary {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 380px) {
+  .interview-setup-summary dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .interview-setup-summary dd {
+    margin-inline-start: 0;
+  }
+}
