@@ -12,6 +12,7 @@ import {
 } from './sections.js'
 
 import { validateTypedSection } from './sectionPayloads.js'
+import { validateCompatibilityPayload } from './compatibilityValidation.js'
 
 const isRecord = value =>
   value !== null &&
@@ -232,6 +233,17 @@ export function validateAnalysisResponse(
       ) {
         return invalid()
       }
+    }
+
+    const compatibility = result.sections.compatibility
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(compatibility.status)) {
+      const requirements = result.sections.requirements
+      // No authenticated profile snapshot is available in the current contract.
+      // Reject personalized results until the trusted backend adapter is implemented.
+      if (!request.personalization.availabilityVerified ||
+          ![SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ||
+          !validateCompatibilityPayload(compatibility.data, requirements.data.items, compatibility.evidence) ||
+          compatibility.data.summary.assessedCount === 0) return invalid()
     }
 
     const allAvailable = request.requestedSections.every(

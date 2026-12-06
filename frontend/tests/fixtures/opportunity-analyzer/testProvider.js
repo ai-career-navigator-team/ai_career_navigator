@@ -118,6 +118,11 @@ export function createTestAnalysisProvider({
           return
         }
 
+        if (id === 'compatibility') {
+          section.status = SECTION_STATUS.INSUFFICIENT_INFORMATION
+          section.limitations.push('No authorized profile evidence in this fixture.')
+          return
+        }
         section.status = SECTION_STATUS.AVAILABLE
 
         section.data = createTestSectionData(id, request.category)
