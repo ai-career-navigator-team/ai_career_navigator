@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { LayoutTemplate } from 'lucide-react'
+import { ArrowDown, ArrowUp, LayoutTemplate } from 'lucide-react'
 import TemplateSelection from '../TemplateSelection'
 import DesignPanel from './design/DesignPanel'
 import { DEFAULT_TEMPLATE_ID, getTemplateById } from './templates/templateCatalog'
@@ -40,6 +40,14 @@ export default function CVDesignStudio({ cvData, exportTitle, onChange, onDesign
 
   const id = useId()
   const panelId = `${id}-panel`
+  const panelTitleId = `${id}-panel-title`
+  const previewTitleId = `${id}-preview-title`
+
+  function focusHeading(headingId) {
+    const heading = document.getElementById(headingId)
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start' })
+  }
   const panel = panels[activePanel]
   const template = getTemplateById(cvData.template) ?? getTemplateById(DEFAULT_TEMPLATE_ID)
 
@@ -59,9 +67,14 @@ export default function CVDesignStudio({ cvData, exportTitle, onChange, onDesign
         panelId={panelId}
       />
 
+      <button type="button" className="cv-studio-jump" onClick={() => focusHeading(previewTitleId)}>
+        <ArrowDown size={16} aria-hidden="true" />
+        Jump to preview
+      </button>
+
       <div className="cv-studio-workspace">
-        <section className="cv-studio-panel" data-panel={activePanel} id={panelId} aria-labelledby={`${id}-panel-title`}>
-          <h3 id={`${id}-panel-title`}>{panel.title}</h3>
+        <section className="cv-studio-panel" data-panel={activePanel} id={panelId} aria-labelledby={panelTitleId}>
+          <h3 id={panelTitleId} tabIndex={-1}>{panel.title}</h3>
           <p>{panel.description}</p>
 
           {activePanel === 'templates' && (
@@ -78,10 +91,13 @@ export default function CVDesignStudio({ cvData, exportTitle, onChange, onDesign
           )}
         </section>
 
-        <CVPreview cvData={cvData} template={template} exportTitle={exportTitle} titleId={`${id}-preview-title`} />
+        <CVPreview cvData={cvData} template={template} exportTitle={exportTitle} titleId={previewTitleId} />
       </div>
 
-
+      <button type="button" className="cv-studio-jump" onClick={() => focusHeading(panelTitleId)}>
+        <ArrowUp size={16} aria-hidden="true" />
+        Back to editing
+      </button>
     </section>
   )
 }

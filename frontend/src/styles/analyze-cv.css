@@ -1475,3 +1475,25 @@
 :where(html[data-theme="dark"]) .analysis-library :is(input, select) {
   background: #1e2229;
 }
+
+@media (max-width: 480px) {
+  .analysis-action-buttons > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .analyze-cv-progress-stages li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .analyze-cv-progress-stages li small {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .analyze-cv :is(.analysis-feedback-tabs button, .analysis-recommendation-filters select) {
+    min-height: 44px;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { pageDimensions, resolveDesign } from '../design/designDefaults'
 import DOCXExportDialog from '../export/DOCXExportDialog'
 import PDFExportDialog from '../export/PDFExportDialog'
@@ -35,17 +35,27 @@ export default function CVPreview({ cvData, template, titleId, exportTitle }) {
   const fitPage = Math.min(fitWidth, Math.max(0.05, (space.height - viewportGutter) / pageHeight))
   const scale = mode === 'manual' ? zoom / 100 : mode === 'actual' ? 1 : mode === 'page' ? fitPage : fitWidth
 
-  useEffect(() => {
+  const measureViewport = useCallback(() => {
     const element = viewport.current
-    function update() {
-      const next = { width: element.clientWidth, height: element.clientHeight }
-      setSpace(previous => previous.width === next.width && previous.height === next.height ? previous : next)
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
+    const next = { width: element.clientWidth, height: element.clientHeight }
+    setSpace(previous => previous.width === next.width && previous.height === next.height ? previous : next)
   }, [])
+
+  useEffect(() => {
+    measureViewport()
+    const observer = new ResizeObserver(measureViewport)
+    observer.observe(viewport.current)
+    window.addEventListener('resize', measureViewport)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measureViewport)
+    }
+  }, [measureViewport])
+
+  function changeMode(nextMode) {
+    measureViewport()
+    setMode(nextMode)
+  }
 
   function scrollToPage(index) {
     const element = sheets.current.children[index - 1]
@@ -128,7 +138,7 @@ export default function CVPreview({ cvData, template, titleId, exportTitle }) {
     >
       <header className="cv-preview-workspace-header">
         <div className="cv-preview-heading">
-          <h3 id={titleId}>Live Preview</h3>
+          <h3 id={titleId} tabIndex={-1}>Live Preview</h3>
           <span className="cv-preview-format">{design.pageSize}</span>
         </div>
         <PreviewExportMenu onExport={setExportFormat} />
@@ -141,7 +151,7 @@ export default function CVPreview({ cvData, template, titleId, exportTitle }) {
 
       <PreviewToolbar mode={mode} zoom={zoom} scale={scale} expanded={expanded}
         onZoom={value => { setZoom(value); setMode('manual') }}
-        onMode={setMode} onFullscreen={toggle}>
+        onMode={changeMode} onFullscreen={toggle}>
         {numberOfPages > 0 && <PreviewPagination current={activePage} total={numberOfPages} onNavigate={navigate} />}
       </PreviewToolbar>
 

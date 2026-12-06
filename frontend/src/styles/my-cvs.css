@@ -665,3 +665,20 @@
   color: #e09999;
   background: #361717;
 }
+
+@media (max-width: 540px) {
+  .my-cvs-page .my-cvs-list .cv-card-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .my-cvs-page .cv-card-menu-content {
+    overflow-wrap: anywhere;
+  }
+}
+
+.cv-viewer-dialog .my-cvs-heading,
+.cv-pdf-dialog h2,
+.cv-pdf-dialog p {
+  overflow-wrap: anywhere;
+}

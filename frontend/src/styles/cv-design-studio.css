@@ -1494,3 +1494,59 @@
 :where(html[data-theme="dark"]) .cv-pdf-dialog [role="alert"] {
   color: #de9c9c;
 }
+
+.cv-studio-jump {
+  display: none;
+}
+
+@container (max-width: 760px) {
+  .cv-studio-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 12px;
+    color: var(--app-text);
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+  }
+
+  .cv-studio-jump:hover {
+    background: var(--app-surface-hover);
+  }
+
+  .cv-studio-jump:focus-visible,
+  .cv-studio-panel > h3:focus,
+  .cv-preview-heading > h3:focus {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 3px;
+  }
+}
+
+@container (max-width: 480px) {
+  .cv-studio-panel,
+  .cv-studio-preview {
+    padding: 10px;
+  }
+
+  .cv-design-group {
+    min-inline-size: 0;
+  }
+
+  .cv-preview-viewport {
+    block-size: min(480px, 62dvh);
+  }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .cv-studio :is(.cv-design-action, .cv-section-actions button) {
+    min-height: 44px;
+  }
+
+  .cv-design-swatches button {
+    width: 44px;
+    height: 44px;
+  }
+}

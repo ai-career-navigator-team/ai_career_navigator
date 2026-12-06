@@ -962,3 +962,49 @@ body:has(.cv-builder-drawer[open]) {
   color: #8fa3eb;
   background: #182d39;
 }
+
+.cv-builder-page {
+  min-height: 100dvh;
+}
+
+.cv-builder-placeholder,
+.cv-builder-feedback {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 400px) {
+  .cv-builder-page {
+    padding-inline: 12px;
+  }
+
+  .cv-builder-header {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  .cv-builder-header-content {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .cv-builder-header .theme-toggle-button {
+    grid-column: 5;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .cv-builder-header .notification-bell {
+    grid-column: 4;
+  }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .cv-builder-back-button,
+  .cv-builder-drawer .sidebar-close-button {
+    min-height: 44px;
+  }
+
+  .cv-builder-drawer .sidebar-close-button {
+    min-width: 44px;
+  }
+}
