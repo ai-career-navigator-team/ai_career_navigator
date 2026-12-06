@@ -134,7 +134,7 @@ try {
   assert.equal(await js(text('Selected assessment:')),true)
   assert.equal(await js("document.querySelector('.career-profile-information time').dateTime"), '2026-01-02T12:00:00Z')
   await go(preview+'interests-revoked','This career profile is unavailable in the current workspace.')
-  assert.equal(await js(text('Interests and strengths are not available yet.')),true)
+  assert.equal(await js(section),null)
   assert.equal(await js(text('Earlier interest in prototyping')),false)
   assert.equal(await js(text('Structured problem-solving')),false)
   const workSection = "document.querySelector('.career-profile-work-preferences')"
@@ -261,7 +261,7 @@ try {
   await go(preview+'insights-history','turning broad ideas into concrete experiments')
   assert.equal(await js(text('hands-on prototyping')),false)
   await go(preview+'insights-revoked','This career profile is unavailable in the current workspace.')
-  assert.equal(await js(text('AI insights are not available yet.')),true)
+  assert.equal(await js(insights),null)
   assert.equal(await js(text('This synthetic profile illustrates')),false)
   console.log('PASS AI Insights keyboard disclosure, text contrast, both system appearance preferences, 320–1920 px layout, data states, multilingual content, history, and revocation')
   const profileHeading = "document.querySelector('.career-profile-heading h1')"
@@ -755,6 +755,113 @@ try {
   await go(resultsPath(1,preview+'retake-deleted'),'Assessment Not Found')
   assert.equal(await js(retakeTrigger),null)
   console.log('PASS isolated Retake scenarios, responsive dialogs, exact resume summary, retryable generation and storage failures, draft conflict, unavailable and invalid analysis, deletion, and revocation')
+
+  const recovery = "document.querySelector('.career-profile-recovery')"
+  const recoveryTitle = label => `${recovery}?.querySelector('h2').textContent===${JSON.stringify(label)}`
+  const profileActions = "document.querySelectorAll('.career-profile-actions > button,.career-profile-actions > a')"
+  const readyProfile = 'Synthetic profile for someone who enjoys practical tasks.'
+  await go(preview+'loading','Loading Career Profile')
+  assert.equal(await js(profileActions+'.length'),0)
+  await until(text(readyProfile))
+  await go(preview+'complete',readyProfile)
+  assert.equal(await js(recovery),null)
+  await go(preview+'partial','Partial Career Profile')
+  assert.equal(await js(profileActions+'.length'),2)
+  await go(preview+'empty','No Assessments Yet')
+  assert.equal(await js(profileActions+'.length'),0)
+
+  await go(preview+'pending','Analysis Pending')
+  assert.equal(await js(recovery+".querySelector('button').textContent"),'Check Status')
+  await js(recovery+".querySelector('button').click()")
+  await until(recoveryTitle('Analysis in Progress'))
+  await js(recovery+".querySelector('button').click()")
+  await until(text(readyProfile))
+  await go(preview+'processing','Analysis in Progress')
+  await js(recovery+".querySelector('button').click()")
+  await until(text(readyProfile))
+  await go(preview+'unavailable','Analysis Unavailable')
+  assert.equal(await js(recovery+".querySelector('button').textContent"),'Check Again')
+  await js(recovery+".querySelector('button').click()")
+  await until(text(readyProfile))
+
+  const recoveryStates = [
+    ['invalid','Analysis Could Not Be Verified',2,false],
+    ['analysis-transport-failure','Unable to Load Analysis',2,true],
+    ['failure','Unable to Read Assessments',0,true],
+    ['repeated-storage-failure','Unable to Read Assessments',0,false],
+    ['deletion-check-failure','Unable to Read Assessments',0,true]
+  ]
+  for (const [scenario,label,actions,recovers] of recoveryStates) {
+    await go(preview+scenario,label)
+    assert.equal(await js(profileActions+'.length'),actions)
+    if (scenario === 'deletion-check-failure' || scenario === 'analysis-transport-failure') {
+      assert.equal(await js(text(readyProfile)),false)
+      for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+        await resize(width,height)
+        await until(layout)
+        await until(`${recovery}.scrollWidth<=${recovery}.clientWidth && ${recovery}.querySelector('button').getBoundingClientRect().height>=44`)
+        if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+          await js('scrollTo(0,0)')
+          const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+          const capture = scenario === 'deletion-check-failure' ? 'profile-recovery' : 'analysis-recovery'
+          writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/'+capture+'-'+width+'.png',Buffer.from(data,'base64'))
+        }
+      }
+    }
+    await js(recovery+".querySelector('button').focus()")
+    await press('Enter')
+    await until(recovers ? text(readyProfile) : recoveryTitle(label))
+    assert.equal(await js("document.activeElement.id"),'career-profile-title')
+  }
+  for (const [scenario,label] of [
+    ['assessment-incompatible','Assessment Version Unavailable'],
+    ['complete?assessment=unknown','Assessment Not Found'],
+    ['unauthorized','Career Profile Unavailable'],
+    ['revoked-during-loading','Career Profile Unavailable'],
+    ['deleted-during-analysis','Assessment Not Found']
+  ]) {
+    await go(preview+scenario,label)
+    assert.equal(await js(profileActions+'.length'),0)
+    assert.equal(await js(recovery+".querySelector('button')"),null)
+    assert.equal(await js(text(readyProfile)),false)
+  }
+  await go(preview+'stale-session?assessment=profile-fixture-1','Loading Career Profile')
+  await openLink('Open a different demonstration assessment')
+  await until(text('Synthetic profile from the selected assessment.'))
+  await delay(1500)
+  assert.equal(await js(text('Synthetic profile from the delayed assessment.')),false)
+  assert.equal(await js('new URLSearchParams(location.search).get("assessment")'),'profile-fixture-3')
+
+  await go(resultsPath(1,preview+'deletion-check-failure'),'Your saved assessment could not be read.')
+  assert.equal(await js(text('Download Results')),false)
+  assert.equal(await js(text('Retake Assessment')),false)
+  await js("Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Try Again').click()")
+  await until(text('Your Assessment Results'))
+
+  await go(comparisonPath('history-recovery'),'Compare Assessments')
+  await chooseAssessment(1,'profile-fixture-3')
+  await js(compareButton+'.click()')
+  await until(text('Unable to compare these assessments.'))
+  assert.equal(await js(text('View Results for Assessment A')),false)
+  assert.deepEqual(await js(`Array.from(${selectors},select=>select.value)`),['profile-fixture-1','profile-fixture-3'])
+  await js(compareButton+'.click()')
+  await until(text('Comparison Results'))
+  assert.deepEqual(await js(`Array.from(${selectors},select=>select.value)`),['profile-fixture-1','profile-fixture-3'])
+
+  await go(evolutionPreview('history-recovery'),'Unable to load profile evolution.')
+  assert.equal(await js(retakeTrigger),null)
+  await setPeriod('12')
+  assert.equal(await js(period+'.value'),'12')
+  await js("Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Try Again').click()")
+  await until(text('3 completed assessments'))
+  await js(dimensions+'[0].click()')
+  await until(dimensions+'[0].checked===false')
+  await js(period+".focus();window.dispatchEvent(new Event('focus'))")
+  await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+  assert.equal(await js(period+'===document.activeElement'),true)
+  assert.equal(await js(period+'.value'),'12')
+  assert.equal(await js(dimensions+'[0].checked'),false)
+  console.log('PASS profile and Results recovery states, safe retries, obsolete responses, responsive recovery, and preserved comparison and evolution preferences')
 
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)

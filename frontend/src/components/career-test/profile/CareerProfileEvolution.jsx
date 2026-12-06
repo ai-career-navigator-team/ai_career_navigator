@@ -29,7 +29,7 @@ function periodStart(latest, months) {
 export default function CareerProfileEvolution({
   workspaceId, service = careerProfileService, demonstration = false, historyView, compareView, retakeRepository, retakeGenerate
 }) {
-  const { response, reload } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
+  const { response, reload, revision } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
   const location = useLocation()
   const navigate = useNavigate()
   const preferences = evolutionPreferences(location.state?.evolution)
@@ -41,7 +41,7 @@ export default function CareerProfileEvolution({
   const cutoff = periodStart(entries[0], period)
   const selection = entries.filter(entry => Date.parse(entry.completedAt) >= cutoff)
   const requestKey = JSON.stringify(selection.map(({ sessionId, revision, completedAt }) => [sessionId, revision, completedAt]))
-  const result = loaded?.key === requestKey && loaded?.attempt === attempt ? loaded.result : undefined
+  const result = loaded?.key === requestKey && loaded?.attempt === attempt && loaded?.revision === revision ? loaded.result : undefined
 
   useEffect(() => { heading.current?.focus() }, [])
 
@@ -55,16 +55,17 @@ export default function CareerProfileEvolution({
       if (signal.aborted) return
       try {
         const data = await service.evolution(workspaceId, ids, signal)
-        if (!signal.aborted) setLoaded({ key: requestKey, attempt, result: data })
+        if (!signal.aborted) setLoaded({ key: requestKey, attempt, revision, result: data })
       } catch {
-        if (!signal.aborted) setLoaded({ key: requestKey, attempt, result: { status: 'failed' } })
+        if (!signal.aborted) setLoaded({ key: requestKey, attempt, revision, result: { status: 'failed' } })
       }
     })
     return () => controller.abort()
-  }, [requestKey, attempt, service, workspaceId])
+  }, [requestKey, attempt, revision, service, workspaceId])
 
   const points = result?.points ?? []
-  const authorized = service.isAuthorized(workspaceId) && result?.reason !== 'workspace-unavailable'
+  const authorized = service.isAuthorized(workspaceId) &&
+    response?.reason !== 'workspace-unavailable' && result?.reason !== 'workspace-unavailable'
   const updatePreferences = change => navigate(location, {
     replace: true, preventScrollReset: true, flushSync: true, state: { evolution: { ...preferences, ...change } }
   })
@@ -112,7 +113,7 @@ export default function CareerProfileEvolution({
                 {points.length > 1 && <> – {formatDate(points.at(-1).completedAt)}</>} (UTC)
               </p>
             )}
-            {entries[0] && (!demonstration || retakeRepository) && (
+            {entries[0] && points.some(point => point.sessionId === entries[0].sessionId) && (!demonstration || retakeRepository) && (
               <AssessmentRetake key={entries[0].sessionId} workspaceId={workspaceId} sessionId={entries[0].sessionId}
                 isAuthorized={service.isAuthorized} repository={retakeRepository}
                 generateSession={retakeGenerate} demonstration={demonstration} />

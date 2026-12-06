@@ -576,3 +576,78 @@ test('evolution limits analysis to the requested records and withholds data afte
   assert.equal(denied.reason, 'workspace-unavailable')
   assert.equal(denied.points, undefined)
 })
+
+test('profile lifecycle states expose distinct recovery actions', async () => {
+  const { default: Status } = await server.ssrLoadModule(
+    '/src/components/career-test/profile/CareerProfileStatus.jsx'
+  )
+
+  const render = props => renderToStaticMarkup(
+    createElement(Status, { onRetry: () => {}, ...props })
+  )
+
+  assert.match(render({ status: 'loading' }), /Loading career profile/)
+  assert.match(render({ status: 'empty' }), /No Assessments Yet/)
+  assert.match(render({ status: 'pending' }), /Check Status/)
+  assert.match(render({ status: 'processing' }), /Check Status/)
+  assert.match(render({ status: 'unavailable' }), /Check Again/)
+  assert.match(render({ status: 'failed' }), /Try Again/)
+  assert.match(render({ status: 'ready', partial: true }), /Partial Career Profile/)
+  assert.equal(render({ status: 'ready' }), '')
+})
+
+test('profile recovery distinguishes invalid, missing, incompatible and unauthorized data', async () => {
+  const { default: Status } = await server.ssrLoadModule(
+    '/src/components/career-test/profile/CareerProfileStatus.jsx'
+  )
+
+  const render = reason => renderToStaticMarkup(
+    createElement(Status, {
+      status: 'failed',
+      reason,
+      onRetry: () => {}
+    })
+  )
+
+  assert.match(render('invalid-analysis'), /could not be verified/)
+  assert.match(render('storage-failure'), /could not be read/)
+  assert.match(render('analysis-read-failure'), /could not be loaded/)
+  assert.match(render('missing-record'), /Assessment Not Found/)
+  assert.match(render('incompatible-record'), /incompatible/)
+  assert.match(render('workspace-unavailable'), /current workspace/)
+
+  for (const reason of [
+    'workspace-unavailable',
+    'missing-record',
+    'incompatible-record'
+  ]) {
+    assert.doesNotMatch(render(reason), /<button/)
+  }
+})
+
+test('comparison and evolution fail closed when an individual completion check fails', async () => {
+  for (const view of ['compare', 'evolution']) {
+    const { workspaceId, service } = createCareerProfilePreview('history-recovery')
+    const { entries } = await service.history(workspaceId)
+    const [first, second] = entries.map(entry => entry.sessionId)
+    const retrieve = () => view === 'compare'
+      ? service.compare(workspaceId, first, second)
+      : service.evolution(workspaceId, [first, second])
+    const failed = await retrieve()
+    assert.deepEqual(failed, { status: 'failed', reason: 'storage-failure', retryable: true })
+    const recovered = await retrieve()
+    assert.equal(recovered.status, view === 'compare' ? 'comparable' : 'history')
+  }
+})
+
+test('deletion during analysis does not select another assessment or expose actions', async () => {
+  const { workspaceId, service } = createCareerProfilePreview('deleted-during-analysis')
+  const { entries } = await service.history(workspaceId)
+  const outcome = await service.current(workspaceId)
+  assert.equal(outcome.selected.sessionId, entries[0].sessionId)
+  assert.equal(outcome.reason, 'missing-record')
+  assert.equal(outcome.profile, undefined)
+  assert.equal(outcome.completion, undefined)
+  assert.equal(outcome.retake, undefined)
+  assert.equal((await service.history(workspaceId)).entries.length, 2)
+})

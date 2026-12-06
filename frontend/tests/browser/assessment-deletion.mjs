@@ -527,9 +527,25 @@ try {
   await until("!location.search.includes('assessment=') && "+text('Last assessment:'))
   await js(repoSetup)
   await go(historyPath,'Previous Assessments')
+  await js(repoSetup)
+  await js(`(async()=>{
+    const { careerProfileService }=await importAppModule('/src/services/careerProfile/careerProfileService.js')
+    const history=careerProfileService.history
+    careerProfileService.history=async (...args)=>{
+      careerProfileService.history=history
+      const result=await history(...args)
+      await new Promise(resolve=>{window.releaseObsoleteListing=resolve})
+      window.obsoleteListingAborted=args[1].aborted
+      return result
+    }
+    window.dispatchEvent(new Event('focus'))
+  })()`)
+  await until('window.releaseObsoleteListing')
   await open()
   await click('Delete Assessment')
   await bodyTitle('No Assessments Yet')
+  await js('releaseObsoleteListing()')
+  await until('window.obsoleteListingAborted')
   assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),0)
   console.log('PASS completed deletion revision conflicts, duplicate UI submissions, cross-tab Results, dialogs, comparison and evolution, cancellation of cleared comparison, historical fallback, stale writes and retake protection, direct and history URL invalidation, final deletion, and draft preservation')
   resultsTab.close()
@@ -603,6 +619,22 @@ try {
     .find(row=>row.querySelector('a').pathname.endsWith('z-early-retake-source')).querySelector('.career-test-results-retake')`
   await openRetake(historicalRetake)
   await dialogText('Assessment in Progress')
+  await js(`(async()=>{
+    const { careerProfileService }=await importAppModule('/src/services/careerProfile/careerProfileService.js')
+    const history=careerProfileService.history
+    window.originalRetakeDialog=${retakeDialog}
+    window.originalRetakeFocus=document.activeElement
+    window.historyRechecked=false
+    careerProfileService.history=async (...args)=>{
+      const result=await history(...args)
+      window.historyRechecked=true
+      return result
+    }
+    window.dispatchEvent(new Event('focus'))
+  })()`)
+  await until('window.historyRechecked')
+  await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+  assert.equal(await js(`${retakeDialog}===originalRetakeDialog && document.activeElement===originalRetakeFocus`),true)
   assert.equal(await js('retakeSourceRead'),retakeData.earlier.session.id)
   assert.equal(await js(`${retakeDialog}.querySelector('[role=progressbar]').getAttribute('aria-valuetext')`),'2 of 20 questions answered (10%)')
   assert.equal(await js(`${retakeDialog}.querySelector('time').dateTime`),saved.updatedAt)
@@ -724,6 +756,75 @@ try {
   assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),3)
   await go(evolutionPath,'3 completed assessments')
   console.log('PASS all Retake entry points, verified exact source and draft, Escape and focus, resume and history navigation, failed and atomic replacement, duplicate clicks, workspace isolation, and completed-only history')
+
+  await go(historyPath,'Previous Assessments')
+  await js(repoSetup)
+  await js(`(async()=>{
+    const { careerProfileService }=await importAppModule('/src/services/careerProfile/careerProfileService.js')
+    const current=careerProfileService.current
+    window.profileRecoveryRequests=[]
+    careerProfileService.current=async (...args)=>{
+      profileRecoveryRequests.push(args[2] ?? null)
+      const result=await current(...args)
+      if(profileRecoveryRequests.length===1){
+        window.failedSource=result.selected.sessionId
+        return {...result,status:'failed',reason:'analysis-read-failure',retryable:true,retake:undefined}
+      }
+      return result
+    }
+    Array.from(document.querySelectorAll('.career-profile-breadcrumb a'))
+      .find(link=>link.textContent==='My Career Profile').click()
+  })()`)
+  await bodyTitle('Unable to Load Analysis')
+  assert.equal(await js(text('View Results')),true)
+  assert.equal(await js(text('Retake Assessment')),false)
+  await js("repo.complete(workspace,make('newly-completed-during-recovery',true))")
+  await js(`(()=>{
+    const retry=document.querySelector('.career-profile-recovery button')
+    retry.click();retry.click()
+  })()`)
+  await bodyTitle('Your assessment analysis is unavailable.')
+  assert.deepEqual(await js('profileRecoveryRequests'),[null,createdId])
+  assert.equal(await js('failedSource'),createdId)
+  assert.equal(await js("document.querySelector('.career-profile-actions a').pathname"),base+'/results/'+createdId)
+  assert.equal(await js('document.activeElement.id'),'career-profile-title')
+
+  await openRetake()
+  await js(`(()=>{
+    const read=repo.wasCompletedDeleted
+    window.restoreMarkerRead=()=>{repo.wasCompletedDeleted=read}
+    repo.wasCompletedDeleted=async ()=>{throw Error('Injected background marker failure')}
+    window.dispatchEvent(new Event('focus'))
+  })()`)
+  await bodyTitle('Unable to Read Assessments')
+  assert.equal(await js(retakeDialog),null)
+  assert.equal(await js(text('View Results')),false)
+  assert.equal(await js(text('Retake Assessment')),false)
+  await js("restoreMarkerRead();document.querySelector('.career-profile-recovery button').click()")
+  await bodyTitle('Your assessment analysis is unavailable.')
+  assert.deepEqual(await js('profileRecoveryRequests'),[null,createdId,createdId])
+
+  await go(profilePath+'?view=compare','Compare Assessments')
+  await js(repoSetup)
+  await js(`(async()=>{
+    const { careerProfileService }=await importAppModule('/src/services/careerProfile/careerProfileService.js')
+    window.missingComparisons=0
+    careerProfileService.compare=async ()=>{
+      missingComparisons++
+      return {status:'failed',reason:'missing-record'}
+    }
+    const [left,right]=${compareForm}.querySelectorAll('select')
+    for(const [select,id] of [[left,${latestId}],[right,${earlierId}]]){
+      select.value=id
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+    }
+    ${compareForm}.querySelector('button[type=submit]').click()
+  })()`)
+  await bodyTitle('A selected assessment is no longer available.')
+  await delay(200)
+  assert.equal(await js('missingComparisons'),1)
+  assert.equal(await js("document.querySelectorAll('.career-profile-compare-form a').length"),0)
+  console.log('PASS unchanged focus refresh preserves the modal, rapid recovery retries keep the exact eligible assessment, and stale comparison listings do not loop')
 
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {

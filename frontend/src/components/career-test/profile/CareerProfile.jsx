@@ -14,6 +14,7 @@ import CareerProfileEvolution from './CareerProfileEvolution'
 import CareerProfileHistory from './CareerProfileHistory'
 import CareerProfileResultsLink from './CareerProfileResultsLink'
 import CareerProfileSections from './CareerProfileSections'
+import CareerProfileStatus from './CareerProfileStatus'
 
 function ProfileBreadcrumb({ historyOpen, assessmentsOpen, compareOpen, evolutionOpen, profileView, historyView }) {
   return (
@@ -35,22 +36,6 @@ function ProfileBreadcrumb({ historyOpen, assessmentsOpen, compareOpen, evolutio
   )
 }
 
-const messages = {
-  loading: 'Loading career profile…',
-  empty: 'No Assessments Yet',
-  incompatible: 'Your completed assessments are incompatible with this version.',
-  pending: 'Your assessment analysis is pending.',
-  processing: 'Your assessment analysis is in progress.',
-  unavailable: 'Your assessment analysis is unavailable.',
-  failed: 'Unable to load your career profile.'
-}
-const failures = {
-  'workspace-unavailable': 'This career profile is unavailable in the current workspace.',
-  'storage-failure': 'Your completed assessments could not be read.',
-  'incompatible-record': 'This completed assessment is incompatible with this version.',
-  'missing-record': 'This completed assessment is unavailable.',
-  'invalid-analysis': 'Your assessment analysis could not be verified.'
-}
 const unauthorized = { status: 'failed', reason: 'workspace-unavailable' }
 
 export default function CareerProfile() {
@@ -101,94 +86,113 @@ export function CareerProfileRequest(props) {
   )
 }
 
-function ProfileRequest({ workspaceId, service = careerProfileService, retakeRepository, retakeGenerate, children, sessionId, historyOpen, otherView,
+function ProfileRequest({ workspaceId, service = careerProfileService, retakeRepository, retakeGenerate, sessionId, historyOpen, otherView,
   assessmentsView, compareView, evolutionView, deletionRepository = assessmentRepository, demonstration = false
 }) {
   const [query, setQuery] = useSearchParams()
-  const [attempt, setAttempt] = useState(0)
+  const [load, setLoad] = useState({ id: sessionId })
   const [received, setReceived] = useState(null)
   const request = useRef(null)
-  const response = service.isAuthorized(workspaceId) ? received?.response : unauthorized
+  const authorized = service.isAuthorized(workspaceId)
+  const response = authorized ? (received?.load === load ? received.response : undefined) : unauthorized
+  const activeWorkspace = authorized && response?.reason !== 'workspace-unavailable'
   const status = response?.status ?? 'loading'
   const heading = useRef(null)
 
   useEffect(() => {
+    if (!authorized) return
     const controller = new AbortController()
-    request.current ??= { controller, promise: service.current(workspaceId, controller.signal, sessionId) }
-    const current = request.current
-    current.active = true
-    let active = true
-    current.promise.then(
-      data => {
-        if (active && !current.controller.signal.aborted) setReceived({ response: data, signal: current.controller.signal })
-      },
-      () => {
-        if (active && !current.controller.signal.aborted) setReceived({ response: { status: 'failed', retryable: true } })
+    const { signal } = controller
+    request.current = controller
+    queueMicrotask(async () => {
+      if (signal.aborted) return
+      let data
+      try {
+        data = await service.current(workspaceId, signal, load.id)
+      } catch {
+        data = { status: 'failed', retryable: true }
       }
-    )
+      if (!signal.aborted && request.current === controller) {
+        setReceived({ load, signal, response: service.isAuthorized(workspaceId) ? data : unauthorized })
+      }
+    })
     return () => {
-      active = false
-      current.active = false
-      queueMicrotask(() => { if (!current.active) current.controller.abort() })
+      controller.abort()
+      if (request.current === controller) request.current = null
     }
-  }, [attempt, service, sessionId, workspaceId])
+  }, [authorized, load, service, workspaceId])
 
   useEffect(() => {
     heading.current?.focus()
   }, [historyOpen])
 
   useEffect(() => {
-    if (!historyOpen && response) heading.current?.focus()
-  }, [historyOpen, response])
+    if (response && document.activeElement === document.body) heading.current?.focus()
+  }, [response])
 
   function retry() {
-    if (!request.current || !response || !service.isAuthorized(workspaceId)) return
-    request.current.controller.abort()
+    if (!response || !request.current || !service.isAuthorized(workspaceId)) return
+    request.current.abort()
     request.current = null
-    setReceived(null)
-    setAttempt(value => value + 1)
+    heading.current?.focus()
+    setLoad({ id: response.selected?.sessionId ?? received?.retryId ?? load.id })
   }
 
+  const visibleId = response?.completion?.canViewResults() ? response.selected?.sessionId : undefined
+  const visibleSignal = received?.signal
   useEffect(() => {
-    if (!service.isAuthorized(workspaceId)) return
-    const controller = new AbortController()
-    async function checkDeleted(id) {
-      if (!id) return
-      const { signal } = controller
+    if (!visibleId || !activeWorkspace || !visibleSignal) return
+    let check
+    async function checkDeleted() {
+      check?.abort()
+      check = new AbortController()
+      const { signal } = check
+      let deleted
       try {
-        if (!await deletionRepository.wasCompletedDeleted(workspaceId, id, signal) || signal.aborted) return
-      } catch { return }
-      if (id === sessionId) {
+        deleted = await deletionRepository.wasCompletedDeleted(workspaceId, visibleId, signal)
+      } catch {
+        if (!signal.aborted && !visibleSignal.aborted) {
+          request.current?.abort()
+          setReceived({ load, retryId: visibleId, response: service.isAuthorized(workspaceId)
+            ? { status: 'failed', reason: 'storage-failure', retryable: true }
+            : unauthorized })
+        }
+        return
+      }
+      if (signal.aborted || visibleSignal.aborted) return
+      if (!service.isAuthorized(workspaceId)) {
+        setReceived({ load, response: unauthorized })
+        return
+      }
+      if (!deleted) return
+      request.current?.abort()
+      if (visibleId === sessionId) {
         const target = new URLSearchParams(query)
         target.delete('assessment')
         setQuery(target, { replace: true })
-      }
-      if (id !== sessionId) {
-        request.current?.controller.abort()
-        request.current = null
-        setReceived(null)
-        setAttempt(value => value + 1)
+      } else {
+        setLoad({ id: undefined })
       }
     }
-    const checkVisible = () => checkDeleted(sessionId ?? response?.selected?.sessionId)
-    checkVisible()
     const unsubscribe = demonstration ? undefined : subscribeAssessmentDeletion(workspaceId, id => {
-      if (id === sessionId || id === response?.selected?.sessionId || !response) checkDeleted(id)
+      if (id === visibleId) void checkDeleted()
     })
-    window.addEventListener('focus', checkVisible)
-    window.addEventListener('pageshow', checkVisible)
+    window.addEventListener('focus', checkDeleted)
+    window.addEventListener('pageshow', checkDeleted)
     return () => {
-      controller.abort()
+      check?.abort()
       unsubscribe?.()
-      window.removeEventListener('focus', checkVisible)
-      window.removeEventListener('pageshow', checkVisible)
+      window.removeEventListener('focus', checkDeleted)
+      window.removeEventListener('pageshow', checkDeleted)
     }
-  }, [workspaceId, service, demonstration, deletionRepository, sessionId, response, query, setQuery])
+  }, [activeWorkspace, workspaceId, service, demonstration, deletionRepository, sessionId, visibleId, visibleSignal, load, query, setQuery])
 
   const { profile, retake, selected } = response ?? {}
   const canRetry = response?.retryable || ['pending', 'processing', 'unavailable'].includes(status)
-  const canRetake = retake?.canStart() && (!retake.demonstration || retakeRepository)
-  const canViewResults = selected && !['missing-record', 'incompatible-record'].includes(response.reason)
+  const canRetake = activeWorkspace && retake?.canStart() &&
+    (!retake.demonstration || retakeRepository)
+  const canViewResults = activeWorkspace && Boolean(visibleId)
+  const latestSelected = sessionId === undefined && response?.history?.entries?.[0]?.sessionId === visibleId
   return (
     <section className="career-profile-panel" aria-labelledby="career-profile-title">
       <header className="career-profile-heading">
@@ -198,29 +202,28 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
           : 'Understand who you are and discover how your career profile evolves.'}</p>
       </header>
       <div className="career-profile-information">
-        {canViewResults && <p>{sessionId === undefined ? 'Last assessment: ' : 'Selected assessment: '}
+        {canViewResults && <p>{latestSelected ? 'Last assessment: ' : 'Selected assessment: '}
           <time dateTime={selected.completedAt}>{assessmentHistoryDate.format(new Date(selected.completedAt))}</time> (UTC)
         </p>}
-        <Link to={otherView} className="career-profile-history-link">
+        {activeWorkspace && <Link to={otherView} className="career-profile-history-link">
           {historyOpen
             ? <><ArrowLeft size={17} aria-hidden="true" /> My Profile</>
             : <><History size={17} aria-hidden="true" /> History &amp; Evolution</>}
-        </Link>
+        </Link>}
       </div>
-      {status !== 'ready' && <p role={status === 'loading' ? 'status' : undefined} className="career-profile-status">
-        {failures[response?.reason] ?? messages[status]}
-      </p>}
-      {canRetry && <button type="button" className="career-test-completion-button career-profile-secondary" onClick={retry}>
-        {status === 'failed' ? 'Try Again' : 'Check Status'}
-      </button>}
-      {historyOpen ? (
+      <CareerProfileStatus
+        status={status}
+        reason={response?.reason}
+        partial={!historyOpen && profile?.partial}
+        onRetry={activeWorkspace && canRetry ? retry : undefined}
+      />
+      {!activeWorkspace ? null : historyOpen ? (
         <CareerProfileHistory assessmentsView={assessmentsView} compareView={compareView} evolutionView={evolutionView} />
       ) : (
         <>
-          {profile?.partial && <p className="career-profile-status">Some profile sections are unavailable.</p>}
           <CareerProfileSections key={selected?.sessionId} sections={profile?.sections} riasec={profile?.riasec} />
           <footer className="career-profile-actions">
-            {status === 'empty' && !children && <Link className="career-test-completion-button" to="/career-test/assessment">Start Assessment</Link>}
+            {status === 'empty' && !demonstration && <Link className="career-test-completion-button" to="/career-test/assessment">Start Assessment</Link>}
             {canViewResults && (
               <CareerProfileResultsLink className="career-test-completion-button career-profile-secondary" sessionId={selected.sessionId}>
                 <ClipboardList size={16} aria-hidden="true" /> View Results
@@ -232,7 +235,6 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
                 generateSession={retakeGenerate} demonstration={retake.demonstration} />
             )}
           </footer>
-          {children?.(response, received?.signal)}
         </>
       )}
     </section>

@@ -15,7 +15,7 @@ function ViewAssessmentResults({ name, id }) {
   return <CareerProfileResultsLink className="career-profile-history-link" sessionId={id}>View Results for Assessment {name}</CareerProfileResultsLink>
 }
 
-function AssessmentSelector({ name, value, entries, onChange, selectRef }) {
+function AssessmentSelector({ name, value, entries, onChange, selectRef, showResultsLink }) {
   const dateCounts = new Map()
   for (const entry of entries) {
     const date = assessmentHistoryDate.format(new Date(entry.completedAt))
@@ -35,7 +35,7 @@ function AssessmentSelector({ name, value, entries, onChange, selectRef }) {
           })}
         </select>
       </label>
-      {value && <ViewAssessmentResults name={name} id={value} />}
+      {value && showResultsLink && <ViewAssessmentResults name={name} id={value} />}
     </div>
   )
 }
@@ -43,7 +43,7 @@ function AssessmentSelector({ name, value, entries, onChange, selectRef }) {
 export default function CareerProfileCompare({
   workspaceId, service = careerProfileService, demonstration = false, initialId, historyView, assessmentsView
 }) {
-  const { response, reload } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
+  const { response, reload, revision } = useVerifiedAssessmentHistory(workspaceId, service, demonstration)
   const [query, setQuery] = useSearchParams()
   const { state } = useLocation()
   const choices = comparisonPreferences(state?.comparison, initialId)
@@ -58,11 +58,12 @@ export default function CareerProfileCompare({
   const right = entries.find(entry => entry.sessionId === rightId)
   const same = left && right && leftId === rightId
   const enough = entries.length >= 2
-  const authorized = service.isAuthorized(workspaceId)
+  const authorized = service.isAuthorized(workspaceId) && response?.reason !== 'workspace-unavailable'
   const requestKey = authorized && submitted && left && right && !same
     ? JSON.stringify([recordRef(left), recordRef(right)]) : null
-  const result = requestKey && loaded?.key === requestKey && loaded.attempt === attempt ? loaded.result : undefined
+  const result = requestKey && loaded?.key === requestKey && loaded.attempt === attempt && loaded.revision === revision ? loaded.result : undefined
   const pending = requestKey && !result
+  const showResultsLinks = !pending && !['missing-record', 'storage-failure'].includes(result?.reason)
 
   useEffect(() => { heading.current?.focus() }, [])
 
@@ -76,14 +77,13 @@ export default function CareerProfileCompare({
       try {
         const comparison = await service.compare(workspaceId, firstId, secondId, signal)
         if (signal.aborted) return
-        setLoaded({ key: requestKey, attempt, result: comparison })
-        if (comparison.reason === 'missing-record') reload()
+        setLoaded({ key: requestKey, attempt, revision, result: comparison })
       } catch {
-        if (!signal.aborted) setLoaded({ key: requestKey, attempt, result: { status: 'failed' } })
+        if (!signal.aborted) setLoaded({ key: requestKey, attempt, revision, result: { status: 'failed' } })
       }
     })
     return () => controller.abort()
-  }, [requestKey, attempt, reload, service, workspaceId])
+  }, [requestKey, attempt, revision, service, workspaceId])
 
   function update(next, target = query) {
     setAttempt(value => value + 1)
@@ -116,7 +116,7 @@ export default function CareerProfileCompare({
         <Link className="career-profile-history-link" to={historyView}><ArrowLeft size={17} aria-hidden="true" /> History &amp; Evolution</Link>
         <Link className="career-profile-history-link" to={assessmentsView}>Assessment History</Link>
       </div>
-      {authorized ? (
+      {authorized && result?.reason !== 'workspace-unavailable' ? (
         <>
           {!response && <p className="career-profile-status" role="status">Loading assessments…</p>}
           {response?.status === 'failed' && (
@@ -133,15 +133,15 @@ export default function CareerProfileCompare({
           {enough && (
             <form className="career-profile-card career-profile-compare-form" onSubmit={compare}>
               <div className="career-profile-comparison-columns">
-                <AssessmentSelector name="A" selectRef={selector} value={left?.sessionId ?? ''} entries={entries}
+                <AssessmentSelector name="A" selectRef={selector} value={left?.sessionId ?? ''} entries={entries} showResultsLink={showResultsLinks}
                   onChange={id => update({ left: id, right: right?.sessionId ?? '', submitted: false })} />
-                <AssessmentSelector name="B" value={right?.sessionId ?? ''} entries={entries}
+                <AssessmentSelector name="B" value={right?.sessionId ?? ''} entries={entries} showResultsLink={showResultsLinks}
                   onChange={id => update({ left: left?.sessionId ?? '', right: id, submitted: false })} />
               </div>
               {same && <p className="career-profile-status" role="status">Choose two different assessments.</p>}
               <div className="career-profile-comparison-actions">
                 <button className="career-test-completion-button" type="submit" disabled={!left || !right || same || pending}>
-                  <GitCompareArrows size={17} aria-hidden="true" /> Compare Assessments
+                  <GitCompareArrows size={17} aria-hidden="true" /> {result?.status === 'failed' ? 'Try Again' : 'Compare Assessments'}
                 </button>
                 <button className="career-test-completion-button career-profile-secondary" type="button"
                   disabled={!leftId && !rightId} onClick={clear}>Clear Comparison</button>

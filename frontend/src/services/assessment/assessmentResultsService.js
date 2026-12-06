@@ -47,27 +47,48 @@ export function createAssessmentResultsService(adapter, {
 
       const canUseCompletedAssessment = () => !signal?.aborted &&
         isAssessmentTimestamp(completed.completedAt) && isWorkspaceActive(workspaceId)
+      const completion = { canViewResults: canUseCompletedAssessment }
       const retake = { canStart: canUseCompletedAssessment, demonstration }
-      const invalidAnalysis = () => ({ ...failed('invalid-analysis'), retake })
+      const invalidAnalysis = () => ({ ...failed('invalid-analysis'), completion, retake })
 
       function withViewModel(status, analysis) {
         const viewModel = project(completed, status, analysis, { demonstration })
         return {
           status,
           viewModel,
+          completion,
           canExport: () => viewModel.actions.download && canUseCompletedAssessment(),
           retake: viewModel.actions.retake ? retake : undefined
         }
       }
 
-      let reading = true
+      async function readAnalysis(read) {
+        let value
+        let transportFailure = false
+        try {
+          value = await read()
+        } catch {
+          transportFailure = true
+        }
+        if (!canContinue(workspaceId, signal)) return { error: failed('workspace-unavailable') }
+        if (isDeleted) {
+          let deleted
+          try {
+            deleted = await isDeleted(workspaceId, sessionId, signal)
+          } catch {
+            return { error: failed(canContinue(workspaceId, signal) ? 'storage-failure' : 'workspace-unavailable') }
+          }
+          if (!canContinue(workspaceId, signal)) return { error: failed('workspace-unavailable') }
+          if (deleted) return { error: { status: 'unavailable', reason: 'missing-record' } }
+        }
+        return transportFailure ? { error: { ...failed('analysis-read-failure'), completion, retake } } : { value }
+      }
+
+      const metadata = await readAnalysis(() => adapter.getStatus(sessionId, versions, signal))
+      if (metadata.error) return metadata.error
+      let status
       try {
-        const statusPayload = await adapter.getStatus(sessionId, versions, signal)
-        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        if (isDeleted && await isDeleted(workspaceId, sessionId, signal)) return { status: 'unavailable', reason: 'missing-record' }
-        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        reading = false
-        const status = validateResultsStatus(statusPayload, session)
+        status = validateResultsStatus(metadata.value, session)
         if (status.status !== 'ready') {
           return {
             ...withViewModel(status.status),
@@ -75,19 +96,20 @@ export function createAssessmentResultsService(adapter, {
           }
         }
 
-        reading = true
-        const results = await adapter.getResults(sessionId, versions, signal)
-        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        if (isDeleted && await isDeleted(workspaceId, sessionId, signal)) return { status: 'unavailable', reason: 'missing-record' }
-        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        reading = false
+      } catch {
+        return invalidAnalysis()
+      }
+
+      const analysis = await readAnalysis(() => adapter.getResults(sessionId, versions, signal))
+      if (analysis.error) return analysis.error
+      const results = analysis.value
+      try {
         if (!results || results.resultId !== status.resultId || results.methodologyVersion !== status.methodologyVersion) {
           return invalidAnalysis()
         }
         return withViewModel('ready', results)
       } catch {
-        if (!canContinue(workspaceId, signal)) return failed('workspace-unavailable')
-        return reading ? { ...failed('analysis-read-failure'), retake } : invalidAnalysis()
+        return invalidAnalysis()
       }
     }
   }

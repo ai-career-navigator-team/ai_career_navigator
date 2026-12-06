@@ -74,6 +74,8 @@ const scenarios = new Set([
   'comparison-corrections', 'comparison-list-states', 'comparison-invalid',
   'evolution-complete', 'evolution-gaps', 'evolution-incompatible', 'evolution-revoked',
   'results-integration', 'results-unavailable', 'results-deleted', 'results-revoked',
+  'loading', 'processing', 'analysis-transport-failure', 'repeated-storage-failure', 'assessment-incompatible',
+  'revoked-during-loading', 'stale-session', 'deleted-during-analysis', 'deletion-check-failure', 'history-recovery',
   'retake-no-draft', 'retake-draft', 'retake-generation-failure', 'retake-replacement-failure', 'retake-conflict',
   'retake-unavailable', 'retake-invalid-analysis', 'retake-deleted', 'retake-revoked',
   'personality-no-summary', 'personality-unavailable', 'personality-history',
@@ -88,9 +90,11 @@ export function createCareerProfilePreview(scenario, onRevoke) {
   if (!import.meta.env.DEV || !scenarios.has(scenario)) return null
 
   const resultsIntegration = scenario.startsWith('results-')
-  const spacedDates = resultsIntegration || scenario.startsWith('evolution-') || scenario.startsWith('retake-')
-  const records = ['empty', 'unauthorized'].includes(scenario) ? [] : Array.from({
-    length: spacedDates || scenario.startsWith('comparison-') || ['history', 'compatible', 'incompatible', 'gaps', 'personality-history',
+  const spacedDates = resultsIntegration || scenario.startsWith('evolution-') || scenario.startsWith('retake-') ||
+    scenario === 'history-recovery'
+  const records = ['empty', 'unauthorized', 'assessment-incompatible'].includes(scenario) ? [] : Array.from({
+    length: spacedDates || scenario.startsWith('comparison-') || ['stale-session', 'deleted-during-analysis',
+      'history', 'compatible', 'incompatible', 'gaps', 'personality-history',
       'riasec-history', 'interests-history', 'preferences-history', 'insights-history'].includes(scenario) ? 3 : 1
   }, (_, index) => {
     const completedAt = spacedDates
@@ -112,7 +116,7 @@ export function createCareerProfilePreview(scenario, onRevoke) {
   }
   const metadata = (sessionId, versions) => {
     const index = records.findIndex(record => record.session.id === sessionId)
-    const unavailable = ['unavailable', 'retake-unavailable'].includes(scenario) ||
+    const unavailable = scenario === 'retake-unavailable' ||
       (['gaps', 'evolution-gaps', 'results-unavailable'].includes(scenario) && index === 1)
     const base = { sessionId, ...versions, schemaVersion: '1' }
     return unavailable ? { ...base, status: 'unavailable' } : {
@@ -122,15 +126,46 @@ export function createCareerProfilePreview(scenario, onRevoke) {
     }
   }
   let failOnce = scenario === 'failure'
-  let statusReads = 0
+  const statusReads = new Map()
+  let deletionReadCount = 0
+  const statusSequence = {
+    pending: ['pending', 'processing'],
+    processing: ['processing'],
+    unavailable: ['unavailable']
+  }
   const results = createAssessmentResultsService({
-    async getStatus(sessionId, versions) {
+    async getStatus(sessionId, versions, signal) {
       const details = metadata(sessionId, versions)
-      const status = scenario === 'pending' && ['pending', 'processing'][statusReads++]
+      const count = statusReads.get(sessionId) ?? 0
+      statusReads.set(sessionId, count + 1)
+      if (scenario === 'loading' || scenario === 'revoked-during-loading') {
+        await new Promise(resolve => setTimeout(resolve, 1400))
+        signal?.throwIfAborted()
+        if (scenario === 'revoked-during-loading') {
+          revoked = true
+          onRevoke?.()
+        }
+      }
+      if (scenario === 'analysis-transport-failure' && count === 0) throw new Error('Synthetic profile analysis transport failure')
+      const status = statusSequence[scenario]?.[count]
+      if (status === 'unavailable') return { sessionId, ...versions, schemaVersion: '1', status }
       return status ? { ...details, status } : details
     },
-    async getResults(sessionId, versions) {
+    async getResults(sessionId, versions, signal) {
       const index = records.findIndex(record => record.session.id === sessionId)
+      const details = metadata(sessionId, versions)
+      if (scenario === 'stale-session' && index === 0) await new Promise(resolve => setTimeout(resolve, 1400))
+      if (scenario === 'stale-session') {
+        const summary = index === 0 ? 'Synthetic profile from the delayed assessment.' : 'Synthetic profile from the selected assessment.'
+        return { ...details, sections: { careerPersonality: { summary } } }
+      }
+      if (scenario === 'deleted-during-analysis') {
+        await new Promise(resolve => setTimeout(resolve, 700))
+        signal?.throwIfAborted()
+        const current = records.findIndex(record => record.session.id === sessionId)
+        if (current !== -1) records.splice(current, 1)
+        deleted.add(sessionId)
+      }
       const sections = {
         careerPersonality: {
           summary: scenario === 'multilingual'
@@ -235,26 +270,33 @@ export function createCareerProfilePreview(scenario, onRevoke) {
         if (scenario === 'results-revoked') revoked = true
       }
       if (['invalid', 'retake-invalid-analysis'].includes(scenario)) sections.aiInsights = { summary: 42 }
-      return { ...metadata(sessionId, versions), sections: scenario === 'partial'
+      return { ...details, sections: scenario === 'partial'
         ? { careerPersonality: { summary: sections.careerPersonality.summary } }
         : sections }
     }
   }, {
     readCompleted: getCompleted,
     isWorkspaceActive, demonstration: true,
-    async isDeleted(owner, id) { return isWorkspaceActive(owner) && deleted.has(id) }
+    async isDeleted(owner, id, signal) {
+      signal?.throwIfAborted()
+      if ((scenario === 'deletion-check-failure' && deletionReadCount++ === 1) ||
+          (scenario === 'history-recovery' && deletionReadCount++ === 0)) {
+        throw new Error('Synthetic completion verification failure')
+      }
+      return isWorkspaceActive(owner) && deleted.has(id)
+    }
   })
   const service = createCareerProfileService({
     results, isWorkspaceActive,
     async listCompleted() {
-      if (failOnce) {
+      if (failOnce || scenario === 'repeated-storage-failure') {
         failOnce = false
         throw new Error('Synthetic history read failure')
       }
       return { assessments: records.map(({ session, completedAt, progress }) => ({
         sessionId: session.id, completedAt, ...progress, schemaVersion: session.schemaVersion,
         frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion
-      })), incompatibleCount: 0 }
+      })), incompatibleCount: scenario === 'assessment-incompatible' ? 1 : 0 }
     },
     resolveScale: (version, methodology) => ['profile-fixture-v1', 'profile-fixture-alternate'].includes(version) &&
       methodology === 'profile-fixture-axis' ? { unit: 'synthetic points', min: 0, max: 5, dominance: 'highest-score' } : undefined

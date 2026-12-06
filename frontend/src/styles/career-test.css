@@ -2477,3 +2477,67 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
 .career-test .career-profile-evolution-dates time:only-child {
   margin-inline: auto;
 }
+
+/* Career Profile — lifecycle and recovery states */
+.career-test .career-profile-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid #d4dfff;
+  border-radius: 0.75rem;
+  background: #f8faff;
+  color: #07149c;
+  min-width: 0;
+}
+
+.career-test .career-profile-recovery-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.career-test .career-profile-recovery-message > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-profile-recovery-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #e8ecff;
+  color: #07149c;
+}
+
+.career-test .career-profile-recovery h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.career-test .career-profile-recovery p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.career-test .career-profile-recovery button {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+@media (max-width: 500px) {
+  .career-test .career-profile-recovery > button {
+    width: 100%;
+  }
+}

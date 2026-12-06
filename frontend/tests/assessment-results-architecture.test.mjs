@@ -184,12 +184,12 @@ test('match percentages require recognized methodology, unit, scale and range', 
   }
 })
 
-function service({ readCompleted = async () => snapshot(), isWorkspaceActive = id => id === owner, getStatus, getResults } = {}) {
+function service({ readCompleted = async () => snapshot(), isWorkspaceActive = id => id === owner, getStatus, getResults, isDeleted } = {}) {
   const { sections: _sections, ...status } = results()
   return serviceModule.createAssessmentResultsService({
     getStatus: getStatus ?? (async () => status),
     getResults: getResults ?? (async () => results())
-  }, { readCompleted, isWorkspaceActive })
+  }, { readCompleted, isWorkspaceActive, isDeleted })
 }
 
 test('invalid completed answer pairs are classified as incompatible snapshots', () => {
@@ -776,6 +776,45 @@ test('a verified completion retains Retake after an analysis transport failure',
   assert.equal(outcome.reason, 'analysis-read-failure')
   assert.equal(outcome.retake.canStart(), true)
   assert.equal(outcome.canExport, undefined)
+})
+
+test('a transport error still verifies deletion before exposing completion and Retake', async () => {
+  for (const [isDeleted, reason] of [
+    [async () => true, 'missing-record'],
+    [async () => { throw new Error('Marker read failed') }, 'storage-failure']
+  ]) {
+    const request = service({ getStatus: async () => { throw new Error('Analysis unavailable') }, isDeleted })
+    const outcome = await request.retrieve(owner, 'session-a')
+    assert.equal(outcome.reason, reason)
+    assert.equal(outcome.completion, undefined)
+    assert.equal(outcome.retake, undefined)
+    assert.equal(outcome.canExport, undefined)
+  }
+})
+
+test('Results access stays independent of Retake and is revoked with the request', async () => {
+  const controller = new AbortController()
+  const outcome = await service().retrieve(owner, 'session-a', controller.signal, () => ({
+    actions: { retake: false, download: false }
+  }))
+  assert.equal(outcome.completion.canViewResults(), true)
+  assert.equal(outcome.retake, undefined)
+  controller.abort()
+  assert.equal(outcome.completion.canViewResults(), false)
+})
+
+test('a failed post-analysis marker read blocks all content until the same completion is reverified', async () => {
+  let checks = 0
+  const request = service({ isDeleted: async () => {
+    checks++
+    if (checks === 2) throw new Error('Marker read failed')
+    return false
+  } })
+  const failed = await request.retrieve(owner, 'session-a')
+  assert.deepEqual(failed, { status: 'failed', reason: 'storage-failure', retryable: true })
+  const recovered = await request.retrieve(owner, 'session-a')
+  assert.equal(recovered.viewModel.sessionId, 'session-a')
+  assert.equal(recovered.completion.canViewResults(), true)
 })
 
 test('retake eligibility is withheld for missing, incompatible, unreadable, or unauthorized records', async () => {

@@ -10,6 +10,8 @@ import AssessmentRetake from '../AssessmentRetake'
 import AssessmentResultsStatus from './AssessmentResultsStatus'
 
 const unauthorizedResponse = { status: 'failed', reason: 'workspace-unavailable' }
+const storageFailure = { status: 'failed', reason: 'storage-failure', retryable: true }
+const missingRecord = { status: 'unavailable', reason: 'missing-record' }
 
 export default function AssessmentResults() {
   const { cvWorkspace: workspaceId } = useUser()
@@ -47,7 +49,11 @@ export function ResultsRequest({
     const current = request.current
     current.active = true
     current.promise.then(
-      result => { if (active && !current.controller.signal.aborted) setResponse(result) },
+      result => {
+        if (active && !current.controller.signal.aborted) {
+          setResponse(service.isAuthorized?.(workspaceId) === false ? unauthorizedResponse : result)
+        }
+      },
       () => { if (active && !current.controller.signal.aborted) setResponse({ status: 'failed', retryable: true }) }
     )
     return () => {
@@ -64,40 +70,45 @@ export function ResultsRequest({
     if (response) heading.current?.focus()
   }, [response])
 
-  useEffect(() => {
-    if (!authorized || !service.isDeleted) return
-    const controller = new AbortController()
-    async function check() {
-      try {
-        if (!await service.isDeleted(workspaceId, sessionId, controller.signal) || controller.signal.aborted) return
-        request.current?.controller.abort()
-        setResponse({ status: 'unavailable', reason: 'missing-record' })
-      } catch {
-        // An advisory notification does not prove deletion. Actions verify storage separately.
-      }
+  const checkCompletion = useCallback(async signal => {
+    const current = request.current
+    if (!current || current.controller.signal.aborted || signal?.aborted) return false
+    let issue
+    try {
+      if (await service.isDeleted(workspaceId, sessionId, signal)) issue = missingRecord
+    } catch {
+      issue = storageFailure
     }
+    if (signal?.aborted || current !== request.current || current.controller.signal.aborted) return false
+    if (service.isAuthorized?.(workspaceId) === false) issue = unauthorizedResponse
+    if (!issue) return true
+    current.controller.abort()
+    setResponse(issue)
+    return false
+  }, [service, workspaceId, sessionId])
+
+  const hasVerifiedCompletion = Boolean(response?.completion?.canViewResults())
+  useEffect(() => {
+    if (!authorized || !sessionId || !service.isDeleted) return
+    const controller = new AbortController()
+    const check = () => { void checkCompletion(controller.signal) }
+    const checkVisible = () => { if (hasVerifiedCompletion) check() }
     const unsubscribe = subscribeAssessmentDeletion(workspaceId, id => { if (id === sessionId) check() })
-    window.addEventListener('focus', check)
-    window.addEventListener('pageshow', check)
-    check()
+    window.addEventListener('focus', checkVisible)
+    window.addEventListener('pageshow', checkVisible)
     return () => {
       controller.abort()
       unsubscribe()
-      window.removeEventListener('focus', check)
-      window.removeEventListener('pageshow', check)
+      window.removeEventListener('focus', checkVisible)
+      window.removeEventListener('pageshow', checkVisible)
     }
-  }, [authorized, service, workspaceId, sessionId])
+  }, [authorized, service, workspaceId, sessionId, hasVerifiedCompletion, checkCompletion])
 
   const verifyExport = useCallback(async () => {
     if (!response?.canExport?.()) return false
     if (!service.isDeleted) return true
-    if (await service.isDeleted(workspaceId, sessionId)) {
-      request.current?.controller.abort()
-      setResponse({ status: 'unavailable', reason: 'missing-record' })
-      return false
-    }
-    return response.canExport()
-  }, [response, service, workspaceId, sessionId])
+    return await checkCompletion() && response.canExport()
+  }, [response, service, checkCompletion])
 
   function retry() {
     if (!request.current || !response || !authorized) return
