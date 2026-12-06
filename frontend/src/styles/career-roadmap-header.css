@@ -138,3 +138,44 @@
 :where(html[data-theme="dark"]) .career-roadmap-brand-highlight {
   color: #f2d888;
 }
+
+/* STEP 05.10.02 — Roadmap header responsive refinements */
+
+@media (max-width: 1024px) {
+  .career-roadmap-header {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .career-roadmap-menu-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .career-roadmap-home-link {
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .career-roadmap-brand {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .career-roadmap-drawer .sidebar-close-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .career-roadmap-header {
+    padding-inline: 12px;
+    gap: 5px;
+  }
+
+  .career-roadmap-brand {
+    font-size: 14px;
+    gap: 4px;
+  }
+}

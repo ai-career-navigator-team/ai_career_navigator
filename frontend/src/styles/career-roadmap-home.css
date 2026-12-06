@@ -374,3 +374,72 @@
 }
 
 [data-theme="dark"] .career-roadmap-page { background-color: #182d49; }
+
+/* STEP 05.10.02 — Roadmap homepage responsive refinements */
+
+@media (max-width: 1024px) {
+  .career-roadmap-main,
+  .career-roadmap-content,
+  .career-roadmap-cards,
+  .career-roadmap-card {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .career-roadmap-heading,
+  .career-roadmap-subtitle,
+  .career-roadmap-section-title,
+  .career-roadmap-card-title,
+  .career-roadmap-card-description {
+    overflow-wrap: anywhere;
+  }
+
+  .career-roadmap-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-roadmap-journey {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .career-roadmap-card {
+    height: auto;
+    min-height: 88px;
+  }
+
+  .career-roadmap-card-description {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .career-roadmap-card-copy {
+    min-width: 0;
+  }
+
+  .career-roadmap-card:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .career-roadmap-main {
+    padding-inline: 12px;
+  }
+
+  .career-roadmap-card {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+
+  .career-roadmap-card-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .career-roadmap-card-chevron {
+    width: 17px;
+    height: 17px;
+  }
+}
