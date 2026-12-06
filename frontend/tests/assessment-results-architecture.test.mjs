@@ -184,12 +184,12 @@ test('match percentages require recognized methodology, unit, scale and range', 
   }
 })
 
-function service({ readCompleted = async () => snapshot(), isWorkspaceActive = id => id === owner, getStatus, getResults } = {}) {
+function service({ readCompleted = async () => snapshot(), isWorkspaceActive = id => id === owner, getStatus, getResults, isDeleted } = {}) {
   const { sections: _sections, ...status } = results()
   return serviceModule.createAssessmentResultsService({
     getStatus: getStatus ?? (async () => status),
     getResults: getResults ?? (async () => results())
-  }, { readCompleted, isWorkspaceActive })
+  }, { readCompleted, isWorkspaceActive, isDeleted })
 }
 
 test('invalid completed answer pairs are classified as incompatible snapshots', () => {
@@ -770,6 +770,53 @@ test('invalid analysis permits retake for the independently verified current ass
   assert.deepEqual(record, original)
 })
 
+test('a verified completion retains Retake after an analysis transport failure', async () => {
+  const outcome = await service({ getStatus: async () => { throw new Error('Analysis unavailable') } })
+    .retrieve(owner, 'session-a')
+  assert.equal(outcome.reason, 'analysis-read-failure')
+  assert.equal(outcome.retake.canStart(), true)
+  assert.equal(outcome.canExport, undefined)
+})
+
+test('a transport error still verifies deletion before exposing completion and Retake', async () => {
+  for (const [isDeleted, reason] of [
+    [async () => true, 'missing-record'],
+    [async () => { throw new Error('Marker read failed') }, 'storage-failure']
+  ]) {
+    const request = service({ getStatus: async () => { throw new Error('Analysis unavailable') }, isDeleted })
+    const outcome = await request.retrieve(owner, 'session-a')
+    assert.equal(outcome.reason, reason)
+    assert.equal(outcome.completion, undefined)
+    assert.equal(outcome.retake, undefined)
+    assert.equal(outcome.canExport, undefined)
+  }
+})
+
+test('Results access stays independent of Retake and is revoked with the request', async () => {
+  const controller = new AbortController()
+  const outcome = await service().retrieve(owner, 'session-a', controller.signal, () => ({
+    actions: { retake: false, download: false }
+  }))
+  assert.equal(outcome.completion.canViewResults(), true)
+  assert.equal(outcome.retake, undefined)
+  controller.abort()
+  assert.equal(outcome.completion.canViewResults(), false)
+})
+
+test('a failed post-analysis marker read blocks all content until the same completion is reverified', async () => {
+  let checks = 0
+  const request = service({ isDeleted: async () => {
+    checks++
+    if (checks === 2) throw new Error('Marker read failed')
+    return false
+  } })
+  const failed = await request.retrieve(owner, 'session-a')
+  assert.deepEqual(failed, { status: 'failed', reason: 'storage-failure', retryable: true })
+  const recovered = await request.retrieve(owner, 'session-a')
+  assert.equal(recovered.viewModel.sessionId, 'session-a')
+  assert.equal(recovered.completion.canViewResults(), true)
+})
+
 test('retake eligibility is withheld for missing, incompatible, unreadable, or unauthorized records', async () => {
   const bad = () => { throw new repository.IncompatibleAssessmentCompletionError() }
   const unreadable = () => { throw new Error('Storage failure') }
@@ -878,4 +925,45 @@ test('the delete confirmation has an accessible name and a cancel action before 
   assert.match(markup, /aria-label="Delete Assessment" title="Delete Assessment" aria-haspopup="dialog"/)
   assert.match(markup, /<dialog[^>]*aria-labelledby="([^"]+)"[\s\S]*<h2 id="\1">Delete Assessment\?<\/h2>/)
   assert.match(markup, /<button type="button">Cancel<\/button><button type="button">Delete Assessment<\/button>/)
+})
+
+test('completed deletion binds confirmation to the verified workspace, identity, and revision', () => {
+  const { createCompletedDeletionMarker, CompletedAssessmentChangedError } = repository
+  const record = { ...snapshot(), revision: 'revision-1' }
+  const { completedAt, revision, session } = record
+  const expected = { sessionId: session.id, completedAt, revision, schemaVersion: session.schemaVersion,
+    frameworkVersion: session.frameworkVersion, questionSetVersion: session.questionSetVersion }
+  const marker = createCompletedDeletionMarker(owner, session.id, record, expected)
+  assert.deepEqual(marker, { workspaceId: owner, session: { id: session.id }, status: 'deleted', completed: true })
+  assert.equal(createCompletedDeletionMarker(owner, session.id, marker, expected), null)
+  for (const changed of [undefined, { ...record, workspaceId: 'other' }, { ...record, revision: 'revision-2' },
+    { ...record, status: 'in_progress' }, { ...marker, completed: undefined }]) {
+    assert.throws(() => createCompletedDeletionMarker(owner, session.id, changed, expected), CompletedAssessmentChangedError)
+  }
+  const { revision: _revision, ...legacy } = record
+  assert.deepEqual(createCompletedDeletionMarker(owner, session.id, legacy, { ...expected, revision: undefined }), marker)
+  assert.throws(() => createCompletedDeletionMarker(owner, session.id, record, { ...expected, completedAt: createdAt }),
+    CompletedAssessmentChangedError)
+})
+
+test('a completed deletion during pending analysis suppresses the late Results payload and actions', async () => {
+  let receiveAnalysis
+  let deleted = false
+  let startAnalysis
+  const started = new Promise(resolve => { startAnalysis = resolve })
+  const payload = results({ aiInsights: { summary: 'Insight from the deleted record' } })
+  const service = serviceModule.createAssessmentResultsService({
+    async getStatus() { return results(undefined) },
+    getResults() {
+      startAnalysis()
+      return new Promise(resolve => { receiveAnalysis = resolve })
+    }
+  }, {
+    readCompleted: async () => snapshot(), isWorkspaceActive: () => true, isDeleted: async () => deleted
+  })
+  const pending = service.retrieve(owner, 'session-a')
+  await started
+  deleted = true
+  receiveAnalysis(payload)
+  assert.deepEqual(await pending, { status: 'unavailable', reason: 'missing-record' })
 })

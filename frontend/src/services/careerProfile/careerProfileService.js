@@ -39,8 +39,8 @@ export function createCareerProfileService({
     const result = await results.retrieve(workspaceId, sessionId, signal, (completed, status, analysis, options) =>
       createCareerProfileViewModel(completed, status, analysis, { ...options, resolveScale }))
     if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
-    const { status, reason, retryable, viewModel: profile, retake } = result
-    return { status, reason, retryable, profile, retake }
+    const { status, reason, retryable, viewModel: profile, completion, retake } = result
+    return { status, reason, retryable, profile, completion, retake }
   }
 
   return {
@@ -55,13 +55,25 @@ export function createCareerProfileService({
       }
       if (listing.status !== 'ready') return listing
       const result = await retrieve(workspaceId, selected.sessionId, signal)
-      if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+      if (!authorized(workspaceId, signal) || result.reason === 'workspace-unavailable') return unavailable('workspace-unavailable')
       return { ...result, history: listing, selected }
     },
     async compare(workspaceId, leftId, rightId, signal) {
       if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
       if (leftId === rightId) return { status: 'same-assessment' }
       const [left, right] = await Promise.all([retrieve(workspaceId, leftId, signal), retrieve(workspaceId, rightId, signal)])
+      if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+      if ([left, right].some(side => side.reason === 'workspace-unavailable')) return unavailable('workspace-unavailable')
+      if ([left, right].some(side => side.reason === 'storage-failure')) return unavailable('storage-failure')
+      if ([left, right].some(side => ['missing-record', 'incompatible-record'].includes(side.reason))) {
+        return unavailable('missing-record')
+      }
+      try {
+        if (results.isDeleted && (await Promise.all([leftId, rightId].map(id =>
+          results.isDeleted(workspaceId, id, signal)))).some(Boolean)) return unavailable('missing-record')
+      } catch {
+        return unavailable(authorized(workspaceId, signal) ? 'storage-failure' : 'workspace-unavailable')
+      }
       if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
       return { ...compareCareerProfiles(left.profile, right.profile, resolveScale), left, right }
     },
@@ -75,9 +87,18 @@ export function createCareerProfileService({
         if (!selected.has(entry.sessionId)) continue
         const { status, profile, reason } = await retrieve(workspaceId, entry.sessionId, signal)
         if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+        if (reason === 'workspace-unavailable' || reason === 'storage-failure') return unavailable(reason)
+        if (reason === 'missing-record' || reason === 'incompatible-record') continue
         entries.push({ sessionId: entry.sessionId, completedAt: entry.completedAt, status: reason ?? status, profile })
       }
-      return prepareProfileEvolution(entries, resolveScale)
+      if (!results.isDeleted) return prepareProfileEvolution(entries, resolveScale)
+      try {
+        const deleted = await Promise.all(entries.map(entry => results.isDeleted(workspaceId, entry.sessionId, signal)))
+        if (!authorized(workspaceId, signal)) return unavailable('workspace-unavailable')
+        return prepareProfileEvolution(entries.filter((_entry, index) => !deleted[index]), resolveScale)
+      } catch {
+        return unavailable(authorized(workspaceId, signal) ? 'storage-failure' : 'workspace-unavailable')
+      }
     }
   }
 }

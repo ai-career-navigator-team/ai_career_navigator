@@ -41,7 +41,7 @@ const messages = {
 
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
 
-export default function AssessmentResultsStatus({ status, reason, headingRef, onRetry, viewModel, canExport, retakeAction }) {
+export default function AssessmentResultsStatus({ status, reason, headingRef, onRetry, viewModel, canExport, verifyExport, retakeAction, profileReturn }) {
   const { title, description, icon: Icon, retry } = messages[reason] ?? messages[status]
   return (
     <section className="career-test-completion-panel career-test-results-panel career-test-results-recovery" aria-labelledby="assessment-results-title">
@@ -60,12 +60,14 @@ export default function AssessmentResultsStatus({ status, reason, headingRef, on
           <p className="career-test-results-caption">Download Results includes verified assessment information in a partial report.</p>
         </section>
       )}
-      {status !== 'loading' && (
+      {(status !== 'loading' || profileReturn) && (
         <div className="career-test-results-actions">
           {onRetry && retry && <button className="career-test-completion-button" type="button" onClick={onRetry}>{retry}</button>}
-          {canExport && <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />}
+          {canExport && <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} verifyExport={verifyExport} />}
           {retakeAction}
-          <Link className="career-test-completion-button" to="/career-test/assessment">Back to Assessment</Link>
+          <Link className="career-test-completion-button" to={profileReturn?.to ?? '/career-test/assessment'} state={profileReturn?.state}>
+            {profileReturn?.label ?? 'Back to Assessment'}
+          </Link>
         </div>
       )}
     </section>

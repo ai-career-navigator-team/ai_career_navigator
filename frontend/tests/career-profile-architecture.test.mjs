@@ -4,52 +4,45 @@ import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router-dom'
 
 const server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, ws: false } })
 after(() => server.close())
-const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles, latestProfileEvolutionIds }, { assessmentResultsPath }] = await Promise.all([
+const [{ createCareerProfilePreview }, { createCareerProfileService }, { compareCareerProfiles },
+  { assessmentResultsPath, assessmentResultsSessionId }, { profileResultsOrigin, profileResultsReturn }] = await Promise.all([
   server.ssrLoadModule('/src/services/careerProfile/careerProfilePreviewAdapter.js'),
   server.ssrLoadModule('/src/services/careerProfile/careerProfileService.js'),
   server.ssrLoadModule('/src/services/careerProfile/careerProfileComparison.js'),
-  server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js')
+  server.ssrLoadModule('/src/components/career-test/assessment/assessmentResultsRoute.js'),
+  server.ssrLoadModule('/src/components/career-test/profile/profileResultsNavigation.js')
 ])
-const { default: CareerProfileHistory } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileHistory.jsx')
 
-function renderCareerProfileHistory(response) {
-  return renderToStaticMarkup(createElement(MemoryRouter, null,
-    createElement(CareerProfileHistory, { workspaceId: 'active', service: {}, response })))
-}
-
-test('profile evolution is limited to the ten most recent assessments', () => {
-  const entries = Array.from({ length: 12 }, (_, index) => ({ sessionId: `assessment-${index + 1}` }))
-  assert.deepEqual(latestProfileEvolutionIds(entries), entries.slice(0, 10).map(({ sessionId }) => sessionId))
+test('Results navigation round-trips encoded IDs exactly and scopes the return to the opened assessment', () => {
+  const id = 'historical/%2F + 分析?'
+  assert.equal(assessmentResultsSessionId(assessmentResultsPath(id)), id)
+  assert.equal(assessmentResultsSessionId('/career-test/assessment/results/%broken'), undefined)
+  const state = profileResultsOrigin({ search: '?view=assessments&sort=oldest&assessment=earlier&return=https://example.invalid' }, id)
+  assert.equal(profileResultsReturn(state, 'other-assessment'), undefined)
+  assert.equal(profileResultsReturn({ ...state, source: 'https://example.invalid' }, id), undefined)
+  const result = profileResultsReturn({ ...state, pathname: '//example.invalid' }, id)
+  assert.equal(result.to.pathname, '/career-test/profile')
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(result.to.search)), {
+    assessment: 'earlier', view: 'assessments', sort: 'oldest'
+  })
 })
 
-test('career profile history retains empty, single-assessment, and ordered multi-assessment states', () => {
-  const empty = renderCareerProfileHistory({ status: 'empty', entries: [], incompatibleCount: 0 })
-  assert.match(empty, /No completed assessments yet\./)
-  assert.match(empty, /Start Assessment/)
-
-  const single = renderCareerProfileHistory({
-    status: 'ready',
-    history: { status: 'ready', entries: [{ sessionId: 'only', completedAt: '2026-01-02T12:00:00Z' }] }
-  })
-  assert.match(single, /Assessment History/)
-  assert.match(single, /Open profile/)
-  assert.match(single, /View results/)
-  assert.match(single, /Complete a second assessment to compare results\./)
-
-  const multiple = renderCareerProfileHistory({
-    status: 'ready',
-    history: { status: 'ready', entries: [
-      { sessionId: 'newest', completedAt: '2026-01-03T12:00:00Z' },
-      { sessionId: 'older', completedAt: '2026-01-02T12:00:00Z' }
-    ] }
-  })
-  assert.ok(multiple.indexOf('Jan 3, 2026') < multiple.indexOf('Jan 2, 2026'))
-  assert.match(multiple, /\/career-test\/profile\?assessment=newest/)
-  assert.match(multiple, /\/career-test\/assessment\/results\/older/)
+test('Results navigation carries only view-specific preferences and treats comparison selections as unverified', () => {
+  const id = 'earlier'
+  const evolution = profileResultsOrigin({ search: '?view=evolution', state: {
+    evolution: { period: '6', hidden: ['artistic', 'artistic', 'unknown'], rawAnswers: ['private'] }
+  } }, id)
+  assert.deepEqual(profileResultsReturn(evolution, id).state.evolution, { period: '6', hidden: ['artistic'] })
+  assert.doesNotMatch(JSON.stringify(evolution), /private|unknown/)
+  const compare = profileResultsOrigin({ search: '?view=compare', state: { comparison: {
+    left: id, right: 'later', submitted: true, result: 'private-analysis'
+  } } }, id)
+  assert.deepEqual(profileResultsReturn(compare, id).state.comparison, { left: id, right: 'later', submitted: true })
+  assert.doesNotMatch(JSON.stringify(compare), /private-analysis/)
+  assert.equal(profileResultsReturn({ ...compare, comparison: { left: id, right: id, submitted: true } }, id).state.comparison.submitted, false)
 })
 
 test('the shared Results boundary projects the five validated sections without exposing underlying assessment records', async () => {
@@ -62,6 +55,40 @@ test('the shared Results boundary projects the five validated sections without e
   assert.equal(result.retake.canStart(), true)
   assert.doesNotMatch(JSON.stringify(result), /Isolated profile fixture answer|isolated-career-profile-demo|profile-analysis-0|questionSet":/)
   assert.equal(assessmentResultsPath('a/b + c'), '/career-test/assessment/results/a%2Fb%20%2B%20c')
+})
+
+test('retake preview failures preserve saved answers and the source until a separately confirmed replacement succeeds', async () => {
+  for (const scenario of ['retake-generation-failure', 'retake-replacement-failure', 'retake-conflict']) {
+    const { workspaceId, retakeRepository, retakeGenerate, service } = createCareerProfilePreview(scenario)
+    const sourceId = 'profile-fixture-1'
+    const source = await retakeRepository.getCompleted(workspaceId, sourceId)
+    const draft = await retakeRepository.getLatest(workspaceId)
+    const signal = new AbortController().signal
+    if (scenario === 'retake-generation-failure') {
+      await assert.rejects(retakeGenerate(signal), /Synthetic generation failure/)
+    } else {
+      await assert.rejects(retakeRepository.startRetake(workspaceId, sourceId, await retakeGenerate(signal), draft, signal))
+    }
+    const checkedAgain = await retakeRepository.getLatest(workspaceId)
+    assert.equal(checkedAgain.session.id, draft.session.id)
+    assert.equal(checkedAgain.questionIndex, 2)
+    assert.deepEqual(checkedAgain.answers, draft.answers)
+    const session = await retakeGenerate(signal)
+    const replacement = await retakeRepository.startRetake(workspaceId, sourceId, session, checkedAgain, signal)
+    assert.notEqual(replacement.session.id, draft.session.id)
+    assert.equal(replacement.questionIndex, 0)
+    assert.deepEqual(replacement.answers, [])
+    assert.deepEqual(await retakeRepository.getCompleted(workspaceId, sourceId), source)
+    assert.equal((await service.history(workspaceId)).entries.length, 3)
+  }
+})
+
+test('retake navigation encodes the exact saved session without including workspace or answers', async () => {
+  const { assessmentSessionPath } = await server.ssrLoadModule('/src/components/career-test/assessment/assessmentSessionRoute.js')
+  const sessionId = 'saved/%2F + 历史'
+  const path = new URL(assessmentSessionPath(sessionId), 'https://example.invalid')
+  assert.equal(path.pathname, '/career-test/assessment/session')
+  assert.deepEqual([...path.searchParams], [['resume', sessionId]])
 })
 
 test('history ordering is deterministic and current never silently substitutes older analysis', async () => {
@@ -89,7 +116,7 @@ test('historical retrieval compares only recognized compatible dimensions and re
   const ids = entries.map(entry => entry.sessionId)
   const comparison = await service.compare(workspaceId, ids[2], ids[0])
   assert.equal(comparison.status, 'comparable')
-  assert.deepEqual(comparison.scores[0], { id: 'realistic', before: 0, after: 2 })
+  assert.deepEqual(comparison.scores[0], { id: 'realistic', before: 0, after: 2, difference: 2 })
   assert.equal(compareCareerProfiles(comparison.left.profile, comparison.right.profile).status, 'incompatible')
   assert.equal((await service.compare(workspaceId, ids[0], ids[0])).status, 'same-assessment')
   assert.equal((await service.retrieve(workspaceId, 'different-session')).reason, 'missing-record')
@@ -143,7 +170,7 @@ test('revocation or cancellation during retrieval prevents returning private his
   const preview = createCareerProfilePreview('draft')
   assert.equal((await preview.service.history('foreign')).reason, 'workspace-unavailable')
   assert.equal((await preview.retakeRepository.getLatest(preview.workspaceId)).status, 'in_progress')
-  assert.equal(await preview.retakeRepository.getLatest('foreign'), undefined)
+  await assert.rejects(preview.retakeRepository.getLatest('foreign'), /Preview workspace is unavailable/)
 })
 
 test('invalid current analysis keeps the verified identity and independent Retake eligibility', async () => {
@@ -155,14 +182,18 @@ test('invalid current analysis keeps the verified identity and independent Retak
   assert.equal(response.retake.canStart(), true)
 })
 
-test('comparison leaves absent and out-of-range dimensions out of the numeric result', async () => {
+test('comparison preserves valid individual scores and withholds differences for absent or out-of-range scores', async () => {
   const { service, workspaceId } = createCareerProfilePreview('compatible')
   const { entries } = await service.history(workspaceId)
   const [a, b] = await Promise.all(entries.slice(0, 2).map(entry => service.retrieve(workspaceId, entry.sessionId)))
   const scale = () => ({ unit: 'points', min: 0, max: 3 })
-  assert.deepEqual(compareCareerProfiles(a.profile, b.profile, scale).scores.map(({ id }) => id), ['realistic'])
+  const paired = compareCareerProfiles(a.profile, b.profile, scale)
+  assert.deepEqual(paired.scores.filter(({ difference }) => difference !== null).map(({ id }) => id), ['realistic'])
+  assert.deepEqual(paired.scores[1], { id: 'investigative', before: null, after: null, difference: null })
   delete b.profile.sections.riasecProfile.scores.realistic
-  assert.equal(compareCareerProfiles(a.profile, b.profile, scale).status, 'no-shared-scores')
+  const unpaired = compareCareerProfiles(a.profile, b.profile, scale)
+  assert.equal(unpaired.status, 'no-shared-scores')
+  assert.deepEqual(unpaired.scores[0], { id: 'realistic', before: 2, after: null, difference: null })
 })
 
 test('explicit historical selection retains its completion identity and never falls back for an unknown ID', async () => {
@@ -377,4 +408,246 @@ test('AI Insights follows verified historical selection and rejects analysis aft
   const response = await revoked.service.current(revoked.workspaceId)
   assert.equal(response.reason, 'workspace-unavailable')
   assert.equal(response.profile, undefined)
+})
+
+test('completed deletion invalidates the latest profile, explicit historical Results, and comparison references', async () => {
+  const { service, deletionRepository, workspaceId } = createCareerProfilePreview('history')
+  const { entries: [latest, next, older] } = await service.history(workspaceId)
+  await assert.rejects(deletionRepository.deleteCompleted('foreign', latest.sessionId, latest))
+  await Promise.all([
+    deletionRepository.deleteCompleted(workspaceId, latest.sessionId, latest),
+    deletionRepository.deleteCompleted(workspaceId, latest.sessionId, latest)
+  ])
+  assert.equal((await service.current(workspaceId)).selected.sessionId, next.sessionId)
+  assert.equal((await service.current(workspaceId, undefined, latest.sessionId)).reason, 'missing-record')
+  assert.equal((await service.compare(workspaceId, older.sessionId, latest.sessionId)).reason, 'missing-record')
+  const evolution = await service.evolution(workspaceId, [older.sessionId, latest.sessionId])
+  assert.deepEqual(evolution.points.map(point => point.sessionId), [older.sessionId])
+  for (const entry of [older, next]) await deletionRepository.deleteCompleted(workspaceId, entry.sessionId, entry)
+  const history = await service.history(workspaceId)
+  assert.equal(history.status, 'empty')
+  assert.deepEqual(history.entries, [])
+})
+
+test('comparison keeps the requested side order, available qualitative content, and verified numeric pairs', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('comparison-complete')
+  const { entries } = await service.history(workspaceId)
+  const [newest, , oldest] = entries
+  const paired = await service.compare(workspaceId, oldest.sessionId, newest.sessionId)
+  assert.equal(paired.status, 'comparable')
+  assert.equal(paired.left.profile.sessionId, oldest.sessionId)
+  assert.equal(paired.right.profile.sessionId, newest.sessionId)
+  assert.deepEqual(paired.scores.find(({ id }) => id === 'realistic'), { id: 'realistic', before: 0, after: 2, difference: 2 })
+  assert.equal((await service.compare(workspaceId, newest.sessionId, newest.sessionId)).status, 'same-assessment')
+  const missing = await service.compare(workspaceId, oldest.sessionId, 'unverified')
+  assert.deepEqual(missing, { status: 'failed', reason: 'missing-record', retryable: false })
+
+  const gaps = createCareerProfilePreview('gaps')
+  const selection = (await gaps.service.history(gaps.workspaceId)).entries
+  const partial = await gaps.service.compare(gaps.workspaceId, selection[0].sessionId, selection[1].sessionId)
+  assert.equal(partial.status, 'analysis-unavailable')
+  assert.equal(partial.left.profile.status, 'ready')
+  assert.equal(partial.right.profile.status, 'unavailable')
+
+  const revoked = createCareerProfilePreview('comparison-revoked')
+  const authorized = (await revoked.service.history(revoked.workspaceId)).entries
+  const denied = await revoked.service.compare(revoked.workspaceId, authorized[0].sessionId, authorized[1].sessionId)
+  assert.equal(denied.reason, 'workspace-unavailable')
+  assert.equal(denied.left, undefined)
+  assert.equal(denied.right, undefined)
+})
+
+test('comparison renders numeric pairs and direction-aware qualitative data with an explicit empty state', async () => {
+  const { default: Comparison } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileComparisonResults.jsx')
+  const { service, workspaceId } = createCareerProfilePreview('comparison-partial')
+  const { entries: [first, , second] } = await service.history(workspaceId)
+  const comparison = await service.compare(workspaceId, second.sessionId, first.sessionId)
+  const html = renderToStaticMarkup(createElement(Comparison, { entries: [second, first], comparison }))
+  assert.match(html, /Realistic<\/th><td><bdi>0<\/bdi>.*?<td><bdi>2<\/bdi>.*?<td><bdi>\+2<\/bdi><\/td>/)
+  assert.match(html, /dir="auto">تصميم أنظمة تراعي احتياجات المستخدمين/)
+  assert.match(html, /No items were reported/)
+  assert.match(html, /AI Insights Comparison.*Unavailable.*This synthetic profile illustrates/s)
+  assert.doesNotMatch(html, /Isolated profile fixture answer/)
+})
+
+test('signed RIASEC differences use compatible decimal scores before rounding for display', async () => {
+  const { default: Comparison } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileComparisonResults.jsx')
+  const { service, workspaceId } = createCareerProfilePreview('comparison-corrections')
+  const { entries: [newest, , oldest] } = await service.history(workspaceId)
+  const comparison = await service.compare(workspaceId, oldest.sessionId, newest.sessionId)
+  assert.equal(comparison.scale.unit, 'synthetic points')
+  assert.deepEqual(comparison.scores.map(({ difference }) => difference), [0.2, -0.75, 0, null, 4, 0.125])
+  const reversed = await service.compare(workspaceId, newest.sessionId, oldest.sessionId)
+  assert.deepEqual(reversed.scores.map(({ difference }) => difference), [0.2, -0.75, 0, null, 4, 0.125])
+  const html = renderToStaticMarkup(createElement(Comparison, { comparison, entries: [oldest, newest] }))
+  assert.deepEqual(reversed.scores[0], { id: 'realistic', before: 0.3, after: 0.1, difference: 0.2 })
+  assert.match(html, /newer assessment score minus the older assessment score, regardless of selection order/)
+  assert.match(html, /<td><bdi>\+0\.2<\/bdi><\/td>/)
+  assert.match(html, /<td><bdi>−0\.75<\/bdi><\/td>/)
+  assert.match(html, /<td><bdi>\+0\.13<\/bdi><\/td>/)
+  assert.doesNotMatch(html, /0\.199999/)
+
+  const { left, right } = comparison
+  left.profile.sections.riasecProfile.scores.realistic = 0.01
+  right.profile.sections.riasecProfile.scores.realistic = 0.015
+  const scale = () => comparison.scale
+  for (const completedAt of [undefined, 'invalid', '2026-02-30T00:00:00Z', left.profile.completedAt]) {
+    const unordered = { ...compareCareerProfiles(left.profile, { ...right.profile, completedAt }, scale), left, right }
+    assert.equal(unordered.status, 'comparable')
+    assert.equal(unordered.chronologyAvailable, false)
+    assert.ok(unordered.scores.every(({ difference }) => difference === null))
+    assert.deepEqual(unordered.scores[0], { id: 'realistic', before: 0.01, after: 0.015, difference: null })
+    assert.match(renderToStaticMarkup(createElement(Comparison, { comparison: unordered, entries: [oldest, newest] })),
+      /Differences are unavailable because the completion timestamps do not establish an order/)
+  }
+  const halfway = { ...compareCareerProfiles(left.profile, right.profile, scale), left, right }
+  assert.equal(halfway.scores[0].difference, 0.005)
+  assert.match(renderToStaticMarkup(createElement(Comparison, { comparison: halfway, entries: [oldest, newest] })), /\+0\.01/)
+  for (const key of ['schema', 'framework', 'questions', 'analysis', 'methodology']) {
+    const incompatible = { ...right.profile, versions: { ...right.profile.versions, [key]: 'different-version' } }
+    assert.equal(compareCareerProfiles(left.profile, incompatible, scale).scores, undefined)
+  }
+})
+
+test('interests and strengths match trimmed NFC text, keep original labels, and deduplicate without conflating wording', async () => {
+  const { service, workspaceId } = createCareerProfilePreview('comparison-corrections')
+  const { entries: [newest, middle, oldest] } = await service.history(workspaceId)
+  const compare = (left, right) => service.compare(workspaceId, left.sessionId, right.sessionId)
+  const { matches, left } = await compare(oldest, newest)
+  assert.deepEqual(matches.interests, {
+    status: 'available', shared: ['Cafe\u0301 research', '  تصميم الأنظمة  '],
+    onlyA: ['Prototyping', 'Data modeling'], onlyB: ['data modeling', 'Exploring how people use technology']
+  })
+  assert.deepEqual(matches.strengths, {
+    status: 'available', shared: ['Explaining complex ideas'], onlyA: ['Testing ideas systematically'],
+    onlyB: ['Structured problem-solving', 'Synthèse de problèmes complexes']
+  })
+  assert.equal(left.profile.sections.interestsAndStrengths.interests.length, 5)
+  const reversed = (await compare(newest, oldest)).matches.interests
+  assert.deepEqual(reversed.onlyA, matches.interests.onlyB)
+  assert.deepEqual(reversed.shared, [' Café research ', 'تصميم الأنظمة'])
+  const identical = (await compare(oldest, middle)).matches
+  assert.equal(identical.interests.shared.length, 4)
+  assert.deepEqual(identical.strengths.onlyA, [])
+  assert.deepEqual(identical.strengths.onlyB, [])
+})
+
+test('list matching distinguishes explicit empty from missing and rejected analysis', async () => {
+  const fixture = createCareerProfilePreview('comparison-list-states')
+  const { entries: [newest, middle, oldest] } = await fixture.service.history(fixture.workspaceId)
+  const compare = (left, right) => fixture.service.compare(fixture.workspaceId, left.sessionId, right.sessionId)
+  const partial = (await compare(oldest, middle)).matches
+  assert.deepEqual(partial.interests, { status: 'unavailable', available: { left: true, right: false } })
+  assert.deepEqual(partial.strengths, { status: 'available', shared: [], onlyA: [], onlyB: [] })
+  assert.deepEqual((await compare(middle, newest)).matches.interests, {
+    status: 'unavailable', available: { left: false, right: false }
+  })
+  const invalid = createCareerProfilePreview('comparison-invalid')
+  const rejected = await invalid.service.compare(invalid.workspaceId, 'profile-fixture-1', 'profile-fixture-3')
+  assert.equal(rejected.left.reason, 'invalid-analysis')
+  assert.equal(rejected.matches.strengths.status, 'unavailable')
+  assert.equal(rejected.matches.strengths.shared, undefined)
+})
+
+test('evolution renders isolated compatible points without bridging a missing or incompatible assessment', async () => {
+  const { default: Chart } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileEvolutionChart.jsx')
+  for (const [scenario, gap] of [['evolution-complete', false], ['evolution-gaps', true], ['evolution-incompatible', true]]) {
+    const { service, workspaceId } = createCareerProfilePreview(scenario)
+    const { entries } = await service.history(workspaceId)
+    const evolution = await service.evolution(workspaceId, entries.map(entry => entry.sessionId))
+    assert.deepEqual(evolution.points.map(point => point.scores.realistic), gap ? [0, null, 2] : [0, 1, 2])
+    const html = renderToStaticMarkup(createElement(Chart, evolution))
+    assert.equal((html.match(/vector-effect="non-scaling-stroke"/g) ?? []).length, gap ? 0 : 12)
+    assert.equal((html.match(/<circle/g) ?? []).length, gap ? 12 : 18)
+    assert.match(html, /RIASEC score data/)
+    assert.match(html, /<td>0<\/td>/)
+  }
+})
+
+test('evolution limits analysis to the requested records and withholds data after workspace revocation', async () => {
+  const demo = createCareerProfilePreview('evolution-complete')
+  const { entries } = await demo.service.history(demo.workspaceId)
+  const result = await demo.service.evolution(demo.workspaceId, [entries[0].sessionId])
+  assert.equal(result.status, 'single')
+  assert.deepEqual(result.points.map(point => point.sessionId), [entries[0].sessionId])
+  const revoked = createCareerProfilePreview('evolution-revoked')
+  const history = await revoked.service.history(revoked.workspaceId)
+  const denied = await revoked.service.evolution(revoked.workspaceId, history.entries.map(entry => entry.sessionId))
+  assert.equal(denied.reason, 'workspace-unavailable')
+  assert.equal(denied.points, undefined)
+})
+
+test('profile lifecycle states expose distinct recovery actions', async () => {
+  const { default: Status } = await server.ssrLoadModule(
+    '/src/components/career-test/profile/CareerProfileStatus.jsx'
+  )
+
+  const render = props => renderToStaticMarkup(
+    createElement(Status, { onRetry: () => {}, ...props })
+  )
+
+  assert.match(render({ status: 'loading' }), /Loading career profile/)
+  assert.match(render({ status: 'empty' }), /No Assessments Yet/)
+  assert.match(render({ status: 'pending' }), /Check Status/)
+  assert.match(render({ status: 'processing' }), /Check Status/)
+  assert.match(render({ status: 'unavailable' }), /Check Again/)
+  assert.match(render({ status: 'failed' }), /Try Again/)
+  assert.match(render({ status: 'ready', partial: true }), /Partial Career Profile/)
+  assert.equal(render({ status: 'ready' }), '')
+})
+
+test('profile recovery distinguishes invalid, missing, incompatible and unauthorized data', async () => {
+  const { default: Status } = await server.ssrLoadModule(
+    '/src/components/career-test/profile/CareerProfileStatus.jsx'
+  )
+
+  const render = reason => renderToStaticMarkup(
+    createElement(Status, {
+      status: 'failed',
+      reason,
+      onRetry: () => {}
+    })
+  )
+
+  assert.match(render('invalid-analysis'), /could not be verified/)
+  assert.match(render('storage-failure'), /could not be read/)
+  assert.match(render('analysis-read-failure'), /could not be loaded/)
+  assert.match(render('missing-record'), /Assessment Not Found/)
+  assert.match(render('incompatible-record'), /incompatible/)
+  assert.match(render('workspace-unavailable'), /current workspace/)
+
+  for (const reason of [
+    'workspace-unavailable',
+    'missing-record',
+    'incompatible-record'
+  ]) {
+    assert.doesNotMatch(render(reason), /<button/)
+  }
+})
+
+test('comparison and evolution fail closed when an individual completion check fails', async () => {
+  for (const view of ['compare', 'evolution']) {
+    const { workspaceId, service } = createCareerProfilePreview('history-recovery')
+    const { entries } = await service.history(workspaceId)
+    const [first, second] = entries.map(entry => entry.sessionId)
+    const retrieve = () => view === 'compare'
+      ? service.compare(workspaceId, first, second)
+      : service.evolution(workspaceId, [first, second])
+    const failed = await retrieve()
+    assert.deepEqual(failed, { status: 'failed', reason: 'storage-failure', retryable: true })
+    const recovered = await retrieve()
+    assert.equal(recovered.status, view === 'compare' ? 'comparable' : 'history')
+  }
+})
+
+test('deletion during analysis does not select another assessment or expose actions', async () => {
+  const { workspaceId, service } = createCareerProfilePreview('deleted-during-analysis')
+  const { entries } = await service.history(workspaceId)
+  const outcome = await service.current(workspaceId)
+  assert.equal(outcome.selected.sessionId, entries[0].sessionId)
+  assert.equal(outcome.reason, 'missing-record')
+  assert.equal(outcome.profile, undefined)
+  assert.equal(outcome.completion, undefined)
+  assert.equal(outcome.retake, undefined)
+  assert.equal((await service.history(workspaceId)).entries.length, 2)
 })

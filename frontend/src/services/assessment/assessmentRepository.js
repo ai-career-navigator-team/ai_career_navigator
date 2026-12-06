@@ -1,7 +1,7 @@
 import { isCVWorkspaceActive as isWorkspaceActive } from '../cvWorkspace'
 import { getAssessmentProgress, isValidAnswer, validateAssessmentAnswers } from './assessmentAnswers'
 import { hasPreviewAssessmentVersions, isAssessmentTimestamp, validateAssessmentSession } from './assessmentData'
-import { InvalidAssessmentDraftError, restoreAssessmentDraft } from './assessmentDraft'
+import { InvalidAssessmentDraftError, matchesAssessmentDraft, restoreAssessmentDraft } from './assessmentDraft'
 
 const databaseName = 'ai-career-assessments'
 // Drafts and completed snapshots share one workspace/session key. Existing drafts
@@ -171,6 +171,20 @@ function latestDraft(records, workspaceId) {
 }
 
 export class AssessmentDraftChangedError extends Error {}
+export class CompletedAssessmentChangedError extends Error {}
+
+export function createCompletedDeletionMarker(workspaceId, sessionId, current, expected) {
+  if (!expected || expected.sessionId !== sessionId || !current || current.workspaceId !== workspaceId ||
+      current.session?.id !== sessionId) throw new CompletedAssessmentChangedError()
+  if (current.status === 'deleted' && current.completed === true) return null
+  if (current.status !== 'completed' || current.completedAt !== expected.completedAt ||
+      current.revision !== expected.revision ||
+      ['schemaVersion', 'frameworkVersion', 'questionSetVersion'].some(key => current.session[key] !== expected[key])) {
+    throw new CompletedAssessmentChangedError()
+  }
+  validateCompletedAssessment(current, workspaceId, sessionId)
+  return { workspaceId, session: { id: sessionId }, status: 'deleted', completed: true }
+}
 
 export function createAssessmentDeletionMarker(workspaceId, sessionId, current, expected) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) throw new Error('Invalid assessment identity.')
@@ -208,6 +222,7 @@ export const assessmentRepository = {
       session: draft.session,
       answers: draft.answers,
       status: 'completed',
+      revision: crypto.randomUUID(),
       completedAt: new Date().toISOString()
     }, workspaceId, draft.session.id)
 
@@ -221,8 +236,8 @@ export const assessmentRepository = {
       ? validateCompletedAssessment(existing, workspaceId, draft.session.id)
       : record
   },
-  async getCompleted(workspaceId, sessionId) {
-    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+  async getCompleted(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
     return record?.status === 'completed' ? validateCompletedAssessment(record, workspaceId, sessionId) : undefined
   },
   async listCompleted(workspaceId, signal) {
@@ -232,9 +247,9 @@ export const assessmentRepository = {
     for (const record of records) {
       if (record.status !== 'completed') continue
       try {
-        const { session, completedAt, progress } = validateCompletedAssessment(record, workspaceId, record.session.id)
+        const { session, completedAt, progress, revision } = validateCompletedAssessment(record, workspaceId, record.session.id)
         const { id: sessionId, schemaVersion, frameworkVersion, questionSetVersion } = session
-        assessments.push({ sessionId, completedAt, ...progress, schemaVersion, frameworkVersion, questionSetVersion })
+        assessments.push({ sessionId, completedAt, revision, ...progress, schemaVersion, frameworkVersion, questionSetVersion })
       } catch (error) {
         if (!(error instanceof IncompatibleAssessmentCompletionError)) throw error
         incompatibleCount++
@@ -242,17 +257,17 @@ export const assessmentRepository = {
     }
     return { assessments, incompatibleCount }
   },
-  async get(workspaceId, sessionId) {
-    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+  async get(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
     return ['replaced', 'deleted'].includes(record?.status) ? undefined : record
   },
-  async getSessionStatus(workspaceId, sessionId) {
-    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]))
+  async getSessionStatus(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
     if (record?.status === 'completed') validateCompletedAssessment(record, workspaceId, sessionId)
     return record?.status
   },
-  async getLatest(workspaceId) {
-    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId))
+  async getLatest(workspaceId, signal) {
+    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId), signal)
     return latestDraft(records, workspaceId)
   },
   async startRetake(workspaceId, completedId, session, expectedDraft, signal) {
@@ -267,8 +282,7 @@ export const assessmentRepository = {
           const records = request.result
           validateCompletedAssessment(records.find(record => record.session.id === completedId), workspaceId, completedId)
           const current = latestDraft(records, workspaceId)
-          if (current?.session.id !== expectedDraft?.session.id || current?.revision !== expectedDraft?.revision ||
-            current?.updatedAt !== expectedDraft?.updatedAt) {
+          if (!matchesAssessmentDraft(current, expectedDraft)) {
             throw new AssessmentDraftChangedError('Saved progress changed. Check for a draft again.')
           }
           if (current) restoreAssessmentDraft(current, workspaceId)
@@ -296,6 +310,19 @@ export const assessmentRepository = {
         throw new Error('The saved assessment has changed.')
       }
     })
+  },
+  async wasCompletedDeleted(workspaceId, sessionId, signal) {
+    const record = await transact(workspaceId, 'readonly', store => store.get([workspaceId, sessionId]), signal)
+    return record?.status === 'deleted' && record.completed === true
+  },
+  async deleteCompleted(workspaceId, sessionId, expected, signal) {
+    await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {
+      const marker = createCompletedDeletionMarker(workspaceId, sessionId, current, expected)
+      if (!marker) return
+      store.put(marker).onsuccess = () => {
+        try { requireWorkspace(workspaceId) } catch (error) { abort(error) }
+      }
+    }, signal)
   },
   async deleteInProgress(workspaceId, sessionId, expected, signal) {
     await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {

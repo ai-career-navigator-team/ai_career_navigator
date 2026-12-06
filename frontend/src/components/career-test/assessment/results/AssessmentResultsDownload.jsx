@@ -4,15 +4,15 @@ import { Download } from 'lucide-react'
 import AssessmentResultsReport from './AssessmentResultsReport'
 import reportStyles from './assessment-results-report.css?inline'
 
-export default function AssessmentResultsDownload({ viewModel, canExport }) {
+export default function AssessmentResultsDownload({ viewModel, canExport, verifyExport }) {
   const [report, setReport] = useState(null)
   const [message, setMessage] = useState('')
   const currentPrint = useRef(null)
   if (report && report.viewModel !== viewModel) setReport(null)
 
-  useLayoutEffect(() => () => currentPrint.current?.dispose(), [viewModel, canExport])
+  useLayoutEffect(() => () => currentPrint.current?.dispose(), [viewModel, canExport, verifyExport])
 
-  function download() {
+  async function download() {
     currentPrint.current?.dispose()
     setReport(null)
     if (!canExport?.()) {
@@ -31,7 +31,7 @@ export default function AssessmentResultsDownload({ viewModel, canExport }) {
       printWindow.removeEventListener('beforeprint', beforePrint)
       printWindow.removeEventListener('afterprint', finish)
       printWindow.removeEventListener('pagehide', leave)
-      currentPrint.current = null
+      if (currentPrint.current?.dispose === dispose) currentPrint.current = null
       if (closeWindow && !printWindow.closed) printWindow.close()
     }
 
@@ -54,6 +54,16 @@ export default function AssessmentResultsDownload({ viewModel, canExport }) {
 
     currentPrint.current = { dispose }
     try {
+      // Open the window while the click is trusted, then verify the source before exposing report content.
+      if (verifyExport) {
+        const allowed = await verifyExport()
+        if (currentPrint.current?.dispose !== dispose) return
+        if (!allowed || printWindow.closed || !canExport()) {
+          finish()
+          setMessage('This assessment is no longer available to print.')
+          return
+        }
+      }
       const doc = printWindow.document
       printWindow.opener = null
       doc.documentElement.lang = 'en'
@@ -75,8 +85,10 @@ export default function AssessmentResultsDownload({ viewModel, canExport }) {
       printWindow.focus()
       printWindow.print()
     } catch {
-      finish()
-      setMessage('The report could not be opened for printing. Please try again.')
+      if (currentPrint.current?.dispose === dispose) {
+        finish()
+        setMessage('The report could not be opened for printing. Please try again.')
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 import { createPreviewAssessment } from './assessmentPreviewAdapter'
-import { AssessmentDraftChangedError, IncompatibleAssessmentCompletionError, validateCompletedAssessment } from './assessmentRepository'
+import { IncompatibleAssessmentCompletionError, validateCompletedAssessment } from './assessmentRepository'
+import { createRetakePreview } from './assessmentRetakePreviewAdapter'
 import { resultsSchemaVersion } from './assessmentResultsData'
 import { createAssessmentResultsService } from './assessmentResultsService'
 
@@ -140,6 +141,14 @@ export function createResultsPreview(scenario) {
   }
 
   let active = scenario !== 'unauthorized'
+  const isAuthorized = owner => owner === workspaceId && active
+  async function getCompleted(owner, id, signal) {
+    signal?.throwIfAborted()
+    if (!isAuthorized(owner) || id !== sessionId || scenario === 'missing-assessment') return undefined
+    if (scenario === 'storage-failure') throw new Error('Synthetic Results storage failure.')
+    if (scenario === 'incompatible-version') throw new IncompatibleAssessmentCompletionError()
+    return validateCompletedAssessment(snapshot, owner, id)
+  }
   let statusReads = 0
   const transitions = {
     pending: ['pending', 'processing'],
@@ -170,39 +179,13 @@ export function createResultsPreview(scenario) {
       return { ...metadata, sections: scenario === 'invalid-analysis' ? { aiInsights: { summary: 42 } } : sections }
     }
   }, {
-    async readCompleted(owner, id) {
-      if (owner !== workspaceId || id !== sessionId || scenario === 'missing-assessment') return undefined
-      if (scenario === 'storage-failure') throw new Error('Synthetic Results storage failure.')
-      if (scenario === 'incompatible-version') throw new IncompatibleAssessmentCompletionError()
-      return validateCompletedAssessment(snapshot, owner, id)
-    },
-    isWorkspaceActive: owner => owner === workspaceId && active,
+    readCompleted: getCompleted,
+    isWorkspaceActive: isAuthorized,
     demonstration: true
   })
 
-  function makeDraft(draftSession) {
-    return {
-      draftVersion: 1, workspaceId, status: 'in_progress', session: draftSession,
-      questionIndex: 0, currentQuestionId: draftSession.questions[0].id,
-      updatedAt: draftSession.createdAt, answers: []
-    }
-  }
-
-  let draft = ['partial', 'invalid-analysis'].includes(scenario)
-    ? makeDraft(createPreviewAssessment('isolated-retake-draft', createdAt))
-    : undefined
-  const retakeRepository = {
-    async getLatest(owner) {
-      if (owner !== workspaceId) throw new Error('Preview workspace is unavailable.')
-      return draft
-    },
-    async startRetake(owner, source, next, expectedDraft, signal) {
-      signal.throwIfAborted()
-      if (owner !== workspaceId || source !== sessionId) throw new Error('Preview Results are unavailable.')
-      if (draft !== expectedDraft) throw new AssessmentDraftChangedError()
-      draft = makeDraft(next)
-    }
-  }
-
-  return { service, sessionId, workspaceId, retakeRepository, careerPreview }
+  const retake = createRetakePreview({
+    workspaceId, getCompleted, isAuthorized, hasDraft: ['partial', 'invalid-analysis'].includes(scenario)
+  })
+  return { service, sessionId, workspaceId, ...retake, careerPreview }
 }

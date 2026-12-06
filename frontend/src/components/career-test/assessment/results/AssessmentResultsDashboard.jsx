@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, ChartNoAxesColumn, ChevronRight, RotateCcw, Sparkles, UserRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import AssessmentResultsResponses from './AssessmentResultsResponses'
 import AssessmentResultsDownload from './AssessmentResultsDownload'
@@ -15,7 +16,7 @@ function ResultsSection({ id, title, icon: Icon, children }) {
   )
 }
 
-export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport, retakeAction, careerIntegration, canExplore }) {
+export default function AssessmentResultsDashboard({ viewModel, headingRef, canExport, verifyExport, retakeAction, careerIntegration, canExplore, profileReturn }) {
   const { profileSummary, careerRecommendations, aiInsight } = viewModel
   const [selection, setSelection] = useState(null)
   if (selection && selection.model !== viewModel) setSelection(null)
@@ -29,6 +30,9 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
       <div className="career-test-results-heading">
         <h1 id="assessment-results-title" ref={headingRef} tabIndex={-1}>Your Assessment Results</h1>
         <p>Here&apos;s a summary of your profile and personalized career recommendations.</p>
+        {profileReturn && <Link className="career-profile-history-link" to={profileReturn.to} state={profileReturn.state}>
+          <ArrowLeft size={17} aria-hidden="true" /> {profileReturn.label}
+        </Link>}
       </div>
       {partial && (
         <p className="career-test-results-partial">
@@ -89,7 +93,7 @@ export default function AssessmentResultsDashboard({ viewModel, headingRef, canE
         </div>
       </div>
       <div className="career-test-results-footer">
-        <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} />
+        <AssessmentResultsDownload viewModel={viewModel} canExport={canExport} verifyExport={verifyExport} />
         {retakeAction || (
           <button className="career-test-completion-button career-test-results-retake" type="button" disabled>
             <RotateCcw size={16} aria-hidden="true" /> Retake Assessment

@@ -2,11 +2,11 @@ import { Clipboard } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getAssessmentProgress } from '../../../../services/assessment/assessmentAnswers'
 import { AssessmentProgressMeter } from '../session/AssessmentProgress'
+import { assessmentSessionPath } from '../assessmentSessionRoute'
 
 export default function AssessmentResumeCard({ draft, onStartNew, deleteAction }) {
   const { session, answers, questionIndex, updatedAt } = draft
   const progress = getAssessmentProgress(session, answers)
-  const search = new URLSearchParams({ resume: session.id }).toString()
 
   return (
     <section className="career-test-assessment-resume" aria-labelledby="assessment-resume-title">
@@ -27,7 +27,7 @@ export default function AssessmentResumeCard({ draft, onStartNew, deleteAction }
       </div>
       <div className="career-test-assessment-resume-actions">
         <button type="button" aria-haspopup="dialog" onClick={onStartNew}>Start New</button>
-        <Link className="career-test-introduction-start" to={{ pathname: 'session', search: `?${search}` }}>
+        <Link className="career-test-introduction-start" to={assessmentSessionPath(session.id)}>
           Resume
         </Link>
       </div>
