@@ -736,3 +736,71 @@
 :where(html[data-theme="dark"]) .skill-profile__assessment-link > svg {
   color: #b993e6;
 }
+
+
+/* STEP 05.08.03 — Skill Profile responsive refinements */
+
+@media (max-width: 900px) {
+  .skill-profile__metric,
+  .skill-profile__skill-card > *,
+  .skill-profile__feature > *,
+  .skill-insights__section > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .skill-profile__actions-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .skill-profile__actions [role='menuitem'],
+  .skill-profile__back,
+  .skill-profile__add,
+  .skill-profile__storage button,
+  .skill-profile__results button,
+  .skill-profile__search,
+  .skill-profile__field select {
+    min-height: 44px;
+  }
+
+  .skill-profile__list-heading {
+    flex-wrap: wrap;
+  }
+
+  .skill-profile__search input,
+  .skill-profile__field select {
+    font-size: 1rem;
+  }
+
+  .skill-profile__search button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .skill-profile__skill-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .skill-profile__actions {
+    justify-self: end;
+  }
+
+  .skill-profile__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skill-insights__actions > :is(button, a) {
+    max-width: 100%;
+    justify-content: center;
+    white-space: normal;
+  }
+
+  .skill-profile__intro h1,
+  .skill-profile__intro p {
+    overflow-wrap: anywhere;
+  }
+}

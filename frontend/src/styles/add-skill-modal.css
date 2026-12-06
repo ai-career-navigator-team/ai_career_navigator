@@ -191,3 +191,39 @@
   background: #281a36;
   color: #bb95e4;
 }
+
+
+/* STEP 05.08.03 — Skill dialogs responsive refinements */
+
+@media (max-width: 600px) {
+  .skill-dialog {
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  .add-skill-dialog__field :is(input, select, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .add-skill-dialog__suggestions button {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .skill-dialog__actions > button {
+    flex: 1 1 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) {
+  .skill-dialog {
+    max-height: calc(100dvh - 16px);
+  }
+}
