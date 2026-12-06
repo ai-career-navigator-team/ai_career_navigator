@@ -558,3 +558,181 @@ body:has(.interview-drawer[open]) {
 :where(html[data-theme="dark"]) .interview-resume {
   background: #1a1735;
 }
+
+
+/* STEP 05.12.02 — Homepage responsive refinements */
+
+@media (max-width: 1100px) {
+  .interview-simulator,
+  .interview-header,
+  .interview-main,
+  .interview-hero,
+  .interview-hero-copy,
+  .interview-hero-art,
+  .interview-section,
+  .interview-type-grid,
+  .interview-type-grid > li,
+  .interview-type-card,
+  .interview-empty,
+  .interview-resume,
+  .interview-progress-navigation {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .interview-header h1,
+  .interview-hero h2,
+  .interview-hero p,
+  .interview-section h2,
+  .interview-type-title,
+  .interview-type-description,
+  .interview-empty h3,
+  .interview-empty p,
+  .interview-resume p {
+    overflow-wrap: anywhere;
+  }
+
+  .interview-header h1,
+  .interview-section-header > * {
+    min-width: 0;
+  }
+
+  .interview-primary,
+  .interview-secondary,
+  .interview-view-all {
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .interview-primary svg,
+  .interview-secondary svg,
+  .interview-view-all svg,
+  .interview-type-icon,
+  .interview-type-arrow {
+    flex-shrink: 0;
+  }
+
+  .interview-hero-art img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .interview-resume p {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .interview-simulator .interview-secondary {
+    min-height: 44px;
+  }
+
+  .interview-header .interview-home-link,
+  .interview-header .interview-menu-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .interview-type-card {
+    min-height: 120px;
+  }
+
+  .interview-progress-navigation {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 580px) {
+  .interview-simulator {
+    padding-inline: 16px;
+  }
+
+  .interview-main {
+    gap: 20px;
+  }
+
+  .interview-header {
+    gap: 8px;
+  }
+
+  .interview-header .interview-menu-button {
+    margin-right: 0;
+  }
+
+  .interview-hero-copy {
+    padding: 22px 18px 8px;
+  }
+
+  .interview-hero h2 {
+    max-width: 100%;
+  }
+
+  .interview-hero p {
+    max-width: 100%;
+  }
+
+  .interview-hero-copy .interview-primary {
+    width: 100%;
+  }
+
+  .interview-progress-navigation .interview-secondary,
+  .interview-resume .interview-secondary {
+    width: 100%;
+  }
+
+  .interview-resume {
+    align-items: stretch;
+  }
+
+  .interview-section-header {
+    gap: 8px 12px;
+  }
+
+  .interview-type-card {
+    padding: 13px;
+  }
+
+  .interview-empty {
+    padding: 18px 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .interview-simulator {
+    padding-inline: 12px;
+  }
+
+  .interview-header {
+    gap: 5px;
+  }
+
+  .interview-hero-copy {
+    padding-inline: 14px;
+  }
+
+  .interview-type-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interview-hero-art img {
+    width: min(58%, 155px);
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) and (orientation: landscape) {
+  .interview-hero {
+    min-height: 0;
+  }
+
+  .interview-hero-art img {
+    width: min(65%, 145px);
+  }
+
+  .interview-hero-art {
+    min-height: 110px;
+  }
+}
