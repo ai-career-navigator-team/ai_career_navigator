@@ -5,14 +5,16 @@
 // ==========================================
 
 // Import React tools
-import { useMemo } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 
 // Import geographical data
-import { Country, City } from 'country-state-city'
+import { Country } from 'country-state-city'
 
 // Import reusable dropdown
 import CustomDropdown from '../common/CustomDropdown'
 
+
+const cityLoaders = import.meta.glob('../../data/cities/*.json')
 
 function CountryCitySelector({
   country = '',
@@ -41,28 +43,29 @@ function CountryCitySelector({
 
   // 02. LOAD CITY OPTIONS
 
-  const cities = useMemo(() => {
+  const [cityData, setCityData] = useState({ country: '', options: [] })
+  const cities = cityData.country === country ? cityData.options : []
 
-    if (!country) return []
+  useEffect(() => {
+    let active = true
 
-    const countryCities =
-      City.getCitiesOfCountry(country) || []
+    async function loadCities() {
+      try {
+        const loader = cityLoaders[`../../data/cities/${country}.json`]
+        const names = country && loader ? (await loader()).default : []
+        const options = names
+          .map(name => ({ value: name, label: name }))
+          .sort((a, b) => a.label.localeCompare(b.label))
 
-    const uniqueCities = [
-      ...new Set(
-        countryCities.map(item => item.name)
-      )
-    ]
+        if (active) setCityData({ country, options })
+      } catch (error) {
+        console.error('Unable to load cities', error)
+        if (active) setCityData({ country, options: [] })
+      }
+    }
 
-    return uniqueCities
-      .map(name => ({
-        value: name,
-        label: name
-      }))
-      .sort((a, b) =>
-        a.label.localeCompare(b.label)
-      )
-
+    loadCities()
+    return () => { active = false }
   }, [country])
 
 
