@@ -2323,3 +2323,102 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
 [data-theme="dark"] .career-test:not(.career-test-home) { --ct-completion-summary: #293953; }
 
 [data-theme="dark"] .career-test :is(button, a)[class*="completion-button"] { color: #141b2d; }
+
+/* STEP 05.07 — Responsive Career Test workspace */
+.career-test :is(.career-test-content, .career-test-introduction,
+  .career-test-session, .career-test-results-dashboard,
+  .career-test-results-column, .career-test-results-section,
+  .career-profile-panel, .career-profile-sections,
+  .career-profile-card-content, .career-profile-table-scroll) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.career-test :is(.career-test-session-heading, .career-test-session-progress-summary) {
+  flex-wrap: wrap;
+}
+
+.career-test .career-profile-compare-selects :is(label, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.career-test .career-profile-table-scroll:focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-profile-riasec-dimension summary {
+  min-block-size: 44px;
+}
+
+@media (max-width: 48rem) {
+  .career-test .career-test-results-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-test .career-test-session-navigation button {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 30rem) {
+  .career-test .dashboard-layout-overlay > .dashboard-workspace > .dashboard-main {
+    padding: 0.75rem;
+  }
+
+  .career-test .career-test-header {
+    padding-inline: 0.75rem;
+  }
+
+  .career-test .career-test-brand span {
+    overflow-wrap: anywhere;
+  }
+
+  .career-test :is(.career-test-introduction, .career-test-session,
+    .career-test-results-dashboard, .career-profile-panel) {
+    padding: 0.875rem;
+  }
+
+  .career-test :is(.career-test-results-section, .career-test-introduction-card,
+    .career-test-session-option) {
+    padding-inline: 0.75rem;
+  }
+
+  .career-test .career-test-session-navigation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-test .career-test-session-navigation button {
+    width: 100%;
+  }
+
+  .career-test :is(.career-test-results-footer, .career-test-results-actions,
+    .career-test-assessment-resume-actions, .career-test-save-exit-actions,
+    .career-profile-actions, .career-test-recommendation-actions) > :is(button, a) {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    margin-inline: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .career-test .career-profile-history-link {
+    margin-inline-start: 0;
+  }
+
+  .career-test .career-profile-history-table :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+
+  .career-test .career-profile-riasec-radar svg {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+}
