@@ -491,10 +491,16 @@ try {
   await chooseAssessment(1,'profile-fixture-1')
   await js(compareButton+'.click()')
   await until(text('Comparison Results'))
-  assert.deepEqual(await js(differences),['−0.2','+0.75','0','—','−4','−0.13'])
+  assert.deepEqual(await js(differences),['+0.2','−0.75','0','—','+4','+0.13'])
   assert.deepEqual((await js(groups)).slice(1,3),[
     ['data modeling','Exploring how people use technology'], ['Prototyping','Data modeling']
   ])
+  await page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]})
+  assert.equal(await js("matchMedia('(prefers-color-scheme: dark)').matches"),true)
+  await resize(390,844)
+  await until(layout)
+  assert.deepEqual(await js(differences),['+0.2','−0.75','0','—','+4','+0.13'])
+  await page.send('Emulation.setEmulatedMedia',{features:[]})
   await openComparison(corrections,'profile-fixture-2')
   assert.equal(await js(text('Both assessments recorded the same interests.')),true)
   assert.equal(await js(text('Both assessments recorded the same strengths.')),true)
