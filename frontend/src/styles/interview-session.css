@@ -192,3 +192,93 @@
 :where(html[data-theme="dark"]) .interview-session-paused {
   background: #1c1736;
 }
+
+
+/* STEP 05.12.06.02 — Session layout and navigation responsive layout */
+
+@media (max-width: 1100px) {
+  .interview-session,
+  .interview-session > :not(dialog),
+  .interview-session-overview,
+  .interview-session-panel,
+  .interview-session-completion {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interview-session-completion h2,
+  .interview-session-completion h3,
+  .interview-session-completion p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .interview-session-completion .interview-session-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .interview-session-completion .interview-session-actions a,
+  .interview-session-completion .interview-session-actions button {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 900px) {
+  .interview-session {
+    gap: 14px;
+  }
+
+  .interview-session-overview,
+  .interview-session-panel {
+    padding: 18px;
+  }
+
+  .interview-session-completion .interview-session-actions a,
+  .interview-session-completion .interview-session-actions button {
+    min-height: 44px;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 580px) {
+  .interview-session {
+    gap: 12px;
+  }
+
+  .interview-session-overview,
+  .interview-session-panel {
+    padding: 14px;
+  }
+
+  .interview-session-completion .interview-session-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .interview-session-completion .interview-session-actions a,
+  .interview-session-completion .interview-session-actions button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .interview-session {
+    gap: 10px;
+  }
+
+  .interview-session-overview,
+  .interview-session-panel {
+    padding: 12px;
+  }
+}
