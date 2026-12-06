@@ -1,0 +1,22 @@
+.opportunity-analysis-preview {
+  min-height: 100vh;
+  padding: clamp(12px, 3vw, 36px);
+  background: #e5e9f0;
+}
+
+.opportunity-analysis-preview[data-theme="dark"] {
+  color-scheme: dark;
+  background: var(--app-background, #101521);
+}
+
+.opportunity-analysis-preview-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 550px) {
+  .opportunity-analysis-preview-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

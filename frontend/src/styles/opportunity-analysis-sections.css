@@ -1,0 +1,134 @@
+.opportunity-analysis-section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.opportunity-analysis-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.opportunity-analysis-status,
+.opportunity-analysis-category,
+.opportunity-analysis-conflict,
+.opportunity-analysis-provenance {
+  font-size: .875rem;
+}
+
+.opportunity-analysis-status {
+  padding: 4px 9px;
+  border: 1px solid var(--analyzer-control-border);
+  border-radius: 8px;
+}
+
+.opportunity-analysis-section .opportunity-analysis-category {
+  font-weight: 700;
+}
+
+.opportunity-analysis-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.opportunity-analysis-field {
+  min-width: 0;
+  padding: 12px;
+  background: var(--analyzer-subtle);
+  border: 1px solid var(--analyzer-border);
+  border-radius: 10px;
+}
+
+.opportunity-analysis-field dt,
+.opportunity-analysis-requirement-details dt {
+  font-weight: 700;
+}
+
+.opportunity-analysis-field dd,
+.opportunity-analysis-requirement-details dd {
+  margin: 0;
+}
+
+.opportunity-analysis-facts ul,
+.opportunity-analysis-requirement-group ul {
+  padding: 0;
+  list-style: none;
+}
+
+.opportunity-analysis-field li + li {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--analyzer-border);
+}
+
+.opportunity-analysis-section .opportunity-analysis-provenance {
+  display: block;
+  color: var(--analyzer-muted);
+}
+
+.opportunity-analysis-section .opportunity-analysis-conflict {
+  margin-top: 6px;
+  color: var(--analyzer-danger);
+  font-weight: 700;
+}
+
+.opportunity-analysis-block,
+.opportunity-analysis-requirement-group {
+  margin-top: 14px;
+}
+
+.opportunity-analysis-block > ul {
+  padding-inline-start: 20px;
+}
+
+.opportunity-analysis-importance {
+  padding-inline-start: 10px;
+  border-inline-start: 4px solid var(--analyzer-control-border);
+}
+
+.opportunity-analysis-importance[data-importance="required"] {
+  border-color: var(--analyzer-yellow);
+}
+
+.opportunity-analysis-importance[data-importance="preferred"] {
+  border-color: var(--analyzer-accent);
+}
+
+.opportunity-analysis-requirement-group h4 {
+  margin: 0 0 4px;
+  font-size: .875rem;
+}
+
+.opportunity-analysis-requirement {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--analyzer-border);
+}
+
+.opportunity-analysis-requirement-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block: 4px;
+  font-size: .875rem;
+}
+
+@media (max-width: 550px) {
+  .opportunity-analysis-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.opportunity-analysis-section details ol {
+  margin-block: 8px 0;
+  padding-inline-start: 24px;
+  list-style: decimal;
+}
+
+.opportunity-analysis-section details li + li {
+  margin-top: 6px;
+}

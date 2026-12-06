@@ -4,11 +4,11 @@ import {
   MY_OPPORTUNITY_SECTIONS,
   parseMyOpportunitySection
 } from '../../services/opportunityHubNavigation'
+import OpportunityAnalyzer from './OpportunityAnalyzer'
 import OpportunityExplore from './OpportunityExplore'
 import OpportunityHubLayout from './OpportunityHubLayout'
 
 const destinationTitles = new Map([
-  ['analyzer', 'Opportunity Analyzer'],
   ['organizations', 'Explore Organizations'],
   ['my-opportunities', 'My Opportunities']
 ])
@@ -44,6 +44,10 @@ function OpportunityHubDestination() {
   const { destination } = useParams()
   const [searchParams] = useSearchParams()
   const title = destinationTitles.get(destination) ?? 'Section unavailable'
+
+  if (destination === 'analyzer') {
+    return <OpportunityAnalyzer />
+  }
 
   if (destination === 'explore') {
     return <OpportunityExplore params={searchParams} />
