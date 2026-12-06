@@ -1114,9 +1114,6 @@
   border: 2px solid rgb(61 70 87 / 0.35);
 }
 
-:where(html[data-theme="dark"]) .my-matches-details-notice button:hover {
-  background: rgb(30 34 41 / 0.1);
-}
 
 /* STEP 02.06 — Match Score Breakdown */
 
