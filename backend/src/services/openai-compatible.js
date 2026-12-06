@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
-import { opencodePricing, OPENCODE_DEFAULT_BASE_URL, OPENCODE_DEFAULT_MODEL, openRouterPricing } from './ai-config.js';
+import {
+  opencodePricing, OPENCODE_DEFAULT_BASE_URL, OPENCODE_DEFAULT_MODEL, OPENCODE_FREE_BASE_URL,
+  openRouterPricing,
+} from './ai-config.js';
 import { reserveArkSpend, reserveOpenCodeSpend, reserveOpenRouterSpend } from './ai-usage.js';
 import { reserveGroqTokens } from './groq-budget.js';
 
@@ -83,11 +86,13 @@ export function openRouterProvider(model) {
 export function opencodeProvider() {
   const apiKey = process.env.OPENCODE_API_KEY?.trim();
   const model = process.env.OPENCODE_MODEL?.trim() || OPENCODE_DEFAULT_MODEL;
-  const pricing = opencodePricing();
+  const baseUrl = process.env.OPENCODE_BASE_URL?.trim() || OPENCODE_DEFAULT_BASE_URL;
+  const pricing = opencodePricing(model);
   if (!apiKey || !pricing || !/^[a-z0-9][a-z0-9.-]{0,127}$/i.test(model)) return undefined;
+  if (pricing.free && baseUrl.replace(/\/+$/, '') !== OPENCODE_FREE_BASE_URL) return undefined;
   return chatCompletionsProvider({
     id: 'opencode', apiKey,
-    baseUrl: process.env.OPENCODE_BASE_URL?.trim() || OPENCODE_DEFAULT_BASE_URL,
+    baseUrl,
     model, pricing,
   });
 }
@@ -167,7 +172,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
     ...(opencode && {
       cooldownKey: 'opencode:' + model + ':' + cacheScope,
       attemptLimit: 1,
-      paid: true,
+      paid: !pricing.free,
       reserveSpend: (request) => reserveOpenCodeSpend(model, request, undefined, pricing),
     }),
     async generate(request) {
@@ -211,6 +216,9 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       }
       if (openRouter && model.endsWith(':free') && Number(usage?.cost) > 0) {
         throw Object.assign(new Error('OpenRouter free request reported a charge'), { usage });
+      }
+      if (opencode && pricing.free && Number(usage?.cost) > 0) {
+        throw Object.assign(new Error('OpenCode free request reported a charge'), { usage });
       }
       const text = !choice?.finish_reason || choice.finish_reason === 'stop' ? choice?.message?.content : undefined;
       return {

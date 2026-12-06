@@ -39,7 +39,7 @@ export function reserveOpenRouterSpend(model, request, database = pool, headroom
   });
 }
 
-export function reserveOpenCodeSpend(model, request, database = pool, pricing = opencodePricing()) {
+export function reserveOpenCodeSpend(model, request, database = pool, pricing = opencodePricing(model)) {
   if (!pricing) return { reason: 'spending_limit' };
   const requestLimit = localUnlimitedAi() ? undefined : opencodeDailyLimit();
   if (requestLimit === 0) return { reason: 'provider_daily_limit' };

@@ -52,6 +52,58 @@ test('OpenCode configuration creates DeepSeek primary with Groq-only fallback', 
   assert.equal(configuredAiProviders()[0].model, 'deepseek-v4.1-flash');
 });
 
+test('free OpenCode configuration uses the standard endpoint without paid caps', async (t) => {
+  withEnv(t, {
+    NODE_ENV: 'development',
+    AI_PRIMARY_PROVIDER: 'opencode',
+    AI_SECONDARY_PROVIDER: 'gemini',
+    OPENCODE_API_KEY: 'synthetic-opencode-key',
+    OPENCODE_BASE_URL: 'https://opencode.ai/inference/openai/v1',
+    OPENCODE_MODEL: 'deepseek-v4.1-flash-free',
+    OPENCODE_ALLOW_FREE_MODELS: 'true',
+    OPENCODE_ALLOW_PAID_MODELS: 'false',
+    OPENCODE_DAILY_REQUEST_LIMIT: '2',
+    OPENCODE_DAILY_SPEND_LIMIT_MICROS: '',
+    GROQ_API_KEY: 'synthetic-groq-key',
+  });
+  const [provider, fallback] = configuredAiProviders();
+  assert.equal(provider.id, 'opencode');
+  assert.equal(provider.model, 'deepseek-v4.1-flash-free');
+  assert.equal(provider.paid, false);
+  assert.equal(fallback.id, 'groq');
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.href, 'https://opencode.ai/inference/openai/v1/chat/completions');
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'deepseek-v4.1-flash-free');
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content: '{"language":"zh-CN","summary":"合成结果"}' } }],
+      usage: { prompt_tokens: 12, completion_tokens: 6, total_tokens: 18, cost: 0 } });
+  });
+  assert.deepEqual(await provider.generate(request()), {
+    text: '{"language":"zh-CN","summary":"合成结果"}',
+    usage: { prompt_tokens: 12, completion_tokens: 6, total_tokens: 18, cost: 0 },
+  });
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const queries = [];
+  const database = { async query(sql, values) { queries.push({ sql, values }); return { rowCount: 1 }; } };
+  const reservation = await reserveOpenCodeSpend('deepseek-v4.1-flash-free', request(), database);
+  assert.equal(typeof reservation.cancel, 'function');
+  assert.match(queries[0].sql, /INSERT INTO opencode_ai_daily_usage/);
+});
+
+test('free OpenCode output carrying a charge is rejected', async (t) => {
+  withEnv(t, {
+    NODE_ENV: 'development', OPENCODE_API_KEY: 'synthetic-opencode-key',
+    OPENCODE_BASE_URL: 'https://opencode.ai/inference/openai/v1',
+    OPENCODE_MODEL: 'deepseek-v4.1-flash-free', OPENCODE_ALLOW_FREE_MODELS: 'true',
+  });
+  const provider = opencodeProvider();
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    choices: [{ finish_reason: 'stop', message: { content: '{"language":"en","summary":"charged"}' } }],
+    usage: { prompt_tokens: 10, completion_tokens: 4, cost: 0.000001 },
+  }));
+  await assert.rejects(provider.generate(request()), /free request reported a charge/);
+});
+
 test('OpenCode sends strict JSON over the paid OpenCode Go endpoint', async (t) => {
   withEnv(t, {
     NODE_ENV: 'development',
