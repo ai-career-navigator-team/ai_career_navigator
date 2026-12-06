@@ -338,3 +338,120 @@
 :where(html[data-theme="dark"]) .interview-review-status {
   background: #1d1736;
 }
+
+/* STEP 05.12 — Consolidated results, history and progress responsive design */
+
+@media screen and (max-width: 1100px) {
+  .interview-results,
+  .interview-results-panel,
+  .interview-results-overview > div,
+  .interview-results-analysis > section,
+  .interview-results-facts > div,
+  .interview-results-stats > div,
+  .interview-feedback-grid > div,
+  .interview-review-content > div,
+  .interview-review-list details {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-results h2,
+  .interview-results h3,
+  .interview-results h4,
+  .interview-results p,
+  .interview-results dt,
+  .interview-results dd,
+  .interview-evaluation-categories li,
+  .interview-review-status {
+    overflow-wrap: anywhere;
+  }
+
+  .interview-evaluation-categories li > span {
+    min-width: 0;
+  }
+
+  .interview-evaluation-categories progress {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .interview-results-actions > *,
+  .interview-results-filters > *,
+  .interview-score button {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .interview-results-actions > *,
+  .interview-results-filters > *,
+  .interview-score button {
+    min-height: 44px;
+    padding: 10px 14px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .interview-review-list summary {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 12px;
+  }
+
+  .interview-evaluation-categories progress {
+    height: 10px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .interview-results-overview,
+  .interview-results-analysis,
+  .interview-feedback-grid,
+  .interview-review-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interview-score {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .interview-results-actions,
+  .interview-results-filters {
+    align-items: stretch;
+  }
+
+  .interview-results-actions > *,
+  .interview-results-filters > * {
+    flex: 1 1 140px;
+  }
+
+  .interview-evaluation-categories li {
+    flex-wrap: wrap;
+  }
+
+  .interview-review-content {
+    padding: 12px;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .interview-results-panel {
+    padding: 12px;
+  }
+
+  .interview-results-actions > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .interview-results-facts,
+  .interview-results-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

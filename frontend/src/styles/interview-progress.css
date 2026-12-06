@@ -445,3 +445,176 @@
 :where(html[data-theme="dark"]) .progress-negative {
   color: #dd9ca9;
 }
+
+/* STEP 05.12 — Consolidated results, history and progress responsive design */
+
+@media screen and (max-width: 1100px) {
+  .interview-progress-page,
+  .progress-panel,
+  .progress-toolbar,
+  .progress-filter-grid label,
+  .progress-stat-cards > div,
+  .progress-facts > div,
+  .progress-type,
+  .progress-comparison-interview,
+  .progress-two-columns > *,
+  .progress-line-layout,
+  .progress-line-plot,
+  .progress-skills-layout,
+  .progress-data-details,
+  .progress-table-scroll {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-progress-page h2,
+  .progress-panel h3,
+  .progress-panel h4,
+  .progress-panel p,
+  .progress-panel dt,
+  .progress-panel dd,
+  .progress-panel li,
+  .progress-breadcrumb,
+  .progress-chart-legend,
+  .progress-chart-dates {
+    overflow-wrap: anywhere;
+  }
+
+  .interview-progress-page :is(.interview-primary, .interview-secondary),
+  .progress-inline-field select,
+  .progress-filter-grid select,
+  .progress-filter-grid input {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-progress-page :is(.interview-primary, .interview-secondary) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .progress-line-plot canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  .progress-score-tooltip {
+    box-sizing: border-box;
+  }
+
+  .progress-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .progress-table-scroll th,
+  .progress-table-scroll td {
+    overflow-wrap: anywhere;
+  }
+
+  .progress-radar {
+    max-width: 100%;
+  }
+
+  .progress-insights dt,
+  .progress-insights dd {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .progress-filter-grid,
+  .progress-stat-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .progress-skills-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progress-inline-field select,
+  .progress-filter-grid select,
+  .progress-filter-grid input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  .interview-progress-page :is(.interview-primary, .interview-secondary),
+  .progress-breadcrumb a {
+    min-height: 44px;
+  }
+
+  .interview-progress-page :is(.interview-primary, .interview-secondary) {
+    padding: 10px 14px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .progress-data-details summary {
+    min-height: 44px;
+    padding-block: 10px;
+    box-sizing: border-box;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .progress-type-grid,
+  .progress-two-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progress-toolbar {
+    align-items: stretch;
+  }
+
+  .progress-toolbar h2,
+  .progress-toolbar > .interview-secondary,
+  .progress-toolbar > .progress-inline-field {
+    width: 100%;
+  }
+
+  .progress-actions {
+    align-items: stretch;
+  }
+
+  .progress-actions > * {
+    flex: 1 1 140px;
+  }
+
+  .progress-comparison-interview > a {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .progress-line-layout {
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .progress-activity-bars {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .progress-filter-grid,
+  .progress-stat-cards,
+  .progress-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progress-actions > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .progress-panel {
+    padding: 12px;
+  }
+}
