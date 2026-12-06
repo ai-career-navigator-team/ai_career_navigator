@@ -27,9 +27,7 @@ import {
   Settings2,
   Shapes,
   ShieldCheck,
-  Workflow,
-  X
-} from 'lucide-react'
+  Workflow} from 'lucide-react'
 import { useUser } from '../../../context/UserContext'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import mascotImage from '../../../assets/mascot.png'
@@ -43,6 +41,7 @@ import {
 import { savedCareerRepository } from './savedCareerRepository'
 import MatchHistoryPanel from './MatchHistoryPanel'
 import MatchScoreBreakdown from './MatchScoreBreakdown'
+import CareerDetailsDialog from './CareerDetailsDialog'
 import CareerMatchSummary from './CareerMatchSummary'
 import ProfileReadiness from './ProfileReadiness'
 import './my-matches.css'
@@ -646,22 +645,16 @@ function MyMatchesPage() {
             )}
 
             {selectedDetailsCareer && (
-              <div className="my-matches-details-notice" role="status">
-                <div>
-                  <strong>{selectedDetailsCareer.name}</strong>
-                  <p>
-                    Full career details for ID <code>{selectedDetailsCareer.id}</code> will
-                    be available in STEP 03.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDetailsCareerId('')}
-                  aria-label="Dismiss career details notice"
-                >
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </div>
+              <CareerDetailsDialog
+                key={selectedDetailsCareer.id}
+                career={selectedDetailsCareer}
+                source={dataStatus?.source}
+                isSaved={savedCareerIds.includes(selectedDetailsCareer.id)}
+                savedReady={savedState === 'ready'}
+                saveError={saveActionError}
+                onToggleSaved={handleToggleSaved}
+                onClose={() => setDetailsCareerId('')}
+              />
             )}
           </div>
 
