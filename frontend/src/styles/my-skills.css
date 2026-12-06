@@ -285,3 +285,64 @@
 }
 
 [data-theme="dark"] .my-skills { background-image: linear-gradient(rgb(28 20 46 / 86%), rgb(28 20 46 / 86%)), url("../assets/my-skills-background.png"); }
+
+
+/* STEP 05.08.02 — Homepage responsive refinements */
+
+@media (max-width: 900px) {
+  .my-skills__main,
+  .my-skills__navigation,
+  .my-skills__hero > div,
+  .my-skills__cards > li,
+  .my-skills__card-copy {
+    min-width: 0;
+  }
+
+  .my-skills__drawer .sidebar-close-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .my-skills__card h2,
+  .my-skills__card p,
+  .my-skills__hero p,
+  .my-skills__hero h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 560px) {
+  .my-skills__brand {
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .my-skills__brand img {
+    flex-shrink: 0;
+  }
+
+  .my-skills__card {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .my-skills__mascot {
+    min-width: 0;
+    height: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .my-skills__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23%);
+    gap: 6px;
+  }
+
+  .my-skills__card {
+    gap: 6px;
+  }
+
+  .my-skills__card-copy {
+    padding-left: 6px;
+  }
+}
