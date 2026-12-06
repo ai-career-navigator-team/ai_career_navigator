@@ -172,3 +172,161 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* STEP 05.11.03.07 — Search library responsive refinements */
+
+@media (max-width: 1100px) {
+  .opportunity-search-library,
+  .opportunity-search-panel,
+  .opportunity-search-inline,
+  .opportunity-search-actions,
+  .opportunity-search-editor,
+  .opportunity-search-preference-form,
+  .opportunity-search-choices,
+  .opportunity-search-choice-list,
+  .opportunity-search-list,
+  .opportunity-search-list > li {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .opportunity-search-library :is(
+    summary, label, strong, p, time, button
+  ) {
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-search-library :is(
+    input:not([type="checkbox"]), select, textarea
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .opportunity-search-library button {
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+  }
+
+  .opportunity-search-library textarea {
+    resize: vertical;
+  }
+
+  .opportunity-search-choice-list label {
+    min-width: 0;
+  }
+
+  .opportunity-search-library input[type="checkbox"] {
+    flex-shrink: 0;
+  }
+
+  .opportunity-search-editor > [role="alert"] {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .opportunity-search-library button,
+  .opportunity-search-library .opportunity-search-choices summary,
+  .opportunity-search-panel > summary {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .opportunity-search-library :is(
+    input:not([type="checkbox"]), select, textarea
+  ) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .opportunity-search-library textarea {
+    min-height: 76px;
+  }
+
+  .opportunity-search-actions label,
+  .opportunity-search-choice-list label {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .opportunity-search-library input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+  }
+
+  .opportunity-search-choice-list {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-search-library {
+    gap: 10px;
+  }
+
+  .opportunity-search-panel {
+    padding-inline: 12px;
+  }
+
+  .opportunity-search-inline,
+  .opportunity-search-actions {
+    gap: 10px;
+  }
+
+  .opportunity-search-inline > label,
+  .opportunity-search-editor > label,
+  .opportunity-search-actions > label {
+    flex: 1 1 100%;
+  }
+
+  .opportunity-search-inline > button,
+  .opportunity-search-actions > button {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+
+  .opportunity-search-editor .opportunity-search-actions,
+  .opportunity-search-editor .opportunity-search-choices {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .opportunity-search-library .opportunity-search-editor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .opportunity-search-list {
+    gap: 10px;
+  }
+
+  .opportunity-search-list > li {
+    padding: 12px;
+  }
+
+  .opportunity-search-choice-list {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 240px;
+  }
+}
+
+@media (max-width: 380px) {
+  .opportunity-search-panel {
+    padding-inline: 10px;
+  }
+
+  .opportunity-search-list > li {
+    padding: 10px;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) {
+  .opportunity-search-choice-list {
+    max-height: 160px;
+  }
+}
