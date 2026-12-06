@@ -10,6 +10,8 @@ import {
   createSectionStates
 } from '../../../src/services/opportunity-analyzer/sections.js'
 
+import { createTestSectionData } from './testSectionData.js'
+
 import {
   createProviderFailure
 } from '../../../src/services/opportunity-analyzer/provider.js'
@@ -118,10 +120,7 @@ export function createTestAnalysisProvider({
 
         section.status = SECTION_STATUS.AVAILABLE
 
-        section.data = {
-          synthetic: true,
-          message: 'Test fixture only.'
-        }
+        section.data = createTestSectionData(id, request.category)
       })
 
       const partial = request.requestedSections.some(

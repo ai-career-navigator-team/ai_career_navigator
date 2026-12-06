@@ -198,8 +198,8 @@ test('test provider returns a synthetic successful result', async () => {
   )
 
   assert.equal(
-    result.result.sections.overview.data.synthetic,
-    true
+    result.result.sections.overview.data.fields.summary[0].value,
+    'Test fixture only.'
   )
 
   assert.equal(provider.getCallCount(), 1)

@@ -444,13 +444,13 @@ test('state snapshots cannot mutate internal analysis state', async () => {
   const state = engine.getState()
 
   state.status = S.FAILED
-  state.result.sections.overview.data.synthetic = false
+  state.result.sections.overview.data.fields.summary[0].value = 'Changed snapshot'
 
   assert.equal(engine.getState().status, S.COMPLETED)
 
   assert.equal(
-    engine.getState().result.sections.overview.data.synthetic,
-    true
+    engine.getState().result.sections.overview.data.fields.summary[0].value,
+    'Test fixture only.'
   )
 
   engine.dispose()

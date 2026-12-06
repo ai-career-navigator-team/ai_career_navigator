@@ -11,6 +11,8 @@ import {
   ANALYSIS_SECTION_REGISTRY
 } from './sections.js'
 
+import { validateTypedSection } from './sectionPayloads.js'
+
 const isRecord = value =>
   value !== null &&
   typeof value === 'object' &&
@@ -154,7 +156,8 @@ function validateSection(section, id, requested, request) {
 
   if ([SS.AVAILABLE, SS.PARTIAL].includes(section.status)) {
     return isRecord(section.data) &&
-      Object.keys(section.data).length > 0
+      Object.keys(section.data).length > 0 &&
+      validateTypedSection(id, section.data, section.evidence, request.category)
   }
 
   return section.data === null

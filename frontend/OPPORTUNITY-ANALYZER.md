@@ -38,3 +38,7 @@ The feature branch has the Analyzer's Dark Mode styles. The host application's S
 STEP 04.03 adds a versioned request and response contract, a provider interface, an isolated in-memory lifecycle, and synchronous UI readiness. The Analyzer displays readiness from its validated configuration. The Analyze Opportunity button stays disabled. The default provider reports no analysis capability.
 
 See the [engine architecture and backend handoff](OPPORTUNITY-ANALYZER-ENGINE.md) and the [final verification report](OPPORTUNITY-ANALYZER-ENGINE-VERIFICATION.md).
+
+## Opportunity Overview and Requirements
+
+STEP 04.04 defines versioned Overview and Requirements payloads and reusable section components. The Analyzer landing page keeps its existing draft controls and disabled action. The sections can be inspected through the [development-only preview](http://127.0.0.1:5192/tests/previews/opportunity-analysis.html). See the [section contracts, verification, and backend handoff](OPPORTUNITY-ANALYZER-SECTIONS.md).

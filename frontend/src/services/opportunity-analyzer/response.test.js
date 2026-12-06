@@ -207,7 +207,7 @@ test('unsupported sections must remain unavailable', async () => {
   assert.equal(validate(f).ok, true)
 
   f.response.result.sections.requirements.status = SS.AVAILABLE
-  f.response.result.sections.requirements.data = { synthetic: true }
+  f.response.result.sections.requirements.data = { schemaVersion: 1, items: [] }
   f.response.result.status = S.COMPLETED
 
   assert.equal(validate(f).ok, false)
@@ -226,11 +226,11 @@ test('validated results are independent copies', async () => {
 
   const validated = validate(f)
 
-  validated.result.sections.overview.data.synthetic = false
+  validated.result.sections.overview.data.fields.summary[0].value = 'Changed snapshot'
 
   assert.equal(
-    f.response.result.sections.overview.data.synthetic,
-    true
+    f.response.result.sections.overview.data.fields.summary[0].value,
+    'Test fixture only.'
   )
 })
 

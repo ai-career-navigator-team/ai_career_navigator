@@ -100,7 +100,7 @@ The following examples are illustrative contract data. A completed response belo
     "category": "internships",
     "requestedSections": ["overview"],
     "sections": {
-      "overview": { "sectionId": "overview", "status": "available", "data": { "summary": "Illustrative content only." }, "evidence": [], "warnings": [], "limitations": [] },
+      "overview": { "sectionId": "overview", "status": "available", "data": { "schemaVersion": 1, "category": "internships", "fields": { "summary": [{ "value": "Illustrative content only.", "provenance": "provider_finding", "certainty": "unverified", "evidenceRefs": [] }] } }, "evidence": [], "warnings": [], "limitations": [] },
       "requirements": { "sectionId": "requirements", "status": "not_requested", "data": null, "evidence": [], "warnings": [], "limitations": [] },
       "compatibility": { "sectionId": "compatibility", "status": "not_requested", "data": null, "evidence": [], "warnings": [], "limitations": [] },
       "skillGaps": { "sectionId": "skillGaps", "status": "not_requested", "data": null, "evidence": [], "warnings": [], "limitations": [] },
@@ -135,7 +135,7 @@ Illustrative partial response for that same request shape. It preserves the requ
     "category": "internships",
     "requestedSections": ["overview"],
     "sections": {
-      "overview": { "sectionId": "overview", "status": "partial", "data": { "summary": "Illustrative fragment only." }, "evidence": [], "warnings": [], "limitations": ["Location was absent from the illustrative input."] },
+      "overview": { "sectionId": "overview", "status": "partial", "data": { "schemaVersion": 1, "category": "internships", "fields": { "summary": [{ "value": "Illustrative fragment only.", "provenance": "provider_finding", "certainty": "unverified", "evidenceRefs": [] }] }, "missingInformation": ["Location"] }, "evidence": [], "warnings": [], "limitations": ["Location was absent from the illustrative input."] },
       "requirements": { "sectionId": "requirements", "status": "not_requested", "data": null, "evidence": [], "warnings": [], "limitations": [] },
       "compatibility": { "sectionId": "compatibility", "status": "not_requested", "data": null, "evidence": [], "warnings": [], "limitations": [] },
       "skillGaps": { "sectionId": "skillGaps", "status": "not_requested", "data": null, "evidence": [], "warnings": [], "limitations": [] },
@@ -212,7 +212,7 @@ Illustrative engine snapshot after cancelling an active request:
 | `actionPlan` Application Action Plan | Identify preparation steps and tasks. | None | Optional | Profile, Skills, CV, Goals |
 | `risk` Opportunity Risk Check | Surface potential warning signs for verification. | None | None | None |
 
-For every section, `pending` is the initial requested state and `not_requested` is the initial and final unrequested state. Requested result states are `available`, `partial`, `insufficient_information`, `unavailable`, and `failed`. Available and partial records require nonempty structural data. All requested sections must be available for a completed result. Partial results require provider capability when capabilities are supplied. Dependency and personalization declarations are metadata that a future adapter must honor. Section-specific semantic guarantees remain pending.
+For every section, `pending` is the initial requested state and `not_requested` is the initial and final unrequested state. Requested result states are `available`, `partial`, `insufficient_information`, `unavailable`, and `failed`. Available and partial records require nonempty structural data. All requested sections must be available for a completed result. Partial results require provider capability when capabilities are supplied. Dependency and personalization declarations are metadata that a future adapter must honor. Overview and Requirements apply their own versioned payload schemas within the existing section data field. Other sections retain their existing structural validation. See the [typed section contracts](OPPORTUNITY-ANALYZER-SECTIONS.md).
 
 ## Lifecycle and isolation
 
@@ -247,7 +247,7 @@ Responses must match request and provider identities, timestamps, language, cate
 
 The default provider is intentionally unavailable. The test-only provider exercises outcomes with synthetic fixtures in tests. Neither the fixture nor its results enter production. Configuration and state are visit-scoped and in memory. User descriptions and provider output are untrusted. Raw provider messages are replaced with fixed messages before entering engine state.
 
-A future authenticated adapter can implement the same methods and translate transport responses into the documented envelope. Production authentication, authorization, source access verification, redaction, data retention, extraction safeguards, transport limits, and persistence remain STEP 04.12 work. Decisions still open include transport endpoints, retry and cancellation behavior across the network, acceptable section-specific schemas, and how verified evidence and authorized sources will be represented. No production endpoints are defined here.
+A future authenticated adapter can implement the same methods and translate transport responses into the documented envelope. Production authentication, authorization, source access verification, redaction, data retention, extraction safeguards, transport limits, and persistence remain STEP 04.12 work. Decisions still open include transport endpoints, retry and cancellation behavior across the network, schemas for the remaining sections, and how verified evidence and authorized sources will be represented. No production endpoints are defined here.
 
 ## Running verification
 
