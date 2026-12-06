@@ -502,3 +502,80 @@
     width: 100%;
   }
 }
+
+
+/* STEP 05.12.04.04 — Interview options and settings responsive layout */
+
+@media (max-width: 1100px) {
+  .interview-setup-options,
+  .interview-setup-option-grid,
+  .interview-setup-option,
+  .interview-setup-option span {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .interview-setup-options legend,
+  .interview-setup-option span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .interview-setup-option input {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .interview-setup-option-grid {
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .interview-setup-option {
+    min-height: 44px;
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .interview-setup-option input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .interview-setup-option:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 580px) {
+  .interview-setup-option-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .interview-setup-option {
+    width: 100%;
+    height: 100%;
+    padding: 8px 10px;
+    line-height: 1.4;
+  }
+
+  .interview-setup-options legend {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .interview-setup-option-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .interview-setup-option {
+    padding: 8px 12px;
+  }
+}
