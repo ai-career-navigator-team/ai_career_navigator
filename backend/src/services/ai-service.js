@@ -8,6 +8,7 @@ const CACHE_TTL_MS = 5 * 60_000;
 const TASK_TIMEOUT_MS = 34_000;
 const ATTEMPT_TIMEOUT_MS = 15_000;
 const MAX_TASK_ATTEMPTS = 3;
+const OPENCODE_CIRCUIT_COOLDOWN_MS = 30_000;
 const responseSchemas = new Ajv({ addUsedSchema: false });
 const cache = new Map();
 const inFlight = new Map();
@@ -251,17 +252,28 @@ async function runProviders(providers, request, options) {
         providerError = error;
         usage ??= error?.usage;
         if (!(await settleUsage(reservation.spending, error?.usage, deadline))) return fallback('spending_limit');
-        failure = failureFor(error, hasBackup && provider.id === 'groq' && providers[index + 1]?.id === 'gemini');
+        const canFailOverAccess = hasBackup &&
+          ((provider.id === 'groq' && providers[index + 1]?.id === 'gemini') ||
+           (provider.id === 'opencode' && providers[index + 1]?.id === 'groq'));
+        failure = failureFor(error, canFailOverAccess);
       }
       logAttempt(provider, limits.unlimited, usage, failure.reason, providerError);
 
       reason = failure.reason;
       // An interrupted paid request may already have been processed upstream.
-      if (provider.paid && ['timeout', 'network_error'].includes(reason)) return fallback(reason);
+      if (provider.paid && ['timeout', 'network_error'].includes(reason)) {
+        if (provider.id === 'opencode') {
+          cooldowns.set(cooldownKey, { reason, until: Date.now() + OPENCODE_CIRCUIT_COOLDOWN_MS });
+        }
+        return fallback(reason);
+      }
       if (failure.tryBackup) break;
       if (!failure.retry) return fallback(reason);
-      if (failure.retryAfter) {
-        cooldowns.set(cooldownKey, { reason, until: Date.now() + Math.min(failure.retryAfter, 86_400_000) });
+      const opensCircuit = provider.id === 'opencode' &&
+        ['quota_exceeded', 'service_unavailable', 'network_error', 'timeout'].includes(reason);
+      if (failure.retryAfter || opensCircuit) {
+        const cooldown = failure.retryAfter || OPENCODE_CIRCUIT_COOLDOWN_MS;
+        cooldowns.set(cooldownKey, { reason, until: Date.now() + Math.min(cooldown, 86_400_000) });
         break;
       }
       // An alternate model gets the next attempt when the current output failed validation.

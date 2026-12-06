@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { openRouterPricing } from './ai-config.js';
-import { reserveArkSpend, reserveOpenRouterSpend } from './ai-usage.js';
+import { opencodePricing, OPENCODE_DEFAULT_BASE_URL, OPENCODE_DEFAULT_MODEL, openRouterPricing } from './ai-config.js';
+import { reserveArkSpend, reserveOpenCodeSpend, reserveOpenRouterSpend } from './ai-usage.js';
 import { reserveGroqTokens } from './groq-budget.js';
 
 export const GROQ_MODEL = 'openai/gpt-oss-20b';
@@ -10,6 +10,7 @@ const groqRefusalErrors = new Set([
   'content_filter', 'content_filter_error', 'content_policy_violation', 'prompt_blocked', 'safety', 'safety_violation',
 ]);
 const groqRefusalMessage = /\b(?:content policy violation|violates (?:our |the )?content policy|blocked by (?:the |a )?content filter|blocked (?:for|due to) safety)\b/i;
+const providerAccessErrors = new Set(['model_permission_blocked', 'permission_denied', 'insufficient_permissions', 'unauthorized']);
 
 function groqErrorDisposition(error) {
   const identifiers = [error?.code, error?.type];
@@ -20,6 +21,11 @@ function groqErrorDisposition(error) {
   // A forbidden response needs a structured access error before using another provider.
   if (identifiers.some((id) => groqAccessErrors.has(id))) return { providerAccessDenied: true };
   return {};
+}
+
+function accessDisposition(error) {
+  const identifiers = [error?.code, error?.type].map((value) => String(value ?? '').toLowerCase());
+  return identifiers.some((id) => providerAccessErrors.has(id)) ? { providerAccessDenied: true } : {};
 }
 
 function openAiStructuredSchema(schema) {
@@ -74,6 +80,18 @@ export function openRouterProvider(model) {
   });
 }
 
+export function opencodeProvider() {
+  const apiKey = process.env.OPENCODE_API_KEY?.trim();
+  const model = process.env.OPENCODE_MODEL?.trim() || OPENCODE_DEFAULT_MODEL;
+  const pricing = opencodePricing();
+  if (!apiKey || !pricing || !/^[a-z0-9][a-z0-9.-]{0,127}$/i.test(model)) return undefined;
+  return chatCompletionsProvider({
+    id: 'opencode', apiKey,
+    baseUrl: process.env.OPENCODE_BASE_URL?.trim() || OPENCODE_DEFAULT_BASE_URL,
+    model, pricing,
+  });
+}
+
 function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
   if (!baseUrl || !model) return undefined;
 
@@ -86,9 +104,11 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
   if (!['http:', 'https:'].includes(endpoint.protocol) ||
       endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return undefined;
   if (id === 'ark' && endpoint.protocol !== 'https:') return undefined;
+  if (id === 'opencode' && (endpoint.protocol !== 'https:' || endpoint.hostname !== 'opencode.ai')) return undefined;
   const ark = id === 'ark';
   const groq = id === 'groq';
   const openRouter = id === 'openrouter';
+  const opencode = id === 'opencode';
   const gpt41Mini = openRouter && model === GPT_41_MINI;
   endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/chat/completions';
   const cacheScope = createHash('sha256').update(JSON.stringify([endpoint.href, apiKey,
@@ -118,10 +138,10 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       thinking: { type: 'disabled' },
       response_format: { type: 'json_object' },
     } : {
-      ...(openRouter ? { max_tokens: maxOutputTokens } : { max_completion_tokens: maxOutputTokens }),
+      ...(openRouter || opencode ? { max_tokens: maxOutputTokens } : { max_completion_tokens: maxOutputTokens }),
       response_format: {
         type: 'json_schema',
-        json_schema: gpt41Mini
+        json_schema: gpt41Mini || opencode
           ? { name: 'career_navigator_response', strict: true, schema: openAiStructuredSchema(schema) }
           : { name: 'career_navigator_response', schema },
       },
@@ -144,6 +164,12 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       paid: !model.endsWith(':free'),
       reserveSpend: (request) => reserveOpenRouterSpend(model, request, undefined, 0, pricing),
     }),
+    ...(opencode && {
+      cooldownKey: 'opencode:' + model + ':' + cacheScope,
+      attemptLimit: 1,
+      paid: true,
+      reserveSpend: (request) => reserveOpenCodeSpend(model, request, undefined, pricing),
+    }),
     async generate(request) {
       const { signal } = request;
       const response = await fetch(endpoint, {
@@ -158,9 +184,9 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       });
       if (!response.ok) {
         let disposition;
-        if (groq) {
+        if (groq || opencode) {
           const result = await response.json().catch(() => undefined);
-          disposition = groqErrorDisposition(result?.error);
+          disposition = groq ? groqErrorDisposition(result?.error) : accessDisposition(result?.error);
         } else {
           await response.body?.cancel().catch(() => {});
         }
@@ -179,6 +205,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
           status: blocked ? 403 : Number(error?.code) || Number(error?.status) || undefined,
           retryAfter: response.headers.get('retry-after'), usage,
           ...(groq && groqErrorDisposition(error)),
+          ...(opencode && accessDisposition(error)),
           ...(blocked && { contentRefusal: true }),
         });
       }
@@ -188,7 +215,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       const text = !choice?.finish_reason || choice.finish_reason === 'stop' ? choice?.message?.content : undefined;
       return {
         text, usage,
-        ...((openRouter || groq) && choice?.finish_reason && choice.finish_reason !== 'stop' && {
+        ...((openRouter || opencode || groq) && choice?.finish_reason && choice.finish_reason !== 'stop' && {
           completionIssue: choice.finish_reason === 'length' ? 'length' : 'non_stop',
         }),
       };

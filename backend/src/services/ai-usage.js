@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import pool from '../db/pool.js';
-import { localUnlimitedAi, openRouterDailyLimit, openRouterPricing } from './ai-config.js';
+import {
+  localUnlimitedAi, openRouterDailyLimit, openRouterPricing, opencodeDailyLimit, opencodePricing,
+} from './ai-config.js';
 
 export { OPENROUTER_DEFAULT_MODEL, OPENROUTER_FALLBACK_MODEL } from './ai-config.js';
 
@@ -25,7 +27,7 @@ export function reserveOpenRouterSpend(model, request, database = pool, headroom
   if (localUnlimitedAi()) {
     // The attempt ledger records every local request. The production counter has a 0–50 constraint.
     return reserveSpend({ model, request, database, pricing, daily: 'openrouter_ai_daily_usage',
-      attempts: 'openrouter_ai_attempts', openRouter: true });
+      attempts: 'openrouter_ai_attempts', openRouter: true, acceptReportedCost: true });
   }
   const requestLimit = openRouterDailyLimit();
   if (!requestLimit) return { reason: 'spending_limit' };
@@ -33,10 +35,22 @@ export function reserveOpenRouterSpend(model, request, database = pool, headroom
   return reserveSpend({
     model, request, database, pricing, daily: 'openrouter_ai_daily_usage',
     attempts: 'openrouter_ai_attempts', requestLimit: requestLimit - headroom, openRouter: true,
+    acceptReportedCost: true,
   });
 }
 
-async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit, pricing, openRouter = false }) {
+export function reserveOpenCodeSpend(model, request, database = pool, pricing = opencodePricing()) {
+  if (!pricing) return { reason: 'spending_limit' };
+  const requestLimit = localUnlimitedAi() ? undefined : opencodeDailyLimit();
+  if (requestLimit === 0) return { reason: 'provider_daily_limit' };
+  return reserveSpend({
+    model, request, database, pricing, daily: 'opencode_ai_daily_usage',
+    attempts: 'opencode_ai_attempts', requestLimit, acceptReportedCost: true,
+  });
+}
+
+async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit, pricing,
+  openRouter = false, acceptReportedCost = false }) {
   const bypass = localUnlimitedAi();
   const { inputRate, outputRate, limit: configuredLimit } = pricing ?? {
     limit: configuredInteger(prefix + '_DAILY_SPEND_LIMIT_MICROS'),
@@ -102,11 +116,11 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
       const hasTokens = [input, output].every((value) => Number.isSafeInteger(value) && value >= 0);
       const cost = usage?.cost;
       const billedMicros = Math.ceil(cost * 1_000_000);
-      const hasCost = openRouter && typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(billedMicros);
+      const hasCost = acceptReportedCost && typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(billedMicros);
       const actual = hasCost ? BigInt(billedMicros) : !openRouter && priced && hasTokens
         ? tokenCost(input, output, inputRate, outputRate) : null;
       if (!hasTokens && !hasCost) return;
-      // Retain the reservation when OpenRouter omits its bill. Token counts alone cannot confirm its price.
+      // Retain a paid reservation when the provider omits billing data.
       await database.query(
         `WITH settled AS (
            UPDATE ${attempts}
