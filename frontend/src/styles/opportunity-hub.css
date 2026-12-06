@@ -1090,3 +1090,178 @@
       url("../assets/opportunity-hub/opportunity-background.png");
 }
 }
+
+
+/* STEP 05.11.02 — Homepage responsive refinements */
+
+@media (max-width: 1100px) {
+  .opportunity-hub-layout .dashboard-workspace,
+  .opportunity-hub-main,
+  .opportunity-hub-navigation,
+  .opportunity-hub,
+  .opportunity-hub-hero,
+  .opportunity-hub-hero-copy,
+  .opportunity-hub-search,
+  .opportunity-hub-modules,
+  .opportunity-hub-category-grid,
+  .opportunity-hub-activity-grid {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .opportunity-hub-hero h1,
+  .opportunity-hub-intro,
+  .opportunity-hub-search-note,
+  .opportunity-hub-search-error,
+  .opportunity-hub-module h2,
+  .opportunity-hub-module p,
+  .opportunity-hub-module-link,
+  .opportunity-hub-category > span:nth-child(2),
+  .opportunity-hub-activity-card h3,
+  .opportunity-hub-activity-card > p,
+  .opportunity-hub-empty-state,
+  .opportunity-hub-disclaimer {
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-hub-module,
+  .opportunity-hub-category,
+  .opportunity-hub-activity-card {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .opportunity-hub-category > span:nth-child(2),
+  .opportunity-hub-section-heading > div {
+    min-width: 0;
+  }
+
+  .opportunity-hub-module-link svg {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .opportunity-hub-menu-button,
+  .opportunity-hub-layout .sidebar-close-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .opportunity-hub-brand {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .opportunity-hub-page-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .opportunity-hub-search input {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  .opportunity-hub-search button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .opportunity-hub-magnifier {
+    max-width: 100%;
+  }
+
+  .opportunity-hub-section-heading {
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .opportunity-hub-search button {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .opportunity-hub-hero-copy {
+    width: 100%;
+  }
+
+  .opportunity-hub-search {
+    max-width: 100%;
+  }
+
+  .opportunity-hub-magnifier {
+    max-width: 240px;
+  }
+
+  .opportunity-hub-module {
+    min-height: 0;
+  }
+
+  .opportunity-hub-module p {
+    min-height: 0;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .opportunity-hub-module-link {
+    max-width: 100%;
+  }
+
+  .opportunity-hub-category {
+    height: auto;
+    min-height: 62px;
+  }
+
+  .opportunity-hub-search button:hover,
+  .opportunity-hub-category:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .opportunity-hub-main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .opportunity-hub-hero {
+    padding: 22px 14px 16px;
+  }
+
+  .opportunity-hub-navigation {
+    gap: 5px;
+  }
+
+  .opportunity-hub-category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opportunity-hub-category {
+    padding: 10px 12px;
+  }
+
+  .opportunity-hub-search {
+    gap: 6px;
+    padding-left: 9px;
+  }
+
+  .opportunity-hub-search > svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (orientation: landscape) and
+       (max-height: 480px) and
+       (max-width: 900px) {
+  .opportunity-hub-magnifier {
+    width: min(100%, 220px);
+    max-width: 220px;
+  }
+}
