@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { moveQuickNote, renameNotebook } from './myBookActions.js'
+import { deletePage, duplicatePage, moveQuickNote, renameNotebook, reorderPage } from './myBookActions.js'
 
 function createBook() {
   return {
@@ -49,4 +49,28 @@ test('moving a note requires an existing destination and leaves the source untou
     /Destination notebook could not be found/
   )
   assert.equal(book.notes.length, 2)
+})
+
+test('duplicate and reorder preserve complete page content and distinct identities', () => {
+  const [notebook] = createBook().notebooks
+  const draft = { ...notebook.pages[0], title: 'Draft', text: 'Draft\ntext' }
+  const duplicated = duplicatePage(notebook, 'page-1', 'page-2', draft)
+
+  assert.deepEqual(duplicated.pages, [notebook.pages[0], { ...draft, id: 'page-2' }])
+  assert.deepEqual(reorderPage(duplicated, 'page-2', -1).pages, [...duplicated.pages].reverse())
+  assert.throws(() => reorderPage(duplicated, 'page-2', 1), /cannot be moved/)
+  assert.equal(notebook.pages.length, 1)
+})
+
+test('deletion selects the next or previous page and supports an empty notebook', () => {
+  const [original] = createBook().notebooks
+  const notebook = duplicatePage(original, 'page-1', 'page-2')
+
+  assert.equal(deletePage(notebook, 'page-1').nextPageId, 'page-2')
+  assert.equal(deletePage(notebook, 'page-2').nextPageId, 'page-1')
+  assert.deepEqual(deletePage(original, 'page-1'), {
+    notebook: { ...original, pages: [] },
+    nextPageId: undefined,
+  })
+  assert.throws(() => deletePage(original, 'missing'), /could not be found/)
 })

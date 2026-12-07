@@ -1,9 +1,9 @@
 import { useUser } from '../../context/UserContext'
 import { isCVWorkspaceActive } from '../../services/cvWorkspace'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import LearningHubNavigation from './LearningHubNavigation'
-import { moveQuickNote, renameNotebook } from './myBookActions'
+import { deletePage, duplicatePage, moveQuickNote, renameNotebook, reorderPage } from './myBookActions'
 import './learning-hub.css'
 import './my-book.css'
 
@@ -41,6 +41,9 @@ export default function MyBook() {
 }
 
 function MyBookWorkspace({ workspaceId }) {
+  const deleteDialog = useRef(null)
+  const newPageButton = useRef(null)
+  const [deleteError, setDeleteError] = useState(false)
   const [book, setBook] = useState(() => loadBook(workspaceId))
   const [error, setError] = useState('')
   const [selection, setSelection] = useState({})
@@ -55,6 +58,7 @@ function MyBookWorkspace({ workspaceId }) {
   const page = notebook?.pages.find((item) => item.id === selection.page) ?? notebook?.pages[0]
   const draft = drafts[page?.id]
   const visiblePage = draft ?? page
+  const pageIndex = notebook?.pages.findIndex(item => item.id === page?.id)
 
   function save(change) {
     try {
@@ -82,10 +86,15 @@ function MyBookWorkspace({ workspaceId }) {
   }
 
   function updateNotebook(change) {
-    return save((current) => ({
-      ...current,
-      notebooks: current.notebooks.map((item) => item.id === notebook.id ? change(item) : item),
-    }))
+    return save(current => {
+      if (!current.notebooks.some(item => item.id === notebook.id)) {
+        throw new Error('Notebook could not be found.')
+      }
+      return {
+        ...current,
+        notebooks: current.notebooks.map(item => item.id === notebook.id ? change(item) : item),
+      }
+    })
   }
 
   function addPage() {
@@ -101,6 +110,35 @@ function MyBookWorkspace({ workspaceId }) {
       pages: current.pages.map((item) => item.id === value.id ? value : item),
     }))
     setDrafts((current) => ({ ...current, [value.id]: saved ? undefined : value }))
+  }
+
+  function copyPage() {
+    const copyId = crypto.randomUUID()
+    if (updateNotebook(current => duplicatePage(current, page.id, copyId, draft))) {
+      setSelection({ notebook: notebook.id, page: copyId })
+    }
+  }
+
+  function confirmDeletePage() {
+    let nextPageId
+    const saved = updateNotebook(current => {
+      const result = deletePage(current, page.id)
+      nextPageId = result.nextPageId
+      return result.notebook
+    })
+    if (!saved) {
+      setDeleteError(true)
+      return
+    }
+
+    setDrafts(current => {
+      const next = { ...current }
+      delete next[page.id]
+      return next
+    })
+    setSelection({ notebook: notebook.id, page: nextPageId })
+    deleteDialog.current.close()
+    if (!nextPageId) newPageButton.current.focus()
   }
 
   function saveNote(event) {
@@ -257,18 +295,40 @@ function MyBookWorkspace({ workspaceId }) {
                     </div>
                   )}
                   <div className="learning-hub-actions">
-                    <button className="learning-hub-purple" onClick={addPage}>+ New Page</button>
+                    <button ref={newPageButton} className="learning-hub-purple" onClick={addPage}>+ New Page</button>
                     {notebook.pages.map((item, index) => (
                       <button key={item.id} aria-pressed={item.id === page.id} onClick={() => setSelection({ notebook: notebook.id, page: item.id })}>{index + 1}. {item.title || 'Untitled page'}</button>
                     ))}
                   </div>
-                  <div className="my-book-form">
-                    <label htmlFor="my-book-title">Page title</label>
-                    <input id="my-book-title" value={visiblePage.title} onChange={(event) => savePage({ ...visiblePage, title: event.target.value })} />
-                    <label htmlFor="my-book-text">Page text</label>
-                    <textarea id="my-book-text" rows="9" value={visiblePage.text} onChange={(event) => savePage({ ...visiblePage, text: event.target.value })} />
-                    {draft?.id === page.id && <button type="button" onClick={() => savePage(draft)}>Retry save</button>}
-                  </div>
+                  {page ? (
+                    <>
+                      <div className="learning-hub-actions" role="group" aria-label="Page actions">
+                        <button className="my-book-action-button" disabled={pageIndex === 0} onClick={() => updateNotebook(current => reorderPage(current, page.id, -1))}>Move up</button>
+                        <button className="my-book-action-button" disabled={pageIndex === notebook.pages.length - 1} onClick={() => updateNotebook(current => reorderPage(current, page.id, 1))}>Move down</button>
+                        <button className="my-book-action-button" onClick={copyPage}>Duplicate page</button>
+                        <button className="my-book-action-button" onClick={() => {
+                          setDeleteError(false)
+                          deleteDialog.current.showModal()
+                        }}>Delete page</button>
+                      </div>
+                        <div className="my-book-form">
+                          <label htmlFor="my-book-title">Page title</label>
+                          <input id="my-book-title" value={visiblePage.title} onChange={(event) => savePage({ ...visiblePage, title: event.target.value })} />
+                          <label htmlFor="my-book-text">Page text</label>
+                          <textarea id="my-book-text" rows="9" value={visiblePage.text} onChange={(event) => savePage({ ...visiblePage, text: event.target.value })} />
+                          {draft?.id === page.id && <button type="button" onClick={() => savePage(draft)}>Retry save</button>}
+                        </div>
+                      <dialog ref={deleteDialog} className="learning-hub-dialog my-book-delete-dialog" aria-labelledby="my-book-delete-title">
+                        <h2 id="my-book-delete-title">Delete page?</h2>
+                        <p>“{visiblePage.title || 'Untitled page'}” will be removed from this notebook.</p>
+                        {deleteError && <p role="alert">The page could not be deleted. Try again.</p>}
+                        <div className="learning-hub-actions">
+                          <button className="learning-hub-purple" autoFocus onClick={() => deleteDialog.current.close()}>Cancel</button>
+                          <button className="my-book-delete-button" onClick={confirmDeletePage}>Delete page</button>
+                        </div>
+                      </dialog>
+                    </>
+                  ) : <p>This notebook is empty. Select New Page to start writing.</p>}
                 </section>
               )}
             </div>

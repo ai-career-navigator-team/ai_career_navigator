@@ -187,3 +187,17 @@ html[data-theme="dark"] .my-book .my-book-link { color: #d7baff; }
 .my-book-note-item .my-book-move-form { margin-top: .75rem; }
 .my-book-no-destinations { margin-block: .7rem; color: var(--app-text-muted); }
 .my-book-no-destinations a { color: var(--app-accent); font-weight: 700; text-decoration: underline; }
+
+.my-book-action-button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.my-book-delete-dialog .learning-hub-actions {
+  margin-top: 1rem;
+}
+
+.my-book-delete-button {
+  background: #a32139;
+  color: #fff;
+}
