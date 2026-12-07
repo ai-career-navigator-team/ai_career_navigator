@@ -122,6 +122,7 @@ export default function OptimizationComparison({
   context,
   onBack,
   onSuggestions,
+  onReview,
 }) {
   const heading = useRef(null)
   const [filters, setFilters] = useState(defaults)
@@ -387,13 +388,14 @@ export default function OptimizationComparison({
                 View AI Optimization Suggestions
               </button>
 
-              <button type="button" disabled>
+              <button type="button" onClick={onReview}
+                disabled={!onReview || !model.changes.length}>
                 Review &amp; Apply Changes
               </button>
             </div>
 
             <p className="optimize-cv-status">
-              Applying changes will be available in the next stage.
+              Review and confirm your selected changes.
             </p>
           </section>
         </>

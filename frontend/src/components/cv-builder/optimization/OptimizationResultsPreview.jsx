@@ -4,6 +4,7 @@ import CVBuilderHeader from '../CVBuilderHeader'
 import OptimizationResults from './OptimizationResults'
 import OptimizationSuggestions from './OptimizationSuggestions.jsx'
 import OptimizationComparison from './OptimizationComparison.jsx'
+import OptimizationReview from './OptimizationReview.jsx'
 
 const context = {
   workspaceId: 'optimization-preview-workspace',
@@ -233,10 +234,11 @@ export default function OptimizationResultsPreview() {
 
   const showSuggestions = currentView === 'suggestions'
   const showComparison = currentView === 'comparison'
+  const showReview = currentView === 'review'
 
   function openView(view) {
     const params = new URLSearchParams(location.search)
-    if (view === 'suggestions' || view === 'comparison') {
+    if (['suggestions', 'comparison', 'review'].includes(view)) {
       params.set('view', view)
     } else {
       params.delete('view')
@@ -295,13 +297,33 @@ export default function OptimizationResultsPreview() {
           </label>
         </div>
 
-        {showComparison ? (
+        {showReview ? (
+          <OptimizationReview
+            key={scenarioName || 'complete'}
+            result={scenario.result}
+            context={context}
+            source={{
+              workspaceId: context.workspaceId,
+              sourceId: context.sourceId,
+              operationId: context.operationId,
+              sections: {
+                summary: 'Motivated student interested in technology and AI.',
+                experience: 'Responsible for organizing team tasks.',
+                education: 'Sample degree and institution.',
+                technical: 'Python, HTML, CSS, JavaScript',
+                projects: 'Worked on a website project.',
+              },
+            }}
+            onBack={() => openView('comparison')}
+          />
+        ) : showComparison ? (
           <OptimizationComparison
             key={scenarioName || 'complete'}
             result={scenario.result}
             context={context}
             onBack={() => openView('results')}
             onSuggestions={() => openView('suggestions')}
+            onReview={() => openView('review')}
           />
         ) : showSuggestions ? (
           <OptimizationSuggestions
@@ -310,6 +332,7 @@ export default function OptimizationResultsPreview() {
             context={context}
             onBack={() => openView('results')}
             onCompare={() => openView('comparison')}
+            onReview={() => openView('review')}
           />
         ) : (
           <OptimizationResults
@@ -320,6 +343,7 @@ export default function OptimizationResultsPreview() {
             onBack={exitPreview}
             onViewSuggestions={() => openView('suggestions')}
             onCompare={() => openView('comparison')}
+            onReview={() => openView('review')}
           />
         )}
       </main>
