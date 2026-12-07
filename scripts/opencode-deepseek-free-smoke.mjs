@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { randomUUID } from 'node:crypto';
+
 const DEFAULT_BASE_URL = 'https://opencode.ai/inference/openai/v1';
 const DEFAULT_MODEL = 'deepseek-v4.1-flash-free';
 const FREE_MODELS = new Set(['deepseek-v4.1-flash-free', 'deepseek-v4-flash-free']);
@@ -65,7 +67,10 @@ async function run(prompt, endpoint) {
   const started = performance.now();
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+    headers: {
+      accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${apiKey}`,
+      'user-agent': 'ai-career-navigator-opencode-smoke/1', 'x-opencode-session': randomUUID(),
+    },
     redirect: 'error',
     body: JSON.stringify({
       model,

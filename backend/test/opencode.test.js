@@ -119,10 +119,14 @@ test('OpenCode sends strict JSON over the paid OpenCode Go endpoint', async (t) 
   const fetchMock = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url.href, 'https://opencode.ai/inference/go/openai/v1/chat/completions');
     assert.equal(options.headers.authorization, 'Bearer synthetic-opencode-key');
+    assert.equal(options.headers['user-agent'], 'ai-career-navigator-backend/1');
+    assert.equal(options.headers['x-opencode-session'], 'synthetic-session');
     assert.equal(options.redirect, 'error');
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'deepseek-v4.1-flash');
     assert.equal(body.max_tokens, 128);
+    assert.deepEqual(body.reasoning, { enabled: false });
+    assert.deepEqual(body.thinking, { type: 'disabled' });
     assert.equal(body.response_format.type, 'json_schema');
     assert.equal(body.response_format.json_schema.strict, true);
     return Response.json({
@@ -130,13 +134,27 @@ test('OpenCode sends strict JSON over the paid OpenCode Go endpoint', async (t) 
       usage: { prompt_tokens: 21, completion_tokens: 9, total_tokens: 30, cost: 0.000008 },
     });
   });
-  assert.deepEqual(await provider.generate(request()), {
+  assert.deepEqual(await provider.generate(request({ opencodeSession: 'synthetic-session' })), {
     text: '{"language":"en","summary":"Synthetic result"}',
     usage: { prompt_tokens: 21, completion_tokens: 9, total_tokens: 30, cost: 0.000008 },
   });
   assert.equal(fetchMock.mock.callCount(), 1);
   process.env.OPENCODE_BASE_URL = 'https://example.invalid/inference/v1';
   assert.equal(opencodeProvider(), undefined);
+});
+
+test('OpenCode career ranking requests allow 8192 output tokens', async (t) => {
+  t.after(resetGeminiStateForTests);
+  withEnv(t, { AI_MIN_REQUEST_INTERVAL_MS: '0' });
+  let outputTokens;
+  setAiProvidersForTests([{
+    id: 'opencode', model: 'deepseek-v4.1-flash', paid: true,
+    async reserveSpend(request) { outputTokens = request.maxOutputTokens; return {}; },
+    async generate(request) { outputTokens = request.maxOutputTokens; return { text: '{"language":"en","summary":"Ranking"}' }; },
+  }]);
+  const result = await generateAiJson(request({ careerRanking: true, maxOutputTokens: 3800 }));
+  assert.equal(result.status, 'ai');
+  assert.equal(outputTokens, 8192);
 });
 
 test('OpenCode 503 fails over sequentially to Groq', async (t) => {

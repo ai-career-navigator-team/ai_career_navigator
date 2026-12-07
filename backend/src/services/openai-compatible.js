@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   opencodePricing, OPENCODE_DEFAULT_BASE_URL, OPENCODE_DEFAULT_MODEL, OPENCODE_FREE_BASE_URL,
   openRouterPricing,
@@ -128,6 +128,10 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       },
       ...(!gpt41Mini && { reasoning: { enabled: false } }),
     }),
+    ...(opencode && {
+      reasoning: { enabled: false },
+      thinking: { type: 'disabled' },
+    }),
     messages: [{ role: 'system', content: (ark || (groq && !careerRanking))
       ? systemInstruction + '\nReturn one JSON object matching this schema: ' + JSON.stringify(schema)
       : systemInstruction }, { role: 'user', content: groq ? groqContents ?? contents : contents }],
@@ -182,6 +186,10 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
         headers: {
           'content-type': 'application/json',
           ...(apiKey && { authorization: 'Bearer ' + apiKey }),
+          ...(opencode && {
+            'user-agent': 'ai-career-navigator-backend/1',
+            'x-opencode-session': request.opencodeSession ?? randomUUID(),
+          }),
         },
         redirect: 'error',
         signal,

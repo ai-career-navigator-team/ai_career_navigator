@@ -9,6 +9,7 @@ const TASK_TIMEOUT_MS = 34_000;
 const ATTEMPT_TIMEOUT_MS = 15_000;
 const MAX_TASK_ATTEMPTS = 3;
 const OPENCODE_CIRCUIT_COOLDOWN_MS = 30_000;
+const OPENCODE_CAREER_MAX_OUTPUT_TOKENS = 8192;
 const responseSchemas = new Ajv({ addUsedSchema: false });
 const cache = new Map();
 const inFlight = new Map();
@@ -183,6 +184,9 @@ async function runProviders(providers, request, options) {
 
   for (const [index, provider] of providers.entries()) {
     if (used >= maxAttempts) break;
+    const providerRequest = provider.id === 'opencode' && request.careerRanking
+      ? { ...request, maxOutputTokens: Math.max(request.maxOutputTokens, OPENCODE_CAREER_MAX_OUTPUT_TOKENS) }
+      : request;
     const cooldownKey = provider.cooldownKey ?? provider.id;
     const circuit = cooldowns.get(cooldownKey);
     if (circuit && circuit.until > Date.now()) {
@@ -202,7 +206,7 @@ async function runProviders(providers, request, options) {
       let reservation;
       try {
         reservation = await withinTimeout(Math.max(1, Math.ceil(providerDeadline - performance.now())),
-          () => reserveAttempt(used === 0, options, providerDeadline, spacingDeadline, provider, request, () => active),
+          () => reserveAttempt(used === 0, options, providerDeadline, spacingDeadline, provider, providerRequest, () => active),
           () => { active = false; });
       } catch (error) {
         return fallback(failureFor(error).reason);
@@ -224,7 +228,7 @@ async function runProviders(providers, request, options) {
         const timeoutMs = Math.min(limits.attemptTimeoutMs, Math.max(1, Math.floor(providerDeadline - performance.now())));
         const controller = new AbortController();
         const response = await withinTimeout(timeoutMs,
-          () => provider.generate({ ...request, signal: controller.signal, timeoutMs }),
+          () => provider.generate({ ...providerRequest, signal: controller.signal, timeoutMs }),
           (error) => controller.abort(error));
         const text = typeof response === 'string' ? response : response?.text;
         usage = response?.usage;

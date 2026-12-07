@@ -139,17 +139,17 @@ const demoResult = {
   assessment_id: demoId, session_id: 12, user_id: 7, completed_at: '2026-11-25T08:30:00Z', language: 'en',
   trait_scores: { analytics: 100, creativity: 42, people: 38, structure: 65, autonomy: 59 },
   directions: [{
-    name: 'Technology & AI', match_percent: 100, score_basis: 'relative_to_top_direction',
+    name: 'Technology & AI', match_percent: 95, score_basis: 'relative_to_top_direction',
     reason: 'Your answers point to analytics and structure, which align with Technology & AI roles.',
   }],
   specializations: [{
-    name: 'Product analytics', match_percent: 100, score_basis: 'relative_to_top_profession',
+    name: 'Product analytics', match_percent: 95, score_basis: 'relative_to_top_profession',
     reason: 'This specialization connects to Data Analyst.',
   }],
   professions: [{
     id: 16, slug: 'data-analyst', title: 'Data Analyst', cluster: 'Tech & Data',
     summary: 'Turns business questions into queries and clear reporting.',
-    niche_pivot_friendly: true, match_percent: 100, score_basis: 'relative_to_top_profession',
+    niche_pivot_friendly: true, match_percent: 95, score_basis: 'relative_to_top_profession',
     market_pulse: { career_field: 'Technology & AI' }, reason: 'This fits your signals around analytics and SQL.',
   }],
   custom_analysis: [],

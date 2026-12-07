@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { randomUUID } from 'node:crypto';
+
 const DEFAULT_BASE_URL = 'https://opencode.ai/inference/go/openai/v1';
 const DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const APPROVAL_SENTINEL = 'I_APPROVE_PAID_TEST';
@@ -103,6 +105,7 @@ async function request(prompt, url) {
       'content-type': 'application/json',
       authorization: `Bearer ${apiKey}`,
       'user-agent': 'ai-career-navigator-opencode-smoke/1',
+      'x-opencode-session': randomUUID(),
     },
     redirect: 'error',
     body: JSON.stringify({

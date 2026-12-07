@@ -562,10 +562,12 @@ function reasonForRole(role, signals, language, direction) {
   return `This fits your signals around ${evidence}${signals.fields[field] ? ` and your interest in ${field}` : ''}.`;
 }
 
-function percent(score, scores, direction = false) {
+export const MAX_CAREER_MATCH_PERCENT = 95;
+
+function percent(score, maxScore, direction = false) {
   if (direction && score === 0) return 0;
-  const max = Math.max(...scores, 1);
-  return Math.max(1, Math.round((score / max) * 100));
+  // Keep the scores relative while leaving room for uncertainty in a self-report assessment.
+  return Math.max(1, Math.round(score / Math.max(maxScore, 1) * MAX_CAREER_MATCH_PERCENT));
 }
 
 function recommendations(roles, signals, language, adaptive, direction, includeCandidates) {
@@ -579,7 +581,7 @@ function recommendations(roles, signals, language, adaptive, direction, includeC
   const scored = roles
     .map((role, i) => ({ role, score: roleScore(role, catalogTags[i], signals, adaptive, tagFrequency, roles.length) }))
     .sort((left, right) => right.score - left.score || left.role.id - right.role.id);
-  const scores = scored.map(({ score }) => score);
+  const maxProfessionScore = scored[0]?.score ?? 0;
 
   const directionMap = new Map();
   for (const { role, score } of scored) {
@@ -603,7 +605,7 @@ function recommendations(roles, signals, language, adaptive, direction, includeC
     })
     .sort((left, right) => right.score - left.score)
     .slice(0, 3)
-    .map(({ score, ...entry }, index, ranked) => ({ ...entry, match_percent: percent(score, [ranked[0].score], direction) }));
+    .map(({ score, ...entry }, index, ranked) => ({ ...entry, match_percent: percent(score, ranked[0].score, direction) }));
 
   const specializationMap = new Map();
   for (const [rank, { role, score }] of scored.entries()) {
@@ -622,7 +624,7 @@ function recommendations(roles, signals, language, adaptive, direction, includeC
     .slice(0, 5)
     .map(([, value]) => ({
       name: value.label,
-      match_percent: percent(value.score, scores, direction),
+      match_percent: percent(value.score, maxProfessionScore, direction),
       score_basis: 'relative_to_top_profession',
       reason: direction
         ? (language === 'zh-CN' ? `职业目录将此专业方向与${value.role}关联。`
@@ -645,7 +647,7 @@ function recommendations(roles, signals, language, adaptive, direction, includeC
     summary: role.summary,
     niche_pivot_friendly: role.niche_pivot_friendly,
     market_pulse: role.market_pulse,
-    match_percent: percent(score, scores, direction),
+    match_percent: percent(score, maxProfessionScore, direction),
     score_basis: 'relative_to_top_profession',
     reason: reasonForRole(role, signals, language, direction),
   });
