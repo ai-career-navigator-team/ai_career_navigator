@@ -153,12 +153,12 @@ export function validateRoadmapResponse(roadmap) {
   return errors
 }
 
+function getPhaseTasks(phase) {
+  return (phase?.milestones ?? []).flatMap(milestone => milestone.tasks ?? [])
+}
+
 export function getRoadmapTasks(roadmap) {
-  return (roadmap?.phases ?? []).flatMap(
-    phase => (phase.milestones ?? []).flatMap(
-      milestone => milestone.tasks ?? []
-    )
-  )
+  return (roadmap?.phases ?? []).flatMap(getPhaseTasks)
 }
 
 export function updateRoadmapTaskStatus(roadmap, taskId, status) {
@@ -192,26 +192,54 @@ export function updateRoadmapTaskStatus(roadmap, taskId, status) {
   return roadmap
 }
 
-export function calculateRoadmapProgress(roadmap) {
-  const tasks = getRoadmapTasks(roadmap)
+function summarizeTaskProgress(tasks) {
+  const totalTasks = tasks.length
+  let completedTasks = 0
+  let inProgressTasks = 0
 
-  const completed = tasks.filter(
-    task => task.status === TASK_STATUS.COMPLETED
-  ).length
+  for (const task of tasks) {
+    if (task.status === TASK_STATUS.COMPLETED) {
+      completedTasks++
+    } else if (task.status === TASK_STATUS.IN_PROGRESS) {
+      inProgressTasks++
+    }
+  }
 
-  const inProgress = tasks.filter(
-    task => task.status === TASK_STATUS.IN_PROGRESS
-  ).length
+  const remainingTasks = totalTasks - completedTasks
+  const status = totalTasks > 0 && remainingTasks === 0
+    ? TASK_STATUS.COMPLETED
+    : completedTasks > 0 || inProgressTasks > 0
+      ? TASK_STATUS.IN_PROGRESS
+      : TASK_STATUS.NOT_STARTED
+
+  // Round to the nearest integer and reserve 0% and 100% for the true endpoints.
+  const percentage = completedTasks === 0
+    ? 0
+    : remainingTasks === 0
+      ? 100
+      : Math.max(1, Math.min(99, Math.round(completedTasks / totalTasks * 100)))
 
   return {
-    totalTasks: tasks.length,
-    completedTasks: completed,
-    inProgressTasks: inProgress,
-    remainingTasks: tasks.length - completed,
-    percentage: tasks.length
-      ? Math.round((completed / tasks.length) * 100)
-      : 0
+    totalTasks,
+    completedTasks,
+    inProgressTasks,
+    notStartedTasks: remainingTasks - inProgressTasks,
+    remainingTasks,
+    percentage,
+    status
   }
+}
+
+export function calculateMilestoneProgress(milestone) {
+  return summarizeTaskProgress(milestone?.tasks ?? [])
+}
+
+export function calculatePhaseProgress(phase) {
+  return summarizeTaskProgress(getPhaseTasks(phase))
+}
+
+export function calculateRoadmapProgress(roadmap) {
+  return summarizeTaskProgress(getRoadmapTasks(roadmap))
 }
 
 export function calculateRoadmapHours(roadmap) {

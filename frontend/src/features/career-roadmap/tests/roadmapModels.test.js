@@ -10,6 +10,8 @@ import {
 import {
   validateRoadmapResponse,
   calculateRoadmapProgress,
+  calculateMilestoneProgress,
+  calculatePhaseProgress,
   calculateRoadmapHours,
   getRoadmapTasks,
   parseRoadmapResourceUrl,
@@ -214,8 +216,10 @@ test('Calculate roadmap progress', () => {
     totalTasks: 2,
     completedTasks: 1,
     inProgressTasks: 0,
+    notStartedTasks: 1,
     remainingTasks: 1,
-    percentage: 50
+    percentage: 50,
+    status: TASK_STATUS.IN_PROGRESS
   })
 })
 
@@ -280,19 +284,136 @@ test('Apply consecutive updates independently and recalculate progress', () => {
     totalTasks: 2,
     completedTasks: 0,
     inProgressTasks: 1,
+    notStartedTasks: 1,
     remainingTasks: 2,
-    percentage: 0
+    percentage: 0,
+    status: TASK_STATUS.IN_PROGRESS
   })
   assert.deepEqual(calculateRoadmapProgress(completed), {
     totalTasks: 2,
     completedTasks: 1,
     inProgressTasks: 1,
+    notStartedTasks: 0,
     remainingTasks: 1,
-    percentage: 50
+    percentage: 50,
+    status: TASK_STATUS.IN_PROGRESS
   })
   assert.deepEqual(getRoadmapTasks(roadmap).map(task => task.status), [
     TASK_STATUS.COMPLETED,
     TASK_STATUS.NOT_STARTED
   ])
   assert.equal(calculateRoadmapHours(completed), calculateRoadmapHours(roadmap))
+})
+
+const { NOT_STARTED, IN_PROGRESS, COMPLETED } = TASK_STATUS
+
+function progressAtEveryLevel(tasks) {
+  const milestone = { tasks }
+  const phase = { milestones: [milestone] }
+  return [
+    calculateMilestoneProgress(milestone),
+    calculatePhaseProgress(phase),
+    calculateRoadmapProgress({ phases: [phase] })
+  ]
+}
+
+for (const { statuses, values } of [
+  { statuses: [], values: [0, 0, 0, 0, 0, NOT_STARTED] },
+  { statuses: [NOT_STARTED, NOT_STARTED], values: [0, 0, 2, 2, 0, NOT_STARTED] },
+  { statuses: [IN_PROGRESS, IN_PROGRESS], values: [0, 2, 0, 2, 0, IN_PROGRESS] },
+  { statuses: [NOT_STARTED, IN_PROGRESS, COMPLETED], values: [1, 1, 1, 2, 33, IN_PROGRESS] },
+  { statuses: [COMPLETED, COMPLETED], values: [2, 0, 0, 0, 100, COMPLETED] },
+  { statuses: [COMPLETED], values: [1, 0, 0, 0, 100, COMPLETED] }
+]) {
+  test(`Derive consistent progress for [${statuses.join(', ')}] at every level`, () => {
+    const [completedTasks, inProgressTasks, notStartedTasks, remainingTasks, percentage, status] = values
+    const expected = {
+      totalTasks: statuses.length,
+      completedTasks, inProgressTasks, notStartedTasks, remainingTasks, percentage, status
+    }
+
+    for (const summary of progressAtEveryLevel(statuses.map(status => ({ status })))) {
+      assert.deepEqual(summary, expected)
+    }
+  })
+}
+
+test('Weight phases and the roadmap by task count across unequal groups', () => {
+  const oneTask = { tasks: [{ status: COMPLETED, estimatedHours: 1, resources: [] }] }
+  const fourTasks = {
+    tasks: Array.from({ length: 4 }, () => ({
+      status: NOT_STARTED, estimatedHours: 500, resources: [{}]
+    }))
+  }
+
+  const phases = [
+    { milestones: [oneTask, fourTasks] },
+    { milestones: [oneTask] }
+  ]
+
+  assert.equal(calculatePhaseProgress(phases[0]).percentage, 20)
+  assert.equal(calculatePhaseProgress(phases[1]).percentage, 100)
+  assert.deepEqual(calculateRoadmapProgress({ phases }), {
+    totalTasks: 6,
+    completedTasks: 2,
+    inProgressTasks: 0,
+    notStartedTasks: 4,
+    remainingTasks: 4,
+    percentage: 33,
+    status: IN_PROGRESS
+  })
+  assert.equal(calculatePhaseProgress({ milestones: [] }).status, NOT_STARTED)
+  assert.equal(calculateRoadmapProgress({ phases: [] }).status, NOT_STARTED)
+})
+
+for (const [completed, total, percentage] of [
+  [1, 8, 13],
+  [1, 201, 1],
+  [200, 201, 99],
+  [1, 100_000, 1],
+  [99_999, 100_000, 99],
+  [100_000, 100_000, 100]
+]) {
+  test(`Display ${completed} of ${total} complete as ${percentage}% at every level`, () => {
+    const done = { status: COMPLETED }
+    const pending = { status: NOT_STARTED }
+    const tasks = Array.from({ length: total }, (_, index) => index < completed ? done : pending)
+
+    for (const summary of progressAtEveryLevel(tasks)) {
+      assert.equal(summary.percentage, percentage)
+      assert.equal(summary.totalTasks, total)
+      assert.equal(summary.remainingTasks, total - completed)
+    }
+  })
+}
+
+test('Complete and revert a roadmap across phases without changing source data', () => {
+  const snapshot = structuredClone(demoRoadmap)
+  const allTasks = getRoadmapTasks(demoRoadmap)
+  const unfinished = allTasks.filter(task => task.status !== COMPLETED)
+  const lastTask = unfinished.at(-1)
+  const almostDone = unfinished.slice(0, -1).reduce(
+    (roadmap, task) => updateRoadmapTaskStatus(roadmap, task.id, COMPLETED),
+    demoRoadmap
+  )
+  const completed = updateRoadmapTaskStatus(almostDone, lastTask.id, COMPLETED)
+  const reverted = updateRoadmapTaskStatus(completed, lastTask.id, NOT_STARTED)
+  const summaries = roadmap => [
+    calculateMilestoneProgress(roadmap.phases.at(-1).milestones.at(-1)),
+    calculatePhaseProgress(roadmap.phases.at(-1)),
+    calculateRoadmapProgress(roadmap)
+  ]
+
+  assert.deepEqual(summaries(completed).map(summary => summary.status), Array(3).fill(COMPLETED))
+  assert.deepEqual(summaries(completed).map(summary => summary.percentage), [100, 100, 100])
+  assert.deepEqual(summaries(reverted).map(summary => summary.status), Array(3).fill(IN_PROGRESS))
+  assert.deepEqual(summaries(reverted).map(summary => summary.percentage), [75, 92, 98])
+  assert.equal(updateRoadmapTaskStatus(completed, lastTask.id, COMPLETED), completed)
+  assert.equal(calculateRoadmapHours(reverted), calculateRoadmapHours(demoRoadmap))
+  assert.deepEqual(getRoadmapTasks(reverted).map(task => task.resources), allTasks.map(task => task.resources))
+  assert.deepEqual(demoRoadmap, snapshot)
+  const { phases: originalPhases, ...originalMetadata } = demoRoadmap
+  const { phases: updatedPhases, ...updatedMetadata } = reverted
+  assert.equal(updatedPhases.length, originalPhases.length)
+  assert.deepEqual(updatedMetadata, originalMetadata)
 })

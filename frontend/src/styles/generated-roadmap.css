@@ -425,6 +425,16 @@
   font-weight: 700;
 }
 
+.generated-roadmap-timeline-number.not-started {
+  border-color: var(--gr-border);
+  color: var(--gr-secondary);
+}
+
+.generated-roadmap-timeline-number.in-progress {
+  border-color: #d97706;
+  color: #92400e;
+}
+
 .generated-roadmap-timeline-number.completed {
   border-color: #15803d;
   background: #dcfce7;
@@ -516,6 +526,10 @@
   background: #22a06b;
 }
 
+.generated-roadmap-progress-fill.in-progress {
+  background: #d97706;
+}
+
 .generated-roadmap-timeline-empty {
   display: grid;
   justify-items: center;
@@ -559,7 +573,6 @@
   background: #282034;
 }
 
-[data-theme="dark"] .generated-roadmap-timeline-number,
 [data-theme="dark"] .generated-roadmap-phase-header > span:first-child {
   color: #d8b4fe;
 }
@@ -570,6 +583,7 @@
   color: #86efac;
 }
 
+[data-theme="dark"] .generated-roadmap-timeline-number.in-progress,
 [data-theme="dark"] .generated-roadmap-phase-status.in-progress {
   background: #493b20;
   color: #facc15;
@@ -844,8 +858,10 @@
   height: 48px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #f3e8ff;
-  color: #8533d1;
+}
+
+[data-theme="dark"] .generated-roadmap-milestone-item .generated-roadmap-milestone-icon svg {
+  color: inherit;
 }
 
 .generated-roadmap-milestone-content {
@@ -873,11 +889,6 @@
 }
 
 /* Milestone Cards — Dark Mode */
-
-[data-theme="dark"] .generated-roadmap-milestone-icon {
-  background: #38254d;
-  color: #d8b4fe;
-}
 
 [data-theme="dark"] .generated-roadmap-milestone-number {
   color: #d8b4fe;
@@ -993,16 +1004,20 @@
   font-weight: 600;
 }
 
+.generated-roadmap-milestone-icon.completed,
 .generated-roadmap-milestone-status.completed {
   background: #dcfce7;
   color: #166534;
 }
 
+.generated-roadmap-milestone-icon.in-progress,
 .generated-roadmap-milestone-status.in-progress {
   background: #fef3c7;
   color: #92400e;
 }
 
+.generated-roadmap-stat-icon.neutral,
+.generated-roadmap-milestone-icon.not-started,
 .generated-roadmap-milestone-status.not-started {
   background: #f1f5f9;
   color: #475569;
@@ -1065,16 +1080,20 @@
 
 /* Dark Mode */
 
+[data-theme="dark"] .generated-roadmap-milestone-icon.completed,
 [data-theme="dark"] .generated-roadmap-milestone-status.completed {
   background: #163d29;
   color: #86efac;
 }
 
+[data-theme="dark"] .generated-roadmap-milestone-icon.in-progress,
 [data-theme="dark"] .generated-roadmap-milestone-status.in-progress {
   background: #45351b;
   color: #fde68a;
 }
 
+[data-theme="dark"] .generated-roadmap-stat-icon.neutral,
+[data-theme="dark"] .generated-roadmap-milestone-icon.not-started,
 [data-theme="dark"] .generated-roadmap-milestone-status.not-started {
   background: #393047;
   color: #cbd5e1;

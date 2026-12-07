@@ -25,6 +25,8 @@ import {
   validateRoadmapResponse,
   calculateRoadmapHours,
   calculateRoadmapProgress,
+  calculateMilestoneProgress,
+  calculatePhaseProgress,
   getRoadmapTasks,
   TASK_STATUS,
   updateRoadmapTaskStatus
@@ -64,36 +66,36 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
 
   const isValid = validateRoadmapResponse(roadmap).length === 0
 
-  const [expandedPhases, setExpandedPhases] = useState({})
+  const [expandedPhases, setExpandedPhases] = useState(() => new Set())
 
   const phaseIds = isValid
     ? roadmap.phases.map(phase => phase.id)
     : []
 
-  const expandedCount = phaseIds.filter(
-    id => expandedPhases[id]
-  ).length
+  const expandedCount = expandedPhases.size
 
   const expandAllPhases = () => {
-    setExpandedPhases(
-      Object.fromEntries(phaseIds.map(id => [id, true]))
-    )
+    setExpandedPhases(new Set(phaseIds))
   }
 
   const collapseAllPhases = () => {
-    setExpandedPhases({})
+    setExpandedPhases(new Set())
   }
 
   const togglePhase = (phaseId, isOpen) => {
     setExpandedPhases(previous => {
-      if (Boolean(previous[phaseId]) === isOpen) {
+      if (previous.has(phaseId) === isOpen) {
         return previous
       }
 
-      return {
-        ...previous,
-        [phaseId]: isOpen
+      const expanded = new Set(previous)
+      if (isOpen) {
+        expanded.add(phaseId)
+      } else {
+        expanded.delete(phaseId)
       }
+
+      return expanded
     })
   }
 
@@ -118,13 +120,9 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
     },
     {
       label: 'Not Started',
-      value: progress
-        ? progress.totalTasks -
-          progress.completedTasks -
-          progress.inProgressTasks
-        : '—',
+      value: progress?.notStartedTasks ?? '—',
       icon: Circle,
-      color: 'blue'
+      color: 'neutral'
     }
   ]
 
@@ -308,7 +306,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
               <TrendingUp size={22} aria-hidden="true" />
             </div>
 
-            <div className="generated-roadmap-progress-summary">
+            <div className="generated-roadmap-progress-summary" aria-live="polite" aria-atomic="true">
               <strong>
                 {progress ? `${progress.percentage}%` : '—'}
               </strong>
@@ -403,33 +401,11 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
           {isValid ? (
             <ol className="generated-roadmap-timeline">
               {roadmap.phases.map((phase, index) => {
-                const phaseRoadmap = { phases: [phase] }
-
-                const phaseProgress =
-                  calculateRoadmapProgress(phaseRoadmap)
-
-                const phaseHours =
-                  calculateRoadmapHours(phaseRoadmap)
-
-                const completed =
-                  phaseProgress.completedTasks ===
-                  phaseProgress.totalTasks
-
-                const started =
-                  phaseProgress.completedTasks > 0 ||
-                  phaseProgress.inProgressTasks > 0
-
-                const status = completed
-                  ? 'Completed'
-                  : started
-                    ? 'In Progress'
-                    : 'Not Started'
-
-                const statusClass = completed
-                  ? 'completed'
-                  : started
-                    ? 'in-progress'
-                    : 'not-started'
+                const phaseProgress = calculatePhaseProgress(phase)
+                const phaseHours = calculateRoadmapHours({ phases: [phase] })
+                const statusClass = phaseProgress.status
+                const { label: status } = taskStatusOptions.find(option => option.value === statusClass)
+                const completed = statusClass === TASK_STATUS.COMPLETED
 
                 return (
                   <li
@@ -505,7 +481,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
 
                       <details
                         className="generated-roadmap-phase-details"
-                        open={Boolean(expandedPhases[phase.id])}
+                        open={expandedPhases.has(phase.id)}
                         onToggle={event => {
                           togglePhase(
                             phase.id,
@@ -537,22 +513,13 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                         <div className="generated-roadmap-phase-details-content">
                           <ul className="generated-roadmap-milestone-list">
                             {phase.milestones.map((milestone, milestoneIndex) => {
-                              const { totalTasks, completedTasks, inProgressTasks, percentage } =
-                                calculateRoadmapProgress({ phases: [{ milestones: [milestone] }] })
-
-                              const isCompleted = totalTasks > 0 &&
-                                completedTasks === totalTasks
-
-                              const isStarted = completedTasks > 0 ||
-                                inProgressTasks > 0
-
-                              const milestoneStatus = isCompleted
-                                ? 'Completed'
-                                : isStarted ? 'In Progress' : 'Not Started'
-
-                              const milestoneStatusClass = isCompleted
-                                ? 'completed'
-                                : isStarted ? 'in-progress' : 'not-started'
+                              const {
+                                totalTasks, completedTasks, percentage, status: milestoneStatusClass
+                              } = calculateMilestoneProgress(milestone)
+                              const { label: milestoneStatus } = taskStatusOptions.find(
+                                option => option.value === milestoneStatusClass
+                              )
+                              const isCompleted = milestoneStatusClass === TASK_STATUS.COMPLETED
 
                               return (
                               <li
@@ -560,7 +527,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                                 className="generated-roadmap-milestone-item"
                               >
                                 <article className="generated-roadmap-milestone-card">
-                                  <div className="generated-roadmap-milestone-icon">
+                                  <div className={`generated-roadmap-milestone-icon ${milestoneStatusClass}`}>
                                     {isCompleted
                                       ? <CheckCircle2 size={22} aria-hidden="true" />
                                       : <Flag size={22} aria-hidden="true" />
