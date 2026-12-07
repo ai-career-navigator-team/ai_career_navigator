@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useUser } from '../context/UserContext'
 import { useNotifications } from '../context/useNotifications'
@@ -24,6 +24,10 @@ import { getSavedDocument } from '../components/cv-builder/create-cv/studio/prev
 import { cvRepository } from '../services/cvRepository'
 import '../styles/cv-builder.css'
 import '../styles/my-cvs.css'
+
+const OptimizationResultsPreview = import.meta.env.DEV
+  ? lazy(() => import('../components/cv-builder/optimization/OptimizationResultsPreview'))
+  : null
 
 function CVBuilderWorkspace({ profile, workspaceId }) {
   const { publish, markAsRead, notifications } = useNotifications()
@@ -321,5 +325,19 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
 
 export default function CVBuilder() {
   const { profile, cvWorkspace } = useUser()
+  const location = useLocation()
+
+  if (
+    import.meta.env.DEV &&
+    OptimizationResultsPreview &&
+    new URLSearchParams(location.search).get('optimization-preview') === 'demo'
+  ) {
+    return (
+      <Suspense fallback={<p role="status">Loading development preview...</p>}>
+        <OptimizationResultsPreview />
+      </Suspense>
+    )
+  }
+
   return <CVBuilderWorkspace key={cvWorkspace ?? 'unavailable'} workspaceId={cvWorkspace} profile={profile} />
 }

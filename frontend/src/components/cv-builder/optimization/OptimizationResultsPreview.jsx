@@ -1,0 +1,281 @@
+import { useState } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import CVBuilderHeader from '../CVBuilderHeader'
+import OptimizationResults from './OptimizationResults'
+
+const context = {
+  workspaceId: 'optimization-preview-workspace',
+  sourceId: 'optimization-preview-cv',
+  operationId: 'optimization-preview-operation',
+  sectionIds: [
+    'summary',
+    'experience',
+    'education',
+    'technical',
+    'projects',
+  ],
+  allowDemo: true,
+}
+
+const metadata = {
+  name: 'Sample Professional CV',
+  goal: 'General CV Optimization',
+  level: 'Balanced',
+  industry: 'Technology & IT',
+  market: 'International',
+  language: 'English',
+  date: 'Development sample',
+}
+
+const categories = [
+  ['ats', 60, 85],
+  ['content', 70, 90],
+  ['writing', 65, 85],
+  ['grammar', 80, 95],
+  ['clarity', 60, 85],
+  ['skills', 70, 90],
+  ['achievements', 50, 75],
+  ['structure', 75, 90],
+  ['relevance', 65, 85],
+  ['international', 55, 80],
+].map(([id, original, projected]) => ({
+  id,
+  original,
+  projected,
+}))
+
+const sections = [
+  {
+    id: 'summary',
+    original: 60,
+    projected: 85,
+    status: 'needs_improvement',
+    summary: 'Improve clarity and professional focus.',
+  },
+  {
+    id: 'experience',
+    original: 65,
+    projected: 85,
+    status: 'needs_improvement',
+    summary: 'Present existing responsibilities more clearly.',
+  },
+  {
+    id: 'education',
+    original: 85,
+    projected: 85,
+    status: 'no_changes',
+    summary: 'Education information is clearly organized.',
+  },
+  {
+    id: 'technical',
+    original: 70,
+    projected: 90,
+    status: 'needs_improvement',
+    summary: 'Group existing skills into relevant categories.',
+  },
+  {
+    id: 'projects',
+    original: 60,
+    projected: 80,
+    status: 'needs_improvement',
+    summary: 'Clarify project contributions and outcomes.',
+  },
+]
+
+const findings = [
+  {
+    id: 'strength-1',
+    type: 'strength',
+    sectionId: 'education',
+    title: 'Clear educational background',
+    description: 'The sample education section is well organized.',
+    evidence: 'Synthetic sample: degree and institution are clearly identified.',
+  },
+  {
+    id: 'strength-2',
+    type: 'strength',
+    sectionId: 'technical',
+    title: 'Relevant technical skills',
+    description: 'The sample includes relevant technical competencies.',
+    evidence: 'Synthetic sample: existing technical skills are listed.',
+  },
+  {
+    id: 'improvement-1',
+    type: 'improvement',
+    sectionId: 'summary',
+    title: 'Improve professional summary',
+    description: 'Use concise wording and clarify the professional focus.',
+    evidence: 'Synthetic sample: the summary contains repetitive wording.',
+    priority: 'high',
+  },
+  {
+    id: 'improvement-2',
+    type: 'improvement',
+    sectionId: 'experience',
+    title: 'Strengthen achievements and impact',
+    description: 'Describe supported achievements without inventing metrics.',
+    evidence: 'Synthetic sample: responsibilities are listed without outcomes.',
+    priority: 'high',
+  },
+  {
+    id: 'improvement-3',
+    type: 'improvement',
+    sectionId: 'technical',
+    title: 'Improve skills organization',
+    description: 'Group existing technical skills by category.',
+    evidence: 'Synthetic sample: technical skills appear in a single list.',
+    priority: 'medium',
+  },
+  {
+    id: 'improvement-4',
+    type: 'improvement',
+    sectionId: 'projects',
+    title: 'Clarify project descriptions',
+    description: 'Improve readability and explain existing contributions.',
+    evidence: 'Synthetic sample: project descriptions are inconsistent.',
+    priority: 'low',
+  },
+]
+
+const result = {
+  schemaVersion: 1,
+  workspaceId: context.workspaceId,
+  sourceId: context.sourceId,
+  operationId: context.operationId,
+  status: 'completed',
+  provenance: 'demo',
+  overall: {
+    original: 65,
+    projected: 85,
+  },
+  categories,
+  sections,
+  findings,
+  summary:
+    'This illustrative result demonstrates how existing CV content could be improved through clearer writing, organization and presentation.',
+}
+
+function getScenario(name) {
+  if (name === 'partial') {
+    return {
+      state: 'success',
+      result: {
+        ...result,
+        status: 'partial',
+        overall: {
+          original: 65,
+          projected: null,
+        },
+        categories: categories.slice(0, 5),
+        sections: sections.map(section =>
+          section.id === 'projects'
+            ? {
+                id: 'projects',
+                original: null,
+                projected: null,
+                status: 'unavailable',
+              }
+            : section
+        ),
+        findings: findings.filter(
+          item => item.sectionId !== 'projects'
+        ),
+      },
+    }
+  }
+
+  if (name === 'invalid') {
+    return {
+      state: 'success',
+      result: {
+        ...result,
+        overall: {
+          original: 150,
+          projected: 85,
+        },
+      },
+    }
+  }
+
+  if (['loading', 'empty', 'error', 'unavailable'].includes(name)) {
+    return {
+      state: name,
+      result: null,
+    }
+  }
+
+  return {
+    state: 'success',
+    result,
+  }
+}
+
+export default function OptimizationResultsPreview() {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const [notificationsOpen, setNotificationsOpen] =
+    useState(false)
+
+  const scenarioName =
+    new URLSearchParams(location.search).get('scenario')
+
+  const scenario = getScenario(scenarioName)
+
+  function exitPreview() {
+    navigate('/resume', { replace: true })
+  }
+
+  return (
+    <div className="cv-builder-page">
+      <CVBuilderHeader
+        isHome={false}
+        notificationsOpen={notificationsOpen}
+        onNotificationsOpenChange={setNotificationsOpen}
+      />
+
+      <main className="cv-builder-workspace">
+        <div className="optimize-cv-panel">
+          <strong>Development Preview</strong>
+          <p>
+            Synthetic results only. No personal CV data
+            is used, modified or saved.
+          </p>
+
+          <label className="optimize-settings-field">
+            Preview scenario
+
+            <select
+              value={scenarioName || 'complete'}
+              onChange={event => {
+                const params = new URLSearchParams(location.search)
+                params.set('scenario', event.target.value)
+
+                navigate({
+                  pathname: location.pathname,
+                  search: params.toString(),
+                }, { replace: true })
+              }}
+            >
+              <option value="complete">Complete Results</option>
+              <option value="partial">Partial Results</option>
+              <option value="loading">Loading</option>
+              <option value="empty">Empty Results</option>
+              <option value="invalid">Invalid Results</option>
+              <option value="error">Error</option>
+              <option value="unavailable">Unavailable</option>
+            </select>
+          </label>
+        </div>
+
+        <OptimizationResults
+          result={scenario.result}
+          state={scenario.state}
+          context={context}
+          metadata={metadata}
+          onBack={exitPreview}
+        />
+      </main>
+    </div>
+  )
+}
