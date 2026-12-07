@@ -6,7 +6,7 @@ const actions = [
   ['rename', 'Rename CV', Pencil],
   ['duplicate', 'Duplicate CV', Copy],
   ['analyze', 'Analyze CV', Sparkles],
-  ['optimize', 'Optimize CV · Coming soon', Sparkles],
+  ['optimize', 'Optimize CV', Sparkles],
   ['delete', 'Delete CV', Trash2]
 ]
 

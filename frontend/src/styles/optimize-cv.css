@@ -1,0 +1,152 @@
+.optimize-cv {
+  display: grid;
+  gap: clamp(16px, 3vw, 28px);
+  min-width: 0;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+
+.optimize-cv .optimize-cv-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.optimize-cv :is(h1, h2, h3, p, ul, ol) {
+  margin: 0;
+}
+
+.optimize-cv p {
+  color: var(--app-text-muted);
+  line-height: 1.55;
+}
+
+.optimize-cv-hero,
+.optimize-cv-panel,
+.optimize-cv-features li {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+}
+
+.optimize-cv-hero {
+  padding: clamp(18px, 4vw, 44px);
+  background: linear-gradient(125deg, var(--app-surface), var(--app-surface-hover));
+}
+
+.optimize-cv h1 {
+  font-size: clamp(30px, 5vw, 48px);
+  line-height: 1.15;
+  font-weight: 750;
+}
+
+.optimize-cv h2 {
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.optimize-cv h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.optimize-cv-icon,
+.optimize-cv-steps span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--app-surface-hover);
+  color: var(--app-accent);
+}
+
+.optimize-cv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 6px;
+}
+
+.optimize-cv-actions button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+  font-weight: 650;
+  cursor: not-allowed;
+}
+
+.optimize-cv-actions .optimize-cv-primary {
+  background: var(--app-surface-hover);
+}
+
+.optimize-cv-status {
+  font-size: 14px;
+}
+
+.optimize-cv-features,
+.optimize-cv-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.optimize-cv-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--app-surface-subtle);
+}
+
+.optimize-cv-steps span {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font-weight: 700;
+}
+
+.optimize-cv-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed var(--app-border);
+  border-radius: 12px;
+}
+
+.optimize-cv-empty svg {
+  color: var(--app-accent);
+}
+
+@media (max-width: 960px) {
+  .optimize-cv-features,
+  .optimize-cv-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .optimize-cv-features,
+  .optimize-cv-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .optimize-cv-actions button {
+    flex: 1 1 100%;
+  }
+}

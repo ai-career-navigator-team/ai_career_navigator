@@ -37,7 +37,7 @@ const cvActions = [
     id: 'optimize',
     icon: Sparkles,
     title: 'Optimize CV',
-    description: 'Tailor your CV to a specific job opportunity.'
+    description: 'Improve your CV with personalized recommendations.'
   },
   {
     id: 'my-cvs',

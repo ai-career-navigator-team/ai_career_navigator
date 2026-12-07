@@ -13,6 +13,7 @@ import MyCVs from '../components/cv-builder/my-cvs/MyCVs'
 import CVManagementDialog from '../components/cv-builder/my-cvs/CVManagementDialog'
 import CVViewer from '../components/cv-builder/my-cvs/CVViewer'
 import AnalyzeCV from '../components/cv-builder/analyze-cv/AnalyzeCV'
+import OptimizeCV from '../components/cv-builder/OptimizeCV'
 import CreateCV from '../components/cv-builder/create-cv/CreateCV'
 import DOCXExportDialog from '../components/cv-builder/create-cv/studio/export/DOCXExportDialog'
 import SavedCVExport from '../components/cv-builder/create-cv/studio/export/SavedCVExport'
@@ -277,12 +278,7 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
             onHome={() => setActiveView('home')} onCreate={() => openEditor(null, returnView)} />
         )}
         {activeView === 'optimize' && (
-          <section className="cv-builder-placeholder">
-            <button type="button" className="cv-builder-back-button" onClick={() => setActiveView(returnView)}>Back</button>
-            <h1>Optimize CV · Coming soon</h1>
-            {featureCV && <p>Selected CV <strong dir="auto">{featureCV.title || 'Untitled CV'}</strong></p>}
-            <p>This feature is under development.</p>
-          </section>
+          <OptimizeCV selectedCV={featureCV} onBack={() => setActiveView(returnView)} />
         )}
         {dialog?.action === 'pdf' && <SavedCVExport record={dialog.record} onClose={() => setDialog(null)} />}
         {dialog?.action === 'docx' && (
