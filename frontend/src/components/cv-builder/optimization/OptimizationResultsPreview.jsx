@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import CVBuilderHeader from '../CVBuilderHeader'
 import OptimizationResults from './OptimizationResults'
 import OptimizationSuggestions from './OptimizationSuggestions.jsx'
+import OptimizationComparison from './OptimizationComparison.jsx'
 
 const context = {
   workspaceId: 'optimization-preview-workspace',
@@ -227,13 +228,16 @@ export default function OptimizationResultsPreview() {
 
   const scenario = getScenario(scenarioName)
 
-  const showSuggestions =
-    new URLSearchParams(location.search).get('view') === 'suggestions'
+  const currentView =
+    new URLSearchParams(location.search).get('view')
+
+  const showSuggestions = currentView === 'suggestions'
+  const showComparison = currentView === 'comparison'
 
   function openView(view) {
     const params = new URLSearchParams(location.search)
-    if (view === 'suggestions') {
-      params.set('view', 'suggestions')
+    if (view === 'suggestions' || view === 'comparison') {
+      params.set('view', view)
     } else {
       params.delete('view')
     }
@@ -291,12 +295,21 @@ export default function OptimizationResultsPreview() {
           </label>
         </div>
 
-        {showSuggestions ? (
+        {showComparison ? (
+          <OptimizationComparison
+            key={scenarioName || 'complete'}
+            result={scenario.result}
+            context={context}
+            onBack={() => openView('results')}
+            onSuggestions={() => openView('suggestions')}
+          />
+        ) : showSuggestions ? (
           <OptimizationSuggestions
             key={scenarioName || 'complete'}
             result={scenario.result}
             context={context}
             onBack={() => openView('results')}
+            onCompare={() => openView('comparison')}
           />
         ) : (
           <OptimizationResults
@@ -306,6 +319,7 @@ export default function OptimizationResultsPreview() {
             metadata={metadata}
             onBack={exitPreview}
             onViewSuggestions={() => openView('suggestions')}
+            onCompare={() => openView('comparison')}
           />
         )}
       </main>

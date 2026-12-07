@@ -107,6 +107,7 @@ export default function OptimizationSuggestions({
   result,
   context,
   onBack,
+  onCompare,
 }) {
   const [filters, setFilters] = useState(defaults)
   const heading = useRef(null)
@@ -288,11 +289,15 @@ export default function OptimizationSuggestions({
           <section className="optimize-cv-panel">
             <h2>Next Steps</h2>
             <p>
-              Comparing and applying changes will become
-              available in the next optimization stages.
+              Compare proposed changes before reviewing them.
+              Applying changes remains unavailable.
             </p>
             <div className="optimize-cv-actions">
-              <button type="button" disabled>
+              <button type="button"
+                disabled={!onCompare || !records.some(
+                  item => item.status === 'proposed'
+                )}
+                onClick={onCompare}>
                 Compare Before &amp; After
               </button>
               <button type="button" disabled>
