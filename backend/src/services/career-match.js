@@ -1,6 +1,7 @@
 import { academicDirections } from './academic-directions.js';
 import { accountAiBudget } from './ai-limits.js';
 import { evaluateAnswers, loadActiveCareers } from './assessment.js';
+import { alignRecommendationScores } from './assessment-ranking.js';
 import { catalogLanguage, challengePracticeDetails } from './challenge-catalog.js';
 import { addEnrichment, enrichRecommendations } from './gemini.js';
 import { challengeProgress } from './practical-challenges.js';
@@ -52,7 +53,7 @@ export async function getSavedCareerMatch(database, userId) {
   const assessment = await latestCompletedAssessment(database, userId);
   if (!assessment) return null;
   const stored = assessment.career_match ?? legacySnapshot(assessment);
-  const snapshot = localizeRecommendations(stored, stored.language);
+  const snapshot = localizeRecommendations(alignRecommendationScores(stored), stored.language);
   return {
     assessment_session_id: assessment.id,
     completed_at: assessment.completed_at,
@@ -128,7 +129,8 @@ export async function refreshCareerMatch(database, userId, raw) {
       JSON.stringify(snapshot), cvEvidence.length > 0],
   );
   if (!saved) throw skillsError(409, 'The saved assessment or career recommendations changed. Reload and retry');
-  const result = { assessment_session_id: assessment.id, completed_at: assessment.completed_at, ...saved.career_match };
+  const result = { assessment_session_id: assessment.id, completed_at: assessment.completed_at,
+    ...alignRecommendationScores(saved.career_match) };
   if (resume) {
     if (cvEvidence.length) {
       Object.assign(result, {

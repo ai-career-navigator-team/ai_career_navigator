@@ -17,6 +17,7 @@ import {
   validateAnswers,
 } from '../services/assessment.js';
 import { prepareClarifications } from '../services/assessment-clarifications.js';
+import { alignRecommendationScores } from '../services/assessment-ranking.js';
 import { addCareerEvidence, careerEvidence } from '../services/career-match-evidence.js';
 import { ADAPTIVE_VERSION, DIRECTION_QUESTION_SET, LIFE_STAGES, PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET } from '../services/adaptive-assessment.js';
 import { reflectionDirectionFields } from '../services/assessment-directions.js';
@@ -151,7 +152,7 @@ async function persistResult(database, state, evaluation, recommendations, resul
 
 function savedResult(row, userId) {
   return {
-    ...(row.assessment_result ?? {
+    ...alignRecommendationScores(row.assessment_result ?? {
       ...(row.career_match ?? { professions: row.recommended_roles, language: null }),
       trait_scores: row.trait_scores,
     }),

@@ -84,7 +84,7 @@ const matchFields = {
   match_percent: { ...score, description: 'Score relative to the top result. Zero indicates no positive ranking evidence.' },
   reason: string,
 };
-const provider = choices('gemini', 'groq', 'ollama', 'openai-compatible', 'ark', 'openrouter');
+const provider = choices('gemini', 'groq', 'ollama', 'openai-compatible', 'ark', 'openrouter', 'opencode');
 const fallbackReason = choices(
   'not_configured', 'daily_limit', 'session_limit', 'daily_limit_unavailable', 'spending_limit', 'spending_limit_unavailable', 'provider_daily_limit',
   'rate_limited', 'quota_exceeded', 'timeout', 'service_unavailable', 'network_error',

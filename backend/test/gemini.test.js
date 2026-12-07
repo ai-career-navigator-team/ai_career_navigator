@@ -3,6 +3,7 @@ import { after, afterEach, test } from 'node:test';
 import pool from '../src/db/pool.js';
 import { geminiProvider } from '../src/services/ai-providers.js';
 import { generateAiJson, setAiProvidersForTests } from '../src/services/ai-service.js';
+import { alignRecommendationScores } from '../src/services/assessment-ranking.js';
 import {
   addEnrichment,
   enrichRecommendations,
@@ -144,7 +145,7 @@ test('provider HTTP 400 uses a configured backup without repeating the rejected 
   assert.equal(generate.mock.callCount(), 2);
 });
 
-test('Gemini enrichment preserves deterministic ordering and percentages', async () => {
+test('Gemini enrichment keeps deterministic ordering and caps the displayed match', async () => {
   let request;
   setGeminiClientForTests({
     models: {
@@ -165,10 +166,30 @@ test('Gemini enrichment preserves deterministic ordering and percentages', async
   assert.equal(request.config.httpOptions.retryOptions.attempts, 1);
   assert.equal(enriched.status, 'ai');
   assert.deepEqual(result.professions.map((role) => role.slug), ['data-analyst', 'ux-designer']);
-  assert.deepEqual(result.professions.map((role) => role.match_percent), [100, 80]);
+  assert.deepEqual(result.professions.map((role) => role.match_percent), [95, 80]);
   assert.equal(result.professions[0].ai_explanation, validResponse.profession_explanations[0].explanation);
   assert.equal(result.personalization.roadmap.length, 3);
   assert.match(result.personalization.strengths[0], /^You selected “Finding patterns/);
+});
+
+test('older AI results keep the ranked order and align the displayed scores to it', () => {
+  const result = {
+    personalization: { ranking_source: 'ai' },
+    professions: [
+      { slug: 'software-engineer', match_percent: 100 },
+      { slug: 'qa-automation-engineer', match_percent: 79 },
+      { slug: 'data-scientist', match_percent: 93 },
+    ],
+    directions: [{ profession_slug: 'data-scientist', match_percent: 93 }],
+    specializations: [{ profession_slug: 'software-engineer', match_percent: 100 }],
+  };
+  const aligned = alignRecommendationScores(result);
+  assert.deepEqual(aligned.professions.map(({ slug }) => slug), result.professions.map(({ slug }) => slug));
+  assert.deepEqual(aligned.professions.map(({ match_percent }) => match_percent), [95, 79, 79]);
+  assert.equal(aligned.directions[0].match_percent, 79);
+  assert.equal(aligned.specializations[0].match_percent, 95);
+  assert.equal(result.professions[0].match_percent, 100);
+  assert.deepEqual(alignRecommendationScores(aligned), aligned);
 });
 
 test('unsupported claims in an overview or role explanation do not discard a grounded roadmap', async () => {

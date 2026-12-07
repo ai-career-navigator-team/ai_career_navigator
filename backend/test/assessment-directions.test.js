@@ -178,6 +178,9 @@ test('the final Career Test answer sends evidence to OpenRouter and saves valida
   const db = await pool.connect();
   await db.query('BEGIN');
   t.after(async () => { await db.query('ROLLBACK'); db.release(); });
+  await db.query('CREATE TEMP TABLE openrouter_ai_daily_usage (LIKE public.openrouter_ai_daily_usage INCLUDING ALL)');
+  await db.query('CREATE TEMP TABLE openrouter_ai_attempts (LIKE public.openrouter_ai_attempts INCLUDING ALL)');
+  t.mock.method(pool, 'query', db.query.bind(db));
   const server = createApp(db).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -318,6 +321,8 @@ test('the final Career Test answer sends evidence to OpenRouter and saves valida
     assert.deepEqual(match.personalization, result.personalization);
     assert.deepEqual(saved.recommended_roles, result.professions);
     const baseline = evaluateAnswers(saved.answers, await loadActiveCareers(db)).recommendations;
+    assert.ok([...result.professions, ...result.directions, ...result.specializations]
+      .every(({ match_percent }) => match_percent <= 95));
     if (scenario.model) {
       assert.equal(result.personalization.status, 'ai');
       assert.equal(result.personalization.provider, 'openrouter');
@@ -327,6 +332,11 @@ test('the final Career Test answer sends evidence to OpenRouter and saves valida
       assert.deepEqual(professions, prompt.ranking_options
         .filter(({ direction }) => direction === (scenario.profile ?? profiles[0])[1]).slice(-2).reverse().map(({ slug }) => slug));
       assert.notDeepEqual(professions, baseline.professions.slice(0, professions.length).map(({ slug }) => slug));
+      const scores = result.professions.map(({ match_percent }) => match_percent);
+      assert.deepEqual(scores, scores.toSorted((left, right) => right - left));
+      for (const { profession_slug: slug, match_percent } of [...result.directions, ...result.specializations]) {
+        assert.equal(match_percent, result.professions.find((role) => role.slug === slug).match_percent);
+      }
       assert.ok(result.directions.every(({ profession_slug: slug }) => professions.includes(slug)));
       assert.ok(result.specializations.length && result.specializations.every(({ name, profession_slug: slug }) =>
         result.professions.find((role) => role.slug === slug).market_pulse.specializations.includes(name)));
