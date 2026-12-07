@@ -9,26 +9,20 @@ import { reserveGroqTokens } from './groq-budget.js';
 export const GROQ_MODEL = 'openai/gpt-oss-20b';
 const GPT_41_MINI = 'openai/gpt-4.1-mini';
 const groqAccessErrors = new Set(['model_permission_blocked', 'permission_denied', 'insufficient_permissions']);
-const groqRefusalErrors = new Set([
+const refusalErrors = new Set([
   'content_filter', 'content_filter_error', 'content_policy_violation', 'prompt_blocked', 'safety', 'safety_violation',
 ]);
-const groqRefusalMessage = /\b(?:content policy violation|violates (?:our |the )?content policy|blocked by (?:the |a )?content filter|blocked (?:for|due to) safety)\b/i;
+const refusalMessage = /\b(?:content policy violation|violates (?:our |the )?content policy|blocked by (?:the |a )?content filter|blocked (?:for|due to) safety)\b/i;
 const providerAccessErrors = new Set(['model_permission_blocked', 'permission_denied', 'insufficient_permissions', 'unauthorized']);
 
-function groqErrorDisposition(error) {
-  const identifiers = [error?.code, error?.type];
-  if (identifiers.some((id) => groqRefusalErrors.has(id)) ||
-      (typeof error?.message === 'string' && groqRefusalMessage.test(error.message))) {
+function errorDisposition(error, accessErrors) {
+  const identifiers = [error?.code, error?.type].map((value) => String(value ?? '').toLowerCase());
+  if (identifiers.some((id) => refusalErrors.has(id)) ||
+      (typeof error?.message === 'string' && refusalMessage.test(error.message))) {
     return { contentRefusal: true };
   }
   // A forbidden response needs a structured access error before using another provider.
-  if (identifiers.some((id) => groqAccessErrors.has(id))) return { providerAccessDenied: true };
-  return {};
-}
-
-function accessDisposition(error) {
-  const identifiers = [error?.code, error?.type].map((value) => String(value ?? '').toLowerCase());
-  return identifiers.some((id) => providerAccessErrors.has(id)) ? { providerAccessDenied: true } : {};
+  return identifiers.some((id) => accessErrors.has(id)) ? { providerAccessDenied: true } : {};
 }
 
 function openAiStructuredSchema(schema) {
@@ -114,6 +108,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
   const groq = id === 'groq';
   const openRouter = id === 'openrouter';
   const opencode = id === 'opencode';
+  const accessErrors = groq ? groqAccessErrors : opencode ? providerAccessErrors : undefined;
   const gpt41Mini = openRouter && model === GPT_41_MINI;
   endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/chat/completions';
   const cacheScope = createHash('sha256').update(JSON.stringify([endpoint.href, apiKey,
@@ -197,9 +192,9 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       });
       if (!response.ok) {
         let disposition;
-        if (groq || opencode) {
+        if (accessErrors) {
           const result = await response.json().catch(() => undefined);
-          disposition = groq ? groqErrorDisposition(result?.error) : accessDisposition(result?.error);
+          disposition = errorDisposition(result?.error, accessErrors);
         } else {
           await response.body?.cancel().catch(() => {});
         }
@@ -217,8 +212,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
         throw Object.assign(new Error('Chat completion was rejected'), {
           status: blocked ? 403 : Number(error?.code) || Number(error?.status) || undefined,
           retryAfter: response.headers.get('retry-after'), usage,
-          ...(groq && groqErrorDisposition(error)),
-          ...(opencode && accessDisposition(error)),
+          ...(accessErrors && errorDisposition(error, accessErrors)),
           ...(blocked && { contentRefusal: true }),
         });
       }
