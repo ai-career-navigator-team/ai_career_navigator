@@ -24,8 +24,9 @@ const sections = [
   },
   {
     label: 'Compare Careers',
-    description: 'Compare yourself with a career or compare two careers.',
-    icon: ArrowLeftRight
+    description: 'Compare careers side by side and explore their differences.',
+    icon: ArrowLeftRight,
+    to: '/career-match/compare-careers'
   },
   {
     label: 'Explore Careers',
