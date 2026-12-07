@@ -13,6 +13,14 @@ import {
   getSavedCareerStorageKey,
   savedCareerRepository
 } from './savedCareerRepository.js'
+import {
+  addCareerToComparison,
+  createCareerComparisonRequest,
+  getCareerComparisonProfileKey,
+  getProfileScopedComparisonIds,
+  removeCareerFromComparison,
+  resolveCareerComparisonSelection
+} from './careerComparisonUtils.js'
 
 test('demo careers have stable unique IDs and explicit unavailable scores', () => {
   const ids = DEMO_CAREERS.map(career => career.id)
@@ -286,5 +294,123 @@ test('invalid compatibility scores sort after valid scores', () => {
     assert.ok(result.slice(2).every(
       career => getMatchLevel(career.demoCompatibilityPercent) === null
     ))
+  }
+})
+
+test('comparison selection adds and removes careers by stable ID without duplicates', () => {
+  const careers = DEMO_CAREERS.slice(0, 3)
+  const first = careers[0].id
+  const second = careers[1].id
+  const addedFirst = addCareerToComparison([], first, careers)
+  const addedSecond = addCareerToComparison(addedFirst.careerIds, second, careers)
+  const duplicate = addCareerToComparison(addedSecond.careerIds, first, careers)
+
+  assert.deepEqual(addedFirst, { careerIds: [first], reason: 'added' })
+  assert.deepEqual(addedSecond, {
+    careerIds: [first, second],
+    reason: 'added'
+  })
+  assert.deepEqual(duplicate, {
+    careerIds: [first, second],
+    reason: 'already-selected'
+  })
+  assert.deepEqual(
+    removeCareerFromComparison(addedSecond.careerIds, first),
+    [second]
+  )
+})
+
+test('comparison selection enforces its three-career maximum and validates IDs', () => {
+  const careers = DEMO_CAREERS.slice(0, 4)
+  const ids = careers.slice(0, 3).map(career => career.id)
+  const atLimit = addCareerToComparison(ids, careers[3].id, careers)
+
+  assert.deepEqual(atLimit, {
+    careerIds: ids,
+    reason: 'selection-limit'
+  })
+  assert.deepEqual(
+    addCareerToComparison(ids, 'missing-career', careers),
+    { careerIds: ids, reason: 'invalid-career' }
+  )
+  assert.deepEqual(
+    addCareerToComparison([ids[0], 'stale-id'], ids[1], careers),
+    { careerIds: ids.slice(0, 2), reason: 'added' }
+  )
+})
+
+test('comparison request requires two to three known careers and uses IDs only', () => {
+  const careers = DEMO_CAREERS.slice(0, 4)
+  const ids = careers.slice(0, 3).map(career => career.id)
+
+  assert.equal(createCareerComparisonRequest([ids[0]], careers), null)
+  assert.deepEqual(createCareerComparisonRequest(ids.slice(0, 2), careers), {
+    careerIds: ids.slice(0, 2)
+  })
+  assert.deepEqual(createCareerComparisonRequest(ids, careers), {
+    careerIds: ids
+  })
+  assert.equal(createCareerComparisonRequest([...ids, careers[3].id], careers), null)
+  assert.equal(createCareerComparisonRequest([ids[0], 'missing'], careers), null)
+
+  assert.equal(
+    resolveCareerComparisonSelection([ids[0]], careers).reason,
+    'minimum-selection'
+  )
+  assert.equal(
+    resolveCareerComparisonSelection([...ids, careers[3].id], careers).reason,
+    'selection-limit'
+  )
+})
+
+test('comparison profile scope hides selection when the active identity changes', () => {
+  const firstProfileKey = getCareerComparisonProfileKey({
+    email: 'alex@example.com'
+  })
+  const otherProfileKey = getCareerComparisonProfileKey({
+    username: 'sam'
+  })
+  const selection = {
+    profileKey: firstProfileKey,
+    careerIds: ['ai-engineer']
+  }
+
+  assert.deepEqual(
+    getProfileScopedComparisonIds(selection, firstProfileKey),
+    ['ai-engineer']
+  )
+  assert.deepEqual(getProfileScopedComparisonIds(selection, otherProfileKey), [])
+  assert.equal(
+    getCareerComparisonProfileKey({ email: ' ALEX@example.com ' }),
+    firstProfileKey
+  )
+})
+
+test('comparison selection does not modify saved career favorites', () => {
+  const values = new Map()
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value)
+    }
+  })
+
+  try {
+    const profile = { email: 'compare@example.com' }
+    const careers = DEMO_CAREERS.slice(0, 2)
+    savedCareerRepository.save(profile, careers[0].id)
+    const selection = addCareerToComparison([], careers[0].id, careers)
+    const cleared = removeCareerFromComparison(selection.careerIds, careers[0].id)
+
+    assert.deepEqual(cleared, [])
+    assert.deepEqual(savedCareerRepository.list(profile), [careers[0].id])
+  } finally {
+    if (previousStorage) {
+      Object.defineProperty(globalThis, 'localStorage', previousStorage)
+    } else {
+      delete globalThis.localStorage
+    }
   }
 })

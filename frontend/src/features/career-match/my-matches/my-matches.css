@@ -1,5 +1,6 @@
 .my-matches-page {
   min-height: 100vh;
+  color-scheme: light dark;
 }
 
 .my-matches-page button:focus-visible,
@@ -600,6 +601,11 @@
   background: rgba(65, 36, 82, 0.91);
 }
 
+.my-matches-card--in-compare {
+  border-color: rgba(255, 213, 47, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(255, 213, 47, 0.18);
+}
+
 .my-matches-card__top {
   display: flex;
   min-height: 34px;
@@ -736,14 +742,46 @@
 
 .my-matches-card__actions {
   display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
   justify-content: flex-end;
   margin-top: 9px;
 }
 
-.my-matches-card__details {
+.my-matches-card__details,
+.my-matches-card__compare {
   min-height: 29px;
-  padding: 0 10px;
+  padding: 0 7px;
   font-size: 10px;
+}
+
+.my-matches-card__compare {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid rgba(255, 213, 47, 0.52);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(75, 38, 91, 0.88);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.my-matches-card__compare:hover,
+.my-matches-card__compare[aria-pressed="true"] {
+  border-color: var(--career-match-yellow);
+  color: var(--career-match-yellow);
+  background: rgba(255, 213, 47, 0.1);
+}
+
+.my-matches-card__compare:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
 }
 
 .my-matches-results--list {
@@ -867,6 +905,22 @@
   }
 }
 
+@media (min-width: 761px) and (max-width: 1150px) {
+  .my-matches-results--list .my-matches-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "title top"
+      "description description"
+      "match actions"
+      "progress progress";
+    row-gap: 8px;
+  }
+
+  .my-matches-results--list .my-matches-card > .match-breakdown {
+    grid-row: 5;
+  }
+}
+
 @media (max-width: 760px) {
   .my-matches-summary__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -944,6 +998,269 @@
     grid-template-columns: minmax(135px, 1fr) minmax(150px, 1.2fr) minmax(105px, 0.9fr) 88px;
     column-gap: 9px;
   }
+}
+
+.career-comparison {
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid rgba(255, 213, 47, 0.5);
+  border-radius: 11px;
+  color: #fff;
+  background: rgba(54, 29, 68, 0.94);
+}
+
+.career-comparison__header,
+.career-comparison__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.career-comparison__header h2 {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.career-comparison__header p,
+.career-comparison__footer p {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.career-comparison__clear,
+.career-comparison__remove {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 213, 47, 0.48);
+  border-radius: 7px;
+  color: var(--career-match-yellow);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.career-comparison__clear {
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.career-comparison__list {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.career-comparison__item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.career-comparison__career {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.career-comparison__name {
+  overflow-wrap: anywhere;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.career-comparison__score {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 10px;
+}
+
+.career-comparison__remove {
+  width: 30px;
+  height: 30px;
+}
+
+.career-comparison__footer {
+  flex-wrap: wrap;
+}
+
+.career-comparison__footer p {
+  flex: 1 1 210px;
+  margin: 0;
+}
+
+.career-comparison__action {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--career-match-yellow);
+  border-radius: 8px;
+  color: #3e2553;
+  background: var(--career-match-yellow);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.career-comparison__action:disabled {
+  color: rgba(255, 255, 255, 0.66);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  cursor: not-allowed;
+}
+
+.career-comparison__clear:focus-visible,
+.career-comparison__remove:focus-visible,
+.career-comparison__action:focus-visible,
+.career-comparison-review button:focus-visible {
+  outline: 2px solid var(--career-match-yellow);
+  outline-offset: 3px;
+}
+
+.career-comparison-review {
+  position: fixed;
+  inset: 0;
+  width: min(620px, calc(100% - 32px));
+  max-height: min(86dvh, 720px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(255, 213, 47, 0.48);
+  border-radius: 15px;
+  color: #fff;
+  background: #482659;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+.career-comparison-review::backdrop {
+  background: rgba(15, 8, 24, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.career-comparison-review__header,
+.career-comparison-review__content,
+.career-comparison-review__footer {
+  padding: 16px 18px;
+}
+
+.career-comparison-review__header,
+.career-comparison-review__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.career-comparison-review__header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.career-comparison-review__header h2 {
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.career-comparison-review__header p {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+}
+
+.career-comparison-review__close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.career-comparison-review__content ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.career-comparison-review__content li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.career-comparison-review__content li h3 {
+  color: #fff;
+  font-size: 13px;
+}
+
+.career-comparison-review__content li p {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 10px;
+}
+
+.career-comparison-review__content li > span {
+  flex: 0 0 auto;
+  color: var(--career-match-yellow);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.career-comparison-review__content > p {
+  margin-top: 15px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.career-comparison-review__footer {
+  justify-content: flex-end;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.career-comparison-review__footer button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--career-match-yellow);
+  border-radius: 8px;
+  color: #3e2553;
+  background: var(--career-match-yellow);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 @media (max-width: 560px) {
@@ -1038,6 +1355,34 @@
     justify-content: flex-end;
     margin-top: 9px;
   }
+
+  .my-matches-card__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .my-matches-card__details,
+  .my-matches-card__compare {
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+
+  .career-comparison {
+    padding: 11px;
+  }
+
+  .career-comparison__footer {
+    align-items: stretch;
+  }
+
+  .career-comparison__action {
+    width: 100%;
+  }
+
+  .career-comparison-review__content li {
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 350px) {
@@ -1052,7 +1397,8 @@
   }
 
   .my-matches-recalculate,
-  .my-matches-card__details {
+  .my-matches-card__details,
+  .my-matches-card__compare {
     transition: none;
   }
 }
