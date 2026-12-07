@@ -3,6 +3,7 @@ import { History, CalendarDays, Trophy, Briefcase } from 'lucide-react'
 import { careerMatchHistoryRepository } from './careerMatchHistoryRepository'
 import { getCareerComparisonProfileKey } from './careerComparisonUtils'
 import MatchScoreBreakdown from './MatchScoreBreakdown'
+import MatchHistoryComparison from './MatchHistoryComparison'
 
 function formatScore(score) {
   return Number.isFinite(score) ? `${score}%` : 'Unavailable'
@@ -51,6 +52,7 @@ function MatchHistoryPanel({ profile }) {
         </div>
       ) : (
         <div className="match-history-list">
+          <MatchHistoryComparison records={records} />
           {records.map(record => {
             const expanded = expandedId === record.id
 
