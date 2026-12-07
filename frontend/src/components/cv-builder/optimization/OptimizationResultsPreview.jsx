@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import CVBuilderHeader from '../CVBuilderHeader'
 import OptimizationResults from './OptimizationResults'
+import OptimizationSuggestions from './OptimizationSuggestions.jsx'
 
 const context = {
   workspaceId: 'optimization-preview-workspace',
@@ -101,6 +102,7 @@ const findings = [
   },
   {
     id: 'improvement-1',
+    suggestion: {"categoryId": "clarity", "original": "Motivated student interested in technology and AI.", "suggested": "Motivated student with a strong interest in artificial intelligence and technology.", "explanation": "Clarifies the professional focus without adding qualifications.", "expectedBenefit": "Clearer professional presentation."},
     type: 'improvement',
     sectionId: 'summary',
     title: 'Improve professional summary',
@@ -110,6 +112,7 @@ const findings = [
   },
   {
     id: 'improvement-2',
+    suggestion: {"categoryId": "writing", "original": "Responsible for organizing team tasks.", "suggested": "Organized team tasks and responsibilities.", "explanation": "Uses concise, action-oriented wording.", "expectedBenefit": "More direct presentation of existing responsibilities."},
     type: 'improvement',
     sectionId: 'experience',
     title: 'Strengthen achievements and impact',
@@ -119,6 +122,7 @@ const findings = [
   },
   {
     id: 'improvement-3',
+    suggestion: {"categoryId": "skills", "original": "Python, HTML, CSS, JavaScript", "suggested": "Programming: Python, JavaScript. Web technologies: HTML, CSS.", "explanation": "Groups the same skills into understandable categories.", "expectedBenefit": "Improved skills readability."},
     type: 'improvement',
     sectionId: 'technical',
     title: 'Improve skills organization',
@@ -128,6 +132,7 @@ const findings = [
   },
   {
     id: 'improvement-4',
+    suggestion: {"categoryId": "content", "original": "Worked on a website project.", "suggested": "Contributed to a website development project.", "explanation": "Clarifies the existing contribution without inventing outcomes.", "expectedBenefit": "More precise project description."},
     type: 'improvement',
     sectionId: 'projects',
     title: 'Clarify project descriptions',
@@ -222,6 +227,24 @@ export default function OptimizationResultsPreview() {
 
   const scenario = getScenario(scenarioName)
 
+  const showSuggestions =
+    new URLSearchParams(location.search).get('view') === 'suggestions'
+
+  function openView(view) {
+    const params = new URLSearchParams(location.search)
+    if (view === 'suggestions') {
+      params.set('view', 'suggestions')
+    } else {
+      params.delete('view')
+    }
+
+    navigate({
+      pathname: location.pathname,
+      search: params.toString(),
+    }, { replace: true })
+  }
+
+
   function exitPreview() {
     navigate('/resume', { replace: true })
   }
@@ -268,13 +291,23 @@ export default function OptimizationResultsPreview() {
           </label>
         </div>
 
-        <OptimizationResults
-          result={scenario.result}
-          state={scenario.state}
-          context={context}
-          metadata={metadata}
-          onBack={exitPreview}
-        />
+        {showSuggestions ? (
+          <OptimizationSuggestions
+            key={scenarioName || 'complete'}
+            result={scenario.result}
+            context={context}
+            onBack={() => openView('results')}
+          />
+        ) : (
+          <OptimizationResults
+            result={scenario.result}
+            state={scenario.state}
+            context={context}
+            metadata={metadata}
+            onBack={exitPreview}
+            onViewSuggestions={() => openView('suggestions')}
+          />
+        )}
       </main>
     </div>
   )

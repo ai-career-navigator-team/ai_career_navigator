@@ -136,6 +136,7 @@ export default function OptimizationResults({
   state = 'success',
   onBack,
   onOptimizeAgain,
+  onViewSuggestions,
 }) {
   const heading = useRef(null)
 
@@ -439,7 +440,15 @@ export default function OptimizationResults({
                 <button
                   key={label}
                   type="button"
-                  disabled
+                  disabled={
+                    label !== 'View AI Optimization Suggestions' ||
+                    !onViewSuggestions
+                  }
+                  onClick={
+                    label === 'View AI Optimization Suggestions'
+                      ? onViewSuggestions
+                      : undefined
+                  }
                   aria-describedby="optimize-result-actions-status"
                 >
                   {label}
