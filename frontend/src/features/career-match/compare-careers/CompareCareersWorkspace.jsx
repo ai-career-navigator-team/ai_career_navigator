@@ -1,3 +1,4 @@
+import CareerSelectionPanel from './CareerSelectionPanel'
 import { useRef, useState } from 'react'
 import {
   ArrowLeftRight,
@@ -23,65 +24,6 @@ const TABS = [
     icon: Bookmark,
   },
 ]
-
-function CareerSelectionLayout() {
-  return (
-    <section
-      className="compare-workspace__selection"
-      aria-labelledby="compare-selection-title"
-    >
-      <h2 id="compare-selection-title">
-        Select careers to compare
-      </h2>
-
-      <p className="compare-workspace__description">
-        Choose 2 or 3 careers to start your comparison.
-      </p>
-
-      <div className="compare-workspace__slots">
-        {[1, 2, 3].map(number => (
-          <div
-            key={number}
-            className="compare-workspace__slot"
-          >
-            <PlusCircle size={32} aria-hidden="true" />
-
-            <h3>Career {number}</h3>
-
-            <span>
-              {number === 3 ? 'Optional' : 'Required'}
-            </span>
-
-            <button
-              type="button"
-              disabled
-              aria-label={`Select career ${number}`}
-            >
-              Select Career
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <div className="compare-workspace__actions">
-        <span>0 of 3 careers selected</span>
-
-        <button
-          type="button"
-          className="compare-workspace__primary"
-          disabled
-        >
-          <ArrowLeftRight size={19} aria-hidden="true" />
-          Compare Careers
-        </button>
-      </div>
-
-      <p className="compare-workspace__availability">
-        Career selection is not available yet.
-      </p>
-    </section>
-  )
-}
 
 function EmptyComparisonPanel({ saved, onNew }) {
   const Icon = saved ? Bookmark : History
@@ -212,7 +154,7 @@ export default function CompareCareersWorkspace() {
           className="compare-workspace__panel"
         >
           {tab.id === 'new' ? (
-            <CareerSelectionLayout />
+            <CareerSelectionPanel />
           ) : (
             <EmptyComparisonPanel
               saved={tab.id === 'saved'}
