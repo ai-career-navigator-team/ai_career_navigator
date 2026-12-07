@@ -1,29 +1,20 @@
-import { useRef, useState } from 'react'
-import { ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award, X } from 'lucide-react'
+import { ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers, Route, Award } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import LearningHubNavigation from './LearningHubNavigation'
 import mascot from './mascot.webp'
 import './learning-hub.css'
 
 const sections = [
-  { title: 'Explore Learning', description: 'Discover courses, workshops, books, and labs.', icon: GraduationCap, detail: 'Browse resources by level, language, duration, cost, and certificate availability.' },
-  { title: 'My Learning', description: 'Resume your studies and track your progress.', icon: Layers, detail: 'Return to your courses and keep track of completed lessons.' },
-  { title: 'Learning Paths', description: 'Follow a study plan for your next career goal.', icon: Route, detail: 'Follow a sequence of resources and exercises for a specific skill or career goal.' },
-  { title: 'Practice Projects', description: 'Build hands-on projects for your portfolio.', icon: Code, detail: 'Work through a project brief with instructions and deliverables.' },
-  { title: 'Saved Resources', description: 'Find the courses and materials you saved.', icon: Bookmark, detail: 'Keep the resources you want to use later in one place.' },
-  { title: 'Certificates', description: 'View and organize your earned certificates.', icon: Award, detail: 'Collect certificates and associate them with your skills.' },
+  { title: 'Explore Learning', description: 'Discover courses, workshops, books, and labs.', icon: GraduationCap, slug: 'explore' },
+  { title: 'My Learning', description: 'Resume your studies and track your progress.', icon: Layers, slug: 'my-learning' },
+  { title: 'Learning Paths', description: 'Follow a study plan for your next career goal.', icon: Route, slug: 'paths' },
+  { title: 'Practice Projects', description: 'Build hands-on projects for your portfolio.', icon: Code, slug: 'projects' },
+  { title: 'Saved Resources', description: 'Find the courses and materials you saved.', icon: Bookmark, slug: 'saved' },
+  { title: 'Certificates', description: 'View and organize your earned certificates.', icon: Award, slug: 'certificates' },
 ]
 const myBookPath = '/learning-hub/my-book'
 
 export default function LearningHubHome() {
-  const dialog = useRef(null)
-  const [preview, setPreview] = useState(null)
-
-  function openPreview(section) {
-    setPreview(section)
-    dialog.current.showModal()
-  }
-
   return (
     <div className="learning-hub">
       <main>
@@ -34,7 +25,7 @@ export default function LearningHubHome() {
               <h1 id="learning-hub-title">Learning Hub</h1>
               <p>Find courses, build skills, and keep your notes in one place.</p>
               <div className="learning-hub-actions">
-                <button className="learning-hub-primary" onClick={() => openPreview(sections[0])}>Explore Learning</button>
+                <Link className="learning-hub-primary" to="/learning-hub/explore">Explore Learning</Link>
                 <Link className="learning-hub-outline" to={myBookPath}>Open My Book</Link>
               </div>
             </div>
@@ -48,11 +39,11 @@ export default function LearningHubHome() {
             {sections.map((section) => {
               const Icon = section.icon
               return (
-                <button className="learning-hub-card" key={section.title} onClick={() => openPreview(section)}>
+                <Link className="learning-hub-card" key={section.slug} to={`/learning-hub/${section.slug}`}>
                   <span className="learning-hub-icon"><Icon size={29} aria-hidden="true" /></span>
                   <span><strong>{section.title}</strong><span>{section.description}</span></span>
                   <ArrowRight size={20} aria-hidden="true" />
-                </button>
+                </Link>
               )
             })}
           </div>
@@ -71,14 +62,6 @@ export default function LearningHubHome() {
         </section>
       </main>
 
-      <dialog className="learning-hub-dialog" ref={dialog} aria-labelledby="learning-hub-preview-title">
-        <form method="dialog">
-          <button aria-label="Close preview"><X size={22} aria-hidden="true" /></button>
-        </form>
-        <h2 id="learning-hub-preview-title">{preview?.title}</h2>
-        <p>{preview?.detail}</p>
-        <p className="learning-hub-preview-label">Section preview</p>
-      </dialog>
     </div>
   )
 }

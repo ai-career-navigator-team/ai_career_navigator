@@ -443,3 +443,5 @@
     max-height: calc(100dvh - 20px);
   }
 }
+
+.learning-hub a.learning-hub-primary { color: #151226; }

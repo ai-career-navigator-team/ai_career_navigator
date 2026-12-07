@@ -1,0 +1,53 @@
+.learning-sections-header { background: #083878; }
+.learning-sections h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; }
+.learning-sections h2 { font-size: 1.4rem; }
+.learning-sections h3 { font-size: 1.2rem; font-weight: 750; }
+.learning-section-links, .learning-section-buttons, .learning-section-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-block: 1rem;
+}
+.learning-section-links a, .learning-sections main button {
+  padding: .55rem .85rem;
+  border: 1px solid #747fac;
+  border-radius: .65rem;
+  font-weight: 650;
+}
+.learning-section-links a[aria-current], .learning-sections main button:hover {
+  background: #1746ce;
+  color: #fff;
+}
+.learning-section-filters label { display: grid; gap: .25rem; max-width: 100%; }
+.learning-section-filters input, .learning-section-filters select {
+  width: 100%;
+  padding: .55rem;
+  border: 1px solid #747fac;
+  border-radius: .65rem;
+  background: transparent;
+  color: inherit;
+}
+.learning-section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.learning-section-panel {
+  padding: 1rem;
+  border: 1px solid #c8d1e8;
+  border-radius: 1rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.learning-resource-meta { margin-block: .35rem; color: #4c5778; }
+.learning-section-panel details { margin-block: .7rem; }
+.learning-section-panel summary { cursor: pointer; font-weight: 650; }
+.learning-section-panel ol { padding-inline-start: 1.4rem; list-style: decimal; }
+.learning-section-panel li { margin-block: .45rem; }
+.learning-path { margin-block: 1rem; }
+.learning-path > ol { display: grid; gap: .75rem; margin-block: .75rem; padding-inline-start: 1.4rem; list-style: decimal; }
+html[data-theme="dark"] .learning-section-panel,
+html[data-theme="dark"] .learning-section-filters option { background: #20273b; border-color: #4b5677; }
+html[data-theme="dark"] .learning-resource-meta { color: #bec9ea; }
