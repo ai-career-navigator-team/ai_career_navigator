@@ -1,7 +1,6 @@
 import { riasecDimensions } from '../../../services/careerProfile/riasecPresentation'
 import { assessmentHistoryDate } from './assessmentHistoryDate'
 
-const colors = ['#5840b6', '#045b98', '#9c2864', '#23654c', '#925018', '#536271']
 const dashPatterns = ['', '8 4', '2 4', '12 4', '8 4 2 4', '4 4']
 const width = 720
 const height = 240
@@ -9,7 +8,7 @@ const padding = 14
 
 export default function CareerProfileEvolutionChart({ points, scale, hidden = [], onVisibilityChange }) {
   const dimensions = riasecDimensions.map((dimension, index) => ({
-    ...dimension, color: colors[index], dash: dashPatterns[index],
+    ...dimension, color: `var(--ct-chart-${dimension.id})`, dash: dashPatterns[index],
     hasValues: points.some(point => Number.isFinite(point.scores[dimension.id]))
   }))
   const visible = dimensions.filter(dimension => dimension.hasValues && !hidden.includes(dimension.id))
@@ -45,7 +44,7 @@ export default function CareerProfileEvolutionChart({ points, scale, hidden = []
             <svg viewBox={`0 0 ${width} ${height}`} role="img"
               aria-label="RIASEC scores by assessment in completion order. Missing or incompatible scores interrupt the lines. Exact scores are in the table.">
               {[padding, height / 2, height - padding].map(line => (
-                <line key={line} x1={padding} x2={width - padding} y1={line} y2={line} stroke="#c6cee5" />
+                <line key={line} x1={padding} x2={width - padding} y1={line} y2={line} stroke="var(--ct-chart-grid)" />
               ))}
               {visible.map(({ id, color, dash }) => (
                 <g key={id} stroke={color}>
@@ -56,7 +55,7 @@ export default function CareerProfileEvolutionChart({ points, scale, hidden = []
                     return <g key={point.sessionId}>
                       {Number.isFinite(previous) && <line x1={x(index - 1)} y1={y(previous)} x2={x(index)} y2={y(score)}
                         strokeWidth="3" strokeDasharray={dash} vectorEffect="non-scaling-stroke" />}
-                      <circle cx={x(index)} cy={y(score)} r="5" fill="white" strokeWidth="3" />
+                      <circle cx={x(index)} cy={y(score)} r="5" fill="var(--ct-surface)" strokeWidth="3" />
                     </g>
                   })}
                 </g>

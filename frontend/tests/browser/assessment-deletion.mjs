@@ -928,6 +928,8 @@ try {
   console.log('PASS persisted pageshow preserves focus and open dialogs, and a workspace change aborts pending history and analysis responses')
 
   await newTab()
+  await page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]})
+  await page.send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:false})
   const pressButton = (selector, label) => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}))
     .find(button=>button.textContent.trim()===${JSON.stringify(label)}).click()`)
   const sessionButtons = '.career-test-session-navigation button'
@@ -941,6 +943,8 @@ try {
   await followLink('Start Assessment')
   await bodyTitle('Question 1 of 20')
   assert.equal(await js(text('0 of 20 questions answered')),true)
+  assert.equal(await js("getComputedStyle(document.querySelector('.career-test')).colorScheme"),'dark')
+  assert.equal(await js('document.documentElement.scrollWidth===innerWidth'),true)
   await js(repoSetup)
   await choose()
   await next()
@@ -978,6 +982,12 @@ try {
   await pressButton(sessionButtons,'Submit')
   await bodyTitle('Incomplete Assessment')
   assert.equal(await js("document.querySelectorAll('dialog:modal [aria-label^=Question]').length"),19)
+  assert.equal(await js(`(() => {
+    const dialog=document.querySelector('.career-test-incomplete-dialog:modal')
+    const box=dialog.getBoundingClientRect()
+    return box.left>=0 && box.right<=innerWidth && box.top>=0 && box.bottom<=innerHeight &&
+      getComputedStyle(dialog).colorScheme==='dark' && dialog.contains(document.activeElement)
+  })()`),true)
   await pressButton('.career-test-incomplete-dialog:modal button','Continue')
   await bodyTitle('Question 2 of 20')
   for (let question=2;question<=20;question++){
@@ -999,6 +1009,7 @@ try {
   await pressButton(sessionButtons,'Submit')
   await bodyTitle('Submit Assessment?')
   assert.equal(await js("document.activeElement.textContent"),'Cancel')
+  await screenshot('dark-assessment-submit-mobile',390,844)
   await pressButton('.career-test-submit-dialog:modal button','Submit')
   await bodyTitle('Assessment Completed!')
   const submittedId=JSON.stringify(resumedDraft.session.id)
@@ -1010,7 +1021,7 @@ try {
   await bodyTitle('Analysis Unavailable')
   assert.equal(await js('location.pathname'),base+'/results/'+encodeURIComponent(resumedDraft.session.id))
   assert.equal(await js(text('20 of 20 questions answered')),true)
-  console.log('PASS Assessment generation, Start New, Save & Exit, exact Resume, navigation, incomplete validation, 100% progress, actual submission, immutable completion, and Results identity')
+  console.log('PASS narrow dark Assessment flow, generation, Start New, Save & Exit, exact Resume, navigation, incomplete validation, 100% progress, actual submission, immutable completion, and Results identity')
 
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {

@@ -55,6 +55,21 @@ async function go(path,phrase) {
 
 const preview='/career-test/profile-preview/'
 const resize=(width,height)=>page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
+const appearance = value => page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value}]})
+const moduleScheme = "getComputedStyle(document.querySelector('.career-test')).colorScheme"
+const luminance = String.raw`color=>color.match(/\d+/g).slice(0,3).map(value=>Number(value)/255)
+  .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
+  .reduce((sum,value,index)=>sum+value*[0.2126,0.7152,0.0722][index],0)`
+const contrast = `((first,second)=>{
+  const luminance=${luminance}
+  const foreground=luminance(first),background=luminance(second)
+  return (Math.max(foreground,background)+0.05)/(Math.min(foreground,background)+0.05)
+})`
+const readable = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),element=>{
+  let surface=element
+  while (surface && getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)') surface=surface.parentElement
+  return ${contrast}(getComputedStyle(element).color,getComputedStyle(surface).backgroundColor)
+})`)
 async function press(key) {
  const payload={key,code:key===' '?'Space':key,windowsVirtualKeyCode:key===' '?32:13}
  await page.send('Input.dispatchKeyEvent',{type:'keyDown',...payload,text:key==='Enter'?'\r':' ',unmodifiedText:key==='Enter'?'\r':' '})
@@ -202,8 +217,10 @@ try {
   await until(insightButton+".getAttribute('aria-expanded')==='true'")
 
   for (const scheme of ['light', 'dark']) {
-    await page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:scheme}]})
+    await appearance(scheme)
     assert.equal(await js(`matchMedia('(prefers-color-scheme: ${scheme})').matches`),true)
+    assert.equal(await js(moduleScheme),scheme)
+    assert.equal(await js('getComputedStyle(document.documentElement).colorScheme'),'light')
     for (const [width,height] of [[320,568],[390,844],[500,900],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
       await resize(width,height)
       await until(layout)
@@ -217,23 +234,8 @@ try {
         writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/ai-insights-'+width+'.png',Buffer.from(data,'base64'))
       }
     }
-    assert.equal(await js(`(() => {
-      const luminance=color=>color.match(/\\d+/g).slice(0,3).map(number=>{
-        const value=Number(number)/255
-        return value<=0.04045 ? value/12.92 : ((value+0.055)/1.055)**2.4
-      }).reduce((total,value,index)=>total+value*[0.2126,0.7152,0.0722][index],0)
-      const contrast=(element,background)=>{
-        const foreground=luminance(getComputedStyle(element).color)
-        return (Math.max(background,foreground)+0.05)/(Math.min(background,foreground)+0.05)
-      }
-      const cardBackground=luminance(getComputedStyle(${insightCard}).backgroundColor)
-      return contrast(${insightButton},cardBackground)>=4.5 &&
-        Array.from(${insights}.children).every(panel=>{
-          if (panel.matches('p')) return contrast(panel,cardBackground)>=4.5
-          const background=luminance(getComputedStyle(panel).backgroundColor)
-          return Array.from(panel.querySelectorAll('h3,li,p,strong')).every(item=>contrast(item,background)>=4.5)
-        })
-    })()`),true)
+    const ratios=await readable('.career-profile-card h2 button, .career-profile-ai-insights :is(h3,li,p,strong)')
+    assert.ok(ratios.length>=5 && ratios.every(ratio=>ratio>=4.5),`${scheme} profile text contrast: ${ratios}`)
   }
 
   for (const [scenario,available,missing] of [
@@ -878,6 +880,85 @@ try {
   }
   await page.send('Emulation.setEmulatedMedia',{features:[]})
   console.log('PASS polite recovery status in the accessibility tree and reduced-motion spinner behavior')
+
+  await appearance('dark')
+  await go(preview+'deletion-check-failure','Unable to Read Assessments')
+  assert.equal(await js(moduleScheme),'dark')
+  for (const [width,height] of [[390,844],[1440,900]]) {
+    await resize(width,height)
+    await until(layout)
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR) {
+      const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/dark-profile-recovery-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  const recoveryRatios=await readable('.career-profile-recovery :is(h2,p,button)')
+  assert.ok(recoveryRatios.length>=3 && recoveryRatios.every(ratio=>ratio>=4.5),`Dark recovery text contrast: ${recoveryRatios}`)
+
+  await openComparison(corrections)
+  assert.deepEqual(await js(differences),['+0.20','−0.75','0.00','—','+4.00','+0.13'])
+  const compareRatios=await readable('.career-profile-comparison-scores tbody td:last-child, .career-profile-match-chips li')
+  assert.ok(compareRatios.length>6 && compareRatios.every(ratio=>ratio>=4.5),`Dark comparison text contrast: ${compareRatios}`)
+
+  await go(evolutionPreview('evolution-complete'),'3 completed assessments')
+  await js("document.querySelector('.career-profile-evolution-score-data summary').click()")
+  const scoreTable="document.querySelector('.career-profile-evolution-table')"
+  for (const [width,height] of [[320,568],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
+    await resize(width,height)
+    await until(`document.documentElement.scrollWidth===innerWidth && ${scoreTable}.getBoundingClientRect().right<=innerWidth`)
+    if (width===320) {
+      assert.equal(await js(`${scoreTable}.scrollWidth>${scoreTable}.clientWidth`),true)
+      await js(`${scoreTable}.focus();${scoreTable}.scrollLeft=${scoreTable}.scrollWidth`)
+      assert.equal(await js(`${scoreTable}===document.activeElement && ${scoreTable}.scrollLeft>0`),true)
+    }
+    if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
+      await js("document.activeElement.blur();document.querySelector('.career-profile-heading').scrollIntoView()")
+      const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+      writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/dark-evolution-'+width+'.png',Buffer.from(data,'base64'))
+    }
+  }
+  const strokes=await js(`Array.from(${chart}.querySelectorAll('g[stroke]'),series=>{
+    const point=getComputedStyle(series.querySelector('circle'))
+    return ${contrast}(point.stroke,point.fill)
+  })`)
+  assert.ok(strokes.length===6 && strokes.every(ratio=>ratio>=3),`Dark chart series contrast: ${strokes}`)
+  assert.ok(await js(`(() => {
+    const colors=getComputedStyle(${period})
+    return ${contrast}(colors.borderColor,colors.backgroundColor)>=3
+  })()`))
+
+  await resize(320,568)
+  await go(resultsPath(3),'Your Assessment Results')
+  const recommendation="document.querySelector('.career-test-recommendation-dialog:modal')"
+  const recommendationTrigger="document.querySelector('.career-test-results-career-trigger')"
+  await until(recommendationTrigger)
+  await js(`${recommendationTrigger}.focus();${recommendationTrigger}.click()`)
+  await until(recommendation)
+  await js(`window.themeDialog=${recommendation};window.themeFocus=document.activeElement;void 0`)
+  assert.equal(await js('themeDialog.contains(themeFocus)'),true)
+  const dialogFits=`(() => {
+    const box=${recommendation}.getBoundingClientRect()
+    return box.left>=0 && box.right<=innerWidth && box.top>=0 && box.bottom<=innerHeight
+  })()`
+  assert.equal(await js(dialogFits),true)
+  const darkDialog=await js('getComputedStyle(themeDialog).backgroundColor')
+  const darkBackdrop=await js("getComputedStyle(themeDialog,'::backdrop').backgroundColor")
+  await appearance('light')
+  assert.equal(await js(`${recommendation}===themeDialog && document.activeElement===themeFocus`),true)
+  assert.notEqual(await js('getComputedStyle(themeDialog).backgroundColor'),darkDialog)
+  assert.notEqual(await js("getComputedStyle(themeDialog,'::backdrop').backgroundColor"),darkBackdrop)
+  await appearance('dark')
+  await page.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+  await until(`${recommendation}===null && document.activeElement===${recommendationTrigger}`)
+
+  await js("document.querySelector('button[aria-label=\"Open navigation menu\"]').click()")
+  await until("document.querySelector('.dashboard-sidebar-dialog:modal')")
+  assert.equal(await js("document.activeElement.matches('.sidebar-close-button')"),true)
+  const menuRatios=await readable('.dashboard-sidebar-dialog:modal :is(.sidebar-link, .sidebar-language-options button)')
+  assert.ok(menuRatios.length>2 && menuRatios.every(ratio=>ratio>=4.5),`Dark navigation contrast: ${menuRatios}`)
+  await page.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+  await until("document.querySelector('.dashboard-sidebar-dialog:modal')===null")
+  console.log('PASS system appearance, dark recovery and comparisons, chart contrast and narrow score table scrolling, and dialog and menu focus')
 
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
