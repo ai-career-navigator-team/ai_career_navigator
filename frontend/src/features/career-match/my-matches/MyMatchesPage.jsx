@@ -35,12 +35,18 @@ import mascotImage from '../../../assets/mascot.webp'
 import '../career-match.css'
 import { careerMatchService } from './careerMatchService'
 import {
+  createCareerMatchRequestManager,
+  validateCareerMatchResult,
+  reconcileComparisonIds
+} from './careerMatchRequestManager'
+import {
   filterAndSortMatches,
   getCareerMatchStats,
   getMatchLevel
 } from './careerMatchUtils'
 import { savedCareerRepository } from './savedCareerRepository'
 import MatchHistoryPanel from './MatchHistoryPanel'
+import MatchResultsState from './MatchResultsState'
 import { careerMatchHistoryRepository } from './careerMatchHistoryRepository'
 import MatchScoreBreakdown from './MatchScoreBreakdown'
 import CareerDetailsDialog from './CareerDetailsDialog'
@@ -219,6 +225,9 @@ function MyMatchesContent({ profile }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('current')
   const tabRefs = useRef([])
+  const [requestManager] = useState(createCareerMatchRequestManager)
+  const [isLoading, setIsLoading] = useState(true)
+  const [historyError, setHistoryError] = useState('')
   const [loadState, setLoadState] = useState('loading')
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loadError, setLoadError] = useState('')
@@ -239,29 +248,62 @@ function MyMatchesContent({ profile }) {
   const [isComparisonReviewOpen, setIsComparisonReviewOpen] = useState(false)
 
   useEffect(() => {
-    let active = true
+    const request = requestManager.begin('load')
+    if (!request) return
 
-    careerMatchService.listMatches({ profile })
-      .then(result => {
-        if (!Array.isArray(result.matches)) {
-          throw new Error('Career Match returned an invalid results format.')
-        }
-        if (!active) return
+    Promise.resolve()
+      .then(() => {
+        if (!requestManager.isCurrent(request)) return null
+
+        setIsLoading(true)
+        setIsRecalculating(false)
+        setLoadError('')
+        setRecalculateError('')
+
+        return careerMatchService.listMatches({ profile })
+      })
+      .then(response => {
+        if (!requestManager.isCurrent(request)) return
+
+        const result = validateCareerMatchResult(response)
 
         setMatches(result.matches)
         setDataStatus(result)
         setLoadState('success')
+        setComparisonSelection(current => ({
+          ...current,
+          careerIds: reconcileComparisonIds(
+            current.careerIds,
+            result.matches
+          )
+        }))
+        setDetailsCareerId(current =>
+          result.matches.some(career => career.id === current)
+            ? current
+            : ''
+        )
+        setIsComparisonReviewOpen(false)
       })
       .catch(error => {
-        if (!active) return
-        setLoadError(getErrorMessage(error, 'Career matches could not be loaded.'))
-        setLoadState('error')
+        if (!requestManager.isCurrent(request)) return
+
+        setLoadError(
+          getErrorMessage(error, 'Career matches could not be loaded.')
+        )
+        setLoadState(current =>
+          current === 'success' ? 'success' : 'error'
+        )
+      })
+      .finally(() => {
+        if (requestManager.finish(request)) {
+          setIsLoading(false)
+        }
       })
 
     return () => {
-      active = false
+      requestManager.invalidate()
     }
-  }, [loadAttempt, profile])
+  }, [loadAttempt, profile, requestManager])
 
   const savedData = (() => {
     try {
@@ -358,7 +400,12 @@ function MyMatchesContent({ profile }) {
   }
 
   function retryLoadingMatches() {
-    setLoadState('loading')
+    if (requestManager.isBusy() || isLoading) return
+
+    setIsLoading(true)
+    setLoadState(current =>
+      current === 'success' ? 'success' : 'loading'
+    )
     setLoadError('')
     setLoadAttempt(attempt => attempt + 1)
   }
@@ -441,17 +488,39 @@ function MyMatchesContent({ profile }) {
   }
 
   async function handleRecalculate() {
+    if (isLoading || loadState !== 'success') return
+
+    const request = requestManager.begin('recalculate')
+    if (!request) return
+
     setIsRecalculating(true)
     setRecalculateError('')
 
     try {
-      const result = await careerMatchService.recalculateMatches({ profile })
-      if (!Array.isArray(result.matches)) {
-        throw new Error('Career Match returned an invalid recalculation result.')
-      }
+      const response = await careerMatchService.recalculateMatches({
+        profile
+      })
+
+      if (!requestManager.isCurrent(request)) return
+
+      const result = validateCareerMatchResult(response)
 
       setMatches(result.matches)
       setDataStatus(result)
+      setLoadState('success')
+      setComparisonSelection(current => ({
+        ...current,
+        careerIds: reconcileComparisonIds(
+          current.careerIds,
+          result.matches
+        )
+      }))
+      setDetailsCareerId(current =>
+        result.matches.some(career => career.id === current)
+          ? current
+          : ''
+      )
+      setIsComparisonReviewOpen(false)
 
       if (result.source === 'connected') {
         try {
@@ -461,21 +530,23 @@ function MyMatchesContent({ profile }) {
             source: result.source,
             matches: result.matches
           })
-        } catch (historyError) {
-          setRecalculateError(
-            getErrorMessage(
-              historyError,
-              'Matches updated, but Match History could not be saved.'
-            )
+          setHistoryError('')
+        } catch {
+          setHistoryError(
+            'Matches updated, but Match History could not be saved.'
           )
         }
       }
     } catch (error) {
+      if (!requestManager.isCurrent(request)) return
+
       setRecalculateError(
         getErrorMessage(error, 'Career matches could not be recalculated.')
       )
     } finally {
-      setIsRecalculating(false)
+      if (requestManager.finish(request)) {
+        setIsRecalculating(false)
+      }
     }
   }
 
@@ -604,7 +675,7 @@ function MyMatchesContent({ profile }) {
                 type="button"
                 className="my-matches-recalculate"
                 onClick={handleRecalculate}
-                disabled={isRecalculating}
+                disabled={isRecalculating || isLoading || loadState !== 'success'}
               >
                 <Activity size={17} aria-hidden="true" />
                 {isRecalculating ? 'Recalculating…' : 'Recalculate Matches'}
@@ -623,8 +694,31 @@ function MyMatchesContent({ profile }) {
             {recalculateError && (
               <div className="my-matches-alert" role="alert">
                 <span>{recalculateError}</span>
-                <button type="button" onClick={handleRecalculate}>
+                <button
+                  type="button"
+                  onClick={handleRecalculate}
+                  disabled={isRecalculating || isLoading || loadState !== 'success'}
+                >
                   Retry
+                </button>
+              </div>
+            )}
+
+            {historyError && (
+              <div className="my-matches-alert" role="alert">
+                {historyError}
+              </div>
+            )}
+
+            {loadError && loadState === 'success' && (
+              <div className="my-matches-alert" role="alert">
+                <span>{loadError}</span>
+                <button
+                  type="button"
+                  onClick={retryLoadingMatches}
+                  disabled={isLoading || isRecalculating}
+                >
+                  Retry loading
                 </button>
               </div>
             )}
@@ -742,43 +836,20 @@ function MyMatchesContent({ profile }) {
               onCompare={handleCompareSelection}
             />
 
-            {loadState === 'loading' && (
-              <section className="my-matches-state" role="status" aria-busy="true">
-                <span className="my-matches-state__spinner" aria-hidden="true" />
-                <h2>Loading career matches…</h2>
-                <p>Getting the available career data.</p>
-              </section>
-            )}
+            <MatchResultsState
+                loadState={loadState}
+                isLoading={isLoading}
+                isRecalculating={isRecalculating}
+                loadError={loadError}
+                totalMatches={matches.length}
+                visibleCount={visibleMatches.length}
+                search={filters.search}
+                view={view}
+                onRetry={retryLoadingMatches}
+                onClearFilters={clearFilters}
+              />
 
-            {loadState === 'error' && (
-              <section className="my-matches-state" role="alert">
-                <h2>Career matches could not be loaded</h2>
-                <p>{loadError}</p>
-                <button type="button" onClick={retryLoadingMatches}>Retry loading</button>
-              </section>
-            )}
-
-            {loadState === 'success' && matches.length === 0 && (
-              <section className="my-matches-state">
-                <h2>No career matches are available</h2>
-                <p>There are no career results to display right now.</p>
-              </section>
-            )}
-
-            {loadState === 'success' && matches.length > 0 && visibleMatches.length === 0 && (
-              <section className="my-matches-state">
-                <h2>{filters.search ? 'No search results' : 'No matching careers'}</h2>
-                <p>
-                  {filters.search
-                    ? `No careers match "${filters.search}". Try another term or clear your filters.`
-                    : 'Try changing your category or match level filters.'
-                  }
-                </p>
-                <button type="button" onClick={clearFilters}>Clear filters</button>
-              </section>
-            )}
-
-            {loadState === 'success' && visibleMatches.length > 0 && (
+              {loadState === 'success' && visibleMatches.length > 0 && (
               <section
                 className={`my-matches-results my-matches-results--${view}`}
                 aria-label="Career matches"
