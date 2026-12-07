@@ -1,5 +1,5 @@
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Target } from 'lucide-react'
 import { useState } from 'react'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
@@ -12,7 +12,7 @@ import ResumeGuidance from '../components/connected/ResumeGuidance'
 import { emptyResumeSelection, resumeContext } from '../components/connected/resumeContext'
 import CareerRoadmapHome from './CareerRoadmapHome'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
-import careerRoadmapBackground from '../assets/career-roadmap-background.png'
+import careerRoadmapBackground from '../assets/career-roadmap-background.webp'
 import '../styles/career-roadmap-generator.css'
 import '../styles/career-path-setup.css'
 import '../styles/career-roadmap-home.css'
@@ -55,6 +55,17 @@ function RoadmapForm({ planType }) {
   const canCreate = validTarget && (!transition || Boolean(currentCareer)) && !needsConsent
   const selected = entries.find(({ slug }) => slug === profession)
   const current = entries.find(({ slug }) => slug === currentCareer)
+  const target = source === 'top_match' ? matched[0] : source === 'match' ? matched.find(({ slug }) => slug === profession) : selected
+  const studyMinutes = Number(minutes)
+  const studyTime = Number.isInteger(studyMinutes) && studyMinutes >= 30 && studyMinutes <= 2400
+    ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'long' }).format(studyMinutes)
+    : null
+  const summary = [
+    ...(transition ? [[t('Current profession', '当前职业'), current && careerText(current, locale).title]] : []),
+    [growth ? t('Current profession', '当前职业') : t('Target profession', '目标职业'),
+      validTarget && target ? careerText(target, locale).title : null],
+    [t('Study time per week', '每周学习时间'), studyTime]
+  ]
   const matchesReview = review?.profession === profession && review?.currentCareer === currentCareer && review?.locale === locale
   const destination = (id) => '/roadmap/' + pathId(id) + (custom ? '?edit=1' : '')
 
@@ -74,6 +85,7 @@ function RoadmapForm({ planType }) {
           '你现在可以从职业目录创建路线图。完成职业测评后可以使用匹配结果。')}{' '}
           <Link to="/career-test">{t('Open Career Test', '打开职业测评')}</Link></p>}
       {pathMode && matches.error?.status !== 404 && <RequestState {...matches} retry={matches.reload} />}
+      <div className="career-path-setup-workspace">
       <form className="connected-form" onSubmit={(event) => {
         event.preventDefault()
         if (!canCreate) return
@@ -166,6 +178,18 @@ function RoadmapForm({ planType }) {
           {mutation.busy ? t('Creating roadmap…', '正在创建路线图…') : custom ? t('Create and edit milestones', '创建并编辑里程碑') : t('Create roadmap', '创建路线图')}
         </button>
       </form>
+      <aside className="career-path-summary" aria-labelledby="roadmap-setup-summary">
+        <div className="career-path-summary-heading">
+          <Target size={19} aria-hidden="true" />
+          <h2 id="roadmap-setup-summary">{t('Your roadmap setup', '你的路线图设置')}</h2>
+        </div>
+        <dl>
+          {summary.map(([label, value]) => <div key={label} className={value ? 'has-value' : undefined}>
+            <dt>{label}</dt><dd>{value || t('Not set', '未设置')}</dd>
+          </div>)}
+        </dl>
+      </aside>
+      </div>
       {created && <>
         <p role="status">{created.personalization?.status === 'ai' ? t('AI-personalized plan saved.', 'AI 个性化路线图已保存。')
           : t('Rule-based plan saved.', '已保存基于规则的路线图。')}</p>

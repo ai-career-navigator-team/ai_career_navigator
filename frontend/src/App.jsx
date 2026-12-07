@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import PasswordRecovery from './pages/PasswordRecovery'
+import NotFound from './pages/NotFound'
 import { useLocale } from './lib/locale'
 import LocaleProvider from './lib/LocaleProvider'
 import SessionProvider from './session/SessionProvider'
@@ -38,14 +39,6 @@ const AIAssistant = lazy(() => import('./pages/AIAssistant'))
 function RouteLoading() {
   const { t } = useLocale()
   return <p className="integration-status" role="status">{t('Loading page…', '正在加载页面…')}</p>
-}
-
-function PageNotFound() {
-  const { t } = useLocale()
-  return <main className="integration-status">
-    <h1>{t('Page not found', '页面未找到')}</h1>
-    <Link to="/">{t('Return home', '返回首页')}</Link>
-  </main>
 }
 
 const router = createBrowserRouter(createRoutesFromElements(
@@ -111,7 +104,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/ai-assistant" element={<AIAssistant />} />
       </Route>
     </Route>
-    <Route path="*" element={<PageNotFound />} />
+    <Route path="*" element={<NotFound />} />
   </Route>
 ))
 

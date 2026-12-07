@@ -8,7 +8,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import careerRoadmapBackground from '../assets/career-roadmap-background.png'
+import careerRoadmapBackground from '../assets/career-roadmap-background.webp'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import { useLocale } from '../lib/locale'
 import '../styles/career-roadmap-generator.css'

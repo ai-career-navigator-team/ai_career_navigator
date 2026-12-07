@@ -7,7 +7,7 @@
   overflow-x: clip;
   color: #fff;
   background-color: var(--career-match-purple);
-  background-image: url("../../assets/career-match-background.png");
+  background-image: url("../../assets/career-match-background.webp");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -387,5 +387,22 @@
   .career-match-card,
   .career-match-page .dashboard-sidebar {
     transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .career-match-header__menu,
+  .career-match-header__home-link {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .career-match-header__title,
+  .career-match-card__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .career-match-sections {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

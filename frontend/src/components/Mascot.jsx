@@ -6,7 +6,7 @@
 // ==========================================
 
 // Import the mascot image
-import mascot from '../assets/mascot.png'
+import mascot from '../assets/mascot.webp'
 
 // Mascot component
 function Mascot() {

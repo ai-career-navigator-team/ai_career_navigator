@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import { useLocale } from '../../lib/locale'
 import Sidebar from '../../components/dashboard/Sidebar'
 import careerMatchHero from '../../assets/career-match-hero.png'
-import mascotImage from '../../assets/mascot.png'
+import mascotImage from '../../assets/mascot.webp'
 import './career-match.css'
 
 const sections = [

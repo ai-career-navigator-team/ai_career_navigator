@@ -5,15 +5,16 @@
 // ==========================================
 
 // Import React tools
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 // Import geographical data
-import { Country, City } from 'country-state-city'
+import { Country } from 'country-state-city'
 
 // Import reusable dropdown
 import { useLocale } from '../../lib/locale.js'
 import CustomDropdown from '../common/CustomDropdown'
 
+const cityLoaders = import.meta.glob('../../data/cities/*.json', { import: 'default' })
 
 function CountryCitySelector({
   country = '',
@@ -46,31 +47,25 @@ function CountryCitySelector({
 
   // 02. LOAD CITY OPTIONS
 
-  const cities = useMemo(() => {
+  const countryCode = countries.find(({ value, label, sourceLabel }) =>
+    [value, label, sourceLabel].some(name => name.toLowerCase() === country.toLowerCase())
+  )?.value
+  const loadCities = cityLoaders[`../../data/cities/${countryCode}.json`]
+  const [cityData, setCityData] = useState(null)
+  const countryData = cityData?.countryCode === countryCode ? cityData : null
+  const cities = countryData?.options ?? []
 
-    if (!country) return []
-
-    const countryCode = countries.find(({ value, label, sourceLabel }) =>
-      [value, label, sourceLabel].some((name) => name.toLowerCase() === country.toLowerCase())
-    )?.value
-    const countryCities = countryCode ? City.getCitiesOfCountry(countryCode) : []
-
-    const uniqueCities = [
-      ...new Set(
-        countryCities.map(item => item.name)
-      )
-    ]
-
-    return uniqueCities
-      .map(name => ({
-        value: name,
-        label: name
-      }))
-      .sort((a, b) =>
-        a.label.localeCompare(b.label)
-      )
-
-  }, [country, countries])
+  useEffect(() => {
+    if (!loadCities) return
+    let active = true
+    loadCities().then(names => {
+      if (active) setCityData({ countryCode, options: [...names].sort((a, b) => a.localeCompare(b))
+        .map(name => ({ value: name, label: name })) })
+    }).catch(() => {
+      if (active) setCityData({ countryCode, failed: true })
+    })
+    return () => { active = false }
+  }, [countryCode, loadCities])
 
 
   // 03. HANDLE COUNTRY CHANGE
@@ -121,6 +116,8 @@ function CountryCitySelector({
         allowCustom={true}
         disabled={disabled || !country}
       />
+      {loadCities && !countryData && <p role="status">{t('Loading city suggestions…', '正在加载城市建议…')}</p>}
+      {countryData?.failed && <p role="status">{t('City suggestions are unavailable. You can enter your city manually.', '城市建议暂不可用，你可以手动输入城市。')}</p>}
 
     </>
   )

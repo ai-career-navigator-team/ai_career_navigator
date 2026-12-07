@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers,
 import { useLocale } from '../../lib/locale'
 import ThemeToggleButton from '../../components/ThemeToggleButton'
 import { Link } from 'react-router-dom'
-import brandLogo from '../../assets/mascot.png'
+import brandLogo from '../../assets/mascot.webp'
 import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
 import Sidebar from '../../components/dashboard/Sidebar'
 import mascot from './mascot.webp'

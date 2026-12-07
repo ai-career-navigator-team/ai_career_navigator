@@ -7,7 +7,7 @@ import { useLocale } from '../../lib/locale.js'
 // ==========================================
 
 // Import assistant mascot
-import mascot from '../../assets/mascot.png'
+import mascot from '../../assets/mascot.webp'
 
 function AssistantWelcome() {
   const { t } = useLocale()

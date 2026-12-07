@@ -8,7 +8,7 @@ import {
 import { Link } from 'react-router-dom'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import { useLocale } from '../lib/locale'
-import careerMascot from '../assets/mascot.png'
+import careerMascot from '../assets/mascot.webp'
 import careerRoadImage from '../assets/career-roadmap-road.png'
 import '../styles/career-roadmap-home.css'
 

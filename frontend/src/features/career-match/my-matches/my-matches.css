@@ -517,7 +517,9 @@
 
 .my-matches-card__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: .5rem;
   margin-top: 9px;
 }
 
@@ -1099,3 +1101,51 @@
 
 .my-matches-details-dialog { width: min(44rem, calc(100% - 2rem)); max-height: 85vh; padding: 1.5rem; border: 1px solid #e0e6f2; border-radius: 1rem; color: #11204a; }
 .my-matches-details-dialog::backdrop { background: rgb(20 34 68 / 46%); }
+
+.my-matches-history-list {
+  display: grid;
+  gap: .6rem;
+  margin: .75rem 0;
+}
+
+.my-matches-history-list li {
+  border-block-start: 1px solid rgb(255 255 255 / 25%);
+  padding-block-start: .6rem;
+}
+
+.my-matches-comparison,
+.my-matches-comparison-grid {
+  display: grid;
+  gap: .75rem;
+}
+
+.my-matches-comparison ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.my-matches-comparison button {
+  justify-self: start;
+}
+
+.my-matches-details-dialog.my-matches-comparison-dialog {
+  width: min(64rem, calc(100% - 2rem));
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.my-matches-comparison-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin-block-start: 1rem;
+}
+
+.my-matches-comparison-grid li {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  padding: 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+}

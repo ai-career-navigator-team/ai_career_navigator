@@ -12,10 +12,42 @@ import MatchCards from '../features/career-match/my-matches/MatchCards'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import CareerMatchDetails from '../components/career-match/CareerMatchDetails'
 import useDemoResource from '../components/career-demo/useDemoResource'
+import { pathId, useMutation } from '../components/connected/requests'
 import { useLocale } from '../lib/locale'
 import { useSession } from '../session/session'
 
 const endpoint = '/api/career-match'
+
+function MatchHistory() {
+  const { t, locale } = useLocale()
+  const history = useDemoResource('/api/assessment/history')
+  const paging = useMutation()
+  const records = history.data?.assessments
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+
+  return <>
+    <RequestState {...history} retry={history.reload} />
+    {records?.length === 0 && <p>{t('No completed Career Tests yet.', '暂无已完成的职业测评。')}</p>}
+    {records?.length > 0 && <ul className="my-matches-history-list">
+      {records.map(record => {
+        const language = record.language ?? locale
+        const careers = record.professions?.slice(0, 3) ?? []
+        return <li key={record.session_id}>
+          <time dateTime={record.completed_at}>{dates.format(new Date(record.completed_at))}</time>
+          {careers.length > 0 && <p lang={language}>{careers.map(role => careerText(role, language).title).join(t(', ', '、'))}</p>}
+          {record.assessment_id && <Link to={'/career-test/assessment/results/' + pathId(record.assessment_id)}>
+            {t('Open Career Test result', '打开职业测评结果')}
+          </Link>}
+        </li>
+      })}
+    </ul>}
+    {history.data?.next_before != null && <button type="button" disabled={paging.busy} onClick={() => paging.run(async request => {
+      const page = await request('/api/assessment/history?before=' + history.data.next_before)
+      history.setData({ ...page, assessments: [...records, ...page.assessments] })
+    })}>{t('Load older results', '加载更早的结果')}</button>}
+    <RequestState error={paging.error} />
+  </>
+}
 
 function CareerMatchResults() {
   const { t, locale } = useLocale()
@@ -24,6 +56,7 @@ function CareerMatchResults() {
   const [busy, setBusy] = useState(false)
   const [resume, setResume] = useState(emptyResumeSelection)
   const [error, setError] = useState(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
   async function refresh() {
     setBusy(true)
     setError(null)
@@ -55,6 +88,10 @@ function CareerMatchResults() {
       <Link to="/career-test">{t('Open Career Test', '打开职业测评')}</Link></div>
       : <RequestState {...resource} retry={resource.reload} />}
     <RequestState error={error} />
+    <details className="my-matches-panel" onToggle={event => setHistoryOpen(event.currentTarget.open)}>
+      <summary>{t('Match history from completed Career Tests', '已完成职业测评的匹配历史')}</summary>
+      {historyOpen && <MatchHistory />}
+    </details>
     {data && <>
       {data.language !== locale && <p className="my-matches-panel">{t('Saved recommendations keep their original language until refreshed.', '已保存的建议会保留原语言，直到更新为止。')}</p>}
       {!user.is_guest && <ResumeConsent schema="CareerMatchRefresh" selection={resume} onChange={setResume} disabled={busy} />}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileText } from 'lucide-react'
 import animatedMascot from '../../../../assets/dashboard-mascot.gif'
-import staticMascot from '../../../../assets/mascot.png'
+import staticMascot from '../../../../assets/mascot.webp'
 import { useLocale } from '../../../../lib/locale'
 import { CVDialog } from '../../my-cvs/CVManagementDialog'
 import { isAnalysisActive } from '../analysisReducer'

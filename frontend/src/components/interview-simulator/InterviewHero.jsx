@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '../../lib/locale'
-import mascot from '../../assets/mascot.png'
+import mascot from '../../assets/mascot.webp'
 
 export function StartInterviewLink() {
   const { t } = useLocale()

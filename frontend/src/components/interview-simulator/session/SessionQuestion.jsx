@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocale } from '../../../lib/locale'
-import mascot from '../../../assets/mascot.png'
+import mascot from '../../../assets/mascot.webp'
 
 export default function SessionQuestion({ question, index, state, onRetry }) {
   const heading = useRef(null)

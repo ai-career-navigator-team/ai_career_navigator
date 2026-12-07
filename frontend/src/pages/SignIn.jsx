@@ -25,7 +25,7 @@ import {
 // Import reusable components and assets
 import Mascot from '../components/Mascot'
 import WaveBackground from '../components/WaveBackground'
-import mascotImage from '../assets/mascot.png'
+import mascotImage from '../assets/mascot.webp'
 
 // Import page styles
 import '../styles/signin.css'

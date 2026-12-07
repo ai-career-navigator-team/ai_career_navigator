@@ -11,8 +11,10 @@ const percentage = session => session?.score?.max_points > 0 ? Math.round(sessio
 
 export default function InterviewComparison({ records }) {
   const { locale, t } = useLocale()
-  const [first, setFirst] = useState('')
-  const [second, setSecond] = useState('')
+  const [firstChoice, setFirst] = useState('')
+  const [secondChoice, setSecond] = useState('')
+  const first = records.some(item => item.id === firstChoice) ? firstChoice : ''
+  const second = records.some(item => item.id === secondChoice) ? secondChoice : ''
   const left = useDemoResource(first ? path + encodeURIComponent(first) : null)
   const right = useDemoResource(second ? path + encodeURIComponent(second) : null)
   const sessions = [left.data?.session, right.data?.session]

@@ -2,7 +2,7 @@
   min-height: 100vh;
   flex: 1;
   padding: 0 clamp(12px, 5.6vw, 108px) clamp(24px, 3vw, 58px);
-  background: #ece1fa url('../assets/my-skills-background.png') center top / 100% auto repeat-y;
+  background: #ece1fa url('../assets/my-skills-background.webp') center top / 100% auto repeat-y;
   color: #170d34;
 }
 
