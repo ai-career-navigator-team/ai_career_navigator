@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import OptimizedCVEditor from './OptimizedCVEditor.jsx'
 import { ArrowLeft, ClipboardCheck } from 'lucide-react'
 import { sectionLabels } from './optimizationSuggestionsModel.js'
 import {
@@ -18,6 +19,7 @@ export default function OptimizationReview({
   source,
   onBack,
 }) {
+  const [editing, setEditing] = useState(false)
   const heading = useRef(null)
   const [decisions, setDecisions] = useState(() => new Map())
   const [edits, setEdits] = useState(() => new Map())
@@ -111,6 +113,14 @@ export default function OptimizationReview({
       ? 'guidance'
       : decisions.get(item.id)?.status ?? 'pending') === filter
   )
+
+  if (editing && outcome?.ok) {
+    return <OptimizedCVEditor
+      original={source.sections}
+      optimized={outcome.workingCopy.sections}
+      onBack={() => setEditing(false)}
+    />
+  }
 
   return (
     <div className="optimize-cv optimize-review">
@@ -474,7 +484,7 @@ export default function OptimizationReview({
                   Return to Review
                 </button>
 
-                <button type="button" disabled>
+                <button type="button" onClick={() => setEditing(true)}>
                   Edit Optimized CV
                 </button>
               </div>
