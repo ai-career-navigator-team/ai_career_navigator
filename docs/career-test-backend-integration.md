@@ -141,9 +141,9 @@ Current lifecycle and recovery behavior can be exercised with isolated fixtures.
 
 ## Phase 04 handoff — My Career Profile
 
-The existing My Career Profile entry is `/career-test/profile`. Phase 04 has its own scope and acceptance. The Phase 03 Results service and its validated view model are the available frontend boundary for assessment-derived presentation. Any Phase 04 use of Results must preserve the original completed session and workspace context, honor authorization and version checks, handle unavailable or partial analysis, and keep raw answers and private metadata inside the assessment boundary. Which completed assessment supplies a profile and how that profile is retained require an explicit product and backend agreement.
+My Career Profile at `/career-test/profile` displays the latest verified completion in the active workspace or the exact historical assessment selected by the user. It uses the existing Results service and validator for its five sections. Assessment History, Compare Results, and Profile Evolution build on the same verified records. View Results and Retake Assessment reuse the existing flows and keep the original assessment identity. Raw answers and private assessment metadata stay inside the assessment boundary.
 
-Remaining backend work includes authenticated generation, submission and Results retrieval, authoritative validation and analysis, server-side authorization, durable draft storage with conditional replacement, and a legacy record migration strategy. Production scoring requires agreement on stable question and option mappings and compatibility methodology. The Career Details route and canonical catalog ID agreement remain a separate cross-module dependency under Status B.
+Production still requires authenticated generation, submission, history and historical Results retrieval, validated AI analysis and career recommendations, server-side workspace authorization and deletion invalidation, durable storage with conditional draft replacement, and a legacy record migration strategy. Production scoring requires agreement on stable question and option mappings, score ranges and units, and compatible methodologies. A large history needs an ordered, paginated source. The Career Details route and canonical catalog ID agreement remain separate cross-module dependencies under Status B.
 
 ### STEP 04.02 Career Profile architecture
 
@@ -211,7 +211,7 @@ My Career Profile links to the dedicated History & Evolution view with `?view=hi
 
 ### STEP 04.10 — Assessment History and completed deletion
 
-`/career-test/profile?view=assessments` reads verified completed records from the workspace-scoped history service. The latest record and count come from the verified listing. Sorting is a presentation preference and uses ascending session IDs to break date ties in either direction. View Results uses the original encoded session ID. Compare carries the selected session ID to History & Evolution and reports that comparison is unavailable pending STEP 04.11.
+`/career-test/profile?view=assessments` reads verified completed records from the workspace-scoped history service. The latest record and count come from the verified listing. Sorting is a presentation preference and uses ascending session IDs to break date ties in either direction. View Results uses the original encoded session ID. Compare opens Compare Results with that verified session preselected as Assessment A.
 
 Completed deletion uses a dedicated IndexedDB read/write transaction on the exact workspace and session key. It verifies the expected completion date, assessment versions, and revision when present. Older immutable snapshots use their original completion metadata. A successful transaction replaces the snapshot with a marker containing only workspace and session identity, a deleted status, and a completed-record indicator. There is no local persisted analysis to remove. Drafts and other completions are preserved. Repeated completed deletion is idempotent and stale save, submit, or retake transactions cannot restore the source. When an acknowledgement cannot be trusted, the client checks the marker before treating deletion as confirmed.
 
@@ -263,6 +263,33 @@ Starting new requires confirmation, with a separate replacement confirmation whe
 
 Production needs authenticated question generation and durable draft retrieval with exact session IDs and server-issued revisions. A proposed `POST /assessments/{sourceId}/retake` would accept the generated session ID and either the expected draft ID and revision or an explicit absence condition. The backend must authorize the source and draft, validate the generated session, and atomically create the new draft while conditionally replacing the expected draft or verifying its absence. Return the committed new draft identity, use an idempotency key for retries, and return a conflict when the draft has changed. A deleted or revoked source must fail the final write. The local implementation is browser-scoped, with development-only generation and isolated in-memory Retake scenarios. The previews simulate opening the verified session and never write demonstration data to genuine assessment storage.
 
+### STEP 04.15 — Profile states and data recovery
+
+Status checks and retries reread the requested assessment and its analysis through the existing services. Storage, transport, invalid analysis, incompatible snapshot, missing assessment, and revoked workspace outcomes have distinct recovery behavior. A failed read preserves the requested session identity. An unverified deletion status blocks sensitive actions until a successful recheck. A confirmed deletion invalidates the affected view and refreshes the verified history.
+
+Workspace changes and new selections cancel obsolete reads. Focus, `pageshow`, and same-workspace notifications reverify storage. An unchanged background refresh preserves valid comparison selections, evolution preferences, open dialogs, and keyboard focus. View Results and Retake each check their own eligibility. These recovery reads create no assessments or analysis jobs and preserve existing drafts.
+
 ### STEP 04.16 — Responsive layout and appearance
 
 Career Test follows the system color preference on its own routes, including its navigation, assessment dialogs, Results, and Profile. A color preference change updates the current view in place, keeping the open dialog and keyboard focus. Results exports continue using the dedicated print layout. The expandable RIASEC Evolution score table has a focusable scroll region for narrow screens. The six chart series use distinct colors and line patterns in both appearances.
+
+### STEP 04.17 — Functional verification
+
+The approved Block 04.A baseline at `928a6da` passed 155 automated frontend tests and 28 Chrome browser check groups across the Profile and assessment deletion suites. The browser coverage included both system appearances, the six viewports from 320 to 1920 pixels, assessment navigation and submission, recovery and stale-response protection, and cross-tab deletion and workspace isolation.
+
+### STEP 04.18 — Personal acceptance
+
+On December 7, 2026, the project owner confirmed personal acceptance testing and approved Block 04.A, then authorized Phase 04 closeout. Six focused Chrome checks passed during Block 04.B. They covered the genuine Homepage to Profile route, the five sections and historical Results return, mobile Retake focus through a theme change, the signed comparison and neutral zero, chronological Evolution with score gaps, and action safeguards during failed deletion verification, confirmed deletion, and unauthorized access.
+
+### STEP 04.19 — Final local checkpoint
+
+The final validation reran all 155 automated tests, the production build, lint, Git whitespace checks, and a production bundle scan for preview routes, adapters, and fixture markers. All passed. The build retains the existing Vite large-chunk warning and lint retains nine unrelated warnings. The full browser regression result comes from STEP 04.17. The final browser smoke checks used isolated Chrome and the development fixtures. Live authenticated services, physical devices, other browsers, and manual assistive-technology testing remain outside this verification.
+
+To restart the local preview from the Career Test worktree:
+
+```sh
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 5234 --strictPort
+```
+
+The genuine entry points are `/career-test` and `/career-test/profile`. Development-only examples include `/career-test/profile-preview/riasec-complete`, `/career-test/profile-preview/results-integration?view=assessments`, `/career-test/profile-preview/comparison-corrections?view=compare&compare=profile-fixture-1`, `/career-test/profile-preview/evolution-gaps?view=evolution`, and `/career-test/profile-preview/deletion-check-failure`. The comparison example preselects Assessment A. Select the January 4, 2026 completion for Assessment B to check the signed differences.
