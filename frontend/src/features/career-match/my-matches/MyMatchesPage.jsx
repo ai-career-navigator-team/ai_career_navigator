@@ -197,7 +197,7 @@ function CareerCard({
         <button
           type="button"
           className="my-matches-card__compare"
-          aria-label={`${isCompared ? 'Remove' : 'Add'} ${career.name} ${isCompared ? 'from' : 'to'} comparison`}
+          aria-label={`${isCompared ? 'In Compare' : 'Compare'} ${career.name}`}
           aria-pressed={isCompared}
           disabled={comparisonDisabled && !isCompared}
           onClick={() => onToggleCompared(career.id)}
