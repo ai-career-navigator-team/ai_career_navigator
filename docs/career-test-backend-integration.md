@@ -293,3 +293,36 @@ npm run dev -- --host 127.0.0.1 --port 5234 --strictPort
 ```
 
 The genuine entry points are `/career-test` and `/career-test/profile`. Development-only examples include `/career-test/profile-preview/riasec-complete`, `/career-test/profile-preview/results-integration?view=assessments`, `/career-test/profile-preview/comparison-corrections?view=compare&compare=profile-fixture-1`, `/career-test/profile-preview/evolution-gaps?view=evolution`, and `/career-test/profile-preview/deletion-check-failure`. The comparison example preselects Assessment A. Select the January 4, 2026 completion for Assessment B to check the signed differences.
+
+## Phase 05 — Career Guidance
+
+### Block 05.A — Architecture and page layout
+
+`/career-test/guidance` uses the existing Career Test shell, homepage entry, breadcrumb pattern, and system light and dark palettes. The page has a Personalized Guidance overview, six cards for career paths, goals, skills, action plan, learning resources, and advisor, and a combined history and saved plans entry. A workspace with no verified completion links to Assessment. With a verified source and unavailable guidance, the page links to the profile for that exact assessment. Available preview entries can be reached through the overview's in-page link. Feature cards communicate availability and have no placeholder destinations.
+
+The frontend service reuses verified workspace history and selects the latest verified completion by default. An optional `assessment` query selects an exact completion in that workspace. A missing or deleted explicit source produces an unavailable state. The service checks the completion deletion marker before exposing the source and after a provider response. The page aborts an obsolete read when the source, workspace, or route changes, and reverifies after deletion notifications and restored browser pages. The workspace key and assessment answers stay out of the URL.
+
+The provider interface is `retrieve(workspaceId, identity, signal)`. The identity contains the original session ID, framework version, question-set version, and validated analysis methodology version. With a provider connected, the service obtains that metadata through the existing Profile and Results services and calls the provider only after validated ready analysis. Profile text, snapshots, and raw answers are not passed to the guidance provider. The current production service has no provider and returns unavailable for a verified assessment. It performs no generation, external requests, or guidance storage.
+
+#### Provisional guidance contract
+
+| Field | Validation and purpose |
+| --- | --- |
+| `schemaVersion` | Guidance contract version `"1"`. This version is independent of Results. |
+| `sourceAssessmentId`, `analysisMethodologyVersion` | Must match the already verified source assessment and its validated analysis methodology. |
+| `status` | `pending`, `processing`, `ready`, `unavailable`, or `failed`. The frontend also derives empty, loading, partial, and source-specific states. |
+| `guidanceId`, `createdAt`, `updatedAt` | Stable guidance identity and assessment-format timestamps. Ready guidance requires an ID and creation time. An optional update time must be at or after creation. |
+| `sections.summary` | Optional nonblank plain text. |
+| `sections.careerPaths`, `goals`, `skills`, `actionPlan`, `learningResources`, `advisor`, `history`, `savedPlans` | Optional ordered lists of entries with a unique `id` within the section, a plain-text `title`, and an optional plain-text `description`. The advisor list can hold introductory suggestions. Conversation state has its own future contract. |
+
+Only ready payloads can contain sections. An omitted list is unavailable and a supplied empty list is available with no entries. The view model exposes validated display content and derives partial status when the summary or a core section is unavailable. Guidance uses no score or compatibility percentage.
+
+#### Development previews
+
+The development-only route `/career-test/guidance-preview/:scenario` uses an isolated in-memory workspace and provider. The `empty`, `overview`, `partial`, and `unavailable` scenarios share the genuine view and service validation. The development build labels these pages as synthetic guidance, and the production build excludes the preview routes and fixtures. Start the local preview on port 5234 using the command in STEP 04.19.
+
+#### Backend and later blocks
+
+Before connecting a provider, agree how the authenticated backend binds guidance to the exact verified assessment and analysis revision, validates source compatibility, handles revocation and deletion, and reports ready, partial, unavailable, or failed results. Generation triggers and idempotency, durable storage and versioning, and the authorized history and saved plan contracts are pending. Server-side authorization must verify the caller and ownership on every operation.
+
+Later blocks own personalized generation, goal, skill and action-plan management, learning resource retrieval, advisor conversations, cross-module destinations, durable persistence, and full recovery and accessibility regression work. Block 05.B begins Core Career Guidance after personal visual review and approval.

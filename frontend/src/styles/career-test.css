@@ -1086,26 +1086,11 @@
   }
 }
 
-.career-test .career-test-area a {
-  color: var(--ct-text);
-  text-decoration: underline;
-}
-
 .career-test a:focus-visible,
 .career-test .career-test-menu-button:focus-visible,
 .career-test .sidebar-close-button:focus-visible {
   outline: var(--ct-focus-ring);
   outline-offset: var(--ct-focus-offset);
-}
-
-.career-test .career-test-area {
-  display: grid;
-  gap: var(--ct-space-md);
-}
-
-.career-test .career-test-area ul {
-  padding-inline-start: var(--ct-space-xl);
-  list-style: disc;
 }
 
 @media (prefers-reduced-motion: reduce) {

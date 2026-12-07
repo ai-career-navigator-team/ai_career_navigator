@@ -41,18 +41,22 @@ function compareScores(left, right, resolveScale) {
   const scale = sharedScale(left, right, resolveScale)
   if (!scale) return { status: 'incompatible' }
 
-  const completionDatesVerified = isAssessmentTimestamp(left.completedAt) && isAssessmentTimestamp(right.completedAt)
+  const leftTime = isAssessmentTimestamp(left.completedAt) ? Date.parse(left.completedAt) : NaN
+  const rightTime = isAssessmentTimestamp(right.completedAt) ? Date.parse(right.completedAt) : NaN
+  const chronologyAvailable = Number.isFinite(leftTime) && Number.isFinite(rightTime) && leftTime !== rightTime
+  const leftIsOlder = leftTime < rightTime
+
   const scores = dimensions.map(id => {
     const before = scoreFor(left, id, scale)
     const after = scoreFor(right, id, scale)
-    const difference = completionDatesVerified && before !== null && after !== null
-      ? scoreDifference(before, after)
+    const difference = chronologyAvailable && before !== null && after !== null
+      ? leftIsOlder ? scoreDifference(before, after) : scoreDifference(after, before)
       : null
     return { id, before, after, difference }
   })
   return {
     status: scores.some(({ before, after }) => before !== null && after !== null) ? 'comparable' : 'no-shared-scores',
-    scale, scores, completionDatesVerified
+    scale, scores, chronologyAvailable
   }
 }
 

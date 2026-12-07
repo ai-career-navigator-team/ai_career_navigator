@@ -1023,6 +1023,17 @@ try {
   assert.equal(await js(text('20 of 20 questions answered')),true)
   console.log('PASS narrow dark Assessment flow, generation, Start New, Save & Exit, exact Resume, navigation, incomplete validation, 100% progress, actual submission, immutable completion, and Results identity')
 
+  const guidancePath = '/career-test/guidance?'+new URLSearchParams({ assessment: resumedDraft.session.id })
+  await go(guidancePath,'Personalized guidance is currently unavailable')
+  assert.equal(await js("new URL(document.querySelector('.career-guidance-action').href).searchParams.get('assessment')"),resumedDraft.session.id)
+  assert.equal(await js(text('View My Guidance')),false)
+  assert.equal(await js(text('A local browser regression answer.')),false)
+  await followLink('View My Career Profile')
+  await until("location.pathname==='/career-test/profile' && "+text('Selected assessment:'))
+  await go('/career-test/guidance?assessment=not-completed','The selected assessment could not be found.')
+  assert.equal(await js(text('View My Career Profile')),false)
+  console.log('PASS verified Guidance source links to the same Profile with honest availability and no fallback for an unknown source')
+
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {
   page?.close()

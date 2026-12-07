@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
+import { verifyCareerGuidance } from './career-guidance.mjs'
 const port=process.env.ASSESSMENT_CHROME_DEBUG_URL ?? 'http://127.0.0.1:9425'
 const origin=process.env.ASSESSMENT_DEV_URL ?? 'http://127.0.0.1:5233'
 const errors=[]
@@ -468,7 +469,7 @@ try {
 
   await openComparison(corrections)
   assert.deepEqual(await js(differences),['+0.20','−0.75','0.00','—','+4.00','+0.13'])
-  assert.match(await js("document.querySelector('.career-profile-comparison-scores caption').textContent"),/Assessment B minus Assessment A/)
+  assert.match(await js("document.querySelector('.career-profile-comparison-scores caption').textContent"),/newer assessment score minus the older assessment score/)
   assert.equal(await js("document.querySelectorAll('.career-profile-comparison-scores .career-profile-riasec-bar').length"),11)
   assert.equal(await js("document.querySelector('.career-profile-comparison-scores td:last-child .sr-only').textContent"),'Unavailable')
   assert.deepEqual(await js(groups),[
@@ -504,7 +505,7 @@ try {
   await chooseAssessment(1,'profile-fixture-1')
   await js(compareButton+'.click()')
   await until(text('Comparison Results'))
-  assert.deepEqual(await js(differences),['−0.20','+0.75','0.00','—','−4.00','−0.13'])
+  assert.deepEqual(await js(differences),['+0.20','−0.75','0.00','—','+4.00','+0.13'])
   assert.deepEqual((await js(groups)).slice(1,3),[
     ['data modeling','Exploring how people use technology'], ['Prototyping','Data modeling']
   ])
@@ -512,7 +513,7 @@ try {
   assert.equal(await js("matchMedia('(prefers-color-scheme: dark)').matches"),true)
   await resize(390,844)
   await until(layout)
-  assert.deepEqual(await js(differences),['−0.20','+0.75','0.00','—','−4.00','−0.13'])
+  assert.deepEqual(await js(differences),['+0.20','−0.75','0.00','—','+4.00','+0.13'])
   await page.send('Emulation.setEmulatedMedia',{features:[]})
   await openComparison(corrections,'profile-fixture-2')
   assert.equal(await js(text('Both assessments recorded the same interests.')),true)
@@ -1083,6 +1084,8 @@ try {
   }
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation, genuine Homepage and My Career Profile navigation in both themes, and no browser errors')
+  await verifyCareerGuidance({ go, js, until, press, page, appearance, resize, readable, capture })
+  assert.equal(errors.length,0)
 } finally {
   page?.close()
   await browser.send('Target.disposeBrowserContext',{browserContextId})

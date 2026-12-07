@@ -1,0 +1,170 @@
+.career-test .career-guidance-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-guidance-breadcrumb svg {
+  flex: none;
+}
+
+.career-test .career-guidance-demo {
+  margin-block-end: var(--ct-space-md);
+  color: var(--ct-ink-muted);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance {
+  display: grid;
+  gap: var(--ct-space-xl);
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-guidance-heading h1 {
+  font: var(--ct-type-page);
+  margin-block-end: 0.25rem;
+}
+
+.career-test .career-guidance :is(h2, h3) {
+  font: var(--ct-type-card);
+}
+
+.career-test .career-guidance-heading p,
+.career-test .career-guidance-status,
+.career-test .career-guidance-card > p:not(.career-guidance-availability),
+.career-test .career-guidance-archive h2 + p {
+  color: var(--ct-ink-muted);
+}
+
+.career-test .career-guidance :is(h1, #guidance-sections):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+  border-radius: var(--ct-radius-card);
+}
+
+.career-test :is(.career-guidance-overview, .career-guidance-card, .career-guidance-archive) {
+  min-inline-size: 0;
+  padding: var(--ct-space-lg);
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow-card);
+}
+
+.career-test .career-guidance-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ct-space-md);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border-color: var(--ct-guidance-soft);
+  border-inline-start: 4px solid var(--ct-guidance-accent);
+  background: var(--ct-guidance-surface);
+}
+
+.career-test .career-guidance-overview-copy {
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+}
+
+.career-test .career-guidance-overview-copy [role="status"] > p {
+  margin-block-start: 0.25rem;
+}
+
+.career-test .career-test-completion-button.career-guidance-action {
+  max-inline-size: 100%;
+  white-space: normal;
+  background: var(--ct-guidance-ink);
+  color: var(--ct-surface);
+}
+
+.career-test .career-test-completion-button.career-guidance-action:hover {
+  background: var(--ct-action);
+  color: var(--ct-surface);
+}
+
+.career-test .career-guidance-action svg {
+  flex: none;
+}
+
+.career-test .career-guidance-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--ct-space-md);
+  margin-block-start: var(--ct-space-md);
+}
+
+.career-test .career-guidance-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: var(--ct-space-sm) var(--ct-space-md);
+}
+
+.career-test .career-guidance-card > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.career-test .career-guidance-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-guidance-tint);
+  color: var(--ct-guidance-ink);
+}
+
+.career-test .career-guidance-availability {
+  justify-self: start;
+  inline-size: fit-content;
+  padding: 0.125rem var(--ct-space-sm);
+  border-radius: 1rem;
+  background: var(--ct-guidance-surface);
+  color: var(--ct-guidance-ink);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-entries {
+  display: grid;
+  gap: var(--ct-space-sm);
+  margin-block-start: 0.25rem;
+  padding-block-start: var(--ct-space-sm);
+  border-top: 1px solid var(--ct-border);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-entries p {
+  color: var(--ct-ink-muted);
+}
+
+.career-test .career-guidance-archive {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ct-space-md);
+}
+
+.career-test .career-guidance-archive-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ct-space-sm) var(--ct-space-xl);
+  margin-block-start: var(--ct-space-sm);
+  font: var(--ct-type-label);
+}
+
+.career-test .career-guidance-archive-status dd {
+  margin: 0.25rem 0 0;
+}
+
+@media (max-width: 28rem) {
+  .career-test .career-guidance-overview {
+    align-items: flex-start;
+  }
+
+  .career-test .career-guidance-action {
+    inline-size: 100%;
+  }
+}

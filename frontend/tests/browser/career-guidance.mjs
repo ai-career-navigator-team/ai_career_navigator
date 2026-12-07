@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+
+const path = '/career-test/guidance'
+const preview = '/career-test/guidance-preview/'
+const overviewAction = "document.querySelector('.career-guidance-action')"
+
+export async function verifyCareerGuidance({ go, js, until, press, page, appearance, resize, readable, capture }) {
+  await appearance('light')
+  await resize(390,844)
+  await go('/career-test','Discover Who You')
+  await js(`document.querySelector('a[href="${path}"]').focus()`)
+  await press('Enter')
+  await until(`location.pathname===${JSON.stringify(path)} && ${overviewAction}?.textContent.includes('Start Assessment')`)
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-guidance-breadcrumb li'),item=>item.textContent.trim())"),
+    ['Home','AI Career Test','Career Guidance'])
+  await until("document.activeElement.matches('.career-guidance-heading h1')")
+  assert.equal(await js("document.querySelector('.career-guidance-demo')"),null)
+  assert.equal(await js("document.querySelectorAll('.career-guidance-card a,.career-guidance-card button').length"),0)
+  await page.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9})
+  assert.equal(await js(`document.activeElement===${overviewAction} && document.activeElement.matches(':focus-visible')`),true)
+  await capture('guidance-no-assessment-390')
+  await press('Enter')
+  await until("location.pathname==='/career-test/assessment' && document.body.innerText.includes('Start Assessment')")
+  console.log('PASS Guidance keyboard navigation from the existing Homepage to the genuine empty route and Assessment')
+
+  const databases=await js('indexedDB.databases()')
+  await go(preview+'overview','Start by exploring roles that combine research and problem-solving')
+  const cardTitles=await js("Array.from(document.querySelectorAll('.career-guidance-card h3'),heading=>heading.textContent)")
+  assert.deepEqual(cardTitles,['Recommended Career Paths','Career Goals','Skills to Develop','Action Plan','Learning Resources','AI Career Advisor'])
+  assert.equal(await js("document.querySelector('#guidance-archive-title').textContent"),'Guidance History & Saved Plans')
+  for (const scheme of ['light','dark']) {
+    await appearance(scheme)
+    assert.equal(await js("getComputedStyle(document.querySelector('.career-test')).colorScheme"),scheme)
+    for (const [width,height,columns] of [[320,568,1],[390,844,1],[768,1024,2],[1440,900,3]]) {
+      await resize(width,height)
+      await until(`(() => {
+        const cards=document.querySelector('.career-guidance-cards')
+        return getComputedStyle(cards).gridTemplateColumns.split(' ').length===${columns} &&
+          document.documentElement.scrollWidth===innerWidth &&
+          Array.from(document.querySelectorAll('.career-guidance-overview,.career-guidance-cards,.career-guidance-card,.career-guidance-archive'))
+            .every(box=>box.scrollWidth<=box.clientWidth+1 && box.getBoundingClientRect().right<=innerWidth)
+      })()`)
+      if ([390,1440].includes(width)) {
+        await js('document.activeElement.blur();scrollTo(0,0)')
+        await capture(`guidance-${scheme}-${width}`)
+      }
+    }
+    const ratios=await readable('.career-guidance :is(h1,h2,h3,p,strong,dt,.career-guidance-icon,.career-guidance-action)')
+    assert.ok(ratios.length>20 && ratios.every(ratio=>ratio>=4.5),`${scheme} Guidance contrast: ${ratios}`)
+    assert.equal(await js(`getComputedStyle(${overviewAction}).backgroundColor===getComputedStyle(document.querySelector('.career-guidance-icon')).color`),true)
+  }
+  await js(`${overviewAction}.focus()`)
+  await appearance('light')
+  assert.equal(await js(`document.activeElement===${overviewAction}`),true)
+  await press('Enter')
+  await until("location.hash==='#guidance-sections' && document.activeElement.id==='guidance-sections'")
+  console.log('PASS Guidance card layout at four widths, both system themes, text and icon contrast, and keyboard access to the overview')
+
+  await go(preview+'partial','Some guidance sections are unavailable')
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-guidance-card .career-guidance-availability'),item=>item.textContent)"),
+    ['Unavailable','No entries yet','Unavailable','Unavailable','Unavailable'])
+  await go(preview+'unavailable','Personalized guidance is currently unavailable')
+  assert.equal(await js(overviewAction),null)
+  await go(preview+'empty','Complete a career assessment')
+  assert.equal(await js(`${overviewAction}.pathname`),'/career-test/assessment')
+  assert.equal(await js("document.querySelector('.career-guidance-demo').textContent"),'Development preview · synthetic guidance data')
+  assert.deepEqual(await js('indexedDB.databases()'),databases)
+  console.log('PASS Guidance partial, unavailable, and empty previews distinguish availability and leave assessment storage untouched')
+}

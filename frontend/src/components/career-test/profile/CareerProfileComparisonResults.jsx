@@ -40,16 +40,16 @@ function ScoreValue({ value, scale, side }) {
 }
 
 function RiasecComparison({ comparison }) {
-  const { scores, scale, status, completionDatesVerified } = comparison
+  const { scores, scale, status, chronologyAvailable } = comparison
   return (
     <section className="career-profile-card career-profile-comparison-card">
       <h3>RIASEC Comparison</h3>
       {status !== 'comparable' && <p>{scoreMessages[status] ?? 'RIASEC scores are unavailable for comparison.'}</p>}
       {scores && (
         <table className="career-profile-comparison-scores">
-          <caption>Scores in <bdi>{scale.unit}</bdi>. Difference is Assessment B minus Assessment A.
+          <caption>Scores in <bdi>{scale.unit}</bdi>. Difference is the newer assessment score minus the older assessment score, regardless of selection order.
             Differences are rounded to two decimal places.
-            {!completionDatesVerified && ' Differences are unavailable because a completion timestamp could not be verified.'}
+            {!chronologyAvailable && ' Differences are unavailable because the completion timestamps do not establish an order.'}
             {scores.some(score => score.difference === null) && ' A dash means unavailable.'}
           </caption>
           <thead>

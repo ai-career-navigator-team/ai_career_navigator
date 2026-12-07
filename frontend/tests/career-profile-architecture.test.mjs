@@ -470,7 +470,7 @@ test('comparison renders numeric pairs and direction-aware qualitative data with
   assert.doesNotMatch(html, /Isolated profile fixture answer/)
 })
 
-test('signed RIASEC differences subtract A from B before display rounding', async () => {
+test('signed RIASEC differences follow chronological order before display rounding', async () => {
   const { default: Comparison } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileComparisonResults.jsx')
   const { service, workspaceId } = createCareerProfilePreview('comparison-corrections')
   const { entries: [newest, , oldest] } = await service.history(workspaceId)
@@ -478,10 +478,10 @@ test('signed RIASEC differences subtract A from B before display rounding', asyn
   assert.equal(comparison.scale.unit, 'synthetic points')
   assert.deepEqual(comparison.scores.map(({ difference }) => difference), [0.2, -0.75, 0, null, 4, 0.125])
   const reversed = await service.compare(workspaceId, newest.sessionId, oldest.sessionId)
-  assert.deepEqual(reversed.scores.map(({ difference }) => difference), [-0.2, 0.75, 0, null, -4, -0.125])
+  assert.deepEqual(reversed.scores.map(({ difference }) => difference), [0.2, -0.75, 0, null, 4, 0.125])
   const html = renderToStaticMarkup(createElement(Comparison, { comparison, entries: [oldest, newest] }))
-  assert.deepEqual(reversed.scores[0], { id: 'realistic', before: 0.3, after: 0.1, difference: -0.2 })
-  assert.match(html, /Difference is Assessment B minus Assessment A/)
+  assert.deepEqual(reversed.scores[0], { id: 'realistic', before: 0.3, after: 0.1, difference: 0.2 })
+  assert.match(html, /Difference is the newer assessment score minus the older assessment score, regardless of selection order/)
   assert.match(html, /<td><bdi>\+0\.20<\/bdi><\/td>/)
   assert.match(html, /<td><bdi>−0\.75<\/bdi><\/td>/)
   assert.match(html, /<td><bdi>\+0\.13<\/bdi><\/td>/)
@@ -494,11 +494,11 @@ test('signed RIASEC differences subtract A from B before display rounding', asyn
   for (const completedAt of [undefined, 'invalid', '2026-02-30T00:00:00Z']) {
     const unordered = { ...compareCareerProfiles(left.profile, { ...right.profile, completedAt }, scale), left, right }
     assert.equal(unordered.status, 'comparable')
-    assert.equal(unordered.completionDatesVerified, false)
+    assert.equal(unordered.chronologyAvailable, false)
     assert.ok(unordered.scores.every(({ difference }) => difference === null))
     assert.deepEqual(unordered.scores[0], { id: 'realistic', before: 0.01, after: 0.015, difference: null })
     assert.match(renderToStaticMarkup(createElement(Comparison, { comparison: unordered, entries: [oldest, newest] })),
-      /Differences are unavailable because a completion timestamp could not be verified/)
+      /Differences are unavailable because the completion timestamps do not establish an order/)
   }
   const halfway = { ...compareCareerProfiles(left.profile, right.profile, scale), left, right }
   assert.equal(halfway.scores[0].difference, 0.005)
@@ -509,7 +509,7 @@ test('signed RIASEC differences subtract A from B before display rounding', asyn
   }
 })
 
-test('verified equal timestamps and exact or sub-centesimal values retain the B minus A display rule', async () => {
+test('equal timestamps withhold chronological differences while preserving individual scores', async () => {
   const { default: Comparison } = await server.ssrLoadModule('/src/components/career-test/profile/CareerProfileComparisonResults.jsx')
   const { service, workspaceId } = createCareerProfilePreview('comparison-corrections')
   const { entries: [newest, , oldest] } = await service.history(workspaceId)
@@ -522,20 +522,26 @@ test('verified equal timestamps and exact or sub-centesimal values retain the B 
   })
 
   for (const [before, after, difference, label] of [
-    [0.10, 0.30, 0.20, '+0.20'],
-    [0.30, 0.10, -0.20, '−0.20'],
-    [0.30, 0.30, 0, '0.00'],
-    [0.30, 0.301, 0.001, '+&lt;0.01'],
-    [0.301, 0.30, -0.001, '−&lt;0.01']
+    [0.10, 0.30, null, '—'],
+    [0.30, 0.10, null, '—'],
+    [0.30, 0.30, null, '—'],
+    [0.30, 0.301, null, '—'],
+    [0.301, 0.30, null, '—']
   ]) {
     left.profile.sections.riasecProfile.scores.realistic = before
     right.profile.sections.riasecProfile.scores.realistic = after
     const comparison = result()
-    assert.equal(comparison.completionDatesVerified, true)
-    assert.deepEqual(comparison.scores[0], { id: 'realistic', before, after, difference })
+    assert.equal(comparison.chronologyAvailable, false)
+    assert.deepEqual(comparison.scores[0], { id: 'realistic', before, after, difference: null })
     const html = renderToStaticMarkup(createElement(Comparison, { comparison, entries: [oldest, newest] }))
     const row = html.match(/<tr><th scope="row">Realistic<\/th>.*?<\/tr>/)?.[0]
-    assert.ok(row?.endsWith(`<td><bdi>${label}</bdi></td></tr>`))
+    assert.ok(row, 'Realistic comparison row should exist')
+    assert.match(row, /<td>.*?<\/td><td>.*?<\/td><td>.*?<\/td><\/tr>$/)
+    if (difference === null) {
+      assert.match(row, /<td><span[^>]*>.*?<\/span><\/td><\/tr>$/)
+    } else {
+      assert.ok(row.endsWith(`<td><bdi>${label}</bdi></td></tr>`))
+    }
   }
 })
 
