@@ -85,7 +85,63 @@ function save(profile, result) {
   return snapshot
 }
 
+// STEP 02.11 — History Deletion System
+
+function remove(profile, historyId) {
+  if (
+    typeof historyId !== 'string' ||
+    !historyId.trim()
+  ) {
+    throw new Error('Invalid Match History identifier.')
+  }
+
+  const key = getMatchHistoryStorageKey(profile)
+  const records = list(profile)
+
+  const remaining = records.filter(
+    record => record.id !== historyId
+  )
+
+  if (remaining.length === records.length) {
+    return {
+      removed: false,
+      remainingCount: records.length
+    }
+  }
+
+  getStorage().setItem(
+    key,
+    JSON.stringify(remaining)
+  )
+
+  return {
+    removed: true,
+    remainingCount: remaining.length
+  }
+}
+
+function clear(profile) {
+  const key = getMatchHistoryStorageKey(profile)
+  const records = list(profile)
+
+  if (records.length === 0) {
+    return {
+      removedCount: 0,
+      remainingCount: 0
+    }
+  }
+
+  getStorage().removeItem(key)
+
+  return {
+    removedCount: records.length,
+    remainingCount: 0
+  }
+}
+
 export const careerMatchHistoryRepository = {
   list,
-  save
+  save,
+  remove,
+  clear
 }
