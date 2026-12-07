@@ -57,7 +57,7 @@
   --ct-violet-track: #ebe6f6;
   --ct-radar-surface: #f7f5ff;
   --ct-radar-label: #332483;
-  --ct-radar-grid: #a99ecb;
+  --ct-radar-grid: #9184b7;
   --ct-radar-fill: rgb(76 52 178 / 24%);
   --ct-interests-surface: #f4f0ff;
   --ct-strengths-border: #f0dfa9;
@@ -76,7 +76,7 @@
   --ct-shared-border: #c3ded0;
   --ct-shared-surface: #edf8f0;
   --ct-shared-ink: #1d593b;
-  --ct-chart-grid: #c6cee5;
+  --ct-chart-grid: #8794b5;
   --ct-chart-realistic: #5840b6;
   --ct-chart-investigative: #045b98;
   --ct-chart-artistic: #9c2864;
@@ -176,7 +176,7 @@
     --ct-violet-track: #413554;
     --ct-radar-surface: #27223a;
     --ct-radar-label: #d4c5ff;
-    --ct-radar-grid: #74688f;
+    --ct-radar-grid: #7e7099;
     --ct-radar-fill: rgb(189 167 255 / 24%);
     --ct-interests-surface: #2b2645;
     --ct-strengths-border: #695636;
@@ -195,7 +195,7 @@
     --ct-shared-border: #476e5e;
     --ct-shared-surface: #223932;
     --ct-shared-ink: #b4e9cd;
-    --ct-chart-grid: #536381;
+    --ct-chart-grid: #68799b;
     --ct-chart-realistic: #bea6ff;
     --ct-chart-investigative: #7dd3fc;
     --ct-chart-artistic: #f9a8d4;

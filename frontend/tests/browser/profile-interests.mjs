@@ -57,6 +57,12 @@ const preview='/career-test/profile-preview/'
 const resize=(width,height)=>page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
 const appearance = value => page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value}]})
 const moduleScheme = "getComputedStyle(document.querySelector('.career-test')).colorScheme"
+const profileViewports = [[320,568],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]
+const capture = async name => {
+  if (!process.env.ASSESSMENT_SCREENSHOT_DIR) return
+  const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+  writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/'+name+'.png',Buffer.from(data,'base64'))
+}
 const luminance = String.raw`color=>color.match(/\d+/g).slice(0,3).map(value=>Number(value)/255)
   .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
   .reduce((sum,value,index)=>sum+value*[0.2126,0.7152,0.0722][index],0)`
@@ -70,6 +76,10 @@ const readable = selector => js(`Array.from(document.querySelectorAll(${JSON.str
   while (surface && getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)') surface=surface.parentElement
   return ${contrast}(getComputedStyle(element).color,getComputedStyle(surface).backgroundColor)
 })`)
+async function checkReadability(selector, description) {
+  const ratios=await readable(selector)
+  assert.ok(ratios.length>0 && ratios.every(ratio=>ratio>=4.5),`${description}: ${ratios}`)
+}
 async function press(key) {
  const payload={key,code:key===' '?'Space':key,windowsVirtualKeyCode:key===' '?32:13}
  await page.send('Input.dispatchKeyEvent',{type:'keyDown',...payload,text:key==='Enter'?'\r':' ',unmodifiedText:key==='Enter'?'\r':' '})
@@ -543,6 +553,8 @@ try {
   await press(' ')
   await setPeriod('6')
   await until(text('2 completed assessments'))
+  await setPeriod('12')
+  await until(text('3 completed assessments'))
   await setPeriod('3')
   await until(text('1 completed assessment'))
   assert.equal(await js(`${chart}.querySelectorAll('g[stroke] line').length`),0)
@@ -881,7 +893,82 @@ try {
   await page.send('Emulation.setEmulatedMedia',{features:[]})
   console.log('PASS polite recovery status in the accessibility tree and reduced-motion spinner behavior')
 
+  const radar="document.querySelector('.career-profile-riasec-radar svg')"
+  const profileCardHeadings="document.querySelectorAll('.career-profile-card h2 button')"
+  for (const scheme of ['light','dark']) {
+    await appearance(scheme)
+    await go(preview+'riasec-complete',readyProfile)
+    assert.equal(await js(profileCardHeadings+'.length'),5)
+    assert.equal(await js(`${radar}.getAttribute('aria-hidden')`),'true')
+    assert.equal(await js("document.querySelectorAll('.career-profile-riasec-dimension summary').length"),6)
+    assert.equal(await js(moduleScheme),scheme)
+    for (const [width,height] of profileViewports) {
+      await resize(width,height)
+      await until(layout)
+      assert.equal(await js(`${radar}.getBoundingClientRect().width<=${radar}.parentElement.clientWidth`),true)
+      if ([390,1440].includes(width)) {
+        await js('document.activeElement.blur();scrollTo(0,0)')
+        await capture(`${scheme}-complete-profile-${width}`)
+      }
+    }
+    await checkReadability('.career-profile-card :is(h2 button,h3,h4,p,li,summary)',`${scheme} profile text contrast`)
+    assert.ok(await js(`(() => {
+      const background=getComputedStyle(${radar}.parentElement).backgroundColor
+      const label=getComputedStyle(${radar}.querySelector('text')).fill
+      const grid=getComputedStyle(${radar}.querySelector('.career-profile-riasec-grid')).stroke
+      return ${contrast}(label,background)>=4.5 && ${contrast}(grid,background)>=3
+    })()`),`${scheme} radar contrast`)
+    await js(`${profileCardHeadings}[0].focus()`)
+    await press('Enter')
+    await until(`${profileCardHeadings}[0].getAttribute('aria-expanded')==='false'`)
+    await appearance(scheme==='dark'?'light':'dark')
+    assert.equal(await js(`${profileCardHeadings}[0].getAttribute('aria-expanded')`),'false')
+    assert.equal(await js(`document.activeElement===${profileCardHeadings}[0]`),true)
+    assert.equal(await js(`${profileCardHeadings}[4].getAttribute('aria-expanded')`),'true')
+  }
+
   await appearance('dark')
+  await go(preview+'history?assessment=profile-fixture-1&view=history','View Profile Evolution')
+  await checkReadability('.career-profile-history :is(h2,p,a)','Dark History & Evolution text contrast')
+  await go(preview+'history?assessment=profile-fixture-1&view=assessments','Previous Assessments')
+  for (const [width,height] of profileViewports) {
+    await resize(width,height)
+    await until(layout)
+  }
+  await checkReadability('.career-profile-assessment-row :is(time,a,button,.career-profile-assessment-latest)','Dark assessment history text contrast')
+
+  for (const [scenario,phrase] of [['loading','Loading Career Profile'],['partial','Partial Career Profile'],
+    ['empty','No Assessments Yet'],['pending','Analysis Pending'],['processing','Analysis in Progress'],
+    ['unavailable','Analysis Unavailable'],['invalid','Analysis Could Not Be Verified']]) {
+    await resize(320,568)
+    await go(preview+scenario,phrase)
+    await until(layout)
+    await checkReadability('.career-profile-panel :is(h1,h2 button,.career-profile-recovery h2,.career-profile-recovery p)',`Dark ${scenario} text contrast`)
+  }
+
+  for (const [path,phrase,dialog,triggerSelector] of [
+    [preview+'history?view=assessments','Previous Assessments',deleteDialog,'.career-test-assessment-delete-trigger'],
+    [preview+'retake-draft','Retake Assessment',retakeDialog,'.career-test-results-retake']
+  ]) {
+    await go(path,phrase)
+    const trigger=`document.querySelector(${JSON.stringify(triggerSelector)})`
+    await js(`${trigger}.focus();${trigger}.click()`)
+    await until(dialog)
+    assert.equal(await js('document.activeElement.textContent'),'Cancel')
+    for (const [width,height] of profileViewports) {
+      await resize(width,height)
+      await until(`(() => {
+        const dialog=${dialog}, box=dialog.getBoundingClientRect()
+        return box.top>=0 && box.bottom<=innerHeight && box.left>=0 && box.right<=innerWidth &&
+          dialog.scrollWidth<=dialog.clientWidth && getComputedStyle(dialog).colorScheme==='dark'
+      })()`)
+    }
+    await checkReadability('dialog:modal :is(h2,p,button)','Dark assessment dialog text contrast')
+    await page.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+    await until(`${dialog}===null && document.activeElement===${trigger}`)
+  }
+  console.log('PASS all five profile sections, radar and responsive layout in both themes, dark history and status states, dialog contrast, and focus restoration')
+
   await go(preview+'deletion-check-failure','Unable to Read Assessments')
   assert.equal(await js(moduleScheme),'dark')
   for (const [width,height] of [[390,844],[1440,900]]) {
@@ -896,11 +983,30 @@ try {
   assert.ok(recoveryRatios.length>=3 && recoveryRatios.every(ratio=>ratio>=4.5),`Dark recovery text contrast: ${recoveryRatios}`)
 
   await openComparison(corrections)
+  for (const [width,height] of profileViewports) {
+    await resize(width,height)
+    await until(layout)
+  }
+  await appearance('light')
+  assert.deepEqual(await js(`Array.from(${selectors},select=>select.value)`),['profile-fixture-1','profile-fixture-3'])
+  await appearance('dark')
   assert.deepEqual(await js(differences),['+0.20','−0.75','0.00','—','+4.00','+0.13'])
   const compareRatios=await readable('.career-profile-comparison-scores tbody td:last-child, .career-profile-match-chips li')
   assert.ok(compareRatios.length>6 && compareRatios.every(ratio=>ratio>=4.5),`Dark comparison text contrast: ${compareRatios}`)
 
   await go(evolutionPreview('evolution-complete'),'3 completed assessments')
+  await setPeriod('6')
+  await until(text('2 completed assessments'))
+  await js(dimensions+'[0].focus()')
+  await press(' ')
+  await appearance('light')
+  assert.equal(await js(period+'.value'),'6')
+  assert.equal(await js(dimensions+'[0].checked'),false)
+  assert.equal(await js(dimensions+'[0]===document.activeElement'),true)
+  await appearance('dark')
+  await press(' ')
+  await setPeriod('all')
+  await until(text('3 completed assessments'))
   await js("document.querySelector('.career-profile-evolution-score-data summary').click()")
   const scoreTable="document.querySelector('.career-profile-evolution-table')"
   for (const [width,height] of [[320,568],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
@@ -926,7 +1032,13 @@ try {
     const colors=getComputedStyle(${period})
     return ${contrast}(colors.borderColor,colors.backgroundColor)>=3
   })()`))
+  for (const scheme of ['dark','light']) {
+    await appearance(scheme)
+    assert.ok(await js(`${contrast}(getComputedStyle(${chart}.querySelector(':scope > line')).stroke,
+      getComputedStyle(${chart}.closest('.career-profile-card')).backgroundColor)>=3`),`${scheme} evolution grid contrast`)
+  }
 
+  await appearance('dark')
   await resize(320,568)
   await go(resultsPath(3),'Your Assessment Results')
   const recommendation="document.querySelector('.career-test-recommendation-dialog:modal')"
@@ -961,8 +1073,16 @@ try {
   console.log('PASS system appearance, dark recovery and comparisons, chart contrast and narrow score table scrolling, and dialog and menu focus')
 
   assert.deepEqual(await js('indexedDB.databases()'),databases)
+  for (const scheme of ['light','dark']) {
+    await appearance(scheme)
+    await go('/career-test','Discover Who You')
+    await until("document.querySelector('a[href=\"/career-test/profile\"]')")
+    await js("document.querySelector('a[href=\"/career-test/profile\"]').click()")
+    await until("location.pathname==='/career-test/profile' && "+text('No Assessments Yet'))
+    assert.equal(await js(moduleScheme),scheme)
+  }
   assert.equal(errors.length,0)
-  console.log('PASS synthetic storage isolation and no browser errors')
+  console.log('PASS synthetic storage isolation, genuine Homepage and My Career Profile navigation in both themes, and no browser errors')
 } finally {
   page?.close()
   await browser.send('Target.disposeBrowserContext',{browserContextId})
