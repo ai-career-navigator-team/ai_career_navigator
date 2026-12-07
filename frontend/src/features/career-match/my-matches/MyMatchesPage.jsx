@@ -15,6 +15,7 @@ import {
   Code2,
   Database,
   FileText,
+  GitCompareArrows,
   LayoutGrid,
   Leaf,
   Lightbulb,
@@ -44,6 +45,16 @@ import MatchScoreBreakdown from './MatchScoreBreakdown'
 import CareerDetailsDialog from './CareerDetailsDialog'
 import CareerMatchSummary from './CareerMatchSummary'
 import ProfileReadiness from './ProfileReadiness'
+import CareerComparisonBar from './CareerComparisonBar'
+import CareerComparisonReviewDialog from './CareerComparisonReviewDialog'
+import {
+  addCareerToComparison,
+  createCareerComparisonRequest,
+  getCareerComparisonProfileKey,
+  getProfileScopedComparisonIds,
+  removeCareerFromComparison,
+  resolveCareerComparisonSelection
+} from './careerComparisonUtils'
 import './my-matches.css'
 
 const CAREER_ICONS = {
@@ -85,7 +96,10 @@ function CareerCard({
   isSaved,
   source,
   savedReady,
+  isCompared,
+  comparisonDisabled,
   onToggleSaved,
+  onToggleCompared,
   onViewDetails
 }) {
   const Icon = CAREER_ICONS[career.icon] ?? BriefcaseBusiness
@@ -95,7 +109,10 @@ function CareerCard({
   const levelClass = matchLevel?.value ?? 'unavailable'
 
   return (
-    <article className="my-matches-card" data-career-id={career.id}>
+    <article
+      className={`my-matches-card ${isCompared ? 'my-matches-card--in-compare' : ''}`}
+      data-career-id={career.id}
+    >
       <div className="my-matches-card__top">
         <span className="my-matches-card__icon" aria-hidden="true">
           <Icon size={21} strokeWidth={1.9} />
@@ -170,6 +187,17 @@ function CareerCard({
         >
           View Details
         </button>
+        <button
+          type="button"
+          className="my-matches-card__compare"
+          aria-label={`${isCompared ? 'Remove' : 'Add'} ${career.name} ${isCompared ? 'from' : 'to'} comparison`}
+          aria-pressed={isCompared}
+          disabled={comparisonDisabled && !isCompared}
+          onClick={() => onToggleCompared(career.id)}
+        >
+          <GitCompareArrows size={14} aria-hidden="true" />
+          {isCompared ? 'In Compare' : 'Compare'}
+        </button>
       </div>
     </article>
   )
@@ -177,6 +205,16 @@ function CareerCard({
 
 function MyMatchesPage() {
   const { profile } = useUser()
+  return (
+    <MyMatchesContent
+      key={getCareerComparisonProfileKey(profile)}
+      profile={profile}
+    />
+  )
+}
+
+function MyMatchesContent({ profile }) {
+  const comparisonProfileKey = getCareerComparisonProfileKey(profile)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('current')
   const tabRefs = useRef([])
@@ -192,6 +230,12 @@ function MyMatchesPage() {
   const [recalculateError, setRecalculateError] = useState('')
   const [isRecalculating, setIsRecalculating] = useState(false)
   const [detailsCareerId, setDetailsCareerId] = useState('')
+  const [comparisonSelection, setComparisonSelection] = useState(() => ({
+    profileKey: comparisonProfileKey,
+    careerIds: []
+  }))
+  const [comparisonAnnouncement, setComparisonAnnouncement] = useState('')
+  const [isComparisonReviewOpen, setIsComparisonReviewOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -240,6 +284,10 @@ function MyMatchesPage() {
   const savedCareerIds = savedData.ids
   const savedState = savedData.status
   const savedError = saveActionError || savedData.error
+  const selectedComparisonIds = getProfileScopedComparisonIds(
+    comparisonSelection,
+    comparisonProfileKey
+  )
 
   const categories = useMemo(
     () => [...new Set(matches.map(career => career.category))]
@@ -260,6 +308,19 @@ function MyMatchesPage() {
   const selectedDetailsCareer = useMemo(
     () => matches.find(career => career.id === detailsCareerId),
     [detailsCareerId, matches]
+  )
+  const selectedComparison = useMemo(
+    () => resolveCareerComparisonSelection(
+      selectedComparisonIds.length >= 2 ? selectedComparisonIds : [],
+      matches
+    ),
+    [matches, selectedComparisonIds]
+  )
+  const selectedComparisonCareers = useMemo(
+    () => selectedComparisonIds
+      .map(careerId => matches.find(career => career.id === careerId))
+      .filter(Boolean),
+    [matches, selectedComparisonIds]
   )
 
   function closeSidebar() {
@@ -310,11 +371,72 @@ function MyMatchesPage() {
       } else {
         savedCareerRepository.save(profile, careerId)
       }
-
       refreshSavedCareers()
     } catch (error) {
       setSaveActionError(getErrorMessage(error, 'This career could not be saved.'))
     }
+  }
+
+  function handleToggleCompared(careerId) {
+    const career = matches.find(match => match.id === careerId)
+    if (!career) {
+      setComparisonAnnouncement('That career is not available for comparison.')
+      return
+    }
+
+    const isSelected = selectedComparisonIds.includes(careerId)
+    const result = isSelected
+      ? {
+          careerIds: removeCareerFromComparison(selectedComparisonIds, careerId),
+          reason: 'removed'
+        }
+      : addCareerToComparison(selectedComparisonIds, careerId, matches)
+
+    setComparisonSelection({
+      profileKey: comparisonProfileKey,
+      careerIds: result.careerIds
+    })
+    setComparisonAnnouncement({
+      added: `${career.name} added to comparison. ${result.careerIds.length} of 3 careers selected.`,
+      removed: `${career.name} removed from comparison. ${result.careerIds.length} of 3 careers selected.`,
+      'already-selected': `${career.name} is already selected for comparison.`,
+      'selection-limit': 'You can compare up to three careers. Remove one before adding another.',
+      'invalid-career': 'That career is not available for comparison.'
+    }[result.reason])
+  }
+
+  function handleRemoveCompared(careerId) {
+    const career = matches.find(match => match.id === careerId)
+    const careerIds = removeCareerFromComparison(selectedComparisonIds, careerId)
+
+    setComparisonSelection({
+      profileKey: comparisonProfileKey,
+      careerIds
+    })
+    setComparisonAnnouncement(
+      career
+        ? `${career.name} removed from comparison. ${careerIds.length} of 3 careers selected.`
+        : 'Career removed from comparison.'
+    )
+  }
+
+  function handleClearComparison() {
+    setComparisonSelection({
+      profileKey: comparisonProfileKey,
+      careerIds: []
+    })
+    setComparisonAnnouncement('All careers removed from comparison.')
+    setIsComparisonReviewOpen(false)
+  }
+
+  function handleCompareSelection() {
+    const request = createCareerComparisonRequest(selectedComparisonIds, matches)
+    if (!request) {
+      setComparisonAnnouncement('Select at least two available careers to compare.')
+      return
+    }
+
+    setIsComparisonReviewOpen(true)
   }
 
   async function handleRecalculate() {
@@ -589,6 +711,18 @@ function MyMatchesPage() {
               )}
             </div>
 
+            <div className="sr-only" role="status" aria-live="polite">
+              {comparisonAnnouncement}
+            </div>
+
+            <CareerComparisonBar
+              careers={selectedComparisonCareers}
+              source={dataStatus?.source}
+              onRemove={handleRemoveCompared}
+              onClear={handleClearComparison}
+              onCompare={handleCompareSelection}
+            />
+
             {loadState === 'loading' && (
               <section className="my-matches-state" role="status" aria-busy="true">
                 <span className="my-matches-state__spinner" aria-hidden="true" />
@@ -637,7 +771,10 @@ function MyMatchesPage() {
                     source={dataStatus?.source}
                     isSaved={savedCareerIds.includes(career.id)}
                     savedReady={savedState === 'ready'}
+                    isCompared={selectedComparisonIds.includes(career.id)}
+                    comparisonDisabled={selectedComparisonIds.length >= 3}
                     onToggleSaved={handleToggleSaved}
+                    onToggleCompared={handleToggleCompared}
                     onViewDetails={setDetailsCareerId}
                   />
                 ))}
@@ -652,8 +789,18 @@ function MyMatchesPage() {
                 isSaved={savedCareerIds.includes(selectedDetailsCareer.id)}
                 savedReady={savedState === 'ready'}
                 saveError={saveActionError}
+                isCompared={selectedComparisonIds.includes(selectedDetailsCareer.id)}
+                comparisonDisabled={selectedComparisonIds.length >= 3}
                 onToggleSaved={handleToggleSaved}
+                onToggleCompared={handleToggleCompared}
                 onClose={() => setDetailsCareerId('')}
+              />
+            )}
+            {isComparisonReviewOpen && selectedComparison.isValid && (
+              <CareerComparisonReviewDialog
+                careers={selectedComparison.careers}
+                source={dataStatus?.source}
+                onClose={() => setIsComparisonReviewOpen(false)}
               />
             )}
           </div>

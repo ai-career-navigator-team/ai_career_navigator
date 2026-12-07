@@ -40,8 +40,11 @@ export default function CareerDetailsDialog({
   source,
   isSaved,
   savedReady,
+  isCompared,
+  comparisonDisabled,
   saveError,
   onToggleSaved,
+  onToggleCompared,
   onClose
 }) {
   const dialogRef = useRef(null)
@@ -72,6 +75,12 @@ export default function CareerDetailsDialog({
       ref={dialogRef}
       className="career-details-dialog"
       aria-labelledby="career-details-title"
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          onClose()
+        }
+      }}
       onCancel={event => {
         event.preventDefault()
         onClose()
@@ -174,13 +183,23 @@ export default function CareerDetailsDialog({
             {isSaved ? 'Remove Saved Career' : 'Save Career'}
           </button>
 
-          <button type="button" disabled>
-            Compare Career
+          <button
+            type="button"
+            aria-pressed={isCompared}
+            disabled={comparisonDisabled && !isCompared}
+            onClick={() => onToggleCompared(career.id)}
+          >
+            {isCompared ? 'Remove from Compare' : 'Add to Compare'}
           </button>
         </div>
 
         <p className="career-details-dialog__hint">
-          Career comparison is not available yet.
+          {comparisonDisabled && !isCompared
+            ? 'You can compare up to three careers. Remove one from the selection to add this career.'
+            : isCompared
+              ? 'This career is selected for comparison.'
+              : 'Select up to three careers to review together.'
+          }
         </p>
       </footer>
     </dialog>
