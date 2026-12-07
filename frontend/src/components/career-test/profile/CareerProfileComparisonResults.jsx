@@ -12,9 +12,15 @@ const scoreMessages = {
 }
 
 const scoreFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
-const differenceFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+const differenceFormat = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
 const formatScore = (format, value) => format.format(value === 0 ? 0 : value).replace(/^-/, '−')
 const dimensionLabels = new Map(riasecDimensions.map(({ id, label }) => [id, label]))
+
+function formatDifference(value) {
+  const formatted = formatScore(differenceFormat, value)
+  if (value !== 0 && formatted === differenceFormat.format(0)) return value > 0 ? '+<0.01' : '−<0.01'
+  return formatted
+}
 
 function UnavailableScore() {
   return <><span aria-hidden="true">—</span><span className="sr-only">Unavailable</span></>
@@ -34,16 +40,16 @@ function ScoreValue({ value, scale, side }) {
 }
 
 function RiasecComparison({ comparison }) {
-  const { scores, scale, status, chronologyAvailable } = comparison
+  const { scores, scale, status, completionDatesVerified } = comparison
   return (
     <section className="career-profile-card career-profile-comparison-card">
       <h3>RIASEC Comparison</h3>
       {status !== 'comparable' && <p>{scoreMessages[status] ?? 'RIASEC scores are unavailable for comparison.'}</p>}
       {scores && (
         <table className="career-profile-comparison-scores">
-          <caption>Scores in <bdi>{scale.unit}</bdi>. Difference is the newer assessment score minus the older assessment score, regardless of selection order.
-            Values show up to two decimal places.
-            {!chronologyAvailable && ' Differences are unavailable because the completion timestamps do not establish an order.'}
+          <caption>Scores in <bdi>{scale.unit}</bdi>. Difference is Assessment B minus Assessment A.
+            Differences are rounded to two decimal places.
+            {!completionDatesVerified && ' Differences are unavailable because a completion timestamp could not be verified.'}
             {scores.some(score => score.difference === null) && ' A dash means unavailable.'}
           </caption>
           <thead>
@@ -60,7 +66,7 @@ function RiasecComparison({ comparison }) {
                 <th scope="row">{dimensionLabels.get(id)}</th>
                 <td><ScoreValue value={before} scale={scale} side="a" /></td>
                 <td><ScoreValue value={after} scale={scale} side="b" /></td>
-                <td>{difference === null ? <UnavailableScore /> : <bdi>{formatScore(differenceFormat, difference)}</bdi>}</td>
+                <td>{difference === null ? <UnavailableScore /> : <bdi>{formatDifference(difference)}</bdi>}</td>
               </tr>
             ))}
           </tbody>

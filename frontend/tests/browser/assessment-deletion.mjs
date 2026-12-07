@@ -102,6 +102,25 @@ const repoSetup = `(async () => {
     }
   })
 })()`
+
+const holdProfileResponse = method => js(`(async()=>{
+  const {careerProfileService}=await importAppModule('/src/services/careerProfile/careerProfileService.js')
+  const original=careerProfileService[${JSON.stringify(method)}]
+  careerProfileService[${JSON.stringify(method)}]=async (...args)=>{
+    careerProfileService[${JSON.stringify(method)}]=original
+    const outcome=await original(...args)
+    await new Promise(resolve=>{window.releaseProfileResponse=resolve})
+    window.heldProfileRequestAborted=args.find(arg=>arg instanceof AbortSignal).aborted
+    return outcome
+  }
+})()`)
+const releaseProfileResponse = async () => {
+  await js('window.releaseProfileResponse()')
+  await until('typeof window.heldProfileRequestAborted==="boolean"')
+  assert.equal(await js('heldProfileRequestAborted'),true)
+}
+const followLink = label => js(`Array.from(document.querySelectorAll('a')).find(link=>link.textContent.trim()===${JSON.stringify(label)}).click()`)
+
 try {
   await newTab()
   const intro=page
@@ -461,6 +480,32 @@ try {
   await js("Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='View Results for Assessment A').click()")
   await until('window.releaseDeletedResults')
 
+  page=compareTab
+  await holdProfileResponse('compare')
+  await js(compareForm+".querySelector('button[type=submit]').click()")
+  await bodyTitle('Comparing assessments…')
+  await until('window.releaseProfileResponse')
+  page=evolutionTab
+  await followLink('History & Evolution')
+  await bodyTitle('View Profile Evolution')
+  await js(repoSetup)
+  await holdProfileResponse('evolution')
+  await followLink('View Profile Evolution')
+  await until('window.releaseProfileResponse')
+  await bodyTitle('Loading profile evolution…')
+
+  await newTab()
+  const retryTab=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(completedData.workspace)})`
+  })
+  await go('/career-test/profile?assessment='+encodeURIComponent(completedData.source.session.id),'Your assessment analysis is unavailable.')
+  await js(repoSetup)
+  await holdProfileResponse('current')
+  await js("document.querySelector('.career-profile-recovery button').click()")
+  await until('window.releaseProfileResponse')
+  assert.equal(await js(text('View Results')),false)
+
   page=manager
   await js(`(${sourceRow}).querySelector('.career-test-assessment-delete-trigger').click()`)
   await until(modal)
@@ -505,10 +550,12 @@ try {
   await go(originalPath,'Assessment Not Found')
   page=compareTab
   await bodyTitle('A selected assessment is no longer available.')
+  await releaseProfileResponse()
   assert.equal(await js(text('Comparison Results')),false)
   assert.equal(await js("document.querySelector('.career-profile-compare-form')"),null)
   page=evolutionTab
   await bodyTitle('1 completed assessment')
+  await releaseProfileResponse()
   assert.equal(await js(`Array.from(document.querySelectorAll('.career-profile-evolution-timeline a'))
     .some(link=>link.pathname===${JSON.stringify(originalPath)})`),false)
   page=delayedTab
@@ -520,6 +567,13 @@ try {
   await bodyTitle('A selected assessment is no longer available.')
   assert.equal(await js(text('Comparison Results')),false)
   assert.equal(await js("Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='View Results for Assessment B').pathname"),base+'/results/older-completed')
+  page=retryTab
+  await bodyTitle('Assessment Not Found')
+  await releaseProfileResponse()
+  assert.equal(await js("document.querySelector('.career-profile-information time')"),null)
+  assert.equal(await js(text('View Results')),false)
+  assert.equal(await js(text('Retake Assessment')),false)
+  retryTab.close()
   evolutionTab.close()
   compareTab.close()
   delayedTab.close()
@@ -634,6 +688,12 @@ try {
   })()`)
   await until('window.historyRechecked')
   await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+  assert.equal(await js(`${retakeDialog}===originalRetakeDialog && document.activeElement===originalRetakeFocus`),true)
+  await js("historyRechecked=false;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:false}))")
+  await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+  assert.equal(await js('historyRechecked'),false)
+  await js("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+  await until('window.historyRechecked')
   assert.equal(await js(`${retakeDialog}===originalRetakeDialog && document.activeElement===originalRetakeFocus`),true)
   assert.equal(await js('retakeSourceRead'),retakeData.earlier.session.id)
   assert.equal(await js(`${retakeDialog}.querySelector('[role=progressbar]').getAttribute('aria-valuetext')`),'2 of 20 questions answered (10%)')
@@ -779,6 +839,8 @@ try {
   assert.equal(await js(text('View Results')),true)
   assert.equal(await js(text('Retake Assessment')),false)
   await js("repo.complete(workspace,make('newly-completed-during-recovery',true))")
+  await js("repo.save(workspace,make('draft-preserved-during-recovery'))")
+  const recoveryRecords=await js('readAll()')
   await js(`(()=>{
     const retry=document.querySelector('.career-profile-recovery button')
     retry.click();retry.click()
@@ -803,6 +865,7 @@ try {
   await js("restoreMarkerRead();document.querySelector('.career-profile-recovery button').click()")
   await bodyTitle('Your assessment analysis is unavailable.')
   assert.deepEqual(await js('profileRecoveryRequests'),[null,createdId,createdId])
+  assert.deepEqual(await js('readAll()'),recoveryRecords)
 
   await go(profilePath+'?view=compare','Compare Assessments')
   await js(repoSetup)
@@ -825,6 +888,129 @@ try {
   assert.equal(await js('missingComparisons'),1)
   assert.equal(await js("document.querySelectorAll('.career-profile-compare-form a').length"),0)
   console.log('PASS unchanged focus refresh preserves the modal, rapid recovery retries keep the exact eligible assessment, and stale comparison listings do not loop')
+
+  await newTab()
+  const revokedHistory=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(retakeData.workspace)})`
+  })
+  await go(historyPath,'Previous Assessments')
+  await js(repoSetup)
+  await holdProfileResponse('history')
+  await js("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+  await until('window.releaseProfileResponse')
+  await newTab()
+  const revokedProfile=page
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{
+    source:`sessionStorage.setItem('ai-career.cv-workspace',${JSON.stringify(retakeData.workspace)})`
+  })
+  await go(earlierProfile,'Your assessment analysis is unavailable.')
+  await js(repoSetup)
+  await holdProfileResponse('current')
+  await js("document.querySelector('.career-profile-recovery button').click()")
+  await until('window.releaseProfileResponse')
+  page=retakeFlow
+  await js(`localStorage.setItem(${JSON.stringify('ai-career.cv-workspace-ended.'+retakeData.workspace)},'1')`)
+  page=revokedProfile
+  await bodyTitle('Assessment Not Found')
+  await releaseProfileResponse()
+  assert.notEqual(await js(tabOwn),retakeData.workspace)
+  assert.equal(await js("document.querySelector('.career-profile-information time')"),null)
+  assert.equal(await js(text('View Results')),false)
+  assert.equal(await js(text('Retake Assessment')),false)
+  revokedProfile.close()
+  page=revokedHistory
+  await bodyTitle('No Assessments Yet')
+  await releaseProfileResponse()
+  assert.notEqual(await js(tabOwn),retakeData.workspace)
+  assert.equal(await js("document.querySelectorAll('.career-profile-assessment-row').length"),0)
+  revokedHistory.close()
+  console.log('PASS persisted pageshow preserves focus and open dialogs, and a workspace change aborts pending history and analysis responses')
+
+  await newTab()
+  const pressButton = (selector, label) => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}))
+    .find(button=>button.textContent.trim()===${JSON.stringify(label)}).click()`)
+  const sessionButtons = '.career-test-session-navigation button'
+  const saveExit = async () => {
+    await pressButton(sessionButtons,'Save & Exit')
+    await bodyTitle('Save & Exit?')
+    await pressButton('.career-test-save-exit-dialog:modal button','Save & Exit')
+    await bodyTitle('Assessment in Progress')
+  }
+  await go(base,'Start Assessment')
+  await followLink('Start Assessment')
+  await bodyTitle('Question 1 of 20')
+  assert.equal(await js(text('0 of 20 questions answered')),true)
+  await js(repoSetup)
+  await choose()
+  await next()
+  await bodyTitle('Question 2 of 20')
+  await saveExit()
+  const originalDraft=await js('repo.getLatest(workspace)')
+  assert.equal(originalDraft.questionIndex,1)
+  assert.equal(originalDraft.answers.length,1)
+  await pressButton('.career-test-assessment-resume-actions button','Start New')
+  await bodyTitle('Start a new assessment?')
+  await pressButton('.career-test-save-exit-dialog:modal button','Cancel')
+  assert.deepEqual(await js('repo.getLatest(workspace)'),originalDraft)
+  await pressButton('.career-test-assessment-resume-actions button','Start New')
+  await bodyTitle('Start a new assessment?')
+  await pressButton('.career-test-save-exit-dialog:modal button','Start New')
+  await bodyTitle('Question 1 of 20')
+  assert.equal(await js(text('0 of 20 questions answered')),true)
+  await choose()
+  await next()
+  await bodyTitle('Question 2 of 20')
+  await saveExit()
+  const resumedDraft=await js('repo.getLatest(workspace)')
+  assert.notEqual(resumedDraft.session.id,originalDraft.session.id)
+  await followLink('Resume')
+  await until("location.pathname==='/career-test/assessment/session' && document.querySelector('fieldset') && "+text('Question 2 of 20'))
+  assert.equal(await js("new URLSearchParams(location.search).get('resume')"),resumedDraft.session.id)
+  assert.equal(await js(text('1 of 20 questions answered')),true)
+  await pressButton(sessionButtons,'Previous')
+  await bodyTitle('Question 1 of 20')
+  assert.equal(await js("document.querySelector('fieldset input:checked').value"),resumedDraft.answers[0][1][0])
+  for (let question=2;question<=20;question++){
+    await next()
+    await bodyTitle(`Question ${question} of 20`)
+  }
+  await pressButton(sessionButtons,'Submit')
+  await bodyTitle('Incomplete Assessment')
+  assert.equal(await js("document.querySelectorAll('dialog:modal [aria-label^=Question]').length"),19)
+  await pressButton('.career-test-incomplete-dialog:modal button','Continue')
+  await bodyTitle('Question 2 of 20')
+  for (let question=2;question<=20;question++){
+    await js(`(()=>{
+      const field=document.querySelector('fieldset textarea')
+      if(field){
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'A local browser regression answer.')
+        field.dispatchEvent(new Event('input',{bubbles:true}))
+      }else{
+        document.querySelector('fieldset label').click()
+      }
+    })()`)
+    await bodyTitle(`${question} of 20 questions answered`)
+    if(question<20){
+      await next()
+      await bodyTitle(`Question ${question+1} of 20`)
+    }
+  }
+  await pressButton(sessionButtons,'Submit')
+  await bodyTitle('Submit Assessment?')
+  assert.equal(await js("document.activeElement.textContent"),'Cancel')
+  await pressButton('.career-test-submit-dialog:modal button','Submit')
+  await bodyTitle('Assessment Completed!')
+  const submittedId=JSON.stringify(resumedDraft.session.id)
+  const submittedRecord=await js(`repo.getCompleted(workspace,${submittedId})`)
+  assert.equal(submittedRecord.progress.answeredQuestions,20)
+  assert.equal(await js(`repo.save(workspace,make(${submittedId})).then(()=>false,()=>true)`),true)
+  assert.deepEqual(await js(`repo.getCompleted(workspace,${submittedId})`),submittedRecord)
+  await followLink('View Results')
+  await bodyTitle('Analysis Unavailable')
+  assert.equal(await js('location.pathname'),base+'/results/'+encodeURIComponent(resumedDraft.session.id))
+  assert.equal(await js(text('20 of 20 questions answered')),true)
+  console.log('PASS Assessment generation, Start New, Save & Exit, exact Resume, navigation, incomplete validation, 100% progress, actual submission, immutable completion, and Results identity')
 
   assert.equal(errors.length, 0, JSON.stringify(errors.map(error => error.args?.[0]?.value ?? error.exceptionDetails?.text ?? error.entry?.text)))
 } finally {

@@ -278,7 +278,7 @@ try {
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-profile-history h2'), heading=>heading.textContent)"),
     ['Assessment History', 'Compare Results', 'Profile Evolution'])
 
-  for (const [width,height,columns] of [[320,568,1],[390,844,1],[768,1024,2],[1440,900,3],[1920,1080,3]]) {
+  for (const [width,height,columns] of [[320,568,1],[390,844,1],[768,1024,2],[1024,768,3],[1440,900,3],[1920,1080,3]]) {
     await resize(width,height)
     await until(layout)
     assert.equal(await js("getComputedStyle(document.querySelector('.career-profile-history')).gridTemplateColumns.split(' ').length"),columns)
@@ -322,7 +322,7 @@ try {
   assert.deepEqual(await dateOrder(),['2026-01-02T12:00:00Z','2026-01-03T12:00:00Z','2026-01-04T12:00:00Z'])
   assert.equal(await js(latest+'.dateTime'),'2026-01-04T12:00:00Z')
   assert.equal(await js(`${rows}[2].querySelector('.career-profile-assessment-latest').textContent`),'Latest')
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
     await resize(width,height)
     await until(layout)
     if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
@@ -401,8 +401,8 @@ try {
   assert.equal(await js("document.activeElement.textContent"),'Comparison Results')
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-profile-comparison-card > h3'),h=>h.textContent)"),
     ['RIASEC Comparison','Career Personality Comparison','Professional Interests Comparison','Personal Strengths Comparison','Work Preferences Comparison','AI Insights Comparison'])
-  assert.deepEqual(await js("Array.from(document.querySelector('tbody tr').children,cell=>cell.textContent)"),['Realistic','0','2','+2'])
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+  assert.deepEqual(await js("Array.from(document.querySelector('tbody tr').children,cell=>cell.textContent)"),['Realistic','0','2','+2.00'])
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
     await resize(width,height)
     await until(layout)
     if (process.env.ASSESSMENT_SCREENSHOT_DIR && [390,1440].includes(width)) {
@@ -455,7 +455,8 @@ try {
   }
 
   await openComparison(corrections)
-  assert.deepEqual(await js(differences),['+0.2','−0.75','0','—','+4','+0.13'])
+  assert.deepEqual(await js(differences),['+0.20','−0.75','0.00','—','+4.00','+0.13'])
+  assert.match(await js("document.querySelector('.career-profile-comparison-scores caption').textContent"),/Assessment B minus Assessment A/)
   assert.equal(await js("document.querySelectorAll('.career-profile-comparison-scores .career-profile-riasec-bar').length"),11)
   assert.equal(await js("document.querySelector('.career-profile-comparison-scores td:last-child .sr-only').textContent"),'Unavailable')
   assert.deepEqual(await js(groups),[
@@ -472,7 +473,7 @@ try {
     const surface=luminance(getComputedStyle(item.matches('li')?item:item.parentElement).backgroundColor)
     return (Math.max(ink,surface)+0.05)/(Math.min(ink,surface)+0.05)>=4.5
   })`),true)
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
     await resize(width,height)
     await until(layout)
     await until("[...document.querySelectorAll('.career-profile-match-group,.career-profile-comparison-scores')].every(box=>box.scrollWidth<=box.clientWidth+1)")
@@ -491,7 +492,7 @@ try {
   await chooseAssessment(1,'profile-fixture-1')
   await js(compareButton+'.click()')
   await until(text('Comparison Results'))
-  assert.deepEqual(await js(differences),['+0.2','−0.75','0','—','+4','+0.13'])
+  assert.deepEqual(await js(differences),['−0.20','+0.75','0.00','—','−4.00','−0.13'])
   assert.deepEqual((await js(groups)).slice(1,3),[
     ['data modeling','Exploring how people use technology'], ['Prototyping','Data modeling']
   ])
@@ -499,7 +500,7 @@ try {
   assert.equal(await js("matchMedia('(prefers-color-scheme: dark)').matches"),true)
   await resize(390,844)
   await until(layout)
-  assert.deepEqual(await js(differences),['+0.2','−0.75','0','—','+4','+0.13'])
+  assert.deepEqual(await js(differences),['−0.20','+0.75','0.00','—','−4.00','−0.13'])
   await page.send('Emulation.setEmulatedMedia',{features:[]})
   await openComparison(corrections,'profile-fixture-2')
   assert.equal(await js(text('Both assessments recorded the same interests.')),true)
@@ -527,6 +528,9 @@ try {
   await js("Array.from(document.querySelectorAll('a')).find(a=>a.textContent==='View Profile Evolution').click()")
   await until(text('3 completed assessments'))
   assert.equal(await js("document.querySelector('.career-profile-breadcrumb [aria-current=page]').textContent"),'Profile Evolution')
+  const chronologicalDates = await js(`Array.from(${timeline},entry=>entry.querySelector('time').dateTime)`)
+  assert.equal(new Set(chronologicalDates).size,3)
+  assert.deepEqual(chronologicalDates,[...chronologicalDates].sort())
   assert.equal(await js(`${chart}.querySelectorAll('g[stroke] line').length`),12)
   const dimensions = "document.querySelectorAll('.career-profile-evolution-controls input')"
   assert.equal(await js(dimensions+'.length'),6)
@@ -551,7 +555,7 @@ try {
   await until(disclosures+'[3].open')
   assert.equal(await js(disclosures+'[4].open'),false)
   assert.equal(await js(`getComputedStyle(${disclosures}[3].querySelector('li[dir=auto]')).direction`),'rtl')
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
     await resize(width,height)
     await until(`document.documentElement.scrollWidth===innerWidth &&
       [...document.querySelectorAll('.career-profile-panel,.career-profile-evolution-section,.career-profile-evolution-timeline > li')]
@@ -642,7 +646,7 @@ try {
   }
   await openLink('View Results for Assessment A')
   await resultsFor(1)
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
     await resize(width,height)
     await until(`document.documentElement.scrollWidth===innerWidth &&
       [...document.querySelectorAll('.career-test-results-panel,.career-test-results-section')].every(element=>element.scrollWidth<=element.clientWidth+1)`)
@@ -696,7 +700,7 @@ try {
     await showRetake()
     assert.equal(await js(retakeDialog+".querySelector('h2').textContent"),dialogTitle)
     assert.equal(await js("document.activeElement.textContent"),'Cancel')
-    for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+    for (const [width,height] of [[320,568],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
       await resize(width,height)
       await until(`(() => {
         const dialog=${retakeDialog}, rect=dialog.getBoundingClientRect()
@@ -772,6 +776,9 @@ try {
 
   await go(preview+'pending','Analysis Pending')
   assert.equal(await js(recovery+".querySelector('button').textContent"),'Check Status')
+  const {nodes: recoveryNodes}=await page.send('Accessibility.getFullAXTree')
+  assert.ok(recoveryNodes.some(node=>node.role?.value==='status' &&
+    node.properties?.some(property=>property.name==='live' && property.value.value==='polite')))
   await js(recovery+".querySelector('button').click()")
   await until(recoveryTitle('Analysis in Progress'))
   await js(recovery+".querySelector('button').click()")
@@ -796,7 +803,7 @@ try {
     assert.equal(await js(profileActions+'.length'),actions)
     if (scenario === 'deletion-check-failure' || scenario === 'analysis-transport-failure') {
       assert.equal(await js(text(readyProfile)),false)
-      for (const [width,height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+      for (const [width,height] of [[320,568],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]) {
         await resize(width,height)
         await until(layout)
         await until(`${recovery}.scrollWidth<=${recovery}.clientWidth && ${recovery}.querySelector('button').getBoundingClientRect().height>=44`)
@@ -862,6 +869,15 @@ try {
   assert.equal(await js(period+'.value'),'12')
   assert.equal(await js(dimensions+'[0].checked'),false)
   console.log('PASS profile and Results recovery states, safe retries, obsolete responses, responsive recovery, and preserved comparison and evolution preferences')
+
+  for (const [preference,animation] of [['reduce','none'],['no-preference','career-test-session-spin']]) {
+    await page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:preference}]})
+    await go(preview+'loading','Loading Career Profile')
+    assert.equal(await js(`getComputedStyle(${recovery}.querySelector('.career-test-session-spinner')).animationName`),animation)
+    await until(text(readyProfile))
+  }
+  await page.send('Emulation.setEmulatedMedia',{features:[]})
+  console.log('PASS polite recovery status in the accessibility tree and reduced-motion spinner behavior')
 
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)

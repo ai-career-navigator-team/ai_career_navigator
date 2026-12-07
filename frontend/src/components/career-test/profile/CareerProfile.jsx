@@ -37,6 +37,7 @@ function ProfileBreadcrumb({ historyOpen, assessmentsOpen, compareOpen, evolutio
 }
 
 const unauthorized = { status: 'failed', reason: 'workspace-unavailable' }
+const missingAssessment = { status: 'unavailable', reason: 'missing-record' }
 
 export default function CareerProfile() {
   const { cvWorkspace } = useUser()
@@ -103,7 +104,8 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
     if (!authorized) return
     const controller = new AbortController()
     const { signal } = controller
-    request.current = controller
+    const current = { controller, completedId: undefined }
+    request.current = current
     queueMicrotask(async () => {
       if (signal.aborted) return
       let data
@@ -112,13 +114,15 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
       } catch {
         data = { status: 'failed', retryable: true }
       }
-      if (!signal.aborted && request.current === controller) {
-        setReceived({ load, signal, response: service.isAuthorized(workspaceId) ? data : unauthorized })
+      if (!signal.aborted && request.current === current) {
+        const response = service.isAuthorized(workspaceId) ? data : unauthorized
+        current.completedId = response.completion?.canViewResults() ? response.selected?.sessionId : undefined
+        setReceived({ load, response })
       }
     })
     return () => {
       controller.abort()
-      if (request.current === controller) request.current = null
+      if (request.current === current) request.current = null
     }
   }, [authorized, load, service, workspaceId])
 
@@ -132,41 +136,47 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
 
   function retry() {
     if (!response || !request.current || !service.isAuthorized(workspaceId)) return
-    request.current.abort()
+    request.current.controller.abort()
     request.current = null
     heading.current?.focus()
     setLoad({ id: response.selected?.sessionId ?? received?.retryId ?? load.id })
   }
 
   const visibleId = response?.completion?.canViewResults() ? response.selected?.sessionId : undefined
-  const visibleSignal = received?.signal
+  const watchedId = visibleId ?? (status === 'loading' ? load.id : undefined)
   useEffect(() => {
-    if (!visibleId || !activeWorkspace || !visibleSignal) return
+    const current = request.current
+    if (!watchedId || !activeWorkspace || !current) return
+    const requestSignal = current.controller.signal
     let check
     async function checkDeleted() {
+      const wasVisible = current.completedId === watchedId
       check?.abort()
       check = new AbortController()
       const { signal } = check
       let deleted
       try {
-        deleted = await deletionRepository.wasCompletedDeleted(workspaceId, visibleId, signal)
+        deleted = await deletionRepository.wasCompletedDeleted(workspaceId, watchedId, signal)
       } catch {
-        if (!signal.aborted && !visibleSignal.aborted) {
-          request.current?.abort()
-          setReceived({ load, retryId: visibleId, response: service.isAuthorized(workspaceId)
+        if (!signal.aborted && !requestSignal.aborted) {
+          current.controller.abort()
+          setReceived({ load, retryId: watchedId, response: service.isAuthorized(workspaceId)
             ? { status: 'failed', reason: 'storage-failure', retryable: true }
             : unauthorized })
         }
         return
       }
-      if (signal.aborted || visibleSignal.aborted) return
+      if (signal.aborted || requestSignal.aborted) return
       if (!service.isAuthorized(workspaceId)) {
+        current.controller.abort()
         setReceived({ load, response: unauthorized })
         return
       }
       if (!deleted) return
-      request.current?.abort()
-      if (visibleId === sessionId) {
+      current.controller.abort()
+      if (!wasVisible) {
+        setReceived({ load, response: missingAssessment })
+      } else if (watchedId === sessionId) {
         const target = new URLSearchParams(query)
         target.delete('assessment')
         setQuery(target, { replace: true })
@@ -175,7 +185,7 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
       }
     }
     const unsubscribe = demonstration ? undefined : subscribeAssessmentDeletion(workspaceId, id => {
-      if (id === visibleId) void checkDeleted()
+      if (id === watchedId) void checkDeleted()
     })
     window.addEventListener('focus', checkDeleted)
     window.addEventListener('pageshow', checkDeleted)
@@ -185,7 +195,7 @@ function ProfileRequest({ workspaceId, service = careerProfileService, retakeRep
       window.removeEventListener('focus', checkDeleted)
       window.removeEventListener('pageshow', checkDeleted)
     }
-  }, [activeWorkspace, workspaceId, service, demonstration, deletionRepository, sessionId, visibleId, visibleSignal, load, query, setQuery])
+  }, [activeWorkspace, workspaceId, service, demonstration, deletionRepository, sessionId, watchedId, load, query, setQuery])
 
   const { profile, retake, selected } = response ?? {}
   const canRetry = response?.retryable || ['pending', 'processing', 'unavailable'].includes(status)
