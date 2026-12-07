@@ -1,0 +1,7 @@
+# Application Action Plan — STEP 04.08
+
+Version 1 general_review payload contains deterministic review_requirement tasks, stable IDs, requirement references and optional recommendation references. Six categories are supported: opportunity research, eligibility verification, document preparation, CV preparation, skill preparation and application submission review. Three phases and declared requirement importance determine ordering. No actual submission is performed. The validator rejects injected fields, missing or duplicate tasks and unsupported references. No deadlines, dependencies, personal conclusions or provider-managed completion are supported.
+
+The reusable interface supports search, completion filters, evidence disclosures, counts, progress and reset. Completion is view-local and keyed by analysis identity; no persistent storage or authenticated synchronization. Empty plans do not establish readiness. Production analysis remains unavailable; Results integration is pending. Preview uses synthetic data only.
+
+Verification: previously reported 302 passing frontend tests, lint and production build; resumed whitespace checks, preview marker check and six Chrome DOM checks before commit. User reported working interactive controls. Screenshots are generated for manual inspection; automated interaction, visual contrast, Settings-driven theme switching and screen-reader testing are not certified.

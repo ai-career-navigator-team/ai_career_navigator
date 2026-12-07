@@ -1,3 +1,4 @@
+import { buildActionPlan } from '../../../src/services/opportunity-analyzer/actionPlan.js'
 import { buildRecommendations } from '../../../src/services/opportunity-analyzer/recommendations.js'
 import {
   ANALYSIS_ERROR,
@@ -133,6 +134,15 @@ export function createTestAnalysisProvider({
         const requirements = sections.requirements
         sections.recommendations.data = buildRecommendations(
           [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+        )
+      }
+
+      if (sections.actionPlan.status === SECTION_STATUS.AVAILABLE) {
+        const requirements = sections.requirements
+        const recommendations = sections.recommendations
+        sections.actionPlan.data = buildActionPlan(
+          [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(requirements.status) ? requirements.data.items : [],
+          [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(recommendations.status) ? recommendations.data : null
         )
       }
 

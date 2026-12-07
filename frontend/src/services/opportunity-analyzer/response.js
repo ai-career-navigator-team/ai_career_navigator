@@ -1,3 +1,4 @@
+import { validateActionPlan } from './actionPlan.js'
 import { validateRecommendations } from './recommendations.js'
 import { validateUnassessedReview } from './gapEligibility.js'
 import {
@@ -266,6 +267,14 @@ export function validateAnalysisResponse(
       const items = [SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
       if (recommendations.evidence.length !== 0 ||
           !validateRecommendations(recommendations.data, items)) return invalid()
+    }
+
+    const actionPlan = result.sections.actionPlan
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(actionPlan.status)) {
+      const requirements = result.sections.requirements
+      const items = [SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+      const linked = [SS.AVAILABLE, SS.PARTIAL].includes(recommendations.status) ? recommendations.data : null
+      if (actionPlan.evidence.length !== 0 || !validateActionPlan(actionPlan.data, items, linked)) return invalid()
     }
 
     const allAvailable = request.requestedSections.every(
