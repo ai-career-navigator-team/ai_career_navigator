@@ -13,6 +13,8 @@ import MyCVs from '../components/cv-builder/my-cvs/MyCVs'
 import CVManagementDialog from '../components/cv-builder/my-cvs/CVManagementDialog'
 import CVViewer from '../components/cv-builder/my-cvs/CVViewer'
 import AnalyzeCV from '../components/cv-builder/analyze-cv/AnalyzeCV'
+import OptimizationSettings from '../components/cv-builder/optimization/OptimizationSettings'
+import { defaults as optimizationDefaults } from '../components/cv-builder/optimization/settingsOptions'
 import OptimizeCVSelection from '../components/cv-builder/OptimizeCVSelection'
 import OptimizeCV from '../components/cv-builder/OptimizeCV'
 import CreateCV from '../components/cv-builder/create-cv/CreateCV'
@@ -41,6 +43,8 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
   const [editing, setEditing] = useState(null)
   const [featureCV, setFeatureCV] = useState(null)
   const [optimizationSelection, setOptimizationSelection] = useState(null)
+  const [optimizationSettings, setOptimizationSettings] = useState(optimizationDefaults)
+  const optimizationSource = useRef(null)
   const [returnView, setReturnView] = useState('home')
   const [message, setMessage] = useState('')
   const [managementError, setManagementError] = useState('')
@@ -211,6 +215,16 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
     setActiveView(action)
   }
 
+  function openOptimizationSettings(selection) {
+    const source = selection.source === 'saved' ? selection.record.id : selection.file
+    if (source !== optimizationSource.current) {
+      optimizationSource.current = source
+      setOptimizationSettings(previous => ({ ...previous, sections: null }))
+    }
+    setOptimizationSelection(selection)
+    setActiveView('optimize-settings')
+  }
+
   const cardActions = {
     onEdit: id => {
       const record = cvs.find(cv => cv.id === id)
@@ -285,8 +299,12 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
             onStart={() => setActiveView('optimize-selection')} />
         )}
         {activeView === 'optimize-selection' && (
-          <OptimizeCVSelection selection={optimizationSelection} onSelectionChange={setOptimizationSelection}
-            onBack={() => setActiveView('optimize')} />
+          <OptimizeCVSelection selection={optimizationSelection} workspaceId={workspaceId} onSelectionChange={setOptimizationSelection}
+            onContinue={openOptimizationSettings} onBack={() => setActiveView('optimize')} />
+        )}
+        {activeView === 'optimize-settings' && optimizationSelection && (
+          <OptimizationSettings selection={optimizationSelection} settings={optimizationSettings}
+            onChange={setOptimizationSettings} onBack={() => setActiveView('optimize-selection')} />
         )}
         {dialog?.action === 'pdf' && <SavedCVExport record={dialog.record} onClose={() => setDialog(null)} />}
         {dialog?.action === 'docx' && (
