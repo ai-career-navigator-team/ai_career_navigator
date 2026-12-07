@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { createComparisonProcessor } from './careerComparisonProcessing.js'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, BriefcaseBusiness, PlusCircle, Trash2 } from 'lucide-react'
 import CareerSelectionDialog from './CareerSelectionDialog'
 import { createEmptyCareerSlots, selectCareerForSlot, removeCareerFromSlot, clearCareerSelection, getCareerSlotDetails, getExcludedCareerIds, getCareerSelectionState } from './careerSelectionModel.js'
@@ -8,11 +9,37 @@ export default function CareerSelectionPanel() {
   const [activeSlot, setActiveSlot] = useState(null)
   const [announcement, setAnnouncement] = useState('')
   const [request, setRequest] = useState(null)
+  const [processor] = useState(createComparisonProcessor)
+  const [processing, setProcessing] = useState(false)
+  const [error, setError] = useState(false)
+  useEffect(() => () => processor.cancel(), [processor])
+  function resetComparison() {
+    processor.cancel()
+    setProcessing(false)
+    setError(false)
+    setRequest(null)
+  }
+  async function runComparison() {
+    if (!selection.request || processing) return
+    setProcessing(true)
+    setError(false)
+    setRequest(null)
+    const outcome = await processor.run(selection.request.careerIds)
+    if (outcome.status === 'cancelled') return
+    setProcessing(false)
+    if (outcome.status === 'success') {
+      setRequest(outcome.result)
+      setAnnouncement('Comparison ready.')
+    } else {
+      setError(true)
+      setAnnouncement('Comparison failed. Please try again.')
+    }
+  }
   const buttons = useRef({})
   const selection = getCareerSelectionState(slots)
   function update(next, message) {
     setSlots(next)
-    setRequest(null)
+    resetComparison()
     setAnnouncement(message)
   }
   function select(careerId) {
@@ -51,11 +78,13 @@ export default function CareerSelectionPanel() {
       </div>
       <div className="compare-workspace__actions"><span>{selection.selectedCount} of 3 careers selected</span><div className="career-selection-actions">
         <button className="career-selection-clear" type="button" disabled={!selection.selectedCount} onClick={clear}><Trash2 size={17} aria-hidden="true" /> Clear All</button>
-        <button className="compare-workspace__primary" type="button" disabled={!selection.canCompare} onClick={() => { if (selection.request) { setRequest(selection.request); setAnnouncement('Career selection is ready for comparison.') } }}><ArrowLeftRight size={20} aria-hidden="true" /> Compare Careers</button>
+        <button className="compare-workspace__primary" type="button" disabled={!selection.canCompare || processing} onClick={runComparison}><ArrowLeftRight size={20} aria-hidden="true" /> Compare Careers</button>
       </div></div>
       <p>{selection.canCompare ? 'Your career selection is ready.' : 'Select at least two different careers.'}</p>
       <div className="career-selection-announcement" role="status">{announcement}</div>
-      {request && <div className="career-selection-preview"><h3>Comparison ready</h3><p>{request.careerIds.length} careers selected. The comparison engine is not available yet.</p><button type="button" onClick={() => setRequest(null)}>Continue Editing</button></div>}
+      {processing && <div className="career-selection-preview" role="status"><p>Comparing careers…</p><button type="button" onClick={resetComparison}>Cancel</button></div>}
+      {error && <div className="career-selection-preview" role="alert"><p>Comparison could not be completed.</p><button type="button" onClick={runComparison}>Try Again</button></div>}
+      {request && <div className="career-selection-preview"><h3>Comparison ready</h3><p>{request.careers.map(career => career.name).join(' · ')}</p><p>{request.dimensions.length} comparison dimensions prepared. Professional details are unavailable until connected data is provided.</p><button type="button" onClick={resetComparison}>Continue Editing</button></div>}
       {activeSlot !== null && <CareerSelectionDialog key={activeSlot} slotIndex={activeSlot} selectedId={slots[activeSlot]} excludedIds={getExcludedCareerIds(slots, activeSlot)} onSelect={select} onClose={() => setActiveSlot(null)} />}
     </section>
   )

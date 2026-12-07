@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createComparisonProcessor } from './careerComparisonProcessing.js';
+import { DEMO_CAREER_CATALOG } from './careerCatalogModel.js';
+const ids = DEMO_CAREER_CATALOG.slice(0,3).map(c => c.id);
+test('processor returns actual comparison', async () => {const x=await createComparisonProcessor().run(ids); assert.equal(x.status,'success'); assert.equal(x.result.dimensions.length,12);});
+test('invalid selection produces safe error', async () => assert.deepEqual(await createComparisonProcessor().run([]),{status:'error'}));
+test('cancel invalidates pending result', async () => {const p=createComparisonProcessor();const x=p.run(ids);p.cancel();assert.equal((await x).status,'cancelled');});
+test('new request supersedes previous request', async () => {const p=createComparisonProcessor();const a=p.run(ids);const b=p.run(ids.slice(0,2));assert.equal((await a).status,'cancelled');assert.equal((await b).result.careers.length,2);});
+test('retry after error', async () => {const p=createComparisonProcessor();await p.run([]);assert.equal((await p.run(ids)).status,'success');});
