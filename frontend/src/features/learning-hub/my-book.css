@@ -165,3 +165,25 @@ html[data-theme="dark"] .my-book .my-book-link { color: #d7baff; }
     min-height: 150px;
   }
 }
+
+.my-book-notebook-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.my-book-rename-form,.my-book-move-form { display: grid; gap: .5rem; margin-block: .75rem; }
+.my-book-rename-form input,.my-book-move-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: .6rem .7rem;
+  border: 1px solid #8f87a9;
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+}
+.my-book-rename-form input[aria-invalid="true"] { border-color: var(--app-danger); }
+.my-book-rename-form label,.my-book-move-form label { display: grid; gap: .35rem; font-weight: 650; }
+.my-book-action-button { padding: .5rem .7rem; border: 1px solid #8f87a9; border-radius: 8px; background: var(--app-surface); color: var(--app-text); font: inherit; font-weight: 650; }
+.my-book-action-button:hover { background: var(--app-surface-hover); }
+.my-book-note-item { padding: .8rem; border: 1px solid var(--app-border); border-radius: 10px; }
+.my-book-note-item .my-book-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.my-book-note-item .my-book-move-form { margin-top: .75rem; }
+.my-book-no-destinations { margin-block: .7rem; color: var(--app-text-muted); }
+.my-book-no-destinations a { color: var(--app-accent); font-weight: 700; text-decoration: underline; }

@@ -3,6 +3,7 @@ import { isCVWorkspaceActive } from '../../services/cvWorkspace'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import LearningHubNavigation from './LearningHubNavigation'
+import { moveQuickNote, renameNotebook } from './myBookActions'
 import './learning-hub.css'
 import './my-book.css'
 
@@ -44,6 +45,10 @@ function MyBookWorkspace({ workspaceId }) {
   const [error, setError] = useState('')
   const [selection, setSelection] = useState({})
   const [drafts, setDrafts] = useState({})
+  const [isRenaming, setIsRenaming] = useState(false)
+  const [renameDraft, setRenameDraft] = useState('')
+  const [movingNoteId, setMovingNoteId] = useState('')
+  const [moveNotebookId, setMoveNotebookId] = useState('')
   const [params, setParams] = useSearchParams()
   const quickNoteOpen = params.has('quick-note')
   const notebook = book?.notebooks.find((item) => item.id === selection.notebook)
@@ -58,8 +63,9 @@ function MyBookWorkspace({ workspaceId }) {
       setBook(next)
       setError('')
       return true
-    } catch {
-      setError('Could not save on this device. Check browser storage and try again.')
+    } catch (error) {
+      const detail = error instanceof Error ? ` ${error.message}` : ''
+      setError(`Could not save on this device.${detail} Check browser storage and try again.`)
       return false
     }
   }
@@ -107,6 +113,51 @@ function MyBookWorkspace({ workspaceId }) {
     }
   }
 
+  function startRename() {
+    setRenameDraft(notebook.name)
+    setError('')
+    setIsRenaming(true)
+  }
+
+  function saveRename(event) {
+    event.preventDefault()
+    if (!renameDraft.trim()) {
+      setError('Notebook name cannot be empty.')
+      return
+    }
+
+    if (updateNotebook(current => renameNotebook(current, renameDraft))) {
+      setIsRenaming(false)
+    }
+  }
+
+  function startMoveNote(noteId) {
+    setMovingNoteId(noteId)
+    setMoveNotebookId(book.notebooks[0]?.id ?? '')
+    setError('')
+  }
+
+  function cancelMoveNote() {
+    setMovingNoteId('')
+    setMoveNotebookId('')
+    setError('')
+  }
+
+  function confirmMoveNote(event, noteId) {
+    event.preventDefault()
+    if (!moveNotebookId) {
+      setError('Choose a destination notebook.')
+      return
+    }
+
+    const pageId = crypto.randomUUID()
+    if (save(current => moveQuickNote(current, noteId, moveNotebookId, pageId))) {
+      setSelection({ notebook: moveNotebookId, page: pageId })
+      setMovingNoteId('')
+      setMoveNotebookId('')
+    }
+  }
+
   return (
     <div className="learning-hub my-book">
       <div className="my-book-navigation"><LearningHubNavigation /></div>
@@ -129,13 +180,44 @@ function MyBookWorkspace({ workspaceId }) {
                   </div>
                 </form>
               ) : <Link className="my-book-link" to="?quick-note=1">+ Quick Note</Link>}
-              {book.notes.length
-                ? <ul>{book.notes.map((note) => <li key={note.id}>{note.text}</li>)}</ul>
-                : <p>No quick notes yet.</p>}
+              {book.notebooks.length === 0 && (
+                <p className="my-book-no-destinations">
+                  No notebooks yet. <a href="#my-book-notebooks">Create your first notebook</a> to organize and move notes.
+                </p>
+              )}
+              {book.notes.length ? (
+                <ul className="my-book-note-list">{book.notes.map(note => (
+                  <li key={note.id} className="my-book-note-item">
+                    <p className="my-book-note-text">{note.text}</p>
+                    {book.notebooks.length > 0 ? (
+                      <button type="button" className="my-book-action-button" onClick={() => startMoveNote(note.id)}>
+                        Move to Notebook
+                      </button>
+                    ) : (
+                      <p className="my-book-no-destinations">Create a notebook below before moving this note.</p>
+                    )}
+                    {movingNoteId === note.id && book.notebooks.length > 0 && (
+                      <form className="my-book-move-form" onSubmit={event => confirmMoveNote(event, note.id)}>
+                        <label>
+                          Destination notebook
+                          <select value={moveNotebookId} onChange={event => setMoveNotebookId(event.target.value)} required>
+                            <option value="" disabled>Choose a notebook</option>
+                            {book.notebooks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                          </select>
+                        </label>
+                        <div className="learning-hub-actions">
+                          <button type="submit" className="learning-hub-blue">Move to Notebook</button>
+                          <button type="button" className="learning-hub-purple" onClick={cancelMoveNote}>Cancel</button>
+                        </div>
+                      </form>
+                    )}
+                  </li>
+                ))}</ul>
+              ) : <p>No quick notes yet.</p>}
             </section>
             <div className="my-book-workspace">
-              <section className="my-book-panel" aria-labelledby="my-book-notebooks">
-                <h2 id="my-book-notebooks">Notebooks</h2>
+              <section className="my-book-panel" id="my-book-notebooks" aria-labelledby="my-book-notebooks-title">
+                <h2 id="my-book-notebooks-title">Notebooks</h2>
                 <form className="my-book-form" onSubmit={createNotebook}>
                   <label htmlFor="my-book-name">Notebook name</label>
                   <input id="my-book-name" name="name" maxLength="100" required />
@@ -149,7 +231,31 @@ function MyBookWorkspace({ workspaceId }) {
               </section>
               {notebook && (
                 <section className="my-book-panel" aria-label="Notebook editor">
-                  <h2>{notebook.name}</h2>
+                  {isRenaming ? (
+                    <form className="my-book-rename-form" onSubmit={saveRename}>
+                      <label htmlFor="my-book-rename">Notebook name</label>
+                      <input
+                        id="my-book-rename"
+                        autoFocus
+                        maxLength="100"
+                        value={renameDraft}
+                        onChange={event => setRenameDraft(event.target.value)}
+                        aria-invalid={!renameDraft.trim()}
+                      />
+                      <div className="learning-hub-actions">
+                        <button type="submit" className="learning-hub-blue">Save name</button>
+                        <button type="button" className="learning-hub-purple" onClick={() => {
+                          setIsRenaming(false)
+                          setError('')
+                        }}>Cancel</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="my-book-notebook-heading">
+                      <h2>{notebook.name}</h2>
+                      <button type="button" className="my-book-action-button" onClick={startRename}>Rename Notebook</button>
+                    </div>
+                  )}
                   <div className="learning-hub-actions">
                     <button className="learning-hub-purple" onClick={addPage}>+ New Page</button>
                     {notebook.pages.map((item, index) => (
