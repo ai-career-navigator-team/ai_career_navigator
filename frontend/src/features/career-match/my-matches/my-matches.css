@@ -784,7 +784,7 @@
   opacity: 0.52;
 }
 
-.my-matches-results--list {
+.my-matches-results.my-matches-results--list {
   grid-template-columns: 1fr;
 }
 
