@@ -219,6 +219,30 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
     setActiveView(action)
   }
 
+  async function openManualOptimization(record) {
+    if (!record?.id || !record.data) return
+    if (duplication.current.has(record.id)) return
+
+    if (!window.confirm(
+      'Create an independent CV copy for manual optimization? Your original CV will remain unchanged.'
+    )) return
+
+    duplication.current.add(record.id)
+    setManagementError('')
+
+    try {
+      const saved = await cvRepository.duplicate(workspaceId, record.id)
+      if (!isCVWorkspaceActive(workspaceId)) return
+      upsert(saved)
+      publish(createCVNotification('cv.duplicated', saved.id))
+      openEditor(saved, 'my-cvs')
+    } catch {
+      setManagementError('The CV copy could not be created. Please try again.')
+    } finally {
+      duplication.current.delete(record.id)
+    }
+  }
+
   function openOptimizationSettings(selection) {
     const source = selection.source === 'saved' ? selection.record.id : selection.file
     if (source !== optimizationSource.current) {
@@ -306,6 +330,25 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
           <OptimizeCVSelection selection={optimizationSelection} workspaceId={workspaceId} onSelectionChange={setOptimizationSelection}
             onContinue={openOptimizationSettings} onBack={() => setActiveView('optimize')} />
         )}
+        {activeView === 'optimize-settings' &&
+          optimizationSelection?.source === 'saved' &&
+          optimizationSelection.record?.data && (
+            <section className="optimize-cv optimize-cv-panel">
+              <h2>Manual Optimization</h2>
+              <p>
+                Create an independent copy of your saved CV.
+                Edit its content, preview the document and export it
+                without changing the original.
+              </p>
+              <div className="optimize-cv-actions">
+                <button type="button"
+                  onClick={() => openManualOptimization(optimizationSelection.record)}>
+                  Create Editable Copy
+                </button>
+              </div>
+              <p>Manual editing does not generate AI recommendations.</p>
+            </section>
+          )}
         {activeView === 'optimize-settings' && optimizationSelection && (
           <OptimizationSettings selection={optimizationSelection} settings={optimizationSettings}
             onChange={setOptimizationSettings} onBack={() => setActiveView('optimize-selection')} />
