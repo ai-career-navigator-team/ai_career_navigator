@@ -16,6 +16,7 @@ function MatchHistoryPanel({ profile }) {
   const [deleteError, setDeleteError] = useState('')
   const [notice, setNotice] = useState('')
   const [revision, setRevision] = useState(0)
+  const [, retryHistory] = useState(0)
 
   function requestDeletion(value) {
     setDeleteError('')
@@ -79,7 +80,14 @@ function MatchHistoryPanel({ profile }) {
       {error ? (
         <div className="my-matches-history__empty" role="alert">
           <h3>{error}</h3>
-          <p>Try refreshing the page.</p>
+          <p>Try loading your Match History again.</p>
+          <button
+            type="button"
+            className="match-history-card__button"
+            onClick={() => retryHistory(value => value + 1)}
+          >
+            Retry loading history
+          </button>
         </div>
       ) : records.length === 0 ? (
         <div className="my-matches-history__empty" role="status">
