@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareCareers} from './careerComparisonEngine.js';
+import {DEMO_CAREER_CATALOG} from './careerCatalogModel.js';
+import {DIMENSION_LABELS,getCoverage,getSalaryRows} from './comparisonResultsModel.js';
+const ids=DEMO_CAREER_CATALOG.slice(0,3).map(c=>c.id);
+test('all dimensions have labels',()=>assert.equal(Object.keys(DIMENSION_LABELS).length,12));
+test('missing data has zero coverage not a score',()=>assert.ok(getCoverage(compareCareers(ids)).every(c=>c.available===0&&c.total===12)));
+test('partial coverage is counted independently',()=>assert.deepEqual(getCoverage(compareCareers(ids,{details:[{careerId:ids[0],source:'demonstration',dimensions:{technicalSkills:['JS']}}]})).map(c=>c.available),[1,0,0]));
+test('salary filters preserve missing careers',()=>{const result=compareCareers(ids,{details:[{careerId:ids[0],source:'demonstration',dimensions:{salary:[{country:'NL',currency:'EUR',experience:'junior',period:'year',min:1,max:2,source:'Synthetic test',asOf:'2026-01-01'}]}}]});const d=result.dimensions.find(d=>d.key==='salary');assert.deepEqual(getSalaryRows(d,'NL','junior').map(c=>c.rows.length),[1,0,0]);assert.deepEqual(getSalaryRows(d,'US').map(c=>c.rows.length),[0,0,0]);});
