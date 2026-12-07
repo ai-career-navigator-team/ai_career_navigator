@@ -231,7 +231,34 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
     setManagementError('')
 
     try {
-      const saved = await cvRepository.duplicate(workspaceId, record.id)
+      const source = await cvRepository.get(workspaceId, record.id)
+      if (!source?.data || !isCVWorkspaceActive(workspaceId)) {
+        throw new Error('Source CV unavailable.')
+      }
+
+      const now = new Date().toISOString()
+      const copy = {
+        ...structuredClone(source),
+        id: crypto.randomUUID(),
+        title: `${source.title} — Optimized Copy`,
+        createdAt: now,
+        updatedAt: now,
+        optimization: {
+          schemaVersion: 1,
+          sourceId: source.id,
+          sourceTitle: source.title,
+          sourceRevision: source.updatedAt ?? source.createdAt,
+          createdAt: now,
+          method: 'manual',
+        },
+      }
+
+      const saved = await cvRepository.saveAnalysisCopy(
+        workspaceId,
+        source.id,
+        source.updatedAt ?? source.createdAt,
+        copy,
+      )
       if (!isCVWorkspaceActive(workspaceId)) return
       upsert(saved)
       publish(createCVNotification('cv.duplicated', saved.id))
@@ -321,6 +348,44 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
               publish({ ...createCVNotification(type, record.id), eventId: type + ':analysis-copy:' + record.id })
             }} savedCVId={featureCV?.id} onBack={() => setActiveView(returnView)}
             onHome={() => setActiveView('home')} onCreate={() => openEditor(null, returnView)} />
+        )}
+        {activeView === 'optimize' && (
+          <section className="optimize-cv optimize-cv-panel">
+            <h2>Optimization History</h2>
+            <p>Manage independent CV versions created through manual optimization.</p>
+
+            {cvs.filter(cv => cv.optimization?.method === 'manual').length === 0 ? (
+              <p>No optimization versions yet.</p>
+            ) : (
+              cvs.filter(cv => cv.optimization?.method === 'manual')
+                .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+                .map(cv => (
+                  <article className="optimize-comparison-content" key={cv.id}>
+                    <h3>{cv.title}</h3>
+                    <p>Original: {cv.optimization.sourceTitle}</p>
+                    <p>Created: {new Date(cv.optimization.createdAt).toLocaleString()}</p>
+                    <p>Manual optimization</p>
+                    <div className="optimize-cv-actions">
+                      <button type="button" onClick={() => cardActions.onAction(cv.id, 'view')}>
+                        View
+                      </button>
+                      <button type="button" onClick={() => cardActions.onEdit(cv.id)}>
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => cardActions.onDownload(cv.id, 'pdf')}>
+                        PDF
+                      </button>
+                      <button type="button" onClick={() => cardActions.onDownload(cv.id, 'docx')}>
+                        DOCX
+                      </button>
+                      <button type="button" onClick={() => cardActions.onAction(cv.id, 'delete')}>
+                        Delete Version
+                      </button>
+                    </div>
+                  </article>
+                ))
+            )}
+          </section>
         )}
         {activeView === 'optimize' && (
           <OptimizeCV selectedCV={optimizationSelection?.record} onBack={() => setActiveView(returnView)}
