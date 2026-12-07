@@ -18,24 +18,25 @@
 
 ## Optimized Development Workflow
 
-- Agree on the functional block and its design before implementation. Complete its approved tasks autonomously.
-- Reuse existing components, services, styles, and utilities. Preserve approved behavior and design and avoid duplicate implementations.
-- Investigate and correct in-scope defects. Run targeted tests during development and full regression tests, the production build, and lint before completing the block.
-- Make routine technical decisions within the block. Ask before significant design changes, conflicting requirements, backend modifications, destructive operations, or scope expansion.
-- Give one consolidated report per block with delivered functionality, verification results, local commit hashes, preview URLs, and remaining limitations.
-- Wait for my approval before starting the next functional block.
+- Work in approved functional blocks. Agree on scope and design before implementation, then complete every explicitly approved task autonomously.
+- Inspect the current implementation before editing. Reuse its architecture, components, services, utilities, and styles. Avoid rebuilding completed functionality and adding unnecessary refactors, dependencies, abstractions, or duplicate implementations.
+- Preserve approved functionality, visual design, architecture, and behavior. Maintain security, accessibility, responsiveness, and Dark Mode compatibility.
+- Keep synthetic previews isolated from production. Describe mocked functionality and remaining backend dependencies accurately.
+- Investigate and correct in-scope defects. Run targeted tests during development, then run full regression tests, the production build, lint, and Git checks before completing the block.
+- Make routine technical decisions within the block. Ask before significant design changes, conflicting requirements, backend or teammate changes, destructive operations, or scope expansion.
+- Give one consolidated report per block with delivered functionality, verification results, local commit hashes, preview URLs, screenshots, blockers, and remaining limitations.
+- Preserve my final visual and functional acceptance testing. Wait for my explicit approval before starting the next functional block.
 
 ## Git Workflow and Authorization
 
 - Local Git commits are authorized without additional user approval.
 - Create local commits whenever appropriate to preserve stable, tested development progress.
 - Review changes and run relevant verification before committing.
-- Use clear, descriptive conventional commit messages.
-- Stage only relevant files.
-- Never commit credentials, secrets, sensitive user data, or temporary test artifacts.
+- Create focused commits that can be understood independently. Use clear, descriptive conventional commit messages.
+- Stage only relevant files. Exclude unrelated changes, credentials, secrets, sensitive user data, temporary artifacts, and generated test screenshots.
 - Report the commit hash, message, and verification results after each commit.
 - Git commits do not constitute personal acceptance of a feature.
-- Follow my authorized frontend integration workflow. Git push requires my personal visual and functional testing and explicit authorization every time.
+- Follow my authorized frontend integration workflow and any stricter block-specific restrictions. Git push requires my personal visual and functional testing and explicit authorization every time.
 - Never automatically push, force-push, merge, rebase, switch branches, or perform destructive Git operations.
 - Preserve all existing frontend-only restrictions and personal feature approval requirements.
 
