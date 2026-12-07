@@ -1,3 +1,4 @@
+import { buildRecommendations } from '../../../src/services/opportunity-analyzer/recommendations.js'
 import {
   ANALYSIS_ERROR,
   ANALYSIS_STATUS,
@@ -127,6 +128,13 @@ export function createTestAnalysisProvider({
 
         section.data = createTestSectionData(id, request.category)
       })
+
+      if (sections.recommendations.status === SECTION_STATUS.AVAILABLE) {
+        const requirements = sections.requirements
+        sections.recommendations.data = buildRecommendations(
+          [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+        )
+      }
 
       const partial = request.requestedSections.some(
         id => sections[id].status !== SECTION_STATUS.AVAILABLE

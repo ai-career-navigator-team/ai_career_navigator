@@ -42,3 +42,7 @@ See the [engine architecture and backend handoff](OPPORTUNITY-ANALYZER-ENGINE.md
 ## Opportunity Overview and Requirements
 
 STEP 04.04 defines versioned Overview and Requirements payloads and reusable section components. The Analyzer landing page keeps its existing draft controls and disabled action. The sections can be inspected through the [development-only preview](http://127.0.0.1:5192/tests/previews/opportunity-analysis.html). See the [section contracts, verification, and backend handoff](OPPORTUNITY-ANALYZER-SECTIONS.md).
+
+## AI Recommendations
+
+STEP 04.07 derives general review guidance from validated requirements and provides a reusable section for STEP 04.10. The development preview uses synthetic data. Personalized AI recommendations and production analysis remain pending backend integration. See the [recommendation contract and preview](OPPORTUNITY-ANALYZER-RECOMMENDATIONS.md).

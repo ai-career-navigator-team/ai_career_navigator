@@ -1,3 +1,4 @@
+import { validateRecommendations } from './recommendations.js'
 import { validateUnassessedReview } from './gapEligibility.js'
 import {
   ANALYSIS_RESULT_VERSION,
@@ -257,6 +258,14 @@ export function validateAnalysisResponse(
             section.evidence.length !== 0 ||
             !validateUnassessedReview(id, section.data, requirements.data.items)) return invalid()
       }
+    }
+
+    const recommendations = result.sections.recommendations
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(recommendations.status)) {
+      const requirements = result.sections.requirements
+      const items = [SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+      if (recommendations.evidence.length !== 0 ||
+          !validateRecommendations(recommendations.data, items)) return invalid()
     }
 
     const allAvailable = request.requestedSections.every(

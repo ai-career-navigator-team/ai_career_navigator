@@ -1,0 +1,117 @@
+.opportunity-recommendations {
+  display: grid;
+  gap: 16px;
+}
+
+.recommendation-scope,
+.recommendation-card {
+  padding: 14px;
+  background: var(--analyzer-subtle);
+  border: 1px solid var(--analyzer-border);
+  border-radius: 12px;
+}
+
+.recommendation-scope {
+  border-inline-start: 4px solid var(--analyzer-yellow);
+}
+
+.recommendation-counts,
+.recommendation-filters,
+.recommendation-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.recommendation-counts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.recommendation-counts div {
+  padding: 10px;
+  border: 1px solid var(--analyzer-border);
+  border-radius: 10px;
+}
+
+.recommendation-counts dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.recommendation-filters {
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+
+.recommendation-clear {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--analyzer-control-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.recommendation-clear:disabled {
+  color: var(--analyzer-muted);
+  cursor: default;
+}
+
+.recommendation-list {
+  padding: 0;
+  list-style: none;
+}
+
+.recommendation-card {
+  min-width: 0;
+  background: var(--analyzer-surface);
+}
+
+.recommendation-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--analyzer-muted);
+}
+
+.recommendation-priority[data-priority="high"] {
+  background: var(--analyzer-yellow);
+  color: var(--analyzer-navy);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.recommendation-card dt {
+  font-weight: 700;
+}
+
+.recommendation-card dd {
+  margin: 0;
+}
+
+.recommendation-card dl div + div {
+  margin-top: 8px;
+}
+
+.recommendation-evidence {
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+
+@media (max-width: 768px) {
+  .recommendation-counts,
+  .recommendation-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .recommendation-list,
+  .recommendation-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
