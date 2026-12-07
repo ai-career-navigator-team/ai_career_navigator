@@ -41,6 +41,7 @@ import {
 } from './careerMatchUtils'
 import { savedCareerRepository } from './savedCareerRepository'
 import MatchHistoryPanel from './MatchHistoryPanel'
+import { careerMatchHistoryRepository } from './careerMatchHistoryRepository'
 import MatchScoreBreakdown from './MatchScoreBreakdown'
 import CareerDetailsDialog from './CareerDetailsDialog'
 import CareerMatchSummary from './CareerMatchSummary'
@@ -451,6 +452,24 @@ function MyMatchesContent({ profile }) {
 
       setMatches(result.matches)
       setDataStatus(result)
+
+      if (result.source === 'connected') {
+        try {
+          careerMatchHistoryRepository.save(profile, {
+            id: result.id,
+            generatedAt: result.generatedAt,
+            source: result.source,
+            matches: result.matches
+          })
+        } catch (historyError) {
+          setRecalculateError(
+            getErrorMessage(
+              historyError,
+              'Matches updated, but Match History could not be saved.'
+            )
+          )
+        }
+      }
     } catch (error) {
       setRecalculateError(
         getErrorMessage(error, 'Career matches could not be recalculated.')
@@ -813,7 +832,7 @@ function MyMatchesContent({ profile }) {
             tabIndex={0}
             hidden={activeTab !== 'history'}
           >
-            <MatchHistoryPanel />
+            <MatchHistoryPanel profile={profile} />
           </div>
         </main>
       </div>
