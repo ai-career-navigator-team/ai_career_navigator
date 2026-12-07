@@ -150,3 +150,41 @@
     flex: 1 1 100%;
   }
 }
+
+.optimize-cv-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.optimize-cv-actions button:enabled {
+  cursor: pointer;
+  color: var(--app-text);
+  border-color: var(--app-accent);
+}
+
+.optimize-cv-actions button:enabled:hover {
+  background: var(--app-surface);
+}
+
+.optimize-cv .analyze-cv-button {
+  min-height: 44px;
+}
+
+.optimize-cv .analyze-cv-icon-button {
+  min-width: 44px;
+}
+
+.optimize-docx-preview {
+  overflow-wrap: anywhere;
+}
+
+.optimize-docx-text {
+  max-height: 60dvh;
+  padding: 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}

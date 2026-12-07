@@ -3,7 +3,7 @@ import test from 'node:test'
 import { Document, Packer, Paragraph } from 'docx'
 import { validateAnalysisResult } from '../analysisResultValidation.js'
 import { createMockResult } from '../development/mockAnalysisResults.js'
-import { cvFileErrors, MAX_CV_FILE_SIZE, validateCVFile } from '../input/cvFileValidation.js'
+import { cvFileErrors, MAX_CV_FILE_SIZE, readDocxPreviewXML, validateCVFile } from '../input/cvFileValidation.js'
 import { createPDFPreview } from '../input/pdfPreview.js'
 
 const pdf = (parts, name = 'synthetic.pdf', type = 'application/pdf') => new File(parts, name, { type })
@@ -38,6 +38,16 @@ test('upload intake checks extension, MIME, size, signatures and basic DOCX pack
     [new File([docx.subarray(0, 20)], 'truncated.docx', { type: docxType }), cvFileErrors.invalid],
     [new File([docx], 'mismatched.pdf', { type: 'application/pdf' }), cvFileErrors.invalid]
   ]) assert.equal((await validateCVFile(file)).error, error)
+})
+
+test('DOCX preview reads real document XML and rejects oversized or malformed packages', async () => {
+  const file = async text => new File([await Packer.toBuffer(new Document({
+    sections: [{ children: [new Paragraph(text)] }]
+  }))], 'preview.docx')
+
+  assert.match(await readDocxPreviewXML(await file('Synthetic résumé · 履歴書')), /Synthetic résumé · 履歴書/)
+  await assert.rejects(readDocxPreviewXML(await file('a'.repeat(2_000_001))), /couldn't display a preview/)
+  await assert.rejects(readDocxPreviewXML(new File(['invalid'], 'preview.docx')), /couldn't display a preview/)
 })
 
 test('each PDF preview owns a single URL and releases it once', t => {

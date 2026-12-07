@@ -13,6 +13,7 @@ import MyCVs from '../components/cv-builder/my-cvs/MyCVs'
 import CVManagementDialog from '../components/cv-builder/my-cvs/CVManagementDialog'
 import CVViewer from '../components/cv-builder/my-cvs/CVViewer'
 import AnalyzeCV from '../components/cv-builder/analyze-cv/AnalyzeCV'
+import OptimizeCVSelection from '../components/cv-builder/OptimizeCVSelection'
 import OptimizeCV from '../components/cv-builder/OptimizeCV'
 import CreateCV from '../components/cv-builder/create-cv/CreateCV'
 import DOCXExportDialog from '../components/cv-builder/create-cv/studio/export/DOCXExportDialog'
@@ -39,6 +40,7 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
   const [dialog, setDialog] = useState(null)
   const [editing, setEditing] = useState(null)
   const [featureCV, setFeatureCV] = useState(null)
+  const [optimizationSelection, setOptimizationSelection] = useState(null)
   const [returnView, setReturnView] = useState('home')
   const [message, setMessage] = useState('')
   const [managementError, setManagementError] = useState('')
@@ -204,6 +206,7 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
   function openFeature(action, record = null) {
     setInitialReport(null)
     setFeatureCV(record)
+    if (action === 'optimize' && record) setOptimizationSelection({ source: 'saved', record })
     setReturnView(activeView)
     setActiveView(action)
   }
@@ -278,7 +281,12 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
             onHome={() => setActiveView('home')} onCreate={() => openEditor(null, returnView)} />
         )}
         {activeView === 'optimize' && (
-          <OptimizeCV selectedCV={featureCV} onBack={() => setActiveView(returnView)} />
+          <OptimizeCV selectedCV={optimizationSelection?.record} onBack={() => setActiveView(returnView)}
+            onStart={() => setActiveView('optimize-selection')} />
+        )}
+        {activeView === 'optimize-selection' && (
+          <OptimizeCVSelection selection={optimizationSelection} onSelectionChange={setOptimizationSelection}
+            onBack={() => setActiveView('optimize')} />
         )}
         {dialog?.action === 'pdf' && <SavedCVExport record={dialog.record} onClose={() => setDialog(null)} />}
         {dialog?.action === 'docx' && (

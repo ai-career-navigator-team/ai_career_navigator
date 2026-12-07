@@ -15,7 +15,7 @@ const steps = [
   'Save your optimized CV'
 ]
 
-export default function OptimizeCV({ selectedCV, onBack }) {
+export default function OptimizeCV({ selectedCV, onBack, onStart }) {
   return (
     <section className="optimize-cv" aria-labelledby="optimize-cv-title">
       <button type="button" className="cv-builder-back-button optimize-cv-back" onClick={onBack}>
@@ -28,10 +28,10 @@ export default function OptimizeCV({ selectedCV, onBack }) {
         <p>Improve your CV with personalized recommendations and professional optimization.</p>
         {selectedCV && <p>Selected CV <strong dir="auto">{selectedCV.title || 'Untitled CV'}</strong></p>}
         <div className="optimize-cv-actions">
-          <button type="button" className="optimize-cv-primary" disabled>Start Optimization</button>
+          <button type="button" className="optimize-cv-primary" onClick={onStart}>Start Optimization</button>
           <button type="button" disabled>Optimization History</button>
         </div>
-        <p className="optimize-cv-status">Optimization and history are coming soon.</p>
+        <p className="optimize-cv-status">Optimization history is coming soon.</p>
       </header>
 
       <ul className="optimize-cv-features" aria-label="Optimization features">

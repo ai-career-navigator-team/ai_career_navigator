@@ -6,19 +6,23 @@ import { isCVWorkspaceActive } from '../../../../services/cvWorkspace'
 import CVViewer from '../../my-cvs/CVViewer'
 import { resolveAnalyzedSavedCV } from '../utils/validateAnalysisSource'
 import { isEligibleSavedCV } from '../utils/analysisSnapshot'
-import { unavailableSavedCV } from '../utils/savedCVDetails'
+import { isSelectableOptimizationCV, unavailableSavedCV } from '../utils/savedCVDetails'
 import SavedCVPicker from './SavedCVPicker'
 import ChangeCVDialog from './ChangeCVDialog'
 import CVUpload from './CVUpload'
 import SelectedCVPreview from './SelectedCVPreview'
 import { createPDFPreview } from './pdfPreview.js'
+import DocxTextPreview from './DocxTextPreview'
 import UploadedCVViewer from './UploadedCVViewer'
 import { cvFileAccept, cvFileErrors, validateCVFile } from './cvFileValidation'
 
-export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, selection, onSelectionChange: setSelection, sourceActions }) {
+export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, selection, onSelectionChange: setSelection, sourceActions, optimization = false }) {
   const { cvWorkspace: workspaceId } = useUser()
   const [picker, setPicker] = useState(null)
   const [savedPreview, setSavedPreview] = useState(null)
+  const [docxPreview, setDocxPreview] = useState(null)
+  const isEligible = optimization ? isSelectableOptimizationCV : isEligibleSavedCV
+  const unavailable = optimization ? 'This saved CV is no longer available. Choose another CV or upload a document.' : unavailableSavedCV
   const pickerTrigger = useRef(null)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(Boolean(savedCVId))
@@ -66,22 +70,24 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
       try {
         const record = await cvRepository.get(workspaceId, savedCVId)
         if (current !== request.current || !isCVWorkspaceActive(workspaceId)) return
-        if (isEligibleSavedCV(record)) setSelection({ source: 'saved', record })
+        if (isEligible(record)) setSelection({ source: 'saved', record })
         else {
           setDocumentInvalid(true)
-          setError(unavailableSavedCV)
+          if (optimization) setSelection(null)
+          setError(unavailable)
         }
       } catch {
         if (current === request.current) {
           setDocumentInvalid(true)
-          setError(unavailableSavedCV)
+          if (optimization) setSelection(null)
+          setError(unavailable)
         }
       } finally {
         if (current === request.current) setChecking(false)
       }
     }
     loadOrigin()
-  }, [savedCVId, setSelection, workspaceId])
+  }, [savedCVId, setSelection, workspaceId, isEligible, optimization, unavailable])
 
   function openPicker(mode, button) {
     request.current++
@@ -116,6 +122,10 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
 
   async function chooseFiles(files) {
     if (!files.length) return
+    if (optimization && !isCVWorkspaceActive(workspaceId)) {
+      setError('Your CV workspace is unavailable. Reopen CV Builder to select a document.')
+      return
+    }
     const current = ++request.current
     setError('')
     if (files.length > 1) {
@@ -160,19 +170,25 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
       setChecking(true)
       setError('')
       try {
-        const { record, error: failure } = await resolveAnalyzedSavedCV(selection.record, workspaceId)
+        const resolved = optimization
+          ? { record: await cvRepository.get(workspaceId, selection.record.id) }
+          : await resolveAnalyzedSavedCV(selection.record, workspaceId)
+        const { record, error: failure } = resolved
         if (current !== request.current || !isCVWorkspaceActive(workspaceId)) return
-        if (record) {
+        if (record && (!optimization || isEligible(record))) {
+          if (optimization) setSelection({ source: 'saved', record })
           setDocumentInvalid(false)
           setSavedPreview(record)
         } else {
           setDocumentInvalid(true)
-          setError(failure === 'changed' ? 'This CV has changed. Select the current saved version to preview it.' : unavailableSavedCV)
+          if (optimization) setSelection(null)
+          setError(failure === 'changed' ? 'This CV has changed. Select the current saved version to preview it.' : unavailable)
         }
       } catch {
         if (current === request.current) {
           setDocumentInvalid(true)
-          setError(unavailableSavedCV)
+          if (optimization) setSelection(null)
+          setError(unavailable)
         }
       } finally {
         if (current === request.current) setChecking(false)
@@ -180,6 +196,10 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
       return
     }
 
+    if (optimization && selection.format === 'docx') {
+      setDocxPreview(selection.file)
+      return
+    }
     try {
       const preview = createPDFPreview(selection.file)
       uploadPreview.current = preview
@@ -230,15 +250,15 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
   }
 
   return (
-    <section className="analyze-cv-section" aria-labelledby="analyze-cv-sources">
-      <h2 id="analyze-cv-sources">01. Select Your CV</h2>
+    <section className="analyze-cv-section" aria-labelledby={optimization ? "optimize-selection-title" : "analyze-cv-sources"}>
+      {!optimization && <h2 id="analyze-cv-sources">01. Select Your CV</h2>}
       <input ref={fileInput} type="file" hidden accept={cvFileAccept} onChange={event => {
         const files = Array.from(event.currentTarget.files)
         event.currentTarget.value = ''
         chooseFiles(files)
       }} />
       {selection ? (
-        <SelectedCVPreview selection={selection} heading={selectedHeading} previewButton={previewButton}
+        <SelectedCVPreview optimization={optimization} selection={selection} heading={selectedHeading} previewButton={previewButton}
           onPreview={openPreview} onChange={event => openPicker('change', event.currentTarget)} onRemove={removeSelection} dropProps={dropProps} dragging={dragging} />
       ) : (
         <div className="analyze-cv-source-grid">
@@ -249,14 +269,14 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
             <p>Choose one of your saved CVs.</p>
             <button type="button" className="analyze-cv-button" aria-haspopup="dialog"
               onClick={event => openPicker('saved', event.currentTarget)}>Select CV</button>
-            <p className="analyze-cv-support">Completed CVs</p>
+            {!optimization && <p className="analyze-cv-support">Completed CVs</p>}
           </article>
         </div>
       )}
       <p className="analyze-cv-upload-status" role="status">{checking ? 'Checking your CV…' : ''}</p>
       <p className="analyze-cv-upload-error" role="alert">{error}</p>
       {picker === 'saved' && (
-        <SavedCVPicker workspaceId={workspaceId} initialId={selection?.record?.id} onSelect={confirmSaved}
+        <SavedCVPicker optimization={optimization} workspaceId={workspaceId} initialId={selection?.record?.id} onSelect={confirmSaved}
           onClose={closePicker} onCreate={onCreate} onUpload={uploadFromPicker}
           onCheckingChange={setCheckingSaved} onUnavailable={id => {
             if (!selection || selection.record?.id === id) setDocumentInvalid(true)
@@ -267,6 +287,10 @@ export default function CVSourcePicker({ savedCVId, onCreate, onStatusChange, se
       )}
       {savedPreview && <CVViewer cv={savedPreview} onClose={() => {
         setSavedPreview(null)
+        requestAnimationFrame(() => previewButton.current?.focus())
+      }} />}
+      {docxPreview && <DocxTextPreview file={docxPreview} onClose={() => {
+        setDocxPreview(null)
         requestAnimationFrame(() => previewButton.current?.focus())
       }} />}
       {previewUrl && (

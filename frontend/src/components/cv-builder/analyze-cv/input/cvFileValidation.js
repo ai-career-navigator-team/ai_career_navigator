@@ -18,7 +18,7 @@ const genericTypes = new Set(['', 'application/octet-stream', 'binary/octet-stre
 const packageParts = new Set(['[Content_Types].xml', '_rels/.rels', 'word/document.xml'])
 
 // Inspect the ZIP directory and required package entries without extracting document content.
-async function hasDocxPackage(file) {
+async function readDocxPackage(file) {
   const tailStart = Math.max(0, file.size - (22 + 65_535))
   const tail = new DataView(await file.slice(tailStart).arrayBuffer())
   for (let end = tail.byteLength - 22; end >= 0; end--) {
@@ -52,7 +52,7 @@ async function hasDocxPackage(file) {
         const localOffset = view.getUint32(position + 42, true)
         if (parts.has(name) || flags & 1 || (method !== 0 && method !== 8) ||
             !compressedSize || localOffset + 30 + nameLength + compressedSize > offset) return false
-        parts.set(name, { localOffset, nameLength, compressedSize, method })
+        parts.set(name, { localOffset, nameLength, compressedSize, method, size: view.getUint32(position + 24, true) })
       }
 
       position = next
@@ -67,7 +67,7 @@ async function hasDocxPackage(file) {
           localOffset + header.byteLength + local.getUint16(28, true) + compressedSize > offset ||
           names.decode(new Uint8Array(header, 30)) !== name) return false
     }
-    return true
+    return parts
   }
   return false
 }
@@ -85,9 +85,38 @@ export async function validateCVFile(file) {
     const header = new Uint8Array(await file.slice(0, 8).arrayBuffer())
     const matches = format === 'pdf'
       ? /^%PDF-\d\.\d$/.test(new TextDecoder().decode(header))
-      : header[0] === 0x50 && header[1] === 0x4b && header[2] === 0x03 && header[3] === 0x04 && await hasDocxPackage(file)
+      : header[0] === 0x50 && header[1] === 0x4b && header[2] === 0x03 && header[3] === 0x04 && await readDocxPackage(file)
     return matches ? { format } : { error: cvFileErrors.invalid }
   } catch {
     return { error: cvFileErrors.invalid }
   }
+}
+
+export async function readDocxPreviewXML(file) {
+  const parts = await readDocxPackage(file)
+  const document = parts && parts.get('word/document.xml')
+  const limit = 2_000_000
+  if (!document || document.size > limit) throw new Error(cvFileErrors.preview)
+
+  const { localOffset, nameLength, compressedSize, method } = document
+  const header = new DataView(await file.slice(localOffset, localOffset + 30).arrayBuffer())
+  const offset = localOffset + 30 + nameLength + header.getUint16(28, true)
+  const stream = file.slice(offset, offset + compressedSize).stream()
+  const reader = (method === 0 ? stream : stream.pipeThrough(new DecompressionStream('deflate-raw'))).getReader()
+  const decoder = new TextDecoder()
+  let length = 0
+  let xml = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      length += value.byteLength
+      if (length > limit) throw new Error(cvFileErrors.preview)
+      xml += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    await reader.cancel()
+  }
+  if (length !== document.size) throw new Error(cvFileErrors.preview)
+  return xml + decoder.decode()
 }
