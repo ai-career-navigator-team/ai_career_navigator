@@ -77,7 +77,7 @@ function AnalysisNavigationGuard({ active, dirty }) {
   return null
 }
 
-export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile, onCopySaved, initialReport, notificationView }) {
+export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile, onCopySaved, initialReport, notificationView, onOptimize }) {
   const heading = useRef(null)
   const currentResults = useRef(null)
   const historicalResults = useRef(null)
@@ -279,6 +279,16 @@ export default function AnalyzeCV({ savedCVId, onBack, onHome, onCreate, profile
     }
     return {
       resolveApplication: live && !isHistory && copyDocument.source === 'saved' ? resolveApplication : undefined,
+      openOptimization: live && onOptimize && copyDocument.source === 'saved' && copyDocument.revision
+        ? async () => {
+          const token = guard.current
+          const record = await cvRepository.get(workspaceId, copyDocument.id)
+          if (!token || guard.current !== token || !isCVWorkspaceActive(workspaceId) ||
+              !isEligibleSavedCV(record) || (record.updatedAt ?? record.createdAt) !== copyDocument.revision) {
+            throw new Error('Source revision unavailable.')
+          }
+          if (canLeave()) onOptimize(record)
+        } : undefined,
       historical: isHistory, simulated: !live && simulated, copyDocument,
       back: () => { if (canLeave()) onBack() }, openAgain, openLibrary,
       saveAnalysis: saveAllowed ? () => live

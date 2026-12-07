@@ -341,7 +341,10 @@ function CVBuilderWorkspace({ profile, workspaceId }) {
             onCreate={() => openEditor()} {...cardActions} />
         )}
         {activeView === 'analyze' && (
-          <AnalyzeCV notificationView={analysisView} initialReport={initialReport} profile={profile}
+          <AnalyzeCV onOptimize={record => {
+              openFeature('optimize', record)
+              setReturnView('home')
+            }} notificationView={analysisView} initialReport={initialReport} profile={profile}
             onCopySaved={record => {
               upsert(record)
               const type = record.status === 'draft' ? 'cv.draftSaved' : 'cv.created'

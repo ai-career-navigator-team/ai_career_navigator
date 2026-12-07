@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { printAnalysisReport } from './printAnalysisReport.js'
 import { CVDialog } from '../../my-cvs/CVManagementDialog'
 
 export function AgainDialog({ onClose, onChoose, busy, error, canReuse }) {
@@ -91,8 +92,21 @@ export default function AnalysisActions({ result, actions, workingCopy }) {
         <button type="button" className="analyze-cv-button" onClick={event => actions.openLibrary('suggestions', event.currentTarget)}>Saved Suggestions</button>
         <button type="button" className="analyze-cv-button" onClick={event => actions.openAgain(result, event.currentTarget)}>Analyze Again</button>
         <button type="button" className="analyze-cv-button" onClick={actions.back}>Back to CV Builder</button>
-        <button type="button" className="analyze-cv-button" disabled>Optimize for a Job · Coming Soon</button>
-        <button type="button" className="analyze-cv-button" disabled>Download Report · Coming Soon</button>
+        <button type="button" className="analyze-cv-button" disabled={!actions.openOptimization || busy}
+          onClick={async () => {
+            setBusy(true)
+            try { await actions.openOptimization() }
+            catch { setStatus('The analyzed CV revision is unavailable.') }
+            finally { setBusy(false) }
+          }}>Open Optimize CV</button>
+        <button type="button" className="analyze-cv-button" onClick={() => {
+          try {
+            printAnalysisReport(result)
+            setStatus('Report opened. Choose Print / Save as PDF.')
+          } catch {
+            setStatus('Unable to open report. Allow pop-ups and try again.')
+          }
+        }}>Download Report (PDF)</button>
       </div>
       {actions.simulated && <p>Simulated saves stay in memory while this Analyze CV view is open.</p>}
       {!historical && !actions.saveAnalysis && <p>Saving a report requires an authoritative analysis.</p>}
