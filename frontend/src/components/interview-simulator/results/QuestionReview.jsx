@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { questionStatus } from '../../../services/interviewPresentation'
 import { useLocale } from '../../../lib/locale'
 
 const filters = [
@@ -18,31 +19,33 @@ export function QuestionReviewContent({ question, evaluation }) {
         <p className="interview-review-text">{question.answer ?? t('No submitted answer.', '未提交答案。')}</p>
         {question.draft && (
           <>
-            <h4>Unfinished draft</h4>
+            <h4>{t('Unfinished draft', '未完成的草稿')}</h4>
             <p className="interview-review-text">{question.draft}</p>
           </>
         )}
       </div>
       <div>
         <h4>{t('AI evaluation', 'AI 评估')}</h4>
-        <p className="interview-review-text">{evaluation?.feedback ?? 'Unavailable'}</p>
+        <p className="interview-review-text">{evaluation?.feedback ?? t('Unavailable', '暂不可用')}</p>
       </div>
       <div>
         <h4>{t('Suggested answer', '参考答案')}</h4>
-        <p className="interview-review-text">{evaluation?.suggestedAnswer ?? 'Unavailable'}</p>
+        <p className="interview-review-text">{evaluation?.suggestedAnswer ?? t('Unavailable', '暂不可用')}</p>
       </div>
       <div>
         <h4>{t('How to improve', '如何改进')}</h4>
-        <p className="interview-review-text">{evaluation?.howToImprove ?? 'Unavailable'}</p>
+        <p className="interview-review-text">{evaluation?.howToImprove ?? t('Unavailable', '暂不可用')}</p>
       </div>
     </div>
   )
 }
 
 export function UndeliveredNote({ count }) {
+  const { t } = useLocale()
   return count > 0 && (
     <p className="interview-results-note">
-      {count} configured {count === 1 ? 'question was' : 'questions were'} never delivered and {count === 1 ? 'is' : 'are'} excluded from the review.
+      {t(`${count} configured ${count === 1 ? 'question was not shown' : 'questions were not shown'} and will not appear in the review.`,
+        `有 ${count} 道预设题目未呈现，因此不在回顾中。`)}
     </p>
   )
 }
@@ -66,7 +69,7 @@ export default function QuestionReview({ questions, undelivered, evaluation }) {
   return (
     <section className="interview-results-panel" aria-labelledby="result-review-title">
       <h3 id="result-review-title">{t('Question-by-question review', '逐题回顾')}</h3>
-      <div className="interview-results-filters" aria-label="Question filters" role="group">
+      <div className="interview-results-filters" aria-label={t('Question filters', '题目筛选')} role="group">
         {filters.filter(([value]) => value !== 'needs-improvement' || needsImprovementAvailable).map(([value, label]) => (
           <button key={value} type="button" className="interview-secondary"
             aria-pressed={current === value} onClick={() => setFilter(value)}>
@@ -82,11 +85,11 @@ export default function QuestionReview({ questions, undelivered, evaluation }) {
             <details key={question.id}>
               <summary>
                 <span>
-                  <small>Question {question.number} · {question.category}</small>
+                  <small>{t('Question', '问题')} {question.number} · {question.category}</small>
                   <strong>{question.content}</strong>
                 </span>
                 <span className="interview-review-status">
-                  {question.status}
+                  {questionStatus(question.status, t)}
                   {questionEvaluation?.score != null && <span>{questionEvaluation.score}%</span>}
                 </span>
               </summary>
@@ -94,7 +97,8 @@ export default function QuestionReview({ questions, undelivered, evaluation }) {
             </details>
           )
         }) : <p className="interview-results-note" role="status">
-          {questions.length ? 'No delivered questions match this filter.' : 'No questions were delivered in this interview.'}
+          {questions.length ? t('No delivered questions match this filter.', '没有符合筛选条件的已呈现题目。')
+            : t('No questions were delivered in this interview.', '本次面试未呈现题目。')}
         </p>}
       </div>
     </section>

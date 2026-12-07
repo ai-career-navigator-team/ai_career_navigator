@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../lib/locale'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { CVDialog } from '../../my-cvs/CVManagementDialog'
@@ -6,6 +7,7 @@ import { isEligibleSavedCV } from '../utils/analysisSnapshot'
 import { savedCVDate, unavailableSavedCV } from '../utils/savedCVDetails'
 
 export default function SavedCVPicker({ repository, initialId, onSelect, onClose, onCreate, onUpload, onCheckingChange, onUnavailable }) {
+  const { t } = useLocale()
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -38,7 +40,7 @@ export default function SavedCVPicker({ repository, initialId, onSelect, onClose
   }, [revision, repository])
 
   const eligible = useMemo(() => records.filter(isEligibleSavedCV), [records])
-  const visible = eligible.filter(record => (record.title || 'Untitled CV').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const visible = eligible.filter(record => (record.title || t('Untitled CV', '未命名简历')).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   const pending = eligible.find(record => record.id === pendingId)
 
   function reload() {
@@ -81,48 +83,48 @@ export default function SavedCVPicker({ repository, initialId, onSelect, onClose
   }
 
   return (
-    <CVDialog label="Select a CV" className="analyze-cv-picker-dialog" onClose={close}>
+    <CVDialog label={t('Select a CV', '选择简历')} className="analyze-cv-picker-dialog" onClose={close}>
       <header className="analyze-cv-picker-header">
-        <div><h2>Select a CV</h2><p>Choose one of your saved CVs to analyze.</p></div>
-        <button type="button" className="analyze-cv-button analyze-cv-icon-button" aria-label="Close selection" onClick={close}>
+        <div><h2>{t('Select a CV', '选择简历')}</h2><p>{t('Choose one of your saved CVs to analyze.', '选择一份已保存的简历进行分析。')}</p></div>
+        <button type="button" className="analyze-cv-button analyze-cv-icon-button" aria-label={t('Close selection', '关闭简历选择')} onClick={close}>
           <X size={18} aria-hidden="true" />
         </button>
       </header>
       <label className="analyze-cv-field">
-        <span>Search CVs</span>
-        <input type="search" placeholder="Search by CV name" value={query} onChange={event => setQuery(event.target.value)} />
+        <span>{t('Search CVs', '搜索简历')}</span>
+        <input type="search" placeholder={t('Search by CV name', '按简历名称搜索')} value={query} onChange={event => setQuery(event.target.value)} />
       </label>
       <p role="status">{loading ? 'Loading saved CVs…' : failed ? '' : `${eligible.length} saved ${eligible.length === 1 ? 'CV' : 'CVs'} · ${visible.length} matching`}</p>
-      {pending && !visible.includes(pending) && <p role="status">Selected CV hidden by search: <strong dir="auto">{pending.title || 'Untitled CV'}</strong></p>}
+      {pending && !visible.includes(pending) && <p role="status">{t('Selected CV hidden by search', '所选简历不在搜索结果中')} · <strong dir="auto">{pending.title || t('Untitled CV', '未命名简历')}</strong></p>}
       <p className="analyze-cv-upload-error" role="alert">{error}</p>
 
       {failed ? (
         <div className="analyze-cv-picker-empty">
-          <p role="alert">Could not load saved CVs.</p>
-          <button type="button" className="analyze-cv-button" onClick={reload}>Retry</button>
+          <p role="alert">{t('Could not load saved CVs.', '无法加载已保存的简历。')}</p>
+          <button type="button" className="analyze-cv-button" onClick={reload}>{t('Retry', '重试')}</button>
         </div>
       ) : !loading && (eligible.length === 0 ? (
         <div className="analyze-cv-picker-empty">
-          <h3>No CVs yet</h3>
-          <p>Create and complete your first CV or upload an existing document to get started.</p>
+          <h3>{t('No CVs yet', '暂无简历')}</h3>
+          <p>{t('Create and complete your first CV or upload an existing document to get started.', '创建并完成第一份简历，或上传已有文档。')}</p>
           <div className="analyze-cv-selected-actions">
-            <button type="button" className="analyze-cv-button" onClick={onCreate}>Create CV</button>
-            <button type="button" className="analyze-cv-button" onClick={onUpload}>Upload CV</button>
+            <button type="button" className="analyze-cv-button" onClick={onCreate}>{t('Create CV', '创建简历')}</button>
+            <button type="button" className="analyze-cv-button" onClick={onUpload}>{t('Upload CV', '上传简历')}</button>
           </div>
         </div>
       ) : visible.length === 0 ? (
         <div className="analyze-cv-picker-empty">
-          <h3>No matching CVs</h3>
-          <p>Try searching with a different CV name.</p>
-          <button type="button" className="analyze-cv-button" onClick={() => setQuery('')}>Clear Search</button>
+          <h3>{t('No matching CVs', '没有符合条件的简历')}</h3>
+          <p>{t('Try searching with a different CV name.', '请尝试搜索其他简历名称。')}</p>
+          <button type="button" className="analyze-cv-button" onClick={() => setQuery('')}>{t('Clear Search', '清除搜索')}</button>
         </div>
       ) : (
-        <div className="analyze-cv-picker-grid" role="group" aria-label="Saved CVs">
+        <div className="analyze-cv-picker-grid" role="group" aria-label={t('Saved CVs', '已保存的简历')}>
           {visible.map(record => (
             <button key={record.id} type="button" className="analyze-cv-card analyze-cv-picker-card"
               aria-pressed={pendingId === record.id} onClick={() => setPendingId(record.id)} disabled={confirming}>
               <CVThumbnail cv={record} />
-              <strong dir="auto">{record.title || 'Untitled CV'}</strong>
+              <strong dir="auto">{record.title || t('Untitled CV', '未命名简历')}</strong>
               <span>Updated {savedCVDate(record)}</span>
               <span className="analyze-cv-picker-badge">
                 {pendingId === record.id && <Check size={15} aria-hidden="true" />} {record.status === 'draft' ? 'Draft' : 'Completed'}
@@ -132,9 +134,9 @@ export default function SavedCVPicker({ repository, initialId, onSelect, onClose
         </div>
       ))}
       <footer className="analyze-cv-picker-footer">
-        <button type="button" className="analyze-cv-button" onClick={close}>Cancel</button>
+        <button type="button" className="analyze-cv-button" onClick={close}>{t('Cancel', '取消')}</button>
         <button type="button" className="analyze-cv-button analyze-cv-picker-confirm" onClick={confirm}
-          disabled={!pending || confirming || loading || failed}>Select CV</button>
+          disabled={!pending || confirming || loading || failed}>{t('Select CV', '选择简历')}</button>
       </footer>
     </CVDialog>
   )

@@ -29,6 +29,7 @@ const SkillAssessment = lazy(() => import('./pages/SkillAssessment'))
 const SkillAttempt = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillAttempt })))
 const SkillDevelopment = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillDevelopment })))
 const ExploreSkills = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.ExploreSkills })))
+const SkillComparisonFlow = lazy(() => import('./pages/SkillComparisonFlow'))
 const SkillAssessmentSetup = lazy(() => import('./pages/SkillAssessmentSetup'))
 const CareerTest = lazy(() => import('./pages/CareerTest'))
 const CareerMatch = lazy(() => import('./pages/CareerMatch'))
@@ -71,9 +72,11 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="/career-match/my-matches" element={<CareerMatch view="results" />} />
       <Route path="/career-match/saved" element={<CareerMatch view="saved" />} />
       <Route path="/career-match/explore" element={<CareerMatch view="explore" />} />
+      <Route path="/learning-hub/my-book" element={<Navigate to="/learning-hub?view=notebooks" replace />} />
       <Route path="/learning-hub/:challengeId?" element={<LearningHub />} />
       <Route path="/job-finder/:destination?" element={<JobFinder />} />
       <Route element={<RequireSession registeredOnly />}>
+        <Route path="/roadmap/generated" element={<MyRoadmap generated />} />
         <Route path="/roadmap/:id?" element={<MyRoadmap />} />
         <Route path="/roadmap/generator" element={<CareerRoadmapGenerator />} />
         <Route path="/roadmap/generator/:planType" element={<MyRoadmap setup />} />
@@ -90,12 +93,18 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
         <Route path="/my-skills" element={<MySkills />} />
         <Route path="/my-skills/comparison" element={<Navigate to="/my-skills/profile#skill-comparison" replace />} />
+        <Route path="/my-skills/comparison/compare" element={<SkillComparisonFlow />} />
+        <Route path="/my-skills/comparison/compare/select" element={<SkillComparisonFlow select />} />
         <Route path="/my-skills/development" element={<SkillDevelopment />} />
         <Route path="/my-skills/explore" element={<ExploreSkills />} />
         <Route path="/my-skills/profile" element={<MySkillProfile />} />
         <Route path="/my-skills/profile/assessment" element={<SkillAssessmentLayout />}>
           <Route index element={<SkillAssessment />} />
           <Route path="setup" element={<SkillAssessmentSetup />} />
+          <Route path="instructions" element={<SkillAssessmentSetup instructions />} />
+          <Route path="history" element={<SkillAssessment view="history" />} />
+          <Route path="results" element={<SkillAssessment view="results" />} />
+          <Route path="retake" element={<SkillAssessmentSetup retake />} />
           <Route path=":attemptId" element={<SkillAttempt />} />
         </Route>
         <Route path="/profile" element={<MyProfile />} />

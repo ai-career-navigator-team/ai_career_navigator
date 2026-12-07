@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { interviewModes, resultsUrl as interviewResultsPath } from '../../../services/interviewRoutes'
-const interviewTypeLabels = Object.fromEntries(Object.entries(interviewModes).map(([key, value]) => [key, value[0]]))
-import { dateText, deltaText, scoreText } from './progressFormat'
+import { useLocale } from '../../../lib/locale'
+import { progressFormat } from './progressFormat'
 
 const width = 1000
 const height = 250
@@ -32,6 +32,9 @@ function drawLine(context, points, field, color, dash = []) {
 }
 
 export function PerformanceEvolution({ points }) {
+  const { t, locale } = useLocale()
+  const { dateText, scoreText } = progressFormat(locale)
+  const modeText = mode => Object.hasOwn(interviewModes, mode) ? t(...interviewModes[mode]) : mode
   const canvas = useRef(null)
   const [hovered, setHovered] = useState(null)
   const [focused, setFocused] = useState(null)
@@ -41,7 +44,7 @@ export function PerformanceEvolution({ points }) {
   const tooltip = selected && {
     x: xPosition(points.indexOf(selected), points.length),
     y: yPosition(selected.record.score),
-    text: `${dateText(selected.record.date)} · ${interviewTypeLabels[selected.record.session.interviewType]} · ${selected.record.session.configuration.role} · ${scoreText(selected.record.score)}`
+    text: `${dateText(selected.record.date)} · ${modeText(selected.record.session.interviewType)} · ${selected.record.session.configuration.role} · ${scoreText(selected.record.score)}`
   }
 
   useEffect(() => {
@@ -63,13 +66,13 @@ export function PerformanceEvolution({ points }) {
 
   return (
     <section className="progress-panel" aria-labelledby="progress-evolution">
-      <h3 id="progress-evolution">Performance Evolution</h3>
-      {!scores.length ? <p>No evaluated interviews match these filters. Scores will appear when validated evaluations are available.</p>
+      <h3 id="progress-evolution">{t('Performance Evolution', '表现变化')}</h3>
+      {!scores.length ? <p>{t('No evaluated interviews match these filters.', '没有符合筛选条件的已评估面试。')}</p>
         : (
           <>
             <div className="progress-chart-legend">
-              <span>Individual overall score</span>
-              {hasAverage && <span className="progress-legend-average">Running average</span>}
+              <span>{t('Individual overall score', '单次面试总分')}</span>
+              {hasAverage && <span className="progress-legend-average">{t('Running average', '累计平均分')}</span>}
             </div>
             <div className="progress-line-layout">
               <div className="progress-line-axis" aria-hidden="true">
@@ -80,7 +83,7 @@ export function PerformanceEvolution({ points }) {
                 {points.map(({ record }, index) => record.score !== null && (
                   <Link key={record.session.id} to={interviewResultsPath(record.session.id)} className="progress-score-point"
                     style={{ left: `${xPosition(index, points.length)}%`, top: `${yPosition(record.score)}%` }}
-                    aria-label={`${dateText(record.date)}, ${record.session.configuration.role}, ${interviewTypeLabels[record.session.interviewType]}, ${scoreText(record.score)}. View results`}
+                    aria-label={`${dateText(record.date)}, ${record.session.configuration.role}, ${modeText(record.session.interviewType)}, ${scoreText(record.score)}. ${t('View results', '查看结果')}`}
                     aria-describedby={selected?.record.session.id === record.session.id ? 'progress-score-tooltip' : undefined}
                     onFocus={() => setFocused(record.session.id)} onBlur={() => setFocused(null)}
                     onMouseEnter={() => setHovered(record.session.id)}
@@ -97,7 +100,7 @@ export function PerformanceEvolution({ points }) {
                   <div id="progress-score-tooltip" role="tooltip" className="progress-score-tooltip"
                     data-below={tooltip.y < 50} style={{ '--point-x': `${tooltip.x}%`, '--point-y': `${tooltip.y}%` }}>
                     {tooltip.text}
-                    {selected.runningAverage !== null && <><br />Running average {scoreText(selected.runningAverage)}</>}
+                    {selected.runningAverage !== null && <><br />{t('Running average', '累计平均分')} {scoreText(selected.runningAverage)}</>}
                   </div>
                 )}
               </div>
@@ -106,17 +109,17 @@ export function PerformanceEvolution({ points }) {
               <span>{dateText(points[0].record.date)}</span>
               {points.length > 1 && <span>{dateText(points[points.length - 1].record.date)}</span>}
             </div>
-            <p className="progress-note">Focus or hover over a point for interview details. Select a point to view results.</p>
-            {!hasAverage && <p className="progress-note">A score trend requires at least two comparable evaluations.</p>}
+            <p className="progress-note">{t('Focus or hover over a point for interview details. Select a point to view results.', '聚焦或悬停在数据点上可查看面试详情。选择数据点可打开结果。')}</p>
+            {!hasAverage && <p className="progress-note">{t('A score trend requires at least two comparable evaluations.', '至少需要两次可比较的评估才能显示分数趋势。')}</p>}
             <details className="progress-data-details">
-              <summary>View score data</summary>
-              <div className="progress-table-scroll" role="region" aria-label="Score data" tabIndex={0}><table>
-                <thead><tr><th scope="col">Date</th><th scope="col">Interview</th><th scope="col">Score</th><th scope="col">Running average</th></tr></thead>
+              <summary>{t('View score data', '查看评分数据')}</summary>
+              <div className="progress-table-scroll" role="region" aria-label={t('Score data', '评分数据')} tabIndex={0}><table>
+                <thead><tr><th scope="col">{t('Date', '日期')}</th><th scope="col">{t('Interview', '面试')}</th><th scope="col">{t('Score', '评分')}</th><th scope="col">{t('Running average', '累计平均分')}</th></tr></thead>
                 <tbody>{scores.map(({ record, runningAverage }) => (
                   <tr key={record.session.id}>
                     <td>{dateText(record.date)}</td>
                     <td><Link to={interviewResultsPath(record.session.id)}>{record.session.configuration.role}</Link>
-                      <br />{interviewTypeLabels[record.session.interviewType]}</td>
+                      <br />{modeText(record.session.interviewType)}</td>
                     <td>{scoreText(record.score)}</td><td>{scoreText(runningAverage)}</td>
                   </tr>
                 ))}</tbody>
@@ -178,21 +181,23 @@ function SkillRadar({ skills }) {
 }
 
 export function SkillsPerformance({ skills }) {
+  const { t, locale } = useLocale()
+  const { scoreText, deltaText } = progressFormat(locale)
   const plotted = skills.filter(skill => skill.score !== null && skill.method)
   const radar = plotted.length >= 3 && new Set(plotted.map(skill => skill.method)).size === 1
 
   return (
     <section className="progress-panel" aria-labelledby="progress-skills">
-      <h3 id="progress-skills">Skills Performance</h3>
-      <p className="progress-note">These scores describe interview performance. Verified professional skills are separate.</p>
-      {!skills.length ? <p>Skill scores are unavailable until interviews have validated category evaluations.</p>
+      <h3 id="progress-skills">{t('Skills Performance', '技能表现')}</h3>
+      <p className="progress-note">{t('These scores describe interview performance only.', '这些分数仅反映面试表现。')}</p>
+      {!skills.length ? <p>{t('Skill scores appear after interviews receive validated category evaluations.', '面试获得有效的分类评估后会显示技能评分。')}</p>
         : (
           <div className={radar ? 'progress-skills-layout' : undefined}>
             {radar && <SkillRadar skills={plotted} />}
-            <div className="progress-table-scroll" role="region" aria-label="Skill scores" tabIndex={0}>
+            <div className="progress-table-scroll" role="region" aria-label={t('Skill scores', '技能评分')} tabIndex={0}>
               <table>
-                <caption className="sr-only">Skill scores, evaluation counts and changes</caption>
-                <thead><tr><th scope="col">Evaluation category</th><th scope="col">Score</th><th scope="col">Evaluations</th><th scope="col">Change</th></tr></thead>
+                <caption className="sr-only">{t('Skill scores, evaluation counts and changes', '技能评分、评估次数和分数变化')}</caption>
+                <thead><tr><th scope="col">{t('Evaluation category', '评估类别')}</th><th scope="col">{t('Score', '评分')}</th><th scope="col">{t('Evaluations', '评估次数')}</th><th scope="col">{t('Change', '变化')}</th></tr></thead>
                 <tbody>{skills.map(skill => (
                   <tr key={skill.id}>
                     <th scope="row">{radar && plotted.includes(skill) ? `${plotted.indexOf(skill) + 1}. ` : ''}{skill.label}</th>
@@ -203,8 +208,8 @@ export function SkillsPerformance({ skills }) {
             </div>
           </div>
         )}
-      {skills.length > 0 && !radar && <p className="progress-note">The radar chart requires at least three categories with a shared scoring methodology.</p>}
-      {skills.some(skill => skill.score === null) && <p className="progress-note">Scores with incompatible or unknown methodologies are kept separate.</p>}
+      {skills.length > 0 && !radar && <p className="progress-note">{t('The radar chart requires at least three categories with a shared scoring methodology.', '雷达图至少需要三个采用相同评分方法的类别。')}</p>}
+      {skills.some(skill => skill.score === null) && <p className="progress-note">{t('Scores with incompatible or unknown methodologies are kept separate.', '采用不同或未知评分方法的分数会分别显示。')}</p>}
     </section>
   )
 }

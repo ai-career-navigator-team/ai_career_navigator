@@ -40,7 +40,7 @@ function Education({
   onChange,
   errors = {}
 }) {
-  const { locale } = useLocale()
+  const { t, locale } = useLocale()
   const label = (value) => cvLabel(value, locale)
 
   // ==========================================
@@ -126,7 +126,7 @@ function Education({
           <h2>{label('Education')}</h2>
 
           <p>
-            Add your academic background and qualifications (optional).
+            {label('Add your academic background and qualifications (optional).')}
           </p>
 
         </div>
@@ -146,9 +146,9 @@ function Education({
             aria-hidden="true"
           />
 
-          <h3>No education added</h3>
+          <h3>{label('No education added')}</h3>
 
-          <p>You can add your educational background or skip this step.</p>
+          <p>{label('You can add your educational background or skip this step.')}</p>
 
         </div>
 
@@ -170,7 +170,7 @@ function Education({
 
             <div className="cv-experience-header">
 
-              <h3>Education {index + 1}</h3>
+              <h3>{t(`Education ${index + 1}`, `教育经历 ${index + 1}`)}</h3>
 
               <button
                 type="button"
@@ -178,8 +178,8 @@ function Education({
                 onClick={() =>
                   handleRemoveEducation(item.id)
                 }
-                aria-label={`Remove education ${index + 1}`}
-                title="Remove education"
+                aria-label={t(`Remove education ${index + 1}`, `删除教育经历 ${index + 1}`)}
+                title={label('Remove education')}
               >
 
                 <Trash2 size={18} />
@@ -198,14 +198,14 @@ function Education({
               <div className="cv-form-field">
 
                 <label htmlFor={`${item.id}-institution`}>
-                  Institution
+                  {label('Institution')}
                   <span className="cv-required"> *</span>
                 </label>
 
                 <input
                   id={`${item.id}-institution`}
                   type="text"
-                  placeholder="University or school name"
+                  placeholder={label('University or school name')}
                   value={item.institution}
                   onChange={event =>
                     handleUpdateEducation(
@@ -225,7 +225,7 @@ function Education({
               <div className="cv-form-field">
 
                 <label htmlFor={`${item.id}-degree`}>
-                  Degree
+                  {label('Degree')}
                   <span className="cv-required"> *</span>
                 </label>
 
@@ -243,13 +243,13 @@ function Education({
                 >
 
                   <option value="">
-                    Select degree
+                    {label('Select degree')}
                   </option>
 
                   {degreeTypes.map(degree => (
 
                     <option key={degree} value={degree}>
-                      {degree}
+                      {label(degree)}
                     </option>
 
                   ))}
@@ -264,13 +264,13 @@ function Education({
               <div className="cv-form-field">
 
                 <label htmlFor={`${item.id}-field`}>
-                  Field of Study
+                  {label('Field of Study')}
                 </label>
 
                 <input
                   id={`${item.id}-field`}
                   type="text"
-                  placeholder="e.g. Artificial Intelligence"
+                  placeholder={label('e.g. Artificial Intelligence')}
                   value={item.fieldOfStudy}
                   onChange={event =>
                     handleUpdateEducation(
@@ -295,7 +295,7 @@ function Education({
                 <input
                   id={`${item.id}-location`}
                   type="text"
-                  placeholder="City, Country"
+                  placeholder={label('City, Country')}
                   value={item.location}
                   onChange={event =>
                     handleUpdateEducation(
@@ -314,13 +314,13 @@ function Education({
 <div className="cv-form-field">
 
   <label htmlFor={`${item.id}-start-month`}>
-    Start Date
+    {label('Start Date')}
     <span className="cv-required"> *</span>
   </label>
 
   <CVMonthYearPicker
     id={`${item.id}-start`}
-    label="Start Date"
+    label={label('Start Date')}
     value={item.startDate}
     required
     onChange={value =>
@@ -394,7 +394,7 @@ function Education({
                     }
                   />
 
-                  <span>I currently study here</span>
+                  <span>{label('I currently study here')}</span>
 
                 </label>
 
@@ -406,13 +406,13 @@ function Education({
               <div className="cv-form-field cv-form-field-full">
 
                 <label htmlFor={`${item.id}-grade`}>
-                  Grade / GPA
+                  {label('Grade / GPA')}
                 </label>
 
                 <input
                   id={`${item.id}-grade`}
                   type="text"
-                  placeholder="e.g. 3.8/4.0 or 85/100"
+                  placeholder={label('e.g. 3.8/4.0 or 85/100')}
                   value={item.grade}
                   onChange={event =>
                     handleUpdateEducation(
@@ -431,14 +431,14 @@ function Education({
               <div className="cv-form-field cv-form-field-full">
 
                 <label htmlFor={`${item.id}-description`}>
-                  Academic Achievements & Activities
+                  {label('Academic Achievements & Activities')}
                 </label>
 
                 <textarea
                   id={`${item.id}-description`}
                   rows={5}
                   maxLength={1000}
-                  placeholder="Describe relevant coursework, projects, scholarships, awards or academic activities..."
+                  placeholder={label('Describe relevant coursework, projects, scholarships, awards or academic activities...')}
                   value={item.description}
                   onChange={event =>
                     handleUpdateEducation(
@@ -450,7 +450,7 @@ function Education({
                 />
 
                 <span className="cv-character-counter">
-                  {item.description.length}/1000 characters
+                  {item.description.length}/1000 {label('characters')}
                 </span>
 
               </div>
@@ -463,7 +463,7 @@ function Education({
             {errors[item.id] && (
 
               <p className="cv-field-error" role="alert">
-                {errors[item.id]}
+                {label(errors[item.id])}
               </p>
 
             )}
@@ -485,7 +485,7 @@ function Education({
 
         <Plus size={20} />
 
-        <span>Add Education</span>
+        <span>{label('Add Education')}</span>
 
       </button>
 

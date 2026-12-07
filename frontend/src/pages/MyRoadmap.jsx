@@ -1,10 +1,10 @@
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Target } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RequestState } from '../components/career-demo/DemoPanel'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { ExternalLink, MutationStatus } from '../components/connected/ConnectedControls'
-import { pathId, useMutation } from '../components/connected/requests'
+import { isUuid, pathId, useMutation } from '../components/connected/requests'
 import { careerText, searchCareers } from '../lib/careers'
 import { useLocale } from '../lib/locale'
 import ResumeConsent from '../components/ai-assistant/ResumeConsent'
@@ -19,7 +19,7 @@ import '../styles/career-roadmap-home.css'
 
 const endpoint = '/api/roadmaps'
 
-function RoadmapForm({ planType }) {
+function RoadmapForm({ planType, generating }) {
   const { t, locale } = useLocale()
   const navigate = useNavigate()
   const pathMode = planType === 'career-path'
@@ -28,7 +28,7 @@ function RoadmapForm({ planType }) {
   const custom = planType === 'custom-roadmap'
   const [params] = useSearchParams()
   const fromCatalog = params.get('source') === 'catalog'
-  const matches = useDemoResource(pathMode ? '/api/career-match' : null)
+  const matches = useDemoResource(!generating && pathMode ? '/api/career-match' : null)
   const mutation = useMutation()
   const [sourceChoice, setSourceChoice] = useState(null)
   const [query, setQuery] = useState('')
@@ -39,11 +39,16 @@ function RoadmapForm({ planType }) {
   const preview = useMutation()
   const [resume, setResume] = useState(emptyResumeSelection)
   const [created, setCreated] = useState(null)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   const matched = matches.data?.professions ?? []
   const hasMatches = matched.length > 0
   const source = pathMode ? sourceChoice ?? (hasMatches && !fromCatalog ? 'top_match' : 'catalog') : 'catalog'
-  const catalog = useDemoResource(source === 'catalog' ? '/api/careers?view=picker' : null)
+  const catalog = useDemoResource(!generating && source === 'catalog' ? '/api/careers?view=picker' : null)
   const entries = catalog.data ?? []
   const visible = query.trim() ? searchCareers(entries, query, locale, entries.length) : entries
   const careers = visible.filter(({ slug }) => !transition || slug !== currentCareer)
@@ -79,6 +84,25 @@ function RoadmapForm({ planType }) {
     })
   }
 
+  const setupPath = '/roadmap/generator/' + planType + (fromCatalog ? '?source=catalog' : '')
+  if (generating) return <section className="app-workspace-surface career-path-setup-form">
+    {mutation.busy && <p role="status">{t('Creating and saving your roadmap…', '正在创建并保存路线图…')}</p>}
+    {created ? <>
+      <p role="status">{created.personalization?.status === 'ai' ? t('AI-personalized plan saved.', 'AI 个性化路线图已保存。')
+        : t('Rule-based plan saved.', '已保存基于规则的路线图。')}</p>
+      <ResumeGuidance guidance={created.guidance} />
+      <Link to={destination(created.id)}>{t('Open your new roadmap', '打开新的路线图')}</Link>
+    </> : !mutation.busy && <>
+      <RequestState error={mutation.error} />
+      <p>{t('Check your saved roadmaps or return to the generator to create a plan.',
+        '请查看已保存的路线图，或返回生成器创建新的路线图。')}</p>
+      <div className="connected-tools">
+        <Link to="/roadmap/generated">{t('View saved roadmaps', '查看已保存的路线图')}</Link>
+        <Link to={setupPath} replace>{t('Back to roadmap setup', '返回路线图设置')}</Link>
+      </div>
+    </>}
+  </section>
+
   return <div className="app-workspace-surface career-path-setup-form" id="roadmap-generator">
       {pathMode && !hasMatches && !matches.loading && (!matches.error || matches.error.status === 404) &&
         <p>{t('You can create a roadmap from the career catalog now. Complete Career Test to use your matches.',
@@ -93,11 +117,14 @@ function RoadmapForm({ planType }) {
           const context = resumeContext(resume)
           setResume(emptyResumeSelection)
           setCreated(null)
+          const generationQuery = new URLSearchParams({ type: planType, ...(fromCatalog && { source: 'catalog' }) })
+          navigate('/roadmap/generator/generating?' + generationQuery, { replace: true })
           const { roadmap } = await request(endpoint, { method: 'POST', body: {
             language: locale, weekly_study_minutes: Number(minutes), career_source: source,
             ...(source !== 'top_match' && { profession_slug: profession }), ...context
           } })
-          if (!roadmap.resume_guidance) navigate(destination(roadmap.id))
+          if (!mounted.current) return
+          if (!roadmap.resume_guidance) navigate(destination(roadmap.id), { replace: true })
           else {
             setCreated({ id: roadmap.id, guidance: roadmap.resume_guidance, personalization: roadmap.personalization })
           }
@@ -190,20 +217,10 @@ function RoadmapForm({ planType }) {
         </dl>
       </aside>
       </div>
-      {created && <>
-        <p role="status">{created.personalization?.status === 'ai' ? t('AI-personalized plan saved.', 'AI 个性化路线图已保存。')
-          : t('Rule-based plan saved.', '已保存基于规则的路线图。')}</p>
-        <ResumeGuidance guidance={created.guidance} />
-        <Link to={destination(created.id)}>{t('Open your new roadmap', '打开新的路线图')}</Link>
-      </>}
-      <RequestState error={mutation.error} />
-      {mutation.error?.status === 0 && <Link to="/roadmap#saved-roadmaps">
-        {t('Check saved roadmaps before trying again.', '重试前请检查已保存的路线图。')}
-      </Link>}
   </div>
 }
 
-function RoadmapList({ progressView = false }) {
+function RoadmapList({ progressView = false, generated = false }) {
   const { t } = useLocale()
   const listPath = endpoint + (progressView ? '?status=active' : '?status=all')
   const plans = useDemoResource(listPath)
@@ -211,7 +228,8 @@ function RoadmapList({ progressView = false }) {
   return <>
     <Link id="roadmap-generator" to="/roadmap/generator">{t('Create a roadmap', '创建路线图')}</Link>
     <section className="app-workspace-surface" id="saved-roadmaps">
-      <h2>{progressView ? t('My Progress', '我的进度') : t('My Roadmaps', '我的路线图')}</h2>
+      <h2>{generated ? t('Generated roadmaps', '已生成的路线图')
+        : progressView ? t('My Progress', '我的进度') : t('My Roadmaps', '我的路线图')}</h2>
       <RequestState {...plans} retry={plans.reload} />
       {plans.data?.roadmaps.length === 0 && <p>{progressView ? t('No active roadmaps yet.', '暂无进行中的路线图。') : t('No saved roadmaps yet.', '暂无已保存的路线图。')}</p>}
       {plans.data?.roadmaps.length === 0 && <Link to="/roadmap/generator">{t('Create your first roadmap', '创建你的第一份路线图')}</Link>}
@@ -317,7 +335,7 @@ const planDescriptions = {
   'custom-roadmap': ['Choose a profession and study budget, then edit the tasks, outcomes, and time estimates in the saved plan.', '选择职业和学习时间，然后在保存的计划中编辑任务、成果和预计时间。']
 }
 
-function RoadmapSetup({ planType }) {
+function RoadmapSetup({ planType, generating }) {
   const { t } = useLocale()
   const title = Object.hasOwn(planTitles, planType) ? planTitles[planType] : null
   if (!title) return <Navigate to="/roadmap/generator" replace />
@@ -337,22 +355,32 @@ function RoadmapSetup({ planType }) {
               <li aria-current="page">{t(...title)}</li>
             </ol></nav>
           </div>
-          <header className="career-path-setup-intro"><h1 id="career-path-setup-title">{t(...title)}</h1>
-            <p>{t(...planDescriptions[planType])}</p>
+          <header className="career-path-setup-intro"><h1 id="career-path-setup-title">
+            {generating ? t('Roadmap generation', '路线图生成') : t(...title)}
+          </h1>
+            {!generating && <p>{t(...planDescriptions[planType])}</p>}
           </header>
-          <RoadmapForm key={planType} planType={planType} />
+          <RoadmapForm key={planType} planType={planType} generating={generating} />
         </section>
       </div>
     </main>
   </div>
 }
 
-export default function MyRoadmap({ setup = false }) {
+export default function MyRoadmap({ setup = false, generated = false }) {
   const { id, planType } = useParams()
   const [params] = useSearchParams()
+  if (setup) {
+    const generating = planType === 'generating'
+    const requestedType = params.get('type')
+    const activeType = generating ? (Object.hasOwn(planTitles, requestedType) ? requestedType : 'career-path') : planType
+    return <RoadmapSetup planType={activeType} generating={generating} />
+  }
+  const requestedId = params.get('id') ?? params.get('roadmapId')
+  const roadmapId = generated ? (isUuid(requestedId) ? requestedId : null) : id
   const progressView = params.get('view') === 'progress'
-  if (setup) return <RoadmapSetup planType={planType} />
-  return <CareerRoadmapHome detail={Boolean(id) || progressView}>
-    {id ? <RoadmapDetail key={id} id={id} /> : <RoadmapList key={String(progressView)} progressView={progressView} />}
+  return <CareerRoadmapHome detail={Boolean(roadmapId) || progressView || generated}>
+    {roadmapId ? <RoadmapDetail key={roadmapId} id={roadmapId} />
+      : <RoadmapList key={String(progressView)} progressView={progressView} generated={generated} />}
   </CareerRoadmapHome>
 }

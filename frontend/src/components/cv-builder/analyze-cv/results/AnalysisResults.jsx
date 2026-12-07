@@ -55,16 +55,16 @@ export default function AnalysisResults({ result, workspaceId, actions, onRecomm
       <header className="analysis-results-header">
         <div>
           <h1 ref={heading} tabIndex={-1}>{t('CV Analysis Results', '简历分析结果')}</h1>
-          <p>Understand your performance. Improve your potential.</p>
+          <p>{t('Understand your performance. Improve your potential.', '了解简历表现并找出可改进的方向。')}</p>
         </div>
       </header>
       {result.status === 'partial' && <p className="analysis-results-notice" role="status">
-        <strong>Partial Results.</strong> Some evaluations are unavailable. Use Analyze Again to return to setup and retry.
+        <strong>{t('Partial Results.', '部分结果。')}</strong> {t('Some evaluations are unavailable. Use Analyze Again to return to setup and retry.', '部分评估暂不可用。选择“重新分析”返回设置并重试。')}
       </p>}
       <AnalysisDocumentSummary context={result.context} completedAt={result.completedAt} repository={actions.repository} historical={actions.historical} simulated={actions.simulated} />
       <ScoreOverview overall={result.overall} />
       <section>
-        <h2>Findings Summary</h2>
+        <h2>{t('Findings Summary', '评估发现概览')}</h2>
         <div className="analysis-findings-grid">
           {findingTypes.map(({ id, label }, index) => {
             const Icon = findingIcons[index]
@@ -74,7 +74,7 @@ export default function AnalysisResults({ result, workspaceId, actions, onRecomm
                 <div>
                   <h3><button type="button" className="analysis-findings-jump" onClick={() => openFeedback(id)}
                     aria-label={'View ' + label + ' in Detailed Feedback'}>{label}</button></h3>
-                  <p>{counts?.[id] ?? 'Count unavailable'}</p>
+                  <p>{counts?.[id] ?? t('Count unavailable', '数量暂不可用')}</p>
                 </div>
               </article>
             )
@@ -101,7 +101,7 @@ export default function AnalysisResults({ result, workspaceId, actions, onRecomm
         workingCopy={workingCopy} setWorkingCopy={setWorkingCopy} historical={actions.historical} onSaveSuggestion={actions.saveSuggestion} resolveApplication={actions.resolveApplication} />
       <section className="analyze-cv-card analysis-results-summary">
         <h2>{t('Analysis Summary', '分析总结')}</h2>
-        <p dir="auto">{result.summary ?? 'Summary unavailable.'}</p>
+        <p dir="auto">{result.summary ?? t('Summary unavailable.', '暂无法提供总结。')}</p>
       </section>
       {result.limitations.length > 0 && <section className="analyze-cv-card analysis-results-summary">
         <h2>{t('Analysis limitations', '分析限制')}</h2>

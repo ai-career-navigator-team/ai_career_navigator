@@ -94,6 +94,9 @@ export default function SkillComparison({ skills }) {
         : result.guidance.status === 'fallback' ? t('Rule-based suggestions', '基于规则的建议') : null}</p>
       <ResumeGuidance guidance={result.resume_guidance} />
     </>}
-    <div className="skill-insights__actions"><Link to="/my-skills/development">{t('View Skill Development', '查看技能发展')}</Link></div>
+    <div className="skill-insights__actions">
+      <Link to="/my-skills/comparison/compare">{t('Compare saved skills', '比较已记录技能')}</Link>
+      <Link to="/my-skills/development">{t('View Skill Development', '查看技能发展')}</Link>
+    </div>
   </section>
 }

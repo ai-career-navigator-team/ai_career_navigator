@@ -248,11 +248,11 @@ export default function CVSourcePicker({ repository, savedCVId, onCreate, onStat
             <p>{t('Choose one of your saved CVs.','选择一份已保存的简历。')}</p>
             <button type="button" className="analyze-cv-button" aria-haspopup="dialog"
               onClick={event => openPicker('saved', event.currentTarget)}>{t('Select CV','选择简历')}</button>
-            <p className="analyze-cv-support">Saved CVs</p>
+            <p className="analyze-cv-support">{t('Saved CVs', '已保存的简历')}</p>
           </article>
         </div>
       )}
-      <p className="analyze-cv-upload-status" role="status">{checking ? 'Checking your CV…' : ''}</p>
+      <p className="analyze-cv-upload-status" role="status">{checking ? t('Checking your CV…', '正在检查简历…') : ''}</p>
       <p className="analyze-cv-upload-error" role="alert">{error}</p>
       {picker === 'saved' && (
         <SavedCVPicker repository={repository} initialId={selection?.record?.id} onSelect={confirmSaved}

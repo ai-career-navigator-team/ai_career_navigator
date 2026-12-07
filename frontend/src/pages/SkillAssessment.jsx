@@ -1,17 +1,33 @@
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { useLocale } from '../lib/locale'
-import { useOutletContext } from 'react-router-dom'
-import { skillProfilePath } from '../components/my-skills/mySkillsSections.js'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import { skillAssessmentPath, skillProfilePath } from '../components/my-skills/mySkillsSections.js'
+import { isUuid } from '../components/connected/requests'
+import { SkillAttempt } from './SkillWorkspaceViews'
 import AssessmentHeader from '../components/my-skills/assessment/AssessmentHeader'
 import AssessmentHistory from '../components/my-skills/assessment/AssessmentHistory'
 import AssessmentOverview from '../components/my-skills/assessment/AssessmentOverview'
 import AssessmentStart from '../components/my-skills/assessment/AssessmentStart'
 import SkillCollectionStatus from '../components/my-skills/profile/SkillCollectionStatus'
 
-export default function SkillAssessment() {
+export default function SkillAssessment({ view }) {
+  const [params] = useSearchParams()
+  const id = params.get('session') ?? params.get('attemptId')
+  if (view === 'results' && isUuid(id)) return <SkillAttempt attempt={id} resultOnly />
+  return <AssessmentIndex view={view} invalidResult={view === 'results' && Boolean(id)} />
+}
+
+function AssessmentIndex({ view, invalidResult }) {
   const { t } = useLocale()
   const history = useDemoResource('/api/skills/assessments')
   const { skills, error, retry, selectedSkill, selectSkill, selectionUnavailable } = useOutletContext()
+
+  if (view) return <>
+    <AssessmentHeader title={view === 'results' ? t('Assessment Results', '评估结果') : t('Assessment History', '评估历史')}
+      backTo={skillAssessmentPath} backLabel={t('Back to Skill Assessment', '返回技能评估')} />
+    {invalidResult && <p role="status">{t('This result link could not be opened. Choose a saved result below.', '无法打开此结果链接，请在下方选择已保存的结果。')}</p>}
+    <AssessmentHistory history={history} view={view} />
+  </>
 
   return (
     <>
@@ -30,7 +46,9 @@ export default function SkillAssessment() {
         selectSkill={selectSkill}
         selectionUnavailable={selectionUnavailable}
       />
-      <AssessmentHistory history={history} />
+      <AssessmentHistory history={history}>
+        <Link to={skillAssessmentPath + '/history'}>{t('Open assessment history', '打开评估历史')}</Link>
+      </AssessmentHistory>
     </>
   )
 }

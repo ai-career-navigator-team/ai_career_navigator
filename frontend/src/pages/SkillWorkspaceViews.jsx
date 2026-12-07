@@ -31,14 +31,29 @@ function Workspace({ title, children }) {
   </MySkillsNavigation></div>
 }
 
-export function SkillAttempt() {
+export function SkillAttempt({ attempt: requestedAttempt, resultOnly = false }) {
   const { t } = useLocale()
-  const { attemptId } = useParams()
+  const { attemptId: routeAttempt } = useParams()
+  const attemptId = requestedAttempt ?? routeAttempt
   const resource = useDemoResource('/api/skills/assessments/' + encodeURIComponent(attemptId))
+  const attempt = resource.data?.attempt
+  const completed = Boolean(attempt?.completed_at)
   return <>
-    <AssessmentHeader title={t('Skill Assessment', '技能评估')} backTo={skillAssessmentPath} backLabel={t('Assessment history', '评估历史')} />
+    <AssessmentHeader title={resultOnly ? t('Assessment Results', '评估结果') : t('Skill Assessment', '技能评估')}
+      backTo={skillAssessmentPath + '/history'} backLabel={t('Assessment history', '评估历史')} />
     <Feedback resource={resource} />
-    {resource.data && <AttemptForm key={attemptId} attempt={resource.data.attempt} setResult={resource.setData} />}
+    {attempt && (resultOnly && !completed
+      ? <section className="skill-profile__panel">
+        <p>{t('This assessment is still in progress.', '此评估仍在进行中。')}</p>
+        <Link to={skillAssessmentPath + '/' + encodeURIComponent(attemptId)}>{t('Continue assessment', '继续评估')}</Link>
+      </section>
+      : <AttemptForm key={attemptId} attempt={attempt} setResult={resource.setData} />)}
+    {completed && <div className="connected-tools">
+      {!resultOnly && <Link to={skillAssessmentPath + '/results?session=' + encodeURIComponent(attemptId)}>
+        {t('Open saved result', '打开已保存的结果')}
+      </Link>}
+      <Link to={skillAssessmentPath + '/retake?session=' + encodeURIComponent(attemptId)}>{t('Retake assessment', '重新评估')}</Link>
+    </div>}
   </>
 }
 

@@ -28,14 +28,15 @@ export default function HistoryControls({ filters, range, count, onChange, onCle
     'Paused': '已暂停', 'In Progress': '进行中', 'Ended Early': '提前结束', 'Unavailable': '暂不可用',
     'Pending': '等待中', 'Evaluated': '已评估', 'Technical': '技术', 'Behavioral': '行为',
     'General': '通用', 'Custom': '自定义', 'Newest First': '最新优先', 'Oldest First': '最早优先',
-    'Highest Score': '评分最高', 'Lowest Score': '评分最低'
+    'Highest Score': '评分最高', 'Lowest Score': '评分最低',
+    'Last 7 Days': '最近 7 天', 'Last 30 Days': '最近 30 天', 'Last 90 Days': '最近 90 天', 'Custom Date Range': '自定义日期范围'
   }
   return (
-    <section className="interview-history-controls" aria-label="Search and filter interview history">
+    <section className="interview-history-controls" aria-label={t('Search and filter interview history', '搜索和筛选面试历史')}>
       <div className="interview-history-filter-grid">
         <label>
           <span>{t('Search interviews','搜索面试')}</span>
-          <input type="search" value={filters.search} placeholder="Search interviews..."
+          <input type="search" value={filters.search} placeholder={t('Search interviews…', '搜索面试…')}
             onChange={event => onChange('search', event.target.value)} />
         </label>
         {selections.map(([name, label, options]) => (
@@ -49,13 +50,13 @@ export default function HistoryControls({ filters, range, count, onChange, onCle
         {filters.period === 'custom' && (
           <>
             <label>
-              <span>From date</span>
+              <span>{t('From date', '开始日期')}</span>
               <input type="date" name="from" value={filters.from} aria-invalid={range.invalid || undefined}
                 aria-describedby={range.invalid ? 'interview-history-date-error' : undefined}
                 onChange={event => onChange('from', event.target.value)} />
             </label>
             <label>
-              <span>To date</span>
+              <span>{t('To date', '结束日期')}</span>
               <input type="date" name="to" value={filters.to} aria-invalid={range.invalid || undefined}
                 aria-describedby={range.invalid ? 'interview-history-date-error' : undefined}
                 onChange={event => onChange('to', event.target.value)} />
@@ -63,9 +64,9 @@ export default function HistoryControls({ filters, range, count, onChange, onCle
           </>
         )}
       </div>
-      {range.invalid && <p id="interview-history-date-error" role="alert">Enter a valid date range with the start on or before the end.</p>}
+      {range.invalid && <p id="interview-history-date-error" role="alert">{t('Enter a valid date range with the start on or before the end.', '请输入有效的日期范围，开始日期不得晚于结束日期。')}</p>}
       <div className="interview-history-toolbar">
-        <p role="status">{count} matching {count === 1 ? 'interview' : 'interviews'}</p>
+        <p role="status">{t(`${count} matching ${count === 1 ? 'interview' : 'interviews'}`, `找到 ${count} 条面试记录`)}</p>
         <button type="button" className="interview-secondary" onClick={onClear}>{t('Clear Filters','清除筛选')}</button>
       </div>
     </section>

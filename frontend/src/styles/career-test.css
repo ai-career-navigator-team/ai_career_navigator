@@ -1952,3 +1952,62 @@ html:has(:is(.career-test-recommendation-dialog, .career-test-assessment-delete-
     display: none;
   }
 }
+
+.career-test .career-profile-tabs,
+.career-test .career-profile-controls,
+.career-test .career-profile-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-profile-tabs a {
+  padding: .55rem .8rem;
+  border: 1px solid var(--app-border);
+  border-radius: .65rem;
+  color: var(--app-text);
+}
+
+.career-test .career-profile-tabs [aria-current="page"] {
+  background: var(--app-selection);
+  color: var(--app-selection-text);
+}
+
+.career-test .career-profile-controls > * {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.career-test .career-profile-controls label {
+  display: grid;
+  gap: .3rem;
+}
+
+.career-test .career-profile-controls select {
+  width: 100%;
+  padding: .45rem;
+  border: 1px solid var(--app-border);
+  border-radius: .5rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.career-test .career-profile-table {
+  overflow-x: auto;
+}
+
+.career-test .career-profile-table table {
+  width: 100%;
+}
+
+.career-test .career-profile-table :is(th, td) {
+  border-block-end: 1px solid var(--app-border);
+  padding: .45rem .6rem;
+  text-align: start;
+}
+
+.career-test .career-profile-history li {
+  border-block-end: 1px solid var(--app-border);
+  padding-block: .5rem;
+}

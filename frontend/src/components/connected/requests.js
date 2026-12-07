@@ -26,6 +26,8 @@ export function useMutation() {
   return { run, busy, error, saved }
 }
 
+export const isUuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+
 export const pathId = (value) => encodeURIComponent(value)
 
 export function httpsLink(value) {

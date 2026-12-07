@@ -1,3 +1,4 @@
+import { useLocale } from '../../../../lib/locale'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
@@ -5,6 +6,7 @@ export default function SearchableAnalysisSelect({
   label, placeholder, searchPlaceholder, emptyMessage, description, selectedOption, selectedLabel, error,
   getOptions, getGroups, isSelected, onSelect, onCustom
 }) {
+  const { t } = useLocale()
   const id = useId()
   const container = useRef(null)
   const trigger = useRef(null)
@@ -121,7 +123,7 @@ export default function SearchableAnalysisSelect({
   return (
     <div ref={container} className="analyze-cv-field analyze-cv-search-select"
       onKeyDown={handleKey} onBlur={event => { if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
-      <span id={id + '-label'}>{label} <small>Optional</small></span>
+      <span id={id + '-label'}>{label} <small>{t('Optional', '可选')}</small></span>
       <button ref={trigger} type="button" className="analyze-cv-search-trigger"
         aria-expanded={open} aria-controls={id + '-popup'} aria-invalid={Boolean(error)}
         aria-describedby={describedBy} aria-labelledby={id + '-label ' + id + '-value'}
@@ -147,7 +149,7 @@ export default function SearchableAnalysisSelect({
             }} />
           {getGroups && currentLabel && (
             <button type="button" className="analyze-cv-market-clear" onClick={() => choose(() => onSelect(null))}>
-              Clear selection
+              {t('Clear selection', '清除选择')}
             </button>
           )}
           {getGroups ? (
@@ -172,7 +174,7 @@ export default function SearchableAnalysisSelect({
             </>
           ) : (
             <div className="analyze-cv-search-options">
-              {!trimmed && selectedLabel && <button type="button" data-search-option onClick={() => choose(() => onSelect(null))}>Clear selection</button>}
+              {!trimmed && selectedLabel && <button type="button" data-search-option onClick={() => choose(() => onSelect(null))}>{t('Clear selection', '清除选择')}</button>}
               {options.map(option => (
                 <button key={option.id} type="button" data-search-option aria-pressed={isSelected(option)}
                   onClick={() => choose(() => onSelect(option))}>
@@ -184,7 +186,7 @@ export default function SearchableAnalysisSelect({
                 <>
                   <p role="status">{emptyMessage}</p>
                   {trimmed && <button type="button" data-search-option onClick={() => choose(() => onCustom(query))}>
-                    <span dir="auto">Add &quot;{trimmed}&quot;</span>
+                    <span dir="auto">{t(`Add “${trimmed}”`, `添加“${trimmed}”`)}</span>
                   </button>}
                 </>
             )}
