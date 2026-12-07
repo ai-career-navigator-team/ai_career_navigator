@@ -1,3 +1,4 @@
+import { buildRiskReview } from '../../../src/services/opportunity-analyzer/riskReview.js'
 import { buildActionPlan } from '../../../src/services/opportunity-analyzer/actionPlan.js'
 import { buildRecommendations } from '../../../src/services/opportunity-analyzer/recommendations.js'
 import {
@@ -144,6 +145,12 @@ export function createTestAnalysisProvider({
           [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(requirements.status) ? requirements.data.items : [],
           [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(recommendations.status) ? recommendations.data : null
         )
+      }
+
+      if (sections.risk.status === SECTION_STATUS.AVAILABLE) {
+        const review = buildRiskReview(request.source.originalDescription)
+        sections.risk.data = review.data
+        sections.risk.evidence = review.evidence
       }
 
       const partial = request.requestedSections.some(
