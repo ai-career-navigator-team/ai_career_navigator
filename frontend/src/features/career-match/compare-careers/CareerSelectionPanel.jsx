@@ -1,3 +1,4 @@
+import CareerComparisonResults from './CareerComparisonResults.jsx'
 import { createComparisonProcessor } from './careerComparisonProcessing.js'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, BriefcaseBusiness, PlusCircle, Trash2 } from 'lucide-react'
@@ -84,7 +85,7 @@ export default function CareerSelectionPanel() {
       <div className="career-selection-announcement" role="status">{announcement}</div>
       {processing && <div className="career-selection-preview" role="status"><p>Comparing careers…</p><button type="button" onClick={resetComparison}>Cancel</button></div>}
       {error && <div className="career-selection-preview" role="alert"><p>Comparison could not be completed.</p><button type="button" onClick={runComparison}>Try Again</button></div>}
-      {request && <div className="career-selection-preview"><h3>Comparison ready</h3><p>{request.careers.map(career => career.name).join(' · ')}</p><p>{request.dimensions.length} comparison dimensions prepared. Professional details are unavailable until connected data is provided.</p><button type="button" onClick={resetComparison}>Continue Editing</button></div>}
+      {request && <CareerComparisonResults result={request} onEdit={resetComparison} />}
       {activeSlot !== null && <CareerSelectionDialog key={activeSlot} slotIndex={activeSlot} selectedId={slots[activeSlot]} excludedIds={getExcludedCareerIds(slots, activeSlot)} onSelect={select} onClose={() => setActiveSlot(null)} />}
     </section>
   )

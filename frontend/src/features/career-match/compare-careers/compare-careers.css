@@ -432,3 +432,30 @@ html[data-theme="dark"] .career-selection-preview { background:#342345; }
 @media (max-width: 600px) {
   .career-picker-dialog .career-picker-result { min-height: 88px; }
 }
+
+/* STEP 03.04 — Comparison Results */
+.career-comparison-results {display:grid;gap:18px;margin-top:24px;min-width:0;color:#fff;overflow-wrap:anywhere;text-align:left;}
+.comparison-result-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
+.career-comparison-results h3 {font-size:clamp(24px,3vw,36px);margin:0;color:#fff;}
+.career-comparison-results h4,.career-comparison-results h5 {color:#ffcf40;margin:0 0 10px;font-size:1rem;}
+.career-comparison-results p {margin:6px 0;line-height:1.6;color:#fff;}
+.comparison-result-grid {display:grid;grid-template-columns:repeat(var(--career-count),minmax(0,1fr));gap:12px;}
+.comparison-result-grid article,.comparison-dimension,.comparison-coverage {min-width:0;background:#442452;border:1px solid #ac87bf;border-radius:14px;padding:16px;}
+.comparison-dimension .comparison-result-grid article {background:#532e68;}
+.comparison-overlap {margin-top:16px;}
+.comparison-result-filters {display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;}
+.comparison-result-filters label {display:grid;gap:6px;min-width:0;flex:1;}
+.comparison-result-filters select,.comparison-result-heading button {background:#ffbe00;color:#20132a;border:0;border-radius:8px;padding:10px;min-height:44px;font-weight:700;max-width:100%;}
+.comparison-available-toggle {display:flex;gap:10px;align-items:center;min-height:44px;}
+.comparison-coverage label {display:grid;gap:6px;margin:12px 0;}
+.comparison-coverage progress {width:100%;height:14px;accent-color:#ffbe00;}
+.career-comparison-results :focus-visible {outline:3px solid #ffcf40;outline-offset:3px;}
+html[data-theme="dark"] .comparison-result-grid article,html[data-theme="dark"] .comparison-dimension,html[data-theme="dark"] .comparison-coverage {background:#251b3b;}
+html[data-theme="dark"] .comparison-dimension .comparison-result-grid article {background:#342345;}
+@media(max-width:760px){.comparison-result-grid{grid-template-columns:1fr;}.comparison-dimension,.comparison-coverage,.comparison-result-grid article{padding:12px;}}
+
+/* STEP 03.05 — Analysis */
+.career-analysis-output {margin-top:16px;padding:16px;border:1px solid #ac87bf;border-radius:12px;background:#442452;overflow-wrap:anywhere;}
+.career-analysis-output h5 {margin-top:12px;}
+.career-analysis-output ul {padding-inline-start:22px;}
+html[data-theme="dark"] .career-analysis-output {background:#342345;}

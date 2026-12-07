@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareCareers} from './careerComparisonEngine.js';
+import {DEMO_CAREER_CATALOG} from './careerCatalogModel.js';
+import {analyzeComparison,createAnalysisService} from './careerAnalysisModel.js';
+const ids=DEMO_CAREER_CATALOG.slice(0,3).map(c=>c.id);
+test('analysis does not rank unavailable data',()=>{const a=analyzeComparison(compareCareers(ids),'salary');assert.equal(a.source,'local');assert.equal(a.evidence.length,3);assert(a.evidence.every(c=>!c.available));assert.match(a.summary,/no reliable ranking/);});
+test('analysis rejects unknown priorities',()=>assert.throws(()=>analyzeComparison(compareCareers(ids),'unknown')));
+test('analysis preserves supplied skill overlap',()=>{const r=compareCareers(ids.slice(0,2),{details:ids.slice(0,2).map(careerId=>({careerId,source:'demonstration',dimensions:{technicalSkills:['Python']}}))});assert.deepEqual(analyzeComparison(r,'technicalSkills').overlap[0].items,['Python']);});
+test('analysis service supports provider injection',async()=>{const s=createAnalysisService(async()=>({source:'test'}));assert.deepEqual(await s.generate(compareCareers(ids),'salary'),{source:'test'});});
