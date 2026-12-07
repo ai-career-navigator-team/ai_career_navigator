@@ -56,6 +56,65 @@ export async function verifyCareerGuidance({ go, js, until, press, page, appeara
   await until("location.hash==='#guidance-sections' && document.activeElement.id==='guidance-sections'")
   console.log('PASS Guidance card layout at four widths, both system themes, text and icon contrast, and keyboard access to the overview')
 
+
+  const goals = "document.querySelectorAll('.career-guidance-card')[1]"
+  const skills = "document.querySelectorAll('.career-guidance-card')[2]"
+  const tasks = "document.querySelectorAll('.career-guidance-card')[3]"
+
+  async function enterTitle(card,title){
+    await js(`(()=>{
+      const input=${card}.querySelector('input[type=text]')
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,'value'
+      ).set.call(input,${JSON.stringify(title)})
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+    })()`)
+
+    await until(`!${card}.querySelector('button[type=submit]').disabled`)
+    await js(`${card}.querySelector('button[type=submit]').click()`)
+  }
+
+  await enterTitle(goals,'Build portfolio')
+  await until(`${goals}.innerText.includes('Build portfolio')`)
+
+  await js(`${goals}.querySelector('[aria-label="Edit Build portfolio"]').click()`)
+  await enterTitle(goals,'Build AI portfolio')
+
+  await until(`${goals}.innerText.includes('Build AI portfolio')`)
+
+  await js(`${goals}.querySelector('[aria-label="Goal achieved: Build AI portfolio"]').click()`)
+
+  await until(`${goals}.querySelector('progress').value===1`)
+
+  await js(`${goals}.querySelector('[aria-label="Remove Build AI portfolio"]').click()`)
+
+  await until(`!${goals}.innerText.includes('Build AI portfolio') && ${goals}.querySelector('progress').value===0`)
+
+  await js(`(()=>{
+    const select=${skills}.querySelector('select')
+    select.value='high'
+    select.dispatchEvent(new Event('change',{bubbles:true}))
+  })()`)
+
+  await until(`${skills}.querySelector('select').value==='high'`)
+
+  await js(`${skills}.querySelector('input[type=checkbox]').click()`)
+  await until(`${skills}.querySelector('progress').value===1`)
+
+  await enterTitle(tasks,'Complete practice project')
+  await until(`${tasks}.innerText.includes('Complete practice project')`)
+
+  await js(`${tasks}.querySelector('[aria-label="Task completed: Complete practice project"]').click()`)
+  await until(`${tasks}.querySelector('progress').value===1`)
+
+  await go(preview+'overview','Start by exploring roles that combine research and problem-solving')
+
+  await until(`!${tasks}.innerText.includes('Complete practice project') && ${skills}.querySelector('progress').value===0`)
+
+  assert.deepEqual(await js('indexedDB.databases()'),databases)
+
+  console.log('PASS Guidance interactive goals, editing, removal, priorities, action tasks, progress and temporary preview reset')
+
   await go(preview+'partial','Some guidance sections are unavailable')
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-guidance-card .career-guidance-availability'),item=>item.textContent)"),
     ['Unavailable','No entries yet','Unavailable','Unavailable','Unavailable'])

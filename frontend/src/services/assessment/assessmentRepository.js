@@ -202,6 +202,58 @@ export function createAssessmentDeletionMarker(workspaceId, sessionId, current, 
 }
 
 export const assessmentRepository = {
+  async readGuidanceProgress(workspaceId, sessionId, signal) {
+    const record = await transact(
+      workspaceId,
+      'readonly',
+      store => store.get([workspaceId, sessionId]),
+      signal
+    )
+
+    validateCompletedAssessment(record, workspaceId, sessionId)
+    return record.guidanceProgress ?? []
+  },
+
+  async writeGuidanceProgress(
+    workspaceId,
+    sessionId,
+    planKey,
+    progress,
+    expectedRevision,
+    signal
+  ) {
+    const revision = crypto.randomUUID()
+
+    await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {
+      validateCompletedAssessment(current, workspaceId, sessionId)
+
+      const plans = current.guidanceProgress ?? []
+      const existing = plans.find(plan => plan.key === planKey)
+
+      if ((existing?.revision ?? null) !== expectedRevision) {
+        throw new Error('Guidance progress has changed.')
+      }
+
+      const next = [
+        ...plans.filter(plan => plan.key !== planKey),
+        { key: planKey, revision, progress }
+      ]
+
+      store.put({
+        ...current,
+        guidanceProgress: next
+      }).onsuccess = () => {
+        try {
+          requireWorkspace(workspaceId)
+        } catch (error) {
+          abort(error)
+        }
+      }
+    }, signal)
+
+    return revision
+  },
+
   async save(workspaceId, snapshot) {
     requireWorkspace(workspaceId)
     const draft = createDraft(workspaceId, snapshot)

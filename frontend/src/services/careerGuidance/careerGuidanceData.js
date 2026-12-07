@@ -59,5 +59,12 @@ export function createCareerGuidanceViewModel(payload) {
   const summary = sections?.summary
   // History and saved plans have their own availability and do not determine guidance completeness.
   const partial = !summary || coreSections.some(name => cards[name].availability === 'unavailable')
-  return { status: partial ? 'partial' : 'ready', sourceAssessmentId, summary, cards }
+  return {
+    status: partial ? 'partial' : 'ready',
+    sourceAssessmentId,
+    guidanceId: payload.guidanceId,
+    createdAt: payload.createdAt,
+    summary,
+    cards
+  }
 }

@@ -54,5 +54,9 @@ export function CareerGuidanceRequest({ workspaceId, sourceId, service = careerG
   }, [authorized, revision, service, sourceId, workspaceId])
 
   const guidance = authorized ? (snapshot?.revision === revision ? snapshot.guidance : loading) : unauthorized
-  return <CareerGuidanceView guidance={guidance} demonstration={demonstration} />
+  return <CareerGuidanceView
+    guidance={guidance}
+    demonstration={demonstration}
+    workspaceId={workspaceId}
+  />
 }

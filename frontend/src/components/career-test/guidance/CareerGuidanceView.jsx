@@ -1,7 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, ClipboardList, Compass, History, Home, MessageCircle, Target, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import CareerGuidanceCore from './CareerGuidanceCore'
 import '../../../styles/career-guidance.css'
+
+const interactiveSections = new Set([
+  'careerPaths',
+  'goals',
+  'skills',
+  'actionPlan'
+])
 
 const features = [
   { section: 'careerPaths', icon: Compass, title: 'Recommended Career Paths',
@@ -87,7 +95,7 @@ function GuidanceArchive({ cards }) {
   )
 }
 
-export default function CareerGuidanceView({ guidance, demonstration }) {
+export default function CareerGuidanceView({ guidance, demonstration, workspaceId }) {
   const heading = useRef(null)
   useEffect(() => { heading.current?.focus() }, [])
   const { status, reason, summary, cards } = guidance
@@ -130,7 +138,30 @@ export default function CareerGuidanceView({ guidance, demonstration }) {
                 <span className="career-guidance-icon"><Icon size={21} aria-hidden="true" /></span>
                 <h3>{title}</h3>
                 <p>{description}</p>
-                <GuidanceEntries card={cards?.[section]} />
+                {interactiveSections.has(section) &&
+                  (cards?.[section]?.availability === 'available' ||
+                    (['goals', 'actionPlan'].includes(section) &&
+                     cards?.[section]?.availability === 'empty')) ? (
+                  <CareerGuidanceCore
+                    key={JSON.stringify([
+                      workspaceId,
+                      guidance.sourceAssessmentId,
+                      guidance.guidanceId,
+                      guidance.createdAt,
+                      section,
+                      cards[section].entries
+                    ])}
+                    section={section}
+                    demonstration={demonstration}
+                    workspaceId={workspaceId}
+                    sourceAssessmentId={guidance.sourceAssessmentId}
+                    guidanceId={guidance.guidanceId}
+                    createdAt={guidance.createdAt}
+                    entries={cards[section].entries}
+                  />
+                ) : (
+                  <GuidanceEntries card={cards?.[section]} />
+                )}
               </li>
             ))}
           </ul>
