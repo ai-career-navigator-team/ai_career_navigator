@@ -1,3 +1,4 @@
+import { validateUnassessedReview } from './gapEligibility.js'
 import {
   ANALYSIS_RESULT_VERSION,
   ANALYSIS_STATUS as S,
@@ -244,6 +245,18 @@ export function validateAnalysisResponse(
           ![SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ||
           !validateCompatibilityPayload(compatibility.data, requirements.data.items, compatibility.evidence) ||
           compatibility.data.summary.assessedCount === 0) return invalid()
+    }
+
+    // No authenticated profile evidence is available. Never accept a personal verdict.
+    for (const id of ['skillGaps', 'eligibility']) {
+      const section = result.sections[id]
+      if (section.status === SS.AVAILABLE) return invalid()
+      if (section.status === SS.PARTIAL) {
+        const requirements = result.sections.requirements
+        if (![SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ||
+            section.evidence.length !== 0 ||
+            !validateUnassessedReview(id, section.data, requirements.data.items)) return invalid()
+      }
     }
 
     const allAvailable = request.requestedSections.every(

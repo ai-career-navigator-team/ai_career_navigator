@@ -118,7 +118,7 @@ export function createTestAnalysisProvider({
           return
         }
 
-        if (id === 'compatibility') {
+        if (['compatibility', 'skillGaps', 'eligibility'].includes(id)) {
           section.status = SECTION_STATUS.INSUFFICIENT_INFORMATION
           section.limitations.push('No authorized profile evidence in this fixture.')
           return
