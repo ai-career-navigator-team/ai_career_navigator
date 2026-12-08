@@ -6,3 +6,12 @@
 .networking-assistant :is(button,textarea):focus-visible {outline:3px solid var(--org-accent);outline-offset:3px;}
 .networking-assistant .organizations-search a {color:var(--org-accent);}
 .networking-assistant button:disabled {opacity:.6;cursor:not-allowed;}
+
+/* STEP 08D — scoped responsive and contrast refinements */
+.networking-assistant .organizations-search :is(input,select,textarea,button) {box-sizing:border-box;min-height:44px;max-width:100%;}
+.networking-assistant .organizations-search p {color:var(--org-muted);line-height:1.6;}
+.networking-assistant .organizations-search .networking-primary {background:#ffbe00;color:#08060d;border-color:#ffbe00;}
+.networking-assistant .organizations-search-actions button {white-space:normal;overflow-wrap:anywhere;}
+.networking-assistant .organizations-search .organizations-search {padding:clamp(12px,2vw,24px);}
+.networking-assistant .organizations-card button {width:100%;}
+@container (max-width:480px) {.networking-assistant .networking-types {grid-template-columns:minmax(0,1fr);} .networking-assistant .organizations-search-actions button {flex:1 1 100%;}}
