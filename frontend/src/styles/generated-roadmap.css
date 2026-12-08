@@ -2031,3 +2031,26 @@
     border-bottom: 1px solid #ddd;
   }
 }
+
+/* ROADMAP D2 THEME — screen only */
+@media screen {
+.generated-roadmap-page.generated-roadmap-page { --rm-bg: #4c82c6; --rm-card: #35669e; --rm-border: #9abce1; --rm-text: #fff; --rm-muted: #edf4ff; --rm-accent: #ffcf38; --rm-input: #244e80; background: var(--rm-bg); color: var(--rm-text); }
+[data-theme="dark"] .generated-roadmap-page.generated-roadmap-page { --rm-bg: #182d49; --rm-card: #203b59; --rm-border: #6885a5; --rm-muted: #d5e1f1; --rm-input: #142940; }
+.generated-roadmap-page.generated-roadmap-page { --gr-background: var(--rm-bg); --gr-surface: var(--rm-card); --gr-text: var(--rm-text); --gr-secondary: var(--rm-muted); --gr-border: var(--rm-border); --gr-control-border: var(--rm-border); --gr-focus: var(--rm-accent); --gr-back-hover: var(--rm-accent); }
+.generated-roadmap-page.generated-roadmap-page .career-roadmap-header :is(.career-roadmap-brand,.career-roadmap-menu-icon) { color: #fff; }
+.generated-roadmap-page.generated-roadmap-page .career-roadmap-brand-highlight { color: var(--rm-accent); }
+.generated-roadmap-page.generated-roadmap-page main :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) { background: var(--rm-input); color: white; border-color: var(--rm-border); color-scheme: dark; }
+.generated-roadmap-page.generated-roadmap-page main :is(input,textarea)::placeholder { color: #d5e1f1; }
+.generated-roadmap-page.generated-roadmap-page :is(.generated-roadmap-hero,.re-hero) { background: transparent; border-radius: 0; border-bottom: 1px solid var(--rm-border); padding-inline: 0; }
+.generated-roadmap-page.generated-roadmap-page :is(.generated-roadmap-hero,.re-hero) h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.generated-roadmap-page.generated-roadmap-page :is(.generated-roadmap-hero,.re-hero) h1::after { content: ""; display: block; width: 76px; height: 4px; margin-top: 12px; border-radius: 50%; background: var(--rm-accent); }
+.generated-roadmap-page.generated-roadmap-page :is(.generated-roadmap-stat-card,.generated-roadmap-phase,.generated-roadmap-action:not(.primary)) { background: var(--rm-card); }
+.generated-roadmap-page.generated-roadmap-page :is(.generated-roadmap-progress-summary strong,.generated-roadmap-progress-heading svg,.generated-roadmap-phase-toggle,.generated-roadmap-phase-header > span:first-child,.generated-roadmap-milestone-number,.generated-roadmap-milestone-item svg,.generated-roadmap-action:not(.primary) > svg,.generated-roadmap-phase-control-button,.generated-roadmap-milestone-toggle,.generated-roadmap-task-toggle,.generated-roadmap-resource-card a,.generated-roadmap-timeline-empty > svg) { color: var(--rm-accent); }
+.generated-roadmap-page.generated-roadmap-page .generated-roadmap-progress-track { background: var(--rm-input); }
+.generated-roadmap-page.generated-roadmap-page .generated-roadmap-progress-fill:not(.completed,.in-progress) { background: var(--rm-accent); }
+.generated-roadmap-page.generated-roadmap-page .generated-roadmap-task-status.completed { color: #a7f3d0; }
+.generated-roadmap-page.generated-roadmap-page .generated-roadmap-task-status.in-progress { color: #ffdf71; }
+.generated-roadmap-page.generated-roadmap-page .generated-roadmap-phase-control-button:not(:disabled):hover { background: var(--rm-input); border-color: var(--rm-accent); }
+.generated-roadmap-page.generated-roadmap-page main .re-save { background: var(--rm-accent); color: #15101b; }
+.generated-roadmap-page.generated-roadmap-page main .re-remove { color: #ffd0d0; }
+}

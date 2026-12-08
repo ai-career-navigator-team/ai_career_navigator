@@ -378,3 +378,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ROADMAP D2 THEME — screen only */
+@media screen {
+.mp-page.mp-page { --rm-bg: #4c82c6; --rm-card: #35669e; --rm-border: #9abce1; --rm-text: #fff; --rm-muted: #edf4ff; --rm-accent: #ffcf38; --rm-input: #244e80; background: var(--rm-bg); color: var(--rm-text); }
+[data-theme="dark"] .mp-page.mp-page { --rm-bg: #182d49; --rm-card: #203b59; --rm-border: #6885a5; --rm-muted: #d5e1f1; --rm-input: #142940; }
+.mp-page.mp-page { --mp-bg: var(--rm-bg); --mp-card: var(--rm-card); --mp-border: var(--rm-border); --mp-text: var(--rm-text); --mp-muted: var(--rm-muted); --mp-accent: var(--rm-accent); }
+.mp-page.mp-page .career-roadmap-header :is(.career-roadmap-brand,.career-roadmap-menu-icon) { color: #fff; }
+.mp-page.mp-page .career-roadmap-brand-highlight { color: var(--rm-accent); }
+.mp-page.mp-page main :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) { background: var(--rm-input); color: white; border-color: var(--rm-border); color-scheme: dark; }
+.mp-page.mp-page main :is(input,textarea)::placeholder { color: #d5e1f1; }
+.mp-page.mp-page .mp-hero { background: transparent; border-radius: 0; border-bottom: 1px solid var(--rm-border); padding-inline: 0; }
+.mp-page.mp-page .mp-hero h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.mp-page.mp-page .mp-hero h1::after { content: ""; display: block; width: 76px; height: 4px; margin-top: 12px; border-radius: 50%; background: var(--rm-accent); }
+.mp-page.mp-page :is(.mp-button,.mp-refresh) { background: var(--rm-accent); color: #15101b; }
+.mp-page.mp-page .mp-back { color: white; }
+}

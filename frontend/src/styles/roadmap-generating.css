@@ -247,3 +247,18 @@ button.roadmap-generating-cancel {
   outline: 3px solid #aa3bff;
   outline-offset: 4px;
 }
+
+/* ROADMAP D2 THEME — screen only */
+@media screen {
+.roadmap-generating-page.roadmap-generating-page { --rm-bg: #4c82c6; --rm-card: #35669e; --rm-border: #9abce1; --rm-text: #fff; --rm-muted: #edf4ff; --rm-accent: #ffcf38; --rm-input: #244e80; background: var(--rm-bg); color: var(--rm-text); }
+[data-theme="dark"] .roadmap-generating-page.roadmap-generating-page { --rm-bg: #182d49; --rm-card: #203b59; --rm-border: #6885a5; --rm-muted: #d5e1f1; --rm-input: #142940; }
+.roadmap-generating-page.roadmap-generating-page .career-roadmap-header :is(.career-roadmap-brand,.career-roadmap-menu-icon) { color: #fff; }
+.roadmap-generating-page.roadmap-generating-page .career-roadmap-brand-highlight { color: var(--rm-accent); }
+.roadmap-generating-page.roadmap-generating-page :is(.roadmap-generating-description,.roadmap-generating-status) { color: var(--rm-muted); }
+.roadmap-generating-page.roadmap-generating-page .roadmap-generating-label { color: var(--rm-accent); }
+.roadmap-generating-page.roadmap-generating-page .roadmap-generating-card h1 { font-family: Georgia, serif; font-weight: 500; }
+.roadmap-generating-page.roadmap-generating-page :is(.roadmap-generating-details span,.roadmap-generating-cancel) { background: var(--rm-card); color: white; border-color: var(--rm-border); }
+.roadmap-generating-page.roadmap-generating-page .roadmap-generating-progress { background: var(--rm-input); }
+.roadmap-generating-page.roadmap-generating-page .roadmap-generating-progress span { background: var(--rm-accent); }
+.roadmap-generating-page.roadmap-generating-page .roadmap-generating-orbit.orbit-two { border-color: var(--rm-accent); }
+}
