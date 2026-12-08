@@ -60,7 +60,7 @@ function WelcomeSection() {
         {/* 02. PROGRESS BUTTON */}
 
         <Link
-          to="/progress"
+          to="/roadmap"
           className="dashboard-progress-button"
         >
 
