@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { saveRoadmap } from '../services/roadmapRepository.js'
 import { generateRoadmap } from '../services/roadmapGenerationService.js'
 import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
 import { getRoadmapErrorPresentation } from '../features/career-roadmap/models/roadmapErrors.js'
@@ -66,6 +67,24 @@ function GeneratedRoadmap() {
 function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
   const [editing, setEditing] = useState(false)
+  const [saveMessage, setSaveMessage] = useState(null)
+
+  function handleSaveRoadmap() {
+    try {
+      const result = saveRoadmap(roadmap)
+      setSaveMessage({
+        success: true,
+        text: result.updated
+          ? 'Your saved roadmap has been updated.'
+          : 'Your roadmap has been saved on this device.'
+      })
+    } catch {
+      setSaveMessage({
+        success: false,
+        text: 'Unable to save your roadmap. Your current changes have been preserved.'
+      })
+    }
+  }
   const [regenerating, setRegenerating] = useState(false)
   const [generationError, setGenerationError] = useState(null)
   const [candidate, setCandidate] = useState(null)
@@ -132,6 +151,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
       'Replace your current roadmap? Existing edits and progress will be replaced by the new plan.'
     )) return
 
+    setSaveMessage(null)
     setRoadmap(candidate)
     setExpandedPhases(new Set())
     setCandidate(null)
@@ -210,7 +230,8 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
       label: 'Save Roadmap',
       description: 'Keep your personalized plan',
       icon: Bookmark,
-      primary: true
+      primary: true,
+      enabled: true
     },
     {
       label: 'Edit Roadmap',
@@ -856,6 +877,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
                   type="button"
                   disabled={!isValid || !action.enabled || regenerating || Boolean(candidate)}
                   onClick={() => {
+                    if (action.label === 'Save Roadmap') handleSaveRoadmap()
                     if (action.label === 'Edit Roadmap') setEditing(true)
                     if (action.label === 'Regenerate') regenerate()
                   }}
@@ -872,6 +894,15 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
           </div>
 
           <div className="roadmap-regeneration-panel">
+            {saveMessage && (
+              <div role={saveMessage.success ? 'status' : 'alert'}>
+                <h3>{saveMessage.success ? 'Roadmap Saved' : 'Save Failed'}</h3>
+                <p>{saveMessage.text}</p>
+                <button type="button" onClick={() => setSaveMessage(null)}>
+                  Dismiss
+                </button>
+              </div>
+            )}
             {regenerating && (
               <div role="status">
                 <h3>Generating an alternative roadmap...</h3>
@@ -921,7 +952,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
           </div>
 
           <p className="generated-roadmap-action-note">
-            Editing applies to this session only. Permanent saving and PDF export are coming soon.
+            Save your roadmap on this device. Changes must be saved again after editing. PDF export is coming soon.
             {!canRegenerate && ' Regeneration requires an original generation setup and is unavailable in demo mode.'}
           </p>
         </section>
