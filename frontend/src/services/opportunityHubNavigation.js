@@ -47,6 +47,11 @@ const exploreCategoriesById = new Map([
   { id: 'competitions', name: 'Competitions', terms: 'competitions' },
   { id: 'hackathons', name: 'Hackathons', terms: 'hackathons' }
 ].map(category => [category.id, category]))
+MY_OPPORTUNITY_SECTIONS.push(
+  { id: 'organizations', name: 'Organizations' },
+  { id: 'messages', name: 'Messages' },
+  { id: 'analyses', name: 'Analyses' }
+)
 const sectionsById = new Map(MY_OPPORTUNITY_SECTIONS.map(section => [section.id, section]))
 
 export function validateOpportunityQuery(value) {

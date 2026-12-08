@@ -8,15 +8,15 @@ import '../../styles/my-opportunities.css'
 
 const cards = [
   ['Saved Opportunities', Bookmark, 'opportunities', '/job-finder/my-opportunities?section=saved', 'Manage saved opportunities.'],
-  ['Saved Organizations', Building2, 'organizations', '/job-finder/my-opportunities?section=saved', 'Manage saved organizations.'],
+  ['Saved Organizations', Building2, 'organizations', '/job-finder/my-opportunities?section=organizations', 'Manage saved organizations.'],
   ['Saved Contacts', Users, 'contacts', '/job-finder/my-opportunities?section=contacts', 'Manage professional connections.'],
-  ['Saved Messages', Mail, 'messages', '/job-finder/networking', 'Review your message drafts.'],
-  ['Saved Analyses', FileSearch, null, '/job-finder/analyzer', 'Analysis history is not connected.'],
+  ['Saved Messages', Mail, 'messages', '/job-finder/my-opportunities?section=messages', 'Review your message drafts.'],
+  ['Saved Analyses', FileSearch, null, '/job-finder/my-opportunities?section=analyses', 'Analysis history is not connected.'],
   ['Application Tracker', ClipboardList, null, '/job-finder/my-opportunities?section=applied', 'Application tracking is planned.']
 ]
 function readCounts() {
   try { return readDashboardCounts(window.localStorage) }
-  catch { return {organizations:null,contacts:null,messages:null} }
+  catch { return {opportunities:null,organizations:null,contacts:null,messages:null} }
 }
 export default function MyOpportunitiesDashboard() {
   const [counts,setCounts]=useState(readCounts)

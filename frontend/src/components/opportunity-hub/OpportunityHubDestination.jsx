@@ -10,6 +10,8 @@ import NetworkingAssistant from './NetworkingAssistant'
 import OpportunityExplore from './OpportunityExplore'
 import OpportunityOrganizations from './OpportunityOrganizations'
 import SavedOrganizations from './SavedOrganizations'
+import NetworkingDrafts from './NetworkingDrafts'
+import '../../styles/networking-assistant.css'
 import SavedOpportunities from './SavedOpportunities'
 import AllSavedContacts from './AllSavedContacts'
 import OrganizationDetails from './OrganizationDetails'
@@ -25,6 +27,7 @@ function MyOpportunitiesDestination({ params }) {
 
   return (
     <>
+      <Link to="/job-finder/my-opportunities">Back to My Opportunities</Link>
       <nav className="opportunity-hub-section-links" aria-label="My Opportunities sections">
         {MY_OPPORTUNITY_SECTIONS.map(item => (
           <Link
@@ -41,7 +44,15 @@ function MyOpportunitiesDestination({ params }) {
       ) : section.id === 'contacts' ? (
         <AllSavedContacts />
       ) : section.id === 'saved' ? (
-        <><SavedOpportunities /><SavedOrganizations /></>
+        <SavedOpportunities />
+      ) : section.id === 'organizations' ? (
+        <SavedOrganizations />
+      ) : section.id === 'messages' ? (
+        <section className="opportunity-organizations networking-assistant"><h2>Saved Messages</h2><Link to="/job-finder/networking">Create a message</Link><NetworkingDrafts message="" metadata={{type:'introduce',recipient:'',organization:''}} historyOnly /></section>
+      ) : section.id === 'analyses' ? (
+        <section className="opportunity-organizations organizations-search"><h2>Saved Analyses</h2><p role="status">Analysis history is not connected yet. Saved analysis counts are unavailable.</p><Link to="/job-finder/analyzer">Open Opportunity Analyzer</Link></section>
+      ) : section.id === 'applied' || section.id === 'interviews' ? (
+        <p role="status">Application tracking is planned for a future step.</p>
       ) : (
         <div className="opportunity-hub-empty-state" role="status">
           {section.emptyMessage}
