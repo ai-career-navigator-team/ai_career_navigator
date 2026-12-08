@@ -83,6 +83,6 @@ test('Analyzer marks the planned capabilities and disables analysis with an expl
   assert.match(markup, /<button type="button" disabled="" aria-describedby="analyzer-action-help">/)
   assert.match(markup, /<p id="analyzer-action-help" role="status" aria-live="polite">Complete the required opportunity information before starting an analysis\.<\/p>/)
   assert.match(markup, /Planned capabilities for future analysis/)
-  assert.match(markup, /<h3>No analyses yet<\/h3>/)
-  assert.match(markup, /Your analyzed opportunities will appear here/)
+  assert.match(markup, /<h3>Analysis history unavailable<\/h3>/)
+  assert.match(markup, /Analysis history is not connected yet/)
 })
