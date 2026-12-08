@@ -1,3 +1,4 @@
+import DiscoveryPanel from './DiscoveryPanel.jsx'
 import { useUser } from '../../../context/UserContext'
 import { Link } from 'react-router-dom'
 import { savedCareerRepository, getSavedCareerStorageKey } from '../my-matches/savedCareerRepository.js'
@@ -30,7 +31,7 @@ function ScopedExplore({profile}) {
   if(selected) return <CareerDetails career={selected} related={relatedCareers(selected,DEMO_CAREER_CATALOG)} onSelect={setSelected} onBack={()=>setSelected(null)} favorite={saved.ids.includes(selected.id)} onFavorite={()=>toggleFavorite(selected.id)} compared={compareIds.includes(selected.id)} onCompare={()=>toggleCompare(selected.id)} message={saved.error||message}/>
   function clear(){setSearch('');setCategory('all');setSort('az');setKeyword('');setFavoritesOnly(false)}
   return <section className="explore-workspace" aria-label="Career catalog">
-    <p className="explore-note">Demonstration catalog · {DEMO_CAREER_CATALOG.length} careers · {getCareerCategories().length} categories</p>
+    <DiscoveryPanel onSelect={setSelected}/><p className="explore-note">Demonstration catalog · {DEMO_CAREER_CATALOG.length} careers · {getCareerCategories().length} categories</p>
     <div className="explore-controls">
       <label htmlFor="explore-search">Search careers<span className="explore-search"><Search size={20} aria-hidden="true"/><input id="explore-search" type="search" placeholder="Search careers, industries or skills..." value={search} onChange={e=>setSearch(e.target.value)}/></span></label>
       <label htmlFor="explore-category">Category<select id="explore-category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All Categories</option>{getCareerCategories().map(c=><option key={c}>{c}</option>)}</select></label>
