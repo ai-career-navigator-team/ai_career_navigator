@@ -4,6 +4,7 @@ import {
   MY_OPPORTUNITY_SECTIONS,
   parseMyOpportunitySection
 } from '../../services/opportunityHubNavigation'
+import MyOpportunitiesDashboard from './MyOpportunitiesDashboard'
 import OpportunityAnalyzer from './OpportunityAnalyzer'
 import NetworkingAssistant from './NetworkingAssistant'
 import OpportunityExplore from './OpportunityExplore'
@@ -53,6 +54,10 @@ function OpportunityHubDestination() {
   const { destination } = useParams()
   const [searchParams] = useSearchParams()
   const title = destinationTitles.get(destination) ?? 'Section unavailable'
+
+  if (destination === 'my-opportunities' && !searchParams.has('section')) {
+    return <MyOpportunitiesDashboard />
+  }
 
   if (destination === 'networking') {
     return <NetworkingAssistant key={searchParams.toString()} params={searchParams} />

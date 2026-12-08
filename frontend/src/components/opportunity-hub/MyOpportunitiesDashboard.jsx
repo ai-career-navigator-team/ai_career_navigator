@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Bookmark, Building2, Users, Mail, FileSearch, ClipboardList } from 'lucide-react'
+import OpportunityHubLayout from './OpportunityHubLayout'
+import { readDashboardCounts } from '../../services/myOpportunitiesDashboard.js'
+import '../../styles/opportunity-organizations.css'
+import '../../styles/my-opportunities.css'
+
+const cards = [
+  ['Saved Opportunities', Bookmark, null, '/job-finder/my-opportunities?section=saved', 'Opportunity saving is planned for the next step.'],
+  ['Saved Organizations', Building2, 'organizations', '/job-finder/my-opportunities?section=saved', 'Manage saved organizations.'],
+  ['Saved Contacts', Users, 'contacts', '/job-finder/my-opportunities?section=contacts', 'Manage professional connections.'],
+  ['Saved Messages', Mail, 'messages', '/job-finder/networking', 'Review your message drafts.'],
+  ['Saved Analyses', FileSearch, null, '/job-finder/analyzer', 'Analysis history is not connected.'],
+  ['Application Tracker', ClipboardList, null, '/job-finder/my-opportunities?section=applied', 'Application tracking is planned.']
+]
+function readCounts() {
+  try { return readDashboardCounts(window.localStorage) }
+  catch { return {organizations:null,contacts:null,messages:null} }
+}
+export default function MyOpportunitiesDashboard() {
+  const [counts,setCounts]=useState(readCounts)
+  useEffect(()=>{
+    const refresh=()=>setCounts(readCounts())
+    window.addEventListener('storage',refresh)
+    window.addEventListener('focus',refresh)
+    return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh)}
+  },[])
+  return <OpportunityHubLayout title="My Opportunities"><div className="opportunity-organizations my-opportunities-dashboard">
+    <Link to="/job-finder"><ArrowLeft size={17} aria-hidden="true"/> Back to Job and Internship Hub</Link>
+    <header className="organizations-hero"><div><p>YOUR PERSONAL WORKSPACE</p><h1>My <span>Opportunities</span></h1><p>Your opportunities. Your connections. Your next move.</p></div><Bookmark size={84} aria-hidden="true"/></header>
+    <section aria-label="Your collections" className="my-opportunities-grid">{cards.map(([title,Icon,key,to,description])=><Link className="organizations-card" key={title} to={to}>
+      <Icon size={24} aria-hidden="true"/><h2>{title}</h2><strong className="my-opportunities-count">{key ? counts[key] ?? 'Unavailable' : '—'}</strong><p>{description}</p><span>Open section <ArrowRight size={16} aria-hidden="true"/></span>
+    </Link>)}</section>
+    <section className="organizations-directory"><h2>Recent Activity</h2><p>Activity history is not connected yet. Open a collection to review your saved items.</p></section>
+    <p>Counts reflect saved records in this browser only. They are not synchronized with your account.</p>
+  </div></OpportunityHubLayout>
+}
