@@ -30,7 +30,9 @@ export function readOrganizations(storage) {
       const clean = cleanOrganization(item)
       if (!clean || typeof item.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(item.id) || ids.has(item.id) || typeof item.favorite !== 'boolean') throw new Error()
       ids.add(item.id)
-      return {...clean,id:item.id,favorite:item.favorite}
+      const notes = item.notes ?? ''
+      if (typeof notes !== 'string' || notes.length > 2000 || /[\p{Cf}]/u.test(notes)) throw new Error()
+      return {...clean,id:item.id,favorite:item.favorite,notes}
     })
     return {items,error:null}
   } catch { return {items:[],error:'Saved organizations cannot be read. Existing data has not been overwritten.'} }
@@ -39,7 +41,7 @@ export function changeOrganizations(storage, action) {
   const current = readOrganizations(storage)
   if (current.error) return current
   if (!action || typeof action !== 'object') return {...current,error:'Unsupported action.'}
-  if (['favorite','remove'].includes(action.type) && !current.items.some(item => item.id === action.id)) return {...current,error:'Organization no longer exists.'}
+  if (['favorite','remove','edit','notes'].includes(action.type) && !current.items.some(item => item.id === action.id)) return {...current,error:'Organization no longer exists.'}
   let items = current.items
   if (action.type === 'add') {
     const clean = cleanOrganization(action.input)
@@ -48,6 +50,14 @@ export function changeOrganizations(storage, action) {
     if (typeof action.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(action.id) || items.some(item => item.id === action.id)) return {...current,error:'Invalid organization identifier.'}
     items = [...items,{...clean,id:action.id,favorite:false}]
   } else if (action.type === 'favorite') items = items.map(item => item.id === action.id ? {...item,favorite:!item.favorite} : item)
+  else if (action.type === 'edit') {
+    const clean = cleanOrganization(action.input)
+    if (!clean || items.some(item => item.id !== action.id && item.website === clean.website)) return {...current,error:'Invalid details or duplicate website.'}
+    items = items.map(item => item.id === action.id ? {...item,...clean} : item)
+  } else if (action.type === 'notes') {
+    if (typeof action.notes !== 'string' || action.notes.length > 2000 || /[\p{Cf}]/u.test(action.notes)) return {...current,error:'Invalid notes.'}
+    items = items.map(item => item.id === action.id ? {...item,notes:action.notes} : item)
+  }
   else if (action.type === 'remove') items = items.filter(item => item.id !== action.id)
   else return {...current,error:'Unsupported action.'}
   try { storage.setItem(STORAGE_KEY,JSON.stringify({version:1,items})); return {items,error:null} }
