@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Bookmark, Building2, Users, Mail, FileSearch, ClipboardList } from 'lucide-react'
 import OpportunityHubLayout from './OpportunityHubLayout'
 import { useOpportunityHistory } from './useOpportunityHistory'
+import { readRecentActivity } from '../../services/recentOpportunityActivity.js'
 import { readDashboardCounts } from '../../services/myOpportunitiesDashboard.js'
 import '../../styles/opportunity-organizations.css'
 import '../../styles/my-opportunities.css'
@@ -23,6 +24,14 @@ export default function MyOpportunitiesDashboard() {
   const { store } = useOpportunityHistory()
   const [counts,setCounts]=useState(readCounts)
   const [analysisCount,setAnalysisCount]=useState(null)
+  const [activity,setActivity]=useState({items:[],unavailable:false})
+  useEffect(()=>{
+    const refresh=()=>{try{setActivity(readRecentActivity(window.localStorage,store))}catch{setActivity({items:[],unavailable:true})}}
+    refresh()
+    window.addEventListener('storage',refresh)
+    window.addEventListener('focus',refresh)
+    return ()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh)}
+  },[store])
   useEffect(() => {
     const refresh = () => { try { setAnalysisCount(store ? store.list().length : null) } catch { setAnalysisCount(null) } }
     refresh()
@@ -42,7 +51,7 @@ export default function MyOpportunitiesDashboard() {
     <section aria-label="Your collections" className="my-opportunities-grid">{cards.map(([title,Icon,key,to,description])=><Link className="organizations-card" key={title} to={to}>
       <Icon size={24} aria-hidden="true"/><h2>{title}</h2><strong className="my-opportunities-count">{(key === 'analyses' ? analysisCount : counts[key]) ?? 'Unavailable'}</strong><p>{description}</p><span>Open section <ArrowRight size={16} aria-hidden="true"/></span>
     </Link>)}</section>
-    <section className="organizations-directory"><h2>Recent Activity</h2><p>Activity history is not connected yet. Open a collection to review your saved items.</p></section>
+    <section className="organizations-directory"><h2>Recent Activity</h2>{activity.unavailable && <p role="status">Some activity records are unavailable.</p>}{activity.items.length ? <ul className="recent-opportunity-activity">{activity.items.map(item=><li key={item.key}><Link to={item.to}><span><strong>{item.label}</strong><span>{item.title}</span></span><time dateTime={item.at}>{new Date(item.at).toLocaleDateString('en-US')}</time><ArrowRight size={16} aria-hidden="true"/></Link></li>)}</ul> : <p>No dated recent activity available.</p>}<p>Based on current saved records in this browser. Older records without dates are not shown.</p></section>
     <p>Counts reflect saved records in this browser only. They are not synchronized with your account.</p>
   </div></OpportunityHubLayout>
 }

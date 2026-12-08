@@ -32,7 +32,7 @@ export function readOrganizations(storage) {
       ids.add(item.id)
       const notes = item.notes ?? ''
       if (typeof notes !== 'string' || notes.length > 2000 || /[\p{Cf}]/u.test(notes)) throw new Error()
-      return {...clean,id:item.id,favorite:item.favorite,notes}
+      return {...clean,id:item.id,favorite:item.favorite,notes,...(typeof item.savedAt==='string'&&Number.isFinite(Date.parse(item.savedAt))?{savedAt:item.savedAt}:{})}
     })
     return {items,error:null}
   } catch { return {items:[],error:'Saved organizations cannot be read. Existing data has not been overwritten.'} }
@@ -48,7 +48,7 @@ export function changeOrganizations(storage, action) {
     if (!clean) return {...current,error:'Enter a name, category and valid HTTPS website.'}
     if (items.length >= LIMIT || items.some(item => item.website === clean.website)) return {...current,error:'Collection limit reached or website already saved.'}
     if (typeof action.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(action.id) || items.some(item => item.id === action.id)) return {...current,error:'Invalid organization identifier.'}
-    items = [...items,{...clean,id:action.id,favorite:false}]
+    items = [...items,{...clean,id:action.id,favorite:false,savedAt:new Date().toISOString()}]
   } else if (action.type === 'favorite') items = items.map(item => item.id === action.id ? {...item,favorite:!item.favorite} : item)
   else if (action.type === 'edit') {
     const clean = cleanOrganization(action.input)

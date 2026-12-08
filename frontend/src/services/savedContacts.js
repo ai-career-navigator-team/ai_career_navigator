@@ -11,6 +11,7 @@ export function cleanContact(v){
   }
   if(!result.name||!result.role||!result.source) return null
   try {const url=new URL(result.source);if(!result.source.startsWith('https://')||url.username||url.password||!url.hostname.includes('.')||/[\s\\]/u.test(result.source))return null;result.source=url.href}catch{return null}
+  if(typeof v.savedAt==='string'&&Number.isFinite(Date.parse(v.savedAt)))result.savedAt=v.savedAt
   return result
 }
 export function readContacts(storage){
@@ -22,8 +23,8 @@ export function changeContacts(storage,action){
   const items=[...state.items];const index=items.findIndex(v=>v.id===action?.id)
   if(action?.type==='add'||action?.type==='edit'){
     const record=cleanContact(action.record);if(!record)return fail()
-    if(action.type==='add'){if(items.length>=200||items.some(v=>v.id===record.id))return fail();items.push(record)}
-    else {if(index<0||JSON.stringify(items[index])!==JSON.stringify(action.expected)||record.id!==items[index].id||record.organizationId!==items[index].organizationId)return fail();items[index]={...record,favorite:items[index].favorite}}
+    if(action.type==='add'){if(items.length>=200||items.some(v=>v.id===record.id))return fail();record.savedAt=new Date().toISOString();items.push(record)}
+    else {if(index<0||JSON.stringify(items[index])!==JSON.stringify(action.expected)||record.id!==items[index].id||record.organizationId!==items[index].organizationId)return fail();delete record.savedAt;if(items[index].savedAt)record.savedAt=items[index].savedAt;items[index]={...record,favorite:items[index].favorite}}
   }else if(index>=0&&items[index].organizationId===action.organizationId){if(action.type==='remove')items.splice(index,1);else if(action.type==='favorite')items[index]={...items[index],favorite:!items[index].favorite};else return fail()}else return fail()
   try{storage.setItem(CONTACT_KEY,JSON.stringify({version:1,items}));return {items,error:null}}catch{return fail()}
 }
