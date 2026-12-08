@@ -1,0 +1,11 @@
+.gap-review { display: grid; gap: 16px; min-width: 0; overflow-wrap: anywhere; }
+.gap-review-counts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,130px),1fr)); gap: 12px; }
+.gap-review-counts > div, .gap-review-list > li { border: 1px solid currentColor; border-color: color-mix(in srgb,currentColor 22%,transparent); border-radius: 12px; padding: 14px; }
+.gap-review-counts strong { display:block; font-size: 1.6rem; }
+.gap-review-counts span { display:block; }
+.gap-review-list { list-style:none; padding:0; margin:0; display:grid; gap:12px; }
+.gap-review-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.gap-review-row strong { flex:1 1 180px; }
+.gap-review-list p { margin:8px 0; }
+.gap-review details { margin-top:8px; }
+.gap-review summary { cursor:pointer; }

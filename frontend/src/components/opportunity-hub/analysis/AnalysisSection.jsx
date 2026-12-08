@@ -38,9 +38,10 @@ export function ClaimProvenance({ claim }) {
 
 export default function AnalysisSection({ title, section, supported, children }) {
   const headingId = useId()
-  const valid = supported && Object.hasOwn(statusLabels, section?.status) &&
+  const valid = supported && section != null && Object.hasOwn(statusLabels, section?.status) &&
     Array.isArray(section.evidence) && section.evidence.every(item =>
       Object.hasOwn(evidenceLabels, item?.type) && typeof item.certainty === 'string' && typeof item.text === 'string') &&
+    (![S.AVAILABLE, S.PARTIAL].includes(section.status) || (section.data !== null && typeof section.data === 'object' && !Array.isArray(section.data) && (section.data.missingInformation === undefined || (Array.isArray(section.data.missingInformation) && section.data.missingInformation.every(item => typeof item === 'string'))))) &&
     [section.limitations, section.warnings].every(values =>
       Array.isArray(values) && values.every(value => typeof value === 'string'))
   const status = valid ? section.status : S.FAILED

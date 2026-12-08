@@ -254,3 +254,7 @@ A future authenticated adapter can implement the same methods and translate tran
 From `frontend/`, run `node --test src/services/opportunity-analyzer/*.test.js` for the engine, `node --test tests/opportunityAnalyzer.test.js src/services/opportunityAnalyzerConfiguration.test.js` for UI and configuration, and `node --test` for the full suite. Run `npm run lint` and `npm run build`. For the Analyzer-specific lint scope, run `npm run lint -- --deny-warnings src/services/opportunity-analyzer tests/fixtures/opportunity-analyzer src/components/opportunity-hub/OpportunityAnalyzerSetup.jsx tests/opportunityAnalyzer.test.js`.
 
 Use the local Vite preview at `http://127.0.0.1:5192/job-finder/analyzer` to verify input and readiness transitions, keyboard interaction, and responsiveness. The feature checkout lacks the Settings theme provider. Dark Mode verification applies the published theme tokens in Chrome. The production build retains the existing My Profile chunk-size warning. See the [verification report](OPPORTUNITY-ANALYZER-ENGINE-VERIFICATION.md) for final results.
+
+## Recommendation section payload
+
+STEP 04.07 adds the version 1 `general_review` payload for available and partial Recommendations. The response validator derives the expected items from the validated Requirements section and rejects mismatches. The `review_requirement` action provides general guidance without requesting personal data. See the [schema, category mappings, and integration limits](OPPORTUNITY-ANALYZER-RECOMMENDATIONS.md).

@@ -1,3 +1,6 @@
+import { buildRiskReview } from '../../../src/services/opportunity-analyzer/riskReview.js'
+import { buildActionPlan } from '../../../src/services/opportunity-analyzer/actionPlan.js'
+import { buildRecommendations } from '../../../src/services/opportunity-analyzer/recommendations.js'
 import {
   ANALYSIS_ERROR,
   ANALYSIS_STATUS,
@@ -118,10 +121,37 @@ export function createTestAnalysisProvider({
           return
         }
 
+        if (['compatibility', 'skillGaps', 'eligibility'].includes(id)) {
+          section.status = SECTION_STATUS.INSUFFICIENT_INFORMATION
+          section.limitations.push('No authorized profile evidence in this fixture.')
+          return
+        }
         section.status = SECTION_STATUS.AVAILABLE
 
         section.data = createTestSectionData(id, request.category)
       })
+
+      if (sections.recommendations.status === SECTION_STATUS.AVAILABLE) {
+        const requirements = sections.requirements
+        sections.recommendations.data = buildRecommendations(
+          [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+        )
+      }
+
+      if (sections.actionPlan.status === SECTION_STATUS.AVAILABLE) {
+        const requirements = sections.requirements
+        const recommendations = sections.recommendations
+        sections.actionPlan.data = buildActionPlan(
+          [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(requirements.status) ? requirements.data.items : [],
+          [SECTION_STATUS.AVAILABLE, SECTION_STATUS.PARTIAL].includes(recommendations.status) ? recommendations.data : null
+        )
+      }
+
+      if (sections.risk.status === SECTION_STATUS.AVAILABLE) {
+        const review = buildRiskReview(request.source.originalDescription)
+        sections.risk.data = review.data
+        sections.risk.evidence = review.evidence
+      }
 
       const partial = request.requestedSections.some(
         id => sections[id].status !== SECTION_STATUS.AVAILABLE

@@ -1,0 +1,13 @@
+/* History layout, scoped to this module in both themes. */
+.analysis-history { display: grid; gap: 24px; min-width: 0; }
+.analysis-history > section { display: grid; gap: 20px; padding: clamp(20px, 4vw, 36px); }
+.analysis-history h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.25; margin: 0; }
+.analysis-history h2 { font-size: 1.2rem; font-weight: 650; margin: 0; }
+.analysis-history p { margin: 0; line-height: 1.6; }
+.analysis-history label { display: flex; flex-direction: column; gap: 8px; font-size: .9rem; font-weight: 500; min-width: 0; }
+.analysis-history label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+.analysis-history :is(input:not([type="checkbox"]), select) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; padding: 10px 14px; border: 1px solid var(--analyzer-border, #64748b); border-radius: 10px; font: inherit; }
+.analysis-history button { min-height: 44px; padding: 10px 16px; border-radius: 10px; font-size: .9rem; font-weight: 600; white-space: normal; }
+.analysis-history article { padding: 20px; border: 1px solid var(--analyzer-border, #64748b); border-radius: 14px; gap: 12px; }
+.analysis-history > section > p[role="status"] { padding: 32px 12px; text-align: center; border-top: 1px solid var(--analyzer-border, #64748b); }
+@media (min-width: 768px) { .analysis-history > section:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); } .analysis-history > section:first-child > :not(label):not(button) { grid-column: 1 / -1; } }

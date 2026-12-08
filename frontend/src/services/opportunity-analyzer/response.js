@@ -1,3 +1,7 @@
+import { validateRiskReview } from './riskReview.js'
+import { validateActionPlan } from './actionPlan.js'
+import { validateRecommendations } from './recommendations.js'
+import { validateUnassessedReview } from './gapEligibility.js'
 import {
   ANALYSIS_RESULT_VERSION,
   ANALYSIS_STATUS as S,
@@ -12,6 +16,7 @@ import {
 } from './sections.js'
 
 import { validateTypedSection } from './sectionPayloads.js'
+import { validateCompatibilityPayload } from './compatibilityValidation.js'
 
 const isRecord = value =>
   value !== null &&
@@ -232,6 +237,50 @@ export function validateAnalysisResponse(
       ) {
         return invalid()
       }
+    }
+
+    const compatibility = result.sections.compatibility
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(compatibility.status)) {
+      const requirements = result.sections.requirements
+      // No authenticated profile snapshot is available in the current contract.
+      // Reject personalized results until the trusted backend adapter is implemented.
+      if (!request.personalization.availabilityVerified ||
+          ![SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ||
+          !validateCompatibilityPayload(compatibility.data, requirements.data.items, compatibility.evidence) ||
+          compatibility.data.summary.assessedCount === 0) return invalid()
+    }
+
+    // No authenticated profile evidence is available. Never accept a personal verdict.
+    for (const id of ['skillGaps', 'eligibility']) {
+      const section = result.sections[id]
+      if (section.status === SS.AVAILABLE) return invalid()
+      if (section.status === SS.PARTIAL) {
+        const requirements = result.sections.requirements
+        if (![SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ||
+            section.evidence.length !== 0 ||
+            !validateUnassessedReview(id, section.data, requirements.data.items)) return invalid()
+      }
+    }
+
+    const recommendations = result.sections.recommendations
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(recommendations.status)) {
+      const requirements = result.sections.requirements
+      const items = [SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+      if (recommendations.evidence.length !== 0 ||
+          !validateRecommendations(recommendations.data, items)) return invalid()
+    }
+
+    const actionPlan = result.sections.actionPlan
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(actionPlan.status)) {
+      const requirements = result.sections.requirements
+      const items = [SS.AVAILABLE, SS.PARTIAL].includes(requirements.status) ? requirements.data.items : []
+      const linked = [SS.AVAILABLE, SS.PARTIAL].includes(recommendations.status) ? recommendations.data : null
+      if (actionPlan.evidence.length !== 0 || !validateActionPlan(actionPlan.data, items, linked)) return invalid()
+    }
+
+    const risk = result.sections.risk
+    if ([SS.AVAILABLE, SS.PARTIAL].includes(risk.status)) {
+      if (!validateRiskReview(risk.data, risk.evidence, request.source.originalDescription)) return invalid()
     }
 
     const allAvailable = request.requestedSections.every(

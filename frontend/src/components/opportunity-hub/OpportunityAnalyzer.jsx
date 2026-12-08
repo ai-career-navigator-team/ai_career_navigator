@@ -3,6 +3,12 @@ import {
   ShieldAlert, Sparkles, Target, TextSearch, UserRoundCheck
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { createAnalysisEngine } from '../../services/opportunity-analyzer/engine.js'
+import { getDefaultAnalysisProvider, getProviderCapabilities } from '../../services/opportunity-analyzer/provider.js'
+import { isAnalysisActive } from '../../services/opportunity-analyzer/lifecycle.js'
+import OpportunityResults from './analysis/OpportunityResults.jsx'
+import AnalysisHistory from './analysis/AnalysisHistory.jsx'
 import { ANALYZER_SECTIONS } from '../../services/opportunityAnalyzerConfiguration'
 import OpportunityAnalyzerSetup from './OpportunityAnalyzerSetup'
 import OpportunityHubLayout from './OpportunityHubLayout'
@@ -19,7 +25,30 @@ const plannedFeatures = [
   [ShieldAlert, ANALYZER_SECTIONS.risk, 'Identify potential warning signs and information that requires further verification.']
 ]
 
-export default function OpportunityAnalyzer() {
+export default function OpportunityAnalyzer({ provider = getDefaultAnalysisProvider(), availability = null, historyStore = null } = {}) {
+  const engine = useRef(null)
+  const [snapshot, setSnapshot] = useState(null)
+  const state = snapshot?.provider === provider ? snapshot.state : { status: 'idle' }
+  const [showHistory, setShowHistory] = useState(false)
+  const [historyRevision, setHistoryRevision] = useState(0)
+  const [saveMessage, setSaveMessage] = useState('')
+  useEffect(() => {
+    const instance = createAnalysisEngine({ provider })
+    engine.current = instance
+    const unsubscribe = instance.subscribe(state => setSnapshot({ provider, state }))
+    return () => { unsubscribe(); instance.dispose(); engine.current = null }
+  }, [provider])
+  const capabilities = getProviderCapabilities(provider)
+  const busy = isAnalysisActive(state.status)
+  function saveAnalysis() {
+    if (!historyStore || !state.result || !state.request) return
+    if (!window.confirm('Save this analysis and its source text in this browser? It is not encrypted or synced.')) return
+    try {
+      historyStore.save({ title: state.request.metadata?.title || 'Saved opportunity', request: state.request, result: state.result }, true)
+      setHistoryRevision(value => value + 1)
+      setSaveMessage('Analysis saved.')
+    } catch { setSaveMessage('Analysis could not be saved.') }
+  }
   return (
     <OpportunityHubLayout title="Opportunity Analyzer">
       <div className="opportunity-analyzer">
@@ -37,7 +66,17 @@ export default function OpportunityAnalyzer() {
           <ScanSearch size={108} strokeWidth={1.15} aria-hidden="true" />
         </header>
 
-        <OpportunityAnalyzerSetup />
+        <OpportunityAnalyzerSetup provider={provider} availability={availability} busy={busy}
+          onAnalyze={draft => { setSaveMessage(''); void engine.current?.start(draft) }}
+          onCancel={() => engine.current?.cancel()} />
+        {busy && <p role="status">Analysis in progress…</p>}
+        {state.error && <p role="status">{state.error.message}</p>}
+        {state.result && state.request && <OpportunityResults result={state.result} request={state.request}
+          provider={provider} capabilities={capabilities} onAgain={() => { engine.current?.reset(); setSaveMessage('') }}
+          onSave={historyStore ? saveAnalysis : undefined} />}
+        {saveMessage && <p role="status">{saveMessage}</p>}
+        {historyStore && <><button type="button" onClick={() => setShowHistory(value => !value)}>{showHistory ? 'Hide saved analyses' : 'History & Saved Analyses'}</button>
+          {showHistory && <AnalysisHistory key={historyRevision} store={historyStore} provider={provider} capabilities={capabilities} />}</>}
 
         <section className="opportunity-analyzer-features" aria-labelledby="analyzer-features-title">
           <h2 id="analyzer-features-title">What You Can Discover</h2>
@@ -53,13 +92,13 @@ export default function OpportunityAnalyzer() {
           </ul>
         </section>
 
-        <section className="opportunity-analyzer-card opportunity-analyzer-history" aria-labelledby="analyzer-history-title">
+        {!historyStore && <section className="opportunity-analyzer-card opportunity-analyzer-history" aria-labelledby="analyzer-history-title">
           <h2 id="analyzer-history-title"><History size={22} aria-hidden="true" /> Recent Analyses</h2>
           <div className="opportunity-analyzer-empty">
             <h3>No analyses yet</h3>
             <p>Your analyzed opportunities will appear here.</p>
           </div>
-        </section>
+        </section>}
       </div>
     </OpportunityHubLayout>
   )
