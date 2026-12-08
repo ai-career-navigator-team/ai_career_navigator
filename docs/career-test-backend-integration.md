@@ -262,3 +262,42 @@ The shared confirmation rereads the exact source and checks for the latest valid
 Starting new requires confirmation, with a separate replacement confirmation when a draft exists. The client verifies the source and draft before requesting generation. The local repository validates the new question set and, in one IndexedDB transaction, revalidates the source and latest draft, reserves the new session ID, and replaces only the confirmed draft. The new session opens at question one with zero answers. Successful submission makes it eligible for completed history, comparison, and evolution. Previous completions remain immutable. Confirmed deletion, revocation, abandoned requests, and revision conflicts invalidate pending actions. A failed result or stale draft does not recreate deleted records.
 
 Production needs authenticated question generation and durable draft retrieval with exact session IDs and server-issued revisions. A proposed `POST /assessments/{sourceId}/retake` would accept the generated session ID and either the expected draft ID and revision or an explicit absence condition. The backend must authorize the source and draft, validate the generated session, and atomically create the new draft while conditionally replacing the expected draft or verifying its absence. Return the committed new draft identity, use an idempotency key for retries, and return a conflict when the draft has changed. A deleted or revoked source must fail the final write. The local implementation is browser-scoped, with development-only generation and isolated in-memory Retake scenarios. The previews simulate opening the verified session and never write demonstration data to genuine assessment storage.
+
+## Phase 05 — Career Guidance
+
+### Block 05.A — Architecture and page layout
+
+`/career-test/guidance` uses the existing Career Test shell, homepage entry, breadcrumb pattern, and system light and dark palettes. The page has a Personalized Guidance overview, six cards for career paths, goals, skills, action plan, learning resources, and advisor, and a combined history and saved plans entry. A workspace with no verified completion links to Assessment. With a verified source and unavailable guidance, the page links to the profile for that exact assessment. Available preview entries can be reached through the overview's in-page link. Feature cards communicate availability and have no placeholder destinations.
+
+The frontend service reuses verified workspace history and selects the latest verified completion by default. An optional `assessment` query selects an exact completion in that workspace. A missing or deleted explicit source produces an unavailable state. The service checks the completion deletion marker before exposing the source and after a provider response. The page aborts an obsolete read when the source, workspace, or route changes, and reverifies after deletion notifications and restored browser pages. The workspace key and assessment answers stay out of the URL.
+
+The provider interface is `retrieve(workspaceId, identity, signal)`. The identity contains the original session ID, framework version, question-set version, and validated analysis methodology version. With a provider connected, the service obtains that metadata through the existing Profile and Results services and calls the provider only after validated ready analysis. Profile text, snapshots, and raw answers are not passed to the guidance provider. The current production service has no provider and returns unavailable for a verified assessment. It performs no generation, external requests, or guidance storage.
+
+#### Provisional guidance contract
+
+| Field | Validation and purpose |
+| --- | --- |
+| `schemaVersion` | Guidance contract version `"1"`. This version is independent of Results. |
+| `sourceAssessmentId`, `analysisMethodologyVersion` | Must match the already verified source assessment and its validated analysis methodology. |
+| `status` | `pending`, `processing`, `ready`, `unavailable`, or `failed`. The frontend also derives empty, loading, partial, and source-specific states. |
+| `guidanceId`, `createdAt`, `updatedAt` | Stable guidance identity and assessment-format timestamps. Ready guidance requires an ID and creation time. An optional update time must be at or after creation. |
+| `sections.summary` | Optional nonblank plain text. |
+| `sections.careerPaths`, `goals`, `skills`, `actionPlan`, `learningResources`, `advisor`, `history`, `savedPlans` | Optional ordered lists of entries with a unique `id` within the section, a plain-text `title`, and an optional plain-text `description`. The advisor list can hold introductory suggestions. Conversation state has its own future contract. |
+
+Only ready payloads can contain sections. An omitted list is unavailable and a supplied empty list is available with no entries. The view model exposes validated display content and derives partial status when the summary or a core section is unavailable. Guidance uses no score or compatibility percentage.
+
+#### Development previews
+
+The development-only route `/career-test/guidance-preview/:scenario` uses an isolated in-memory workspace and provider. The `empty`, `overview`, `partial`, and `unavailable` scenarios share the genuine view and service validation. The development build labels these pages as synthetic guidance, and the production build excludes the preview routes and fixtures. Start the local preview on port 5234 using the command in STEP 04.19.
+
+#### Backend and later blocks
+
+Before connecting a provider, agree how the authenticated backend binds guidance to the exact verified assessment and analysis revision, validates source compatibility, handles revocation and deletion, and reports ready, partial, unavailable, or failed results. Generation triggers and idempotency, durable storage and versioning, and the authorized history and saved plan contracts are pending. Server-side authorization must verify the caller and ownership on every operation.
+
+Later blocks own personalized generation, goal, skill and action-plan management, learning resource retrieval, advisor conversations, cross-module destinations, durable persistence, and full recovery and accessibility regression work. Block 05.B begins Core Career Guidance after personal visual review and approval.
+
+### Block 05.E — Guidance archive boundary
+Archive snapshots are local, read-only projections tied to a verified completed assessment. Removing a saved flag preserves history. Deleting the source removes its archive and progress. Archive writes use expected revisions; conflicts require reload. Preview interactions do not persist. Production guidance provider, server ownership, cross-device sync and real archive transaction regression remain outstanding; do not interpret preview success as production readiness.
+
+### Block 05.F — Frontend handoff
+The archive repository regression covers real IndexedDB writes, concurrent revision conflicts, source/workspace isolation, cancellation, immutable assessment answers and source deletion. This is not a separate-tab UI synchronization test. Archive UI interactions are tested in isolated preview. Production guidance remains unavailable without a configured provider. Backend integration must enforce authenticated ownership, versioned source identity, deletion, revision conflicts and durable server persistence. Resource and advisor integration must not silently transmit assessment data. Cross-device synchronization and live AI generation remain unverified.

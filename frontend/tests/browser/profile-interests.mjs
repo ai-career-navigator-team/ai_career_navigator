@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
+import { verifyCareerGuidance } from './career-guidance.mjs'
 const port=process.env.ASSESSMENT_CHROME_DEBUG_URL ?? 'http://127.0.0.1:9425'
 const origin=process.env.ASSESSMENT_DEV_URL ?? 'http://127.0.0.1:5233'
 const errors=[]
@@ -55,6 +56,25 @@ async function go(path,phrase) {
 
 const preview='/career-test/profile-preview/'
 const resize=(width,height)=>page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
+const appearance = value => page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value}]})
+const capture = async name => {
+  if (!process.env.ASSESSMENT_SCREENSHOT_DIR) return
+  const {data}=await page.send('Page.captureScreenshot',{format:'png'})
+  writeFileSync(process.env.ASSESSMENT_SCREENSHOT_DIR+'/'+name+'.png',Buffer.from(data,'base64'))
+}
+const luminance = String.raw`color=>color.match(/\d+/g).slice(0,3).map(value=>Number(value)/255)
+  .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
+  .reduce((sum,value,index)=>sum+value*[0.2126,0.7152,0.0722][index],0)`
+const contrast = `((first,second)=>{
+  const luminance=${luminance}
+  const foreground=luminance(first),background=luminance(second)
+  return (Math.max(foreground,background)+0.05)/(Math.min(foreground,background)+0.05)
+})`
+const readable = selector => js(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}),element=>{
+  let surface=element
+  while (surface && getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)') surface=surface.parentElement
+  return ${contrast}(getComputedStyle(element).color,getComputedStyle(surface).backgroundColor)
+})`)
 async function press(key) {
  const payload={key,code:key===' '?'Space':key,windowsVirtualKeyCode:key===' '?32:13}
  await page.send('Input.dispatchKeyEvent',{type:'keyDown',...payload,text:key==='Enter'?'\r':' ',unmodifiedText:key==='Enter'?'\r':' '})
@@ -866,6 +886,8 @@ try {
   assert.deepEqual(await js('indexedDB.databases()'),databases)
   assert.equal(errors.length,0)
   console.log('PASS synthetic storage isolation and no browser errors')
+  await verifyCareerGuidance({ go, js, until, press, page, appearance, resize, readable, capture })
+  assert.equal(errors.length,0)
 } finally {
   page?.close()
   await browser.send('Target.disposeBrowserContext',{browserContextId})

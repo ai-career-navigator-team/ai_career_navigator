@@ -145,6 +145,140 @@ try {
   }
   console.log('PASS unsaved deletion, Cancel and Escape preserve position and progress, narrow dialog fit and stale writes blocked')
 
+  const guidanceStorage = await js(`(async()=>{
+    const id = 'guidance-storage-'+crypto.randomUUID()
+    const source = await repo.complete(workspace,make(id,true))
+    const {createGuidanceProgressStore} = await import(
+      '/src/services/careerGuidance/careerGuidanceProgress.js'
+    )
+
+    const identity = {
+      workspaceId:workspace,
+      sourceAssessmentId:id,
+      guidanceId:'storage-test-plan',
+      createdAt:'2026-09-30T12:00:00Z',
+      section:'goals',
+      entries:[{id:'goal-1',title:'Learn AI'}]
+    }
+
+    const store = createGuidanceProgressStore(identity)
+    const empty = {
+      personalEntries:[],
+      completed:[],
+      priorities:[]
+    }
+
+    const progress = {
+      ...empty,
+      personalEntries:[{id:'personal-1',title:'Build portfolio'}],
+      completed:['recommended:goal-1']
+    }
+
+    const initial = await store.load()
+    const revision = await store.save(progress,null)
+    const reopened = await createGuidanceProgressStore(identity).load()
+
+    const race = await Promise.allSettled([
+      store.save(progress,revision),
+      store.save(empty,revision)
+    ])
+
+    const current = await store.load()
+    const winner = race.find(result=>result.status==='fulfilled')
+
+    const otherSection = await createGuidanceProgressStore({
+      ...identity,section:'actionPlan'
+    }).load()
+
+    const otherPlan = await createGuidanceProgressStore({
+      ...identity,guidanceId:'other-plan'
+    }).load()
+
+    const unauthorized = await createGuidanceProgressStore({
+      ...identity,workspaceId:'unauthorized-'+crypto.randomUUID()
+    }).load().then(()=>false,()=>true)
+
+    const controller = new AbortController()
+    controller.abort()
+
+    const cancelled = await store.save(
+      empty,current.revision,controller.signal
+    ).then(()=>false,()=>true)
+
+    const snapshot = await repo.getCompleted(workspace,id)
+
+    const expected = {
+      sessionId:id,
+      completedAt:source.completedAt,
+      revision:source.revision,
+      schemaVersion:source.session.schemaVersion,
+      frameworkVersion:source.session.frameworkVersion,
+      questionSetVersion:source.session.questionSetVersion
+    }
+
+    await repo.deleteCompleted(workspace,id,expected)
+
+    const readRejected = await store.load().then(
+      ()=>false,()=>true
+    )
+
+    const writeRejected = await store.save(
+      empty,current.revision
+    ).then(()=>false,()=>true)
+
+    return {
+      initialEmpty:initial.revision===null,
+      persisted:JSON.stringify(reopened.progress)===JSON.stringify(progress),
+      revisionRestored:reopened.revision===revision,
+      raceWinnerCount:race.filter(r=>r.status==='fulfilled').length,
+      latestRevision:current.revision===winner?.value,
+      sectionIsolated:otherSection.revision===null,
+      planIsolated:otherPlan.revision===null,
+      unauthorized,
+      cancelled,
+      completionUnchanged:source.revision===snapshot.revision &&
+        JSON.stringify(source.answers)===JSON.stringify(snapshot.answers),
+      deleted:await repo.wasCompletedDeleted(workspace,id),
+      readRejected,
+      writeRejected
+    }
+  })()`)
+
+  assert.equal(guidanceStorage.raceWinnerCount,1)
+
+  for(const [name,value] of Object.entries(guidanceStorage)){
+    if(name!=='raceWinnerCount') assert.equal(value,true,name)
+  }
+
+  console.log('PASS Guidance real IndexedDB persistence, revision conflicts, isolation, cancellation and completed deletion')
+  const archiveResult = await js(`(async()=>{
+    const {archiveEntry}=await import('/src/services/careerGuidance/careerGuidanceArchive.js')
+    const id='guidance-archive-final-test'
+    const completed=await repo.complete(workspace,make(id,true))
+    const guidance={status:'ready',sourceAssessmentId:id,guidanceId:'archive-final',createdAt:'2026-09-30T12:00:00Z',cards:{goals:{availability:'available',entries:[{id:'goal',title:'Learn'}]}}}
+    const initial=archiveEntry(guidance,null,'Initial',true)
+    const read=async()=> (await repo.readGuidanceArchive(workspace)).find(x=>x.sourceAssessmentId===id)
+    await repo.writeGuidanceArchive(workspace,id,initial,null)
+    const loaded=await read()
+    const candidates=['First','Second'].map(name=>archiveEntry(guidance,loaded,name,true))
+    const outcomes=await Promise.allSettled(candidates.map(item=>repo.writeGuidanceArchive(workspace,id,item,loaded.revision)))
+    const winner=await read()
+    const removed=archiveEntry(guidance,winner,winner.title,false)
+    await repo.writeGuidanceArchive(workspace,id,removed,winner.revision)
+    const history=await read()
+    const rejects=async fn=>{try{await fn();return false}catch{return true}}
+    const wrongSource=await rejects(()=>repo.writeGuidanceArchive(workspace,id,{...removed,sourceAssessmentId:'other'},removed.revision))
+    const wrongWorkspace=await rejects(()=>repo.readGuidanceArchive('unauthorized-archive-workspace'))
+    const controller=new AbortController();controller.abort()
+    const cancelled=await rejects(()=>repo.readGuidanceArchive(workspace,controller.signal))
+    const unchanged=await repo.getCompleted(workspace,id)
+    await repo.deleteCompleted(workspace,id,{...completed.session,sessionId:id,completedAt:completed.completedAt,revision:completed.revision})
+    return {loaded:loaded.revision===initial.revision,race:outcomes.filter(x=>x.status==='fulfilled').length,history:history.saved===false&&history.firstViewedAt===initial.firstViewedAt,wrongSource,wrongWorkspace,cancelled,immutable:unchanged.revision===completed.revision&&JSON.stringify(unchanged.answers)===JSON.stringify(completed.answers),deleted:!(await read()),blocked:await rejects(()=>repo.writeGuidanceArchive(workspace,id,removed,null))}
+  })()`)
+  assert.deepEqual(archiveResult,{loaded:true,race:1,history:true,wrongSource:true,wrongWorkspace:true,cancelled:true,immutable:true,deleted:true,blocked:true})
+  console.log('PASS Guidance archive real IndexedDB, concurrent revision writes, isolation, cancellation and deletion')
+
+
   const seeded=await js(`(async()=>{
     const completed=await repo.complete(workspace,make('delete-check-completed',true))
     const older=await repo.save(workspace,make('delete-check-unrelated'))

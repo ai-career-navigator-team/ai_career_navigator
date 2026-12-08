@@ -1,3 +1,4 @@
+import { validateArchiveEntry } from '../careerGuidance/careerGuidanceArchive'
 import { isCVWorkspaceActive as isWorkspaceActive } from '../cvWorkspace'
 import { getAssessmentProgress, isValidAnswer, validateAssessmentAnswers } from './assessmentAnswers'
 import { hasPreviewAssessmentVersions, isAssessmentTimestamp, validateAssessmentSession } from './assessmentData'
@@ -202,6 +203,79 @@ export function createAssessmentDeletionMarker(workspaceId, sessionId, current, 
 }
 
 export const assessmentRepository = {
+  async readGuidanceArchive(workspaceId, signal) {
+    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId), signal)
+    return records.filter(record => record.status === 'completed' && record.guidanceArchive).flatMap(record => {
+      validateCompletedAssessment(record, workspaceId, record.session.id)
+      return record.guidanceArchive.map(item => validateArchiveEntry(item, record.session.id))
+    })
+  },
+  async writeGuidanceArchive(workspaceId, sessionId, item, expectedRevision, signal) {
+    await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {
+      validateCompletedAssessment(current, workspaceId, sessionId)
+      const archive = current.guidanceArchive ?? []
+      const validated = validateArchiveEntry(item, sessionId)
+      const previous = archive.find(entry => entry.id === item.id)
+      if ((previous?.revision ?? null) !== expectedRevision) throw new Error('Archive changed.')
+      if (!previous && archive.length >= 100) throw new Error('Archive limit reached.')
+      store.put({ ...current, guidanceArchive: [...archive.filter(entry => entry.id !== item.id), validated] }).onsuccess = () => {
+        try { requireWorkspace(workspaceId) } catch (error) { abort(error) }
+      }
+    }, signal)
+  },
+
+  async readGuidanceProgress(workspaceId, sessionId, signal) {
+    const record = await transact(
+      workspaceId,
+      'readonly',
+      store => store.get([workspaceId, sessionId]),
+      signal
+    )
+
+    validateCompletedAssessment(record, workspaceId, sessionId)
+    return record.guidanceProgress ?? []
+  },
+
+  async writeGuidanceProgress(
+    workspaceId,
+    sessionId,
+    planKey,
+    progress,
+    expectedRevision,
+    signal
+  ) {
+    const revision = crypto.randomUUID()
+
+    await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {
+      validateCompletedAssessment(current, workspaceId, sessionId)
+
+      const plans = current.guidanceProgress ?? []
+      const existing = plans.find(plan => plan.key === planKey)
+
+      if ((existing?.revision ?? null) !== expectedRevision) {
+        throw new Error('Guidance progress has changed.')
+      }
+
+      const next = [
+        ...plans.filter(plan => plan.key !== planKey),
+        { key: planKey, revision, progress }
+      ]
+
+      store.put({
+        ...current,
+        guidanceProgress: next
+      }).onsuccess = () => {
+        try {
+          requireWorkspace(workspaceId)
+        } catch (error) {
+          abort(error)
+        }
+      }
+    }, signal)
+
+    return revision
+  },
+
   async save(workspaceId, snapshot) {
     requireWorkspace(workspaceId)
     const draft = createDraft(workspaceId, snapshot)

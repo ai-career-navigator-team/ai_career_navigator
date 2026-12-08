@@ -1,0 +1,353 @@
+.career-test .career-guidance-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+}
+
+.career-test .career-guidance-breadcrumb svg {
+  flex: none;
+}
+
+.career-test .career-guidance-demo {
+  margin-block-end: var(--ct-space-md);
+  color: var(--ct-ink-muted);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance {
+  display: grid;
+  gap: var(--ct-space-xl);
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-guidance-heading h1 {
+  font: var(--ct-type-page);
+  margin-block-end: 0.25rem;
+}
+
+.career-test .career-guidance :is(h2, h3) {
+  font: var(--ct-type-card);
+}
+
+.career-test .career-guidance-heading p,
+.career-test .career-guidance-status,
+.career-test .career-guidance-card > p:not(.career-guidance-availability),
+.career-test .career-guidance-archive h2 + p {
+  color: var(--ct-ink-muted);
+}
+
+.career-test .career-guidance :is(h1, #guidance-sections):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+  border-radius: var(--ct-radius-card);
+}
+
+.career-test :is(.career-guidance-overview, .career-guidance-card, .career-guidance-archive) {
+  min-inline-size: 0;
+  padding: var(--ct-space-lg);
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow-card);
+}
+
+.career-test .career-guidance-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ct-space-md);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border-color: var(--ct-guidance-soft);
+  border-inline-start: 4px solid var(--ct-guidance-accent);
+  background: var(--ct-guidance-surface);
+}
+
+.career-test .career-guidance-overview-copy {
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+}
+
+.career-test .career-guidance-overview-copy [role="status"] > p {
+  margin-block-start: 0.25rem;
+}
+
+.career-test .career-test-completion-button.career-guidance-action {
+  max-inline-size: 100%;
+  white-space: normal;
+  background: var(--ct-guidance-ink);
+  color: var(--ct-surface);
+}
+
+.career-test .career-test-completion-button.career-guidance-action:hover {
+  background: var(--ct-action);
+  color: var(--ct-surface);
+}
+
+.career-test .career-guidance-action svg {
+  flex: none;
+}
+
+.career-test .career-guidance-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ct-space-md);
+  margin-block-start: var(--ct-space-md);
+}
+
+.career-test .career-guidance-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: var(--ct-space-sm) var(--ct-space-md);
+}
+
+.career-test .career-guidance-card > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.career-test .career-guidance-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-guidance-tint);
+  color: var(--ct-guidance-ink);
+}
+
+.career-test .career-guidance-availability {
+  justify-self: start;
+  inline-size: fit-content;
+  padding: 0.125rem var(--ct-space-sm);
+  border-radius: 1rem;
+  background: var(--ct-guidance-surface);
+  color: var(--ct-guidance-ink);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-entries {
+  display: grid;
+  gap: var(--ct-space-sm);
+  margin-block-start: 0.25rem;
+  padding-block-start: var(--ct-space-sm);
+  border-top: 1px solid var(--ct-border);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-entries p {
+  color: var(--ct-ink-muted);
+}
+
+.career-test .career-guidance-archive {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ct-space-md);
+}
+
+.career-test .career-guidance-archive-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ct-space-sm) var(--ct-space-xl);
+  margin-block-start: var(--ct-space-sm);
+  font: var(--ct-type-label);
+}
+
+.career-test .career-guidance-archive-status dd {
+  margin: 0.25rem 0 0;
+}
+
+@media (max-width: 28rem) {
+  .career-test .career-guidance-overview {
+    align-items: flex-start;
+  }
+
+  .career-test .career-guidance-action {
+    inline-size: 100%;
+  }
+}
+
+/* Block 05.B — Interactive Core Guidance */
+
+.career-test .career-guidance-core {
+  display: grid;
+  gap: var(--ct-space-md);
+  min-inline-size: 0;
+}
+
+.career-test .career-guidance-core-list {
+  display: grid;
+  gap: var(--ct-space-sm);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.career-test .career-guidance-core-list > li {
+  display: grid;
+  gap: var(--ct-space-sm);
+  padding: var(--ct-space-md);
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  min-inline-size: 0;
+}
+
+.career-test .career-guidance-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.career-test .career-guidance-detail p {
+  margin-block-start: var(--ct-space-sm);
+  color: var(--ct-ink-muted);
+  white-space: pre-wrap;
+}
+
+.career-test .career-guidance-progress {
+  display: grid;
+  gap: var(--ct-space-sm);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-progress progress {
+  inline-size: 100%;
+  block-size: 0.65rem;
+  accent-color: var(--ct-guidance-ink);
+}
+
+.career-test .career-guidance-progress-note {
+  color: var(--ct-ink-muted);
+}
+
+.career-test .career-guidance-check {
+  display: flex;
+  align-items: center;
+  gap: var(--ct-space-sm);
+  cursor: pointer;
+  min-block-size: 2.75rem;
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-check input {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--ct-guidance-ink);
+}
+
+.career-test .career-guidance-core
+:is(summary, input):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+/* Block 05.B — Management controls */
+
+.career-test .career-guidance-entry-form,
+.career-test .career-guidance-entry-form label,
+.career-test .career-guidance-priority {
+  display: grid;
+  gap: var(--ct-space-sm);
+  min-inline-size: 0;
+}
+
+.career-test .career-guidance-entry-form {
+  padding-block-start: var(--ct-space-md);
+  border-top: 1px solid var(--ct-border);
+}
+
+.career-test .career-guidance-core
+:is(input[type="text"], select, button) {
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ct-border);
+  border-radius: 0.5rem;
+  background: var(--ct-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.career-test .career-guidance-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ct-space-sm);
+  font: var(--ct-type-caption);
+}
+
+.career-test .career-guidance-entry-actions button {
+  cursor: pointer;
+  color: var(--ct-guidance-ink);
+}
+
+.career-test .career-guidance-core button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.career-test .career-guidance-core
+:is(button, select, input):focus-visible {
+  outline: var(--ct-focus-ring);
+  outline-offset: var(--ct-focus-offset);
+}
+
+.career-test .career-guidance-controls {
+  display: grid;
+  gap: var(--ct-space-md);
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Hide progress until its storage identity is verified. */
+.career-test .career-guidance-controls[hidden] {
+  display: none;
+}
+
+/* Block 05.C */
+.career-test .guidance-extra, .career-test .guidance-extra label { display: grid; gap: 10px; min-width: 0; }
+.career-test .guidance-extra :is(input, select, textarea, button, a) { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--ct-border); border-radius: 10px; background: var(--ct-guidance-surface); color: var(--ct-guidance-ink); font: inherit; overflow-wrap: anywhere; }
+.career-test .guidance-extra textarea { resize: vertical; }
+.career-test .guidance-extra :focus-visible { outline: 2px solid var(--ct-focus-ring); outline-offset: 3px; }
+.career-test .guidance-extra button:disabled { opacity: .6; }
+
+/* Block 05.D — Local guidance archive */
+.career-test .guidance-saved { grid-template-columns: minmax(0, 1fr); }
+.career-test .guidance-saved form { display: grid; gap: 10px; min-width: 0; }
+.career-test .guidance-saved :focus-visible { outline: var(--ct-focus-ring); outline-offset: var(--ct-focus-offset); }
+
+/* Block 05.E — Archive controls */
+.career-test .guidance-extra :focus-visible { outline: var(--ct-focus-ring); outline-offset: var(--ct-focus-offset); }
+.career-test .guidance-extra a { display: inline-flex; align-items: center; }
+.career-test .guidance-saved :is(form, li, details) { min-inline-size: 0; overflow-wrap: anywhere; }
+
+
+/* Career Guidance — Responsive layout */
+
+.career-test .career-guidance {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.career-test .career-guidance-cards {
+  min-inline-size: 0;
+}
+
+@media (min-width: 48rem) {
+  .career-test .career-guidance-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .career-test .career-guidance-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
