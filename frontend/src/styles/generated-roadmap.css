@@ -1945,3 +1945,89 @@
     margin-right: 0;
   }
 }
+
+/* PDF export through browser print */
+
+.roadmap-print-document {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body:has(.roadmap-print-document) {
+    background: white !important;
+    color: black !important;
+  }
+
+  body:has(.roadmap-print-document) * {
+    visibility: hidden;
+  }
+
+  .roadmap-print-document,
+  .roadmap-print-document * {
+    visibility: visible !important;
+    color: #111 !important;
+    background: transparent !important;
+  }
+
+  .generated-roadmap-page,
+  .generated-roadmap-main {
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  .generated-roadmap-page > :not(main),
+  .generated-roadmap-main > :not(.roadmap-print-document) {
+    display: none !important;
+  }
+
+  .roadmap-print-document {
+    display: block !important;
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .roadmap-print-document h1 {
+    font-size: 24pt;
+    margin-bottom: 12pt;
+  }
+
+  .roadmap-print-document h2 {
+    font-size: 17pt;
+    border-bottom: 1px solid #aaa;
+    margin-top: 18pt;
+  }
+
+  .roadmap-print-document h3 {
+    font-size: 14pt;
+    margin-top: 12pt;
+  }
+
+  .roadmap-print-document h4 {
+    font-size: 12pt;
+  }
+
+  .roadmap-print-document :is(h1,h2,h3,h4) {
+    break-after: avoid;
+    font-weight: bold;
+  }
+
+  .roadmap-print-task {
+    break-inside: avoid;
+    margin: 10pt 0;
+    padding: 8pt 0;
+    border-bottom: 1px solid #ddd;
+  }
+}

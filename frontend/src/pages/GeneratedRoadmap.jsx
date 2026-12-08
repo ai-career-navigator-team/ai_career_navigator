@@ -247,7 +247,8 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
     {
       label: 'Export PDF',
       description: 'Download your roadmap',
-      icon: FileDown
+      icon: FileDown,
+      enabled: true
     }
   ]
 
@@ -324,6 +325,43 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
       <CareerRoadmapHeader />
 
       <main className="generated-roadmap-main">
+        {isValid && (
+          <article className="roadmap-print-document">
+            <h1>{roadmap.title}</h1>
+            {isDemo && <p>Development Preview — Demonstration data.</p>}
+            <p>{roadmap.description}</p>
+            <p>Duration: {roadmap.duration}</p>
+            <p>Learning hours: {calculateRoadmapHours(roadmap)}</p>
+            <p>Progress: {progress.percentage}%</p>
+
+            {roadmap.phases.map((phase, index) => (
+              <section key={phase.id}>
+                <h2>Phase {index + 1}: {phase.title}</h2>
+                <p>{phase.description}</p>
+
+                {phase.milestones.map(milestone => (
+                  <section key={milestone.id}>
+                    <h3>{milestone.title}</h3>
+
+                    {milestone.tasks.map(task => (
+                      <div className="roadmap-print-task" key={task.id}>
+                        <h4>{task.title}</h4>
+                        <p>{task.description}</p>
+                        <p>{task.estimatedHours} hours · {task.status}</p>
+                        {task.resources.map((resource, index) => (
+                          <p key={index}>
+                            {resource.title}: {resource.url}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </section>
+                ))}
+              </section>
+            ))}
+          </article>
+        )}
+
 
         <Link
           to="/roadmap/generator"
@@ -862,7 +900,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
         </section>
 
 
-        <section className="generated-roadmap-section">
+        <section className="generated-roadmap-section roadmap-no-print">
           <h2>Manage Your Roadmap</h2>
 
           <p>Make your roadmap work for you.</p>
@@ -877,6 +915,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
                   type="button"
                   disabled={!isValid || !action.enabled || regenerating || Boolean(candidate)}
                   onClick={() => {
+                    if (action.label === 'Export PDF') window.print()
                     if (action.label === 'Save Roadmap') handleSaveRoadmap()
                     if (action.label === 'Edit Roadmap') setEditing(true)
                     if (action.label === 'Regenerate') regenerate()
@@ -952,7 +991,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
           </div>
 
           <p className="generated-roadmap-action-note">
-            Save your roadmap on this device. Changes must be saved again after editing. PDF export is coming soon.
+            Save your roadmap on this device. Changes must be saved again after editing. Export PDF lets you print or save your roadmap as a PDF.
             {!canRegenerate && ' Regeneration requires an original generation setup and is unavailable in demo mode.'}
           </p>
         </section>
