@@ -184,3 +184,71 @@ test('Reject missing workspace without writing shared data', () => {
   assert.throws(() => saveRoadmap(demoRoadmap, scoped))
   assert.equal(listSavedRoadmaps(base).length, 0)
 })
+
+test('Preserve demo identity when duplicating', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+  const copy = duplicateRoadmap(demoRoadmap.id, storage)
+  assert.equal(copy.isDemo, true)
+  assert.equal(copy.setup, null)
+})
+
+test('Persist valid original setup for regeneration', () => {
+  const storage = memoryStorage()
+  const roadmap = { ...demoRoadmap, id: 'real-roadmap' }
+  const setup = {
+    targetCareer: 'AI Engineer',
+    timeline: '6 months',
+    studyHours: 10,
+    preferences: ['Projects']
+  }
+
+  const result = saveRoadmap(roadmap, storage, { setup })
+  assert.deepEqual(result.record.setup, setup)
+  assert.deepEqual(getSavedRoadmap(roadmap.id, storage).setup, setup)
+  assert.deepEqual(duplicateRoadmap(roadmap.id, storage).setup, setup)
+})
+
+test('Reject stale save without overwriting newer edits', () => {
+  const storage = memoryStorage()
+  const first = saveRoadmap(demoRoadmap, storage).record
+  const newer = { ...demoRoadmap, title: 'Newer edits' }
+  saveRoadmap(newer, storage)
+
+  assert.throws(
+    () => saveRoadmap(demoRoadmap, storage, {
+      expectedRecord: first
+    }),
+    { code: 'SAVE_CONFLICT' }
+  )
+  assert.equal(
+    getSavedRoadmap(demoRoadmap.id, storage).roadmap.title,
+    'Newer edits'
+  )
+})
+
+test('Do not resurrect a deleted roadmap from stale editor', () => {
+  const storage = memoryStorage()
+  const first = saveRoadmap(demoRoadmap, storage).record
+  deleteSavedRoadmap(demoRoadmap.id, storage)
+
+  assert.throws(
+    () => saveRoadmap(demoRoadmap, storage, {
+      expectedRecord: first
+    }),
+    { code: 'SAVE_CONFLICT' }
+  )
+  assert.equal(listSavedRoadmaps(storage).length, 0)
+})
+
+test('Prevent new session from overwriting an existing roadmap', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+
+  assert.throws(
+    () => saveRoadmap(demoRoadmap, storage, {
+      expectedRecord: null
+    }),
+    { code: 'SAVE_CONFLICT' }
+  )
+})

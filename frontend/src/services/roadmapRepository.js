@@ -1,3 +1,4 @@
+import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
 import {
   validateRoadmapResponse
 } from '../features/career-roadmap/models/roadmapResponse.js'
@@ -28,18 +29,42 @@ export function getSavedRoadmap(id, storage = globalThis.localStorage) {
     .find(record => record.roadmap.id === id) ?? null
 }
 
-export function saveRoadmap(roadmap, storage = globalThis.localStorage) {
+export function saveRoadmap(
+  roadmap,
+  storage = globalThis.localStorage,
+  options = {}
+) {
   if (validateRoadmapResponse(roadmap).length > 0) {
     throw new Error('Invalid roadmap.')
   }
 
   const records = listSavedRoadmaps(storage)
   const index = records.findIndex(record => record.roadmap.id === roadmap.id)
+  const previous = index >= 0 ? records[index] : null
+
+  if (Object.hasOwn(options, 'expectedRecord') &&
+      JSON.stringify(previous) !== JSON.stringify(options.expectedRecord)) {
+    const error = new Error('Saved roadmap has changed.')
+    error.code = 'SAVE_CONFLICT'
+    throw error
+  }
+
+  const isDemo = Boolean(
+    options.isDemo || previous?.isDemo ||
+    roadmap.id === 'demo-ai-engineer'
+  )
+
+  const setup = options.setup ?? previous?.setup
+  const request = isDemo ? null :
+    createRoadmapRequest(roadmap.type, setup)
+
   const now = new Date().toISOString()
 
   const record = {
     version: 1,
     roadmap: structuredClone(roadmap),
+    isDemo,
+    setup: request?.success ? request.data.setup : null,
     createdAt: index >= 0 ? records[index].createdAt : now,
     updatedAt: now
   }
@@ -82,7 +107,11 @@ export function duplicateRoadmap(
     }
   }
 
-  return saveRoadmap(roadmap, storage).record
+  return saveRoadmap(roadmap, storage, {
+    expectedRecord: null,
+    isDemo: original.isDemo || original.roadmap.id === 'demo-ai-engineer',
+    setup: original.setup
+  }).record
 }
 
 export function deleteSavedRoadmap(

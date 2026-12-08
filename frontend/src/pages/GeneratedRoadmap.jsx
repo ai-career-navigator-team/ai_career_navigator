@@ -76,13 +76,17 @@ function GeneratedRoadmapLoader({ location, workspace }) {
 
   const isDemo =
     import.meta.env.DEV && (
+      savedResult?.record?.isDemo ||
       savedId === 'demo-ai-engineer' ||
       (!savedId && new URLSearchParams(search).get('preview') === 'demo')
     )
 
   if (savedId && (
     !savedResult?.record ||
-    (!import.meta.env.DEV && savedId === 'demo-ai-engineer')
+    (!import.meta.env.DEV && (
+      savedId === 'demo-ai-engineer' ||
+      savedResult.record.isDemo
+    ))
   )) {
     return (
       <div className="generated-roadmap-page">
@@ -106,31 +110,40 @@ function GeneratedRoadmapLoader({ location, workspace }) {
       storage={storage}
       startEditing={Boolean(savedId) &&
         new URLSearchParams(search).get('edit') === '1'}
-      roadmapType={state?.roadmapType}
-      setupForm={state?.form}
+      roadmapType={savedId ? savedResult.record.roadmap.type : state?.roadmapType}
+      initialRecord={savedResult?.record ?? null}
+      setupForm={savedId ? savedResult.record.setup : state?.form}
       isDemo={isDemo}
     />
   )
 }
 
-function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved, startEditing, storage }) {
+function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved, startEditing, storage, initialRecord }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
   const [editing, setEditing] = useState(startEditing ?? false)
   const [saveMessage, setSaveMessage] = useState(null)
+  const [savedRecord, setSavedRecord] = useState(initialRecord)
 
   function handleSaveRoadmap() {
     try {
-      const result = saveRoadmap(roadmap, storage)
+      const result = saveRoadmap(roadmap, storage, {
+        expectedRecord: savedRecord,
+        setup: setupForm,
+        isDemo
+      })
+      setSavedRecord(result.record)
       setSaveMessage({
         success: true,
         text: result.updated
           ? 'Your saved roadmap has been updated.'
           : 'Your roadmap has been saved on this device.'
       })
-    } catch {
+    } catch (error) {
       setSaveMessage({
         success: false,
-        text: 'Unable to save your roadmap. Your current changes have been preserved.'
+        text: error.code === 'SAVE_CONFLICT'
+          ? 'This roadmap was changed or deleted elsewhere. Your current edits remain available. Export them before reopening the saved roadmap.'
+          : 'Unable to save your roadmap. Your current changes have been preserved.'
       })
     }
   }
@@ -201,7 +214,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
     )) return
 
     setSaveMessage(null)
-    setRoadmap(candidate)
+    setRoadmap({ ...candidate, id: roadmap.id })
     setExpandedPhases(new Set())
     setCandidate(null)
     setGenerationMessage('Your new roadmap is ready.')

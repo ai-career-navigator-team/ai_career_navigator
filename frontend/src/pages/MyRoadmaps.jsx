@@ -92,7 +92,7 @@ function MyRoadmapsLibrary({ workspace }) {
 
   const records = result.records
     .filter(record => import.meta.env.DEV ||
-      record.roadmap.id !== 'demo-ai-engineer')
+      (!record.isDemo && record.roadmap.id !== 'demo-ai-engineer'))
     .map(record => ({
       ...record,
       progress: calculateRoadmapProgress(record.roadmap)
@@ -222,7 +222,7 @@ function MyRoadmapsLibrary({ workspace }) {
               <p role="status">{visible.length} of {records.length} roadmaps</p>
 
               <div className="mr-grid">
-                {visible.map(({ roadmap, progress, updatedAt }) => (
+                {visible.map(({ roadmap, progress, updatedAt, isDemo }) => (
                   <article className="mr-card" key={roadmap.id}>
                     <div className="mr-card-top">
                       <Route size={24} aria-hidden="true" />
@@ -232,7 +232,7 @@ function MyRoadmapsLibrary({ workspace }) {
                       </span>
                     </div>
                     <small>{typeLabels[roadmap.type]}</small>
-                    {roadmap.id === 'demo-ai-engineer' && <small>Development demo</small>}
+                    {(isDemo || roadmap.id === 'demo-ai-engineer') && <small>Development demo</small>}
                     <h3>{roadmap.title}</h3>
                     <p>{roadmap.description}</p>
                     <div className="mr-meta">
