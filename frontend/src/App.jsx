@@ -44,6 +44,7 @@ const router = createBrowserRouter([
   { path: '/about', lazy: async () => ({ Component: (await import('./pages/About')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/signin', lazy: async () => ({ Component: (await import('./pages/SignIn')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/signup', lazy: async () => ({ Component: (await import('./pages/SignUp')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
+  { path: '/support', lazy: async () => ({ Component: (await import('./pages/Support')).default }), hydrateFallbackElement: <p role="status">Loading Support…</p> },
   { path: '/settings', lazy: async () => ({ Component: (await import('./pages/Settings')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/ai-assistant', lazy: async () => ({ Component: (await import('./pages/AIAssistant')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   {
