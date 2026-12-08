@@ -8,6 +8,7 @@ import OpportunityAnalyzer from './OpportunityAnalyzer'
 import OpportunityExplore from './OpportunityExplore'
 import OpportunityOrganizations from './OpportunityOrganizations'
 import SavedOrganizations from './SavedOrganizations'
+import OrganizationDetails from './OrganizationDetails'
 import OpportunityHubLayout from './OpportunityHubLayout'
 
 const destinationTitles = new Map([
@@ -51,6 +52,10 @@ function OpportunityHubDestination() {
 
   if (destination === 'analyzer') {
     return <OpportunityAnalyzer />
+  }
+
+  if (destination === 'organization') {
+    return <OrganizationDetails params={searchParams} />
   }
 
   if (destination === 'organizations') {
