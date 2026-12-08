@@ -12,7 +12,7 @@ const cards = [
   ['Saved Contacts', Users, 'contacts', '/job-finder/my-opportunities?section=contacts', 'Manage professional connections.'],
   ['Saved Messages', Mail, 'messages', '/job-finder/my-opportunities?section=messages', 'Review your message drafts.'],
   ['Saved Analyses', FileSearch, null, '/job-finder/my-opportunities?section=analyses', 'Analysis history is not connected.'],
-  ['Application Tracker', ClipboardList, null, '/job-finder/my-opportunities?section=applied', 'Application tracking is planned.']
+  ['Application Tracker', ClipboardList, null, '/job-finder/my-opportunities?section=applied', 'Track your applications and next steps.']
 ]
 function readCounts() {
   try { return readDashboardCounts(window.localStorage) }

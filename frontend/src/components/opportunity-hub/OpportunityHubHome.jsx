@@ -77,7 +77,10 @@ const activityIcons = {
   saved: Bookmark,
   applied: FileText,
   interviews: CalendarDays,
-  contacts: Building2
+  contacts: Building2,
+  organizations: Building2,
+  messages: FileText,
+  analyses: Sparkles
 }
 
 function OpportunityHubHome() {
@@ -238,7 +241,7 @@ function OpportunityHubHome() {
                   </div>
                   <p>{description}</p>
                   <div className="opportunity-hub-empty-state" role="status">
-                    <span>{emptyMessage}</span>
+                    <span>{emptyMessage || "Open collection"}</span>
                   </div>
                 </Link>
               )
