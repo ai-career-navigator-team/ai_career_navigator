@@ -18,7 +18,7 @@ export function createApiAnalysisProvider({ transport, capabilities, enabled = f
       if (!active) return fail(E.PROVIDER_UNAVAILABLE)
       if (signal?.aborted) return fail(E.CANCELLED)
       try {
-        if (request?.personalization?.availabilityVerified !== false || request.personalization.availableSources?.length !== 0) return fail(E.INVALID_CONFIGURATION)
+        if (request?.personalization?.availabilityVerified !== false || !Array.isArray(request.personalization.availableSources) || request.personalization.availableSources.length !== 0) return fail(E.INVALID_CONFIGURATION)
         const original = structuredClone(request)
         const response = await transport({ operation: 'analyze', request: structuredClone(original), signal })
         if (signal?.aborted) return fail(E.CANCELLED)
