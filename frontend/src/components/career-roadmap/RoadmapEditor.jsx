@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Plus, Trash2, Pencil, Check } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2, Pencil, Check, ArrowUp, ArrowDown } from 'lucide-react'
 import CareerRoadmapHeader from './CareerRoadmapHeader'
 import { validateRoadmapResponse, TASK_STATUS } from '../../features/career-roadmap/models/roadmapResponse.js'
 import '../../styles/roadmap-editor.css'
@@ -49,6 +49,31 @@ function Field({ label, value, onChange, multiline, numeric }) {
         />
       )}
     </label>
+  )
+}
+
+function moveItem(items, index, direction) {
+  const target = index + direction
+  if (target < 0 || target >= items.length) return
+  ;[items[index], items[target]] = [items[target], items[index]]
+}
+
+function Reorder({ label, index, count, onMove }) {
+  return (
+    <div className="re-toolbar">
+      <button type="button"
+        disabled={index === 0}
+        onClick={() => onMove(-1)}>
+        <ArrowUp size={16} aria-hidden="true" />
+        Move {label} Up
+      </button>
+      <button type="button"
+        disabled={index === count - 1}
+        onClick={() => onMove(1)}>
+        <ArrowDown size={16} aria-hidden="true" />
+        Move {label} Down
+      </button>
+    </div>
   )
 }
 
@@ -152,6 +177,11 @@ export default function RoadmapEditor({ roadmap, isDemo, onCancel, onSave }) {
             {draft.phases.map((phase, pi) => (
               <details className="re-phase" key={phase.id}>
                 <summary>Phase {pi + 1} — {phase.title}</summary>
+                <Reorder label="Phase" index={pi}
+                  count={draft.phases.length}
+                  onMove={direction => update(next => {
+                    moveItem(next.phases, pi, direction)
+                  })} />
                 <Field label="Phase Title" value={phase.title}
                   onChange={value => update(next => { next.phases[pi].title = value })} />
                 <Field label="Phase Description" value={phase.description} multiline
@@ -160,6 +190,11 @@ export default function RoadmapEditor({ roadmap, isDemo, onCancel, onSave }) {
                 {phase.milestones.map((milestone, mi) => (
                   <details className="re-milestone" key={milestone.id}>
                     <summary>Milestone {mi + 1} — {milestone.title}</summary>
+                    <Reorder label="Milestone" index={mi}
+                      count={phase.milestones.length}
+                      onMove={direction => update(next => {
+                        moveItem(next.phases[pi].milestones, mi, direction)
+                      })} />
                     <Field label="Milestone Title" value={milestone.title}
                       onChange={value => update(next => {
                         next.phases[pi].milestones[mi].title = value
@@ -168,6 +203,11 @@ export default function RoadmapEditor({ roadmap, isDemo, onCancel, onSave }) {
                     {milestone.tasks.map((task, ti) => (
                       <details className="re-task" key={task.id}>
                         <summary>Task {ti + 1} — {task.title}</summary>
+                        <Reorder label="Task" index={ti}
+                          count={milestone.tasks.length}
+                          onMove={direction => update(next => {
+                            moveItem(next.phases[pi].milestones[mi].tasks, ti, direction)
+                          })} />
                         {['title', 'description', 'estimatedHours'].map(field => (
                           <Field key={field}
                             label={{title:'Task Title', description:'Task Description', estimatedHours:'Estimated Hours'}[field]}
