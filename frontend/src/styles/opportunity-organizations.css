@@ -47,3 +47,10 @@
 .organizations-search-preview p { color:var(--org-muted); }
 .organizations-search-preview a { justify-self:start; color:var(--org-accent); }
 .organizations-search :is(button,input,select):focus-visible { outline:3px solid var(--org-accent); outline-offset:2px; }
+
+/* STEP 05C */
+.organizations-saved .organizations-favorite-filter { display:flex; align-items:center; gap:8px; }
+.organizations-saved .organizations-favorite-filter input { width:auto; }
+.organizations-saved .organizations-card a { color:var(--org-accent); overflow-wrap:anywhere; }
+.organizations-saved .organizations-card button { padding:8px 12px; }
+.organizations-saved .organizations-card { overflow-wrap:anywhere; }

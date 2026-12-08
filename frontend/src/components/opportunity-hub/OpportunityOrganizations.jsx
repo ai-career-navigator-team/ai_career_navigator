@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Building2, GraduationCap, FlaskConical, HeartHan
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ORGANIZATION_CATEGORIES, selectOrganizationCategory, organizationCategoryUrl, readOrganizationSearch, organizationSearchUrl, prepareOrganizationSearch } from '../../services/opportunityOrganizations.js'
+import SavedOrganizations from './SavedOrganizations'
 import OpportunityHubLayout from './OpportunityHubLayout'
 import '../../styles/opportunity-organizations.css'
 
@@ -46,6 +47,7 @@ export default function OpportunityOrganizations({ params }) {
           </Link>
         })}</div>
       </section>
+      <SavedOrganizations />
       <section className="organizations-directory" aria-labelledby="organizations-directory-title">
         <h2 id="organizations-directory-title">{category?.name ?? 'Organization Directory'}</h2>
         <div className="organizations-empty" role="status"><SearchX size={30} aria-hidden="true" /><h3>No organizations listed yet</h3><p>The directory is not connected to a data source yet. Use external search above to discover organizations on the web.</p></div>
