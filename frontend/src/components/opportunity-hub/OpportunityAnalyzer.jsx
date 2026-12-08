@@ -27,14 +27,15 @@ const plannedFeatures = [
 
 export default function OpportunityAnalyzer({ provider = getDefaultAnalysisProvider(), availability = null, historyStore = null } = {}) {
   const engine = useRef(null)
-  const [state, setState] = useState({ status: 'idle' })
+  const [snapshot, setSnapshot] = useState(null)
+  const state = snapshot?.provider === provider ? snapshot.state : { status: 'idle' }
   const [showHistory, setShowHistory] = useState(false)
   const [historyRevision, setHistoryRevision] = useState(0)
   const [saveMessage, setSaveMessage] = useState('')
   useEffect(() => {
     const instance = createAnalysisEngine({ provider })
     engine.current = instance
-    const unsubscribe = instance.subscribe(setState)
+    const unsubscribe = instance.subscribe(state => setSnapshot({ provider, state }))
     return () => { unsubscribe(); instance.dispose(); engine.current = null }
   }, [provider])
   const capabilities = getProviderCapabilities(provider)
@@ -91,13 +92,13 @@ export default function OpportunityAnalyzer({ provider = getDefaultAnalysisProvi
           </ul>
         </section>
 
-        <section className="opportunity-analyzer-card opportunity-analyzer-history" aria-labelledby="analyzer-history-title">
+        {!historyStore && <section className="opportunity-analyzer-card opportunity-analyzer-history" aria-labelledby="analyzer-history-title">
           <h2 id="analyzer-history-title"><History size={22} aria-hidden="true" /> Recent Analyses</h2>
           <div className="opportunity-analyzer-empty">
             <h3>No analyses yet</h3>
             <p>Your analyzed opportunities will appear here.</p>
           </div>
-        </section>
+        </section>}
       </div>
     </OpportunityHubLayout>
   )

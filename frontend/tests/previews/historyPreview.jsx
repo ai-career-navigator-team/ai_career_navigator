@@ -8,7 +8,7 @@ import '../../src/styles/opportunity-analyzer.css'
 import './opportunityAnalysisPreview.css'
 import './historyPreview.css'
 const provider=createTestAnalysisProvider(),capabilities=provider.getCapabilities()
-function Preview(){
+export default function Preview(){
   const [revision,setRevision]=useState(0),[message,setMessage]=useState('');
   const store=createAnalysisHistory(localStorage,'development-preview',provider,capabilities);
   return <main className="opportunity-analysis-preview history-preview" data-theme={new URLSearchParams(location.search).get('theme')==='dark'?'dark':'light'}><p>DEVELOPMENT PREVIEW · SYNTHETIC TEST DATA</p>
