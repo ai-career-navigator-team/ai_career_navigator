@@ -459,3 +459,8 @@ html[data-theme="dark"] .comparison-dimension .comparison-result-grid article {b
 .career-analysis-output h5 {margin-top:12px;}
 .career-analysis-output ul {padding-inline-start:22px;}
 html[data-theme="dark"] .career-analysis-output {background:#342345;}
+.comparison-library-actions {display:flex;flex-wrap:wrap;gap:12px;}
+.comparison-library button {min-height:44px; margin:4px; padding:8px 12px; border:1px solid var(--compare-border,#ac87bf);border-radius:8px;background:#442452;color:#fff;}
+.comparison-library input {min-height:44px;max-width:100%;padding:8px;color:#fff;background:#442452;border:1px solid #ac87bf;border-radius:8px;}
+.comparison-library button:focus-visible,.comparison-library input:focus-visible {outline:3px solid #ffbe00;outline-offset:2px;}
+.comparison-library h3 {overflow-wrap:anywhere;}

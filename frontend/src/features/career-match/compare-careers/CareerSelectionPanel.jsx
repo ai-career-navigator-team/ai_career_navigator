@@ -5,7 +5,7 @@ import { ArrowLeftRight, BriefcaseBusiness, PlusCircle, Trash2 } from 'lucide-re
 import CareerSelectionDialog from './CareerSelectionDialog'
 import { createEmptyCareerSlots, selectCareerForSlot, removeCareerFromSlot, clearCareerSelection, getCareerSlotDetails, getExcludedCareerIds, getCareerSelectionState } from './careerSelectionModel.js'
 
-export default function CareerSelectionPanel() {
+export default function CareerSelectionPanel({onComplete,onSave}) {
   const [slots, setSlots] = useState(createEmptyCareerSlots)
   const [activeSlot, setActiveSlot] = useState(null)
   const [announcement, setAnnouncement] = useState('')
@@ -30,6 +30,7 @@ export default function CareerSelectionPanel() {
     setProcessing(false)
     if (outcome.status === 'success') {
       setRequest(outcome.result)
+      onComplete(outcome.result)
       setAnnouncement('Comparison ready.')
     } else {
       setError(true)
@@ -85,7 +86,7 @@ export default function CareerSelectionPanel() {
       <div className="career-selection-announcement" role="status">{announcement}</div>
       {processing && <div className="career-selection-preview" role="status"><p>Comparing careers…</p><button type="button" onClick={resetComparison}>Cancel</button></div>}
       {error && <div className="career-selection-preview" role="alert"><p>Comparison could not be completed.</p><button type="button" onClick={runComparison}>Try Again</button></div>}
-      {request && <CareerComparisonResults result={request} onEdit={resetComparison} />}
+      {request && <><button type="button" className="compare-workspace__primary" onClick={() => onSave(request)}>Save Comparison</button><CareerComparisonResults result={request} onEdit={resetComparison} /></>}
       {activeSlot !== null && <CareerSelectionDialog key={activeSlot} slotIndex={activeSlot} selectedId={slots[activeSlot]} excludedIds={getExcludedCareerIds(slots, activeSlot)} onSelect={select} onClose={() => setActiveSlot(null)} />}
     </section>
   )
