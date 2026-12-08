@@ -1,5 +1,5 @@
-import { compareCareers } from './careerComparisonEngine.js';
-export function createComparisonProcessor(engine = compareCareers) {
+import {createComparisonService} from './comparisonApi.js';
+export function createComparisonProcessor(engine = createComparisonService()) {
   let revision = 0;
   return {
     cancel() { revision++; },

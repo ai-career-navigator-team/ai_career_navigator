@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {comparisonRequest,createComparisonService,normalizeResponse} from './comparisonApi.js';
+import {reportLines} from './comparisonExport.js';
+import {compareCareers} from './careerComparisonEngine.js';
+const ids=['ai-engineer','ai-product-manager'];
+test('minimal request',()=>assert.deepEqual(comparisonRequest(ids),{schemaVersion:1,careerIds:ids}));
+test('duplicate selection rejected',()=>assert.throws(()=>comparisonRequest([ids[0],ids[0]])));
+test('local service preserves catalog-only source',async()=>assert.equal((await createComparisonService()(ids)).careers[0].source,'catalog-only'));
+test('remote failures never fall back to demo',async()=>assert.rejects(createComparisonService(async()=>null)(ids)));
+test('remote response order follows request',()=>{const catalog=compareCareers(ids).careers;const details=ids.map(careerId=>({careerId,source:'connected',dimensions:{technicalSkills:['Python']}}));assert.deepEqual(normalizeResponse(comparisonRequest(ids),{schemaVersion:1,catalog:[...catalog].reverse(),details}).careerIds,ids);});
+test('report includes missing data and every dimension',()=>{const lines=reportLines(compareCareers(ids));assert(lines.includes('Not available'));assert(lines.includes('AI Career - Career Comparison'));assert(lines.length>40);});
