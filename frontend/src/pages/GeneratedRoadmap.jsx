@@ -1,4 +1,9 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import { useUser } from '../context/UserContext'
+import { saveRoadmap, getSavedRoadmap, createRoadmapStorage } from '../services/roadmapRepository.js'
+import { generateRoadmap } from '../services/roadmapGenerationService.js'
+import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
+import { getRoadmapErrorPresentation } from '../features/career-roadmap/models/roadmapErrors.js'
 import {
   ArrowLeft,
   ChevronsDown,
@@ -20,11 +25,14 @@ import {
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
+import RoadmapEditor from '../components/career-roadmap/RoadmapEditor'
 import TaskLearningResources from '../components/career-roadmap/TaskLearningResources'
 import {
   validateRoadmapResponse,
   calculateRoadmapHours,
   calculateRoadmapProgress,
+  calculateMilestoneProgress,
+  calculatePhaseProgress,
   getRoadmapTasks,
   TASK_STATUS,
   updateRoadmapTaskStatus
@@ -40,60 +48,215 @@ const taskStatusOptions = [
 ]
 
 function GeneratedRoadmap() {
-  const { key, state, search } = useLocation()
+  const location = useLocation()
+  const { cvWorkspace } = useUser()
+
+  return <GeneratedRoadmapLoader
+    key={JSON.stringify([cvWorkspace, location.key])}
+    location={location}
+    workspace={cvWorkspace}
+  />
+}
+
+function GeneratedRoadmapLoader({ location, workspace }) {
+  const [storage] = useState(() =>
+    createRoadmapStorage(workspace, import.meta.env.DEV)
+  )
+  const { key, state, search } = location
+
+  const savedId = new URLSearchParams(search).get('saved')
+  const [savedResult] = useState(() => {
+    if (!savedId) return null
+    try {
+      return { record: getSavedRoadmap(savedId, storage) }
+    } catch {
+      return { record: null }
+    }
+  })
 
   const isDemo =
-    import.meta.env.DEV &&
-    new URLSearchParams(search).get('preview') === 'demo'
+    import.meta.env.DEV && (
+      savedResult?.record?.isDemo ||
+      savedId === 'demo-ai-engineer' ||
+      (!savedId && new URLSearchParams(search).get('preview') === 'demo')
+    )
+
+  if (savedId && (
+    !savedResult?.record ||
+    (!import.meta.env.DEV && (
+      savedId === 'demo-ai-engineer' ||
+      savedResult.record.isDemo
+    ))
+  )) {
+    return (
+      <div className="generated-roadmap-page">
+        <CareerRoadmapHeader />
+        <main className="generated-roadmap-main">
+          <section className="generated-roadmap-section" role="alert">
+            <h2>Saved roadmap unavailable</h2>
+            <p>This roadmap could not be loaded from this browser.</p>
+            <Link to="/roadmap/my-roadmaps">Back to My Roadmaps</Link>
+          </section>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <GeneratedRoadmapSession
       key={key}
-      initialRoadmap={isDemo ? demoRoadmap : state?.roadmap}
+      initialRoadmap={savedId ? savedResult.record.roadmap : isDemo ? demoRoadmap : state?.roadmap}
+      fromSaved={Boolean(savedId)}
+      storage={storage}
+      startEditing={Boolean(savedId) &&
+        new URLSearchParams(search).get('edit') === '1'}
+      roadmapType={savedId ? savedResult.record.roadmap.type : state?.roadmapType}
+      initialRecord={savedResult?.record ?? null}
+      setupForm={savedId ? savedResult.record.setup : state?.form}
       isDemo={isDemo}
     />
   )
 }
 
-function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
+function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved, startEditing, storage, initialRecord }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
+  const [editing, setEditing] = useState(startEditing ?? false)
+  const [saveMessage, setSaveMessage] = useState(null)
+  const [savedRecord, setSavedRecord] = useState(initialRecord)
+
+  function handleSaveRoadmap() {
+    try {
+      const result = saveRoadmap(roadmap, storage, {
+        expectedRecord: savedRecord,
+        setup: setupForm,
+        isDemo
+      })
+      setSavedRecord(result.record)
+      setSaveMessage({
+        success: true,
+        text: result.updated
+          ? 'Your saved roadmap has been updated.'
+          : 'Your roadmap has been saved on this device.'
+      })
+    } catch (error) {
+      setSaveMessage({
+        success: false,
+        text: error.code === 'SAVE_CONFLICT'
+          ? 'This roadmap was changed or deleted elsewhere. Your current edits remain available. Export them before reopening the saved roadmap.'
+          : 'Unable to save your roadmap. Your current changes have been preserved.'
+      })
+    }
+  }
+  const [regenerating, setRegenerating] = useState(false)
+  const [generationError, setGenerationError] = useState(null)
+  const [candidate, setCandidate] = useState(null)
+  const [generationMessage, setGenerationMessage] = useState('')
+  const generationRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      const controller = generationRef.current
+      generationRef.current = null
+      controller?.abort()
+    }
+  }, [])
+
+  const canRegenerate = !isDemo &&
+    roadmap?.type === roadmapType &&
+    createRoadmapRequest(roadmapType, setupForm).success
+
+  async function regenerate() {
+    if (!canRegenerate || generationRef.current || candidate) return
+
+    if (!window.confirm(
+      'Generate an alternative using your original setup? Your current roadmap will remain unchanged until you accept the new plan.'
+    )) return
+
+    const controller = new AbortController()
+    generationRef.current = controller
+    setRegenerating(true)
+    setGenerationError(null)
+    setGenerationMessage('')
+
+    try {
+      const result = await generateRoadmap(
+        roadmapType,
+        setupForm,
+        { signal: controller.signal }
+      )
+
+      if (generationRef.current !== controller) return
+      setCandidate(result)
+    } catch (error) {
+      if (generationRef.current !== controller) return
+      setGenerationError(getRoadmapErrorPresentation(error))
+    } finally {
+      if (generationRef.current === controller) {
+        generationRef.current = null
+        setRegenerating(false)
+      }
+    }
+  }
+
+  function cancelRegeneration() {
+    const controller = generationRef.current
+    generationRef.current = null
+    controller?.abort()
+    setRegenerating(false)
+    setGenerationMessage('Generation cancelled. Your roadmap is unchanged.')
+  }
+
+  function acceptCandidate() {
+    if (!candidate || validateRoadmapResponse(candidate).length) return
+
+    if (!window.confirm(
+      'Replace your current roadmap? Existing edits and progress will be replaced by the new plan.'
+    )) return
+
+    setSaveMessage(null)
+    setRoadmap({ ...candidate, id: roadmap.id })
+    setExpandedPhases(new Set())
+    setCandidate(null)
+    setGenerationMessage('Your new roadmap is ready.')
+  }
 
   const changeTaskStatus = (taskId, status) => {
+    setSaveMessage(null)
     setRoadmap(previous => updateRoadmapTaskStatus(previous, taskId, status))
   }
 
   const isValid = validateRoadmapResponse(roadmap).length === 0
 
-  const [expandedPhases, setExpandedPhases] = useState({})
+  const [expandedPhases, setExpandedPhases] = useState(() => new Set())
 
   const phaseIds = isValid
     ? roadmap.phases.map(phase => phase.id)
     : []
 
-  const expandedCount = phaseIds.filter(
-    id => expandedPhases[id]
-  ).length
+  const expandedCount = expandedPhases.size
 
   const expandAllPhases = () => {
-    setExpandedPhases(
-      Object.fromEntries(phaseIds.map(id => [id, true]))
-    )
+    setExpandedPhases(new Set(phaseIds))
   }
 
   const collapseAllPhases = () => {
-    setExpandedPhases({})
+    setExpandedPhases(new Set())
   }
 
   const togglePhase = (phaseId, isOpen) => {
     setExpandedPhases(previous => {
-      if (Boolean(previous[phaseId]) === isOpen) {
+      if (previous.has(phaseId) === isOpen) {
         return previous
       }
 
-      return {
-        ...previous,
-        [phaseId]: isOpen
+      const expanded = new Set(previous)
+      if (isOpen) {
+        expanded.add(phaseId)
+      } else {
+        expanded.delete(phaseId)
       }
+
+      return expanded
     })
   }
 
@@ -118,13 +281,9 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
     },
     {
       label: 'Not Started',
-      value: progress
-        ? progress.totalTasks -
-          progress.completedTasks -
-          progress.inProgressTasks
-        : '—',
+      value: progress?.notStartedTasks ?? '—',
       icon: Circle,
-      color: 'blue'
+      color: 'neutral'
     }
   ]
 
@@ -134,22 +293,25 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
       label: 'Save Roadmap',
       description: 'Keep your personalized plan',
       icon: Bookmark,
-      primary: true
+      primary: true,
+      enabled: true
     },
     {
       label: 'Edit Roadmap',
       description: 'Customize your learning path',
-      icon: Pencil
+      icon: Pencil,
+      enabled: true
     },
     {
       label: 'Regenerate',
       description: 'Create an alternative plan',
-      icon: RefreshCw
-    },
+      icon: RefreshCw,
+      enabled: canRegenerate    },
     {
       label: 'Export PDF',
       description: 'Download your roadmap',
-      icon: FileDown
+      icon: FileDown,
+      enabled: true
     }
   ]
 
@@ -205,18 +367,72 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
   ]
 
 
+  if (editing && isValid) {
+    return (
+      <RoadmapEditor
+        roadmap={roadmap}
+        isDemo={isDemo}
+        onCancel={() => setEditing(false)}
+        onSave={updated => {
+          if (validateRoadmapResponse(updated).length !== 0) return
+          setSaveMessage(null)
+          setRoadmap(updated)
+          setExpandedPhases(new Set())
+          setEditing(false)
+        }}
+      />
+    )
+  }
+
   return (
     <div className="generated-roadmap-page">
       <CareerRoadmapHeader />
 
       <main className="generated-roadmap-main">
+        {isValid && (
+          <article className="roadmap-print-document">
+            <h1>{roadmap.title}</h1>
+            {isDemo && <p>Development Preview — Demonstration data.</p>}
+            <p>{roadmap.description}</p>
+            <p>Duration: {roadmap.duration}</p>
+            <p>Learning hours: {calculateRoadmapHours(roadmap)}</p>
+            <p>Progress: {progress.percentage}%</p>
+
+            {roadmap.phases.map((phase, index) => (
+              <section key={phase.id}>
+                <h2>Phase {index + 1}: {phase.title}</h2>
+                <p>{phase.description}</p>
+
+                {phase.milestones.map(milestone => (
+                  <section key={milestone.id}>
+                    <h3>{milestone.title}</h3>
+
+                    {milestone.tasks.map(task => (
+                      <div className="roadmap-print-task" key={task.id}>
+                        <h4>{task.title}</h4>
+                        <p>{task.description}</p>
+                        <p>{task.estimatedHours} hours · {task.status}</p>
+                        {task.resources.map((resource, index) => (
+                          <p key={index}>
+                            {resource.title}: {resource.url}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </section>
+                ))}
+              </section>
+            ))}
+          </article>
+        )}
+
 
         <Link
-          to="/roadmap/generator"
+          to={fromSaved ? "/roadmap/my-roadmaps" : "/roadmap/generator"}
           className="generated-roadmap-back"
         >
           <ArrowLeft size={18} />
-          Back to Generator
+          {fromSaved ? 'Back to My Roadmaps' : 'Back to Generator'}
         </Link>
 
         {isDemo && (
@@ -308,7 +524,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
               <TrendingUp size={22} aria-hidden="true" />
             </div>
 
-            <div className="generated-roadmap-progress-summary">
+            <div className="generated-roadmap-progress-summary" aria-live="polite" aria-atomic="true">
               <strong>
                 {progress ? `${progress.percentage}%` : '—'}
               </strong>
@@ -403,33 +619,11 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
           {isValid ? (
             <ol className="generated-roadmap-timeline">
               {roadmap.phases.map((phase, index) => {
-                const phaseRoadmap = { phases: [phase] }
-
-                const phaseProgress =
-                  calculateRoadmapProgress(phaseRoadmap)
-
-                const phaseHours =
-                  calculateRoadmapHours(phaseRoadmap)
-
-                const completed =
-                  phaseProgress.completedTasks ===
-                  phaseProgress.totalTasks
-
-                const started =
-                  phaseProgress.completedTasks > 0 ||
-                  phaseProgress.inProgressTasks > 0
-
-                const status = completed
-                  ? 'Completed'
-                  : started
-                    ? 'In Progress'
-                    : 'Not Started'
-
-                const statusClass = completed
-                  ? 'completed'
-                  : started
-                    ? 'in-progress'
-                    : 'not-started'
+                const phaseProgress = calculatePhaseProgress(phase)
+                const phaseHours = calculateRoadmapHours({ phases: [phase] })
+                const statusClass = phaseProgress.status
+                const { label: status } = taskStatusOptions.find(option => option.value === statusClass)
+                const completed = statusClass === TASK_STATUS.COMPLETED
 
                 return (
                   <li
@@ -505,7 +699,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
 
                       <details
                         className="generated-roadmap-phase-details"
-                        open={Boolean(expandedPhases[phase.id])}
+                        open={expandedPhases.has(phase.id)}
                         onToggle={event => {
                           togglePhase(
                             phase.id,
@@ -537,22 +731,13 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                         <div className="generated-roadmap-phase-details-content">
                           <ul className="generated-roadmap-milestone-list">
                             {phase.milestones.map((milestone, milestoneIndex) => {
-                              const { totalTasks, completedTasks, inProgressTasks, percentage } =
-                                calculateRoadmapProgress({ phases: [{ milestones: [milestone] }] })
-
-                              const isCompleted = totalTasks > 0 &&
-                                completedTasks === totalTasks
-
-                              const isStarted = completedTasks > 0 ||
-                                inProgressTasks > 0
-
-                              const milestoneStatus = isCompleted
-                                ? 'Completed'
-                                : isStarted ? 'In Progress' : 'Not Started'
-
-                              const milestoneStatusClass = isCompleted
-                                ? 'completed'
-                                : isStarted ? 'in-progress' : 'not-started'
+                              const {
+                                totalTasks, completedTasks, percentage, status: milestoneStatusClass
+                              } = calculateMilestoneProgress(milestone)
+                              const { label: milestoneStatus } = taskStatusOptions.find(
+                                option => option.value === milestoneStatusClass
+                              )
+                              const isCompleted = milestoneStatusClass === TASK_STATUS.COMPLETED
 
                               return (
                               <li
@@ -560,7 +745,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                                 className="generated-roadmap-milestone-item"
                               >
                                 <article className="generated-roadmap-milestone-card">
-                                  <div className="generated-roadmap-milestone-icon">
+                                  <div className={`generated-roadmap-milestone-icon ${milestoneStatusClass}`}>
                                     {isCompleted
                                       ? <CheckCircle2 size={22} aria-hidden="true" />
                                       : <Flag size={22} aria-hidden="true" />
@@ -779,7 +964,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
         </section>
 
 
-        <section className="generated-roadmap-section">
+        <section className="generated-roadmap-section roadmap-no-print">
           <h2>Manage Your Roadmap</h2>
 
           <p>Make your roadmap work for you.</p>
@@ -792,7 +977,13 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                 <button
                   key={action.label}
                   type="button"
-                  disabled
+                  disabled={!isValid || !action.enabled || regenerating || Boolean(candidate)}
+                  onClick={() => {
+                    if (action.label === 'Export PDF') window.print()
+                    if (action.label === 'Save Roadmap') handleSaveRoadmap()
+                    if (action.label === 'Edit Roadmap') setEditing(true)
+                    if (action.label === 'Regenerate') regenerate()
+                  }}
                   className={`generated-roadmap-action ${
                     action.primary ? 'primary' : ''
                   }`}
@@ -805,8 +996,67 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
             })}
           </div>
 
+          <div className="roadmap-regeneration-panel">
+            {saveMessage && (
+              <div role={saveMessage.success ? 'status' : 'alert'}>
+                <h3>{saveMessage.success ? 'Roadmap Saved' : 'Save Failed'}</h3>
+                <p>{saveMessage.text}</p>
+                <button type="button" onClick={() => setSaveMessage(null)}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {regenerating && (
+              <div role="status">
+                <h3>Generating an alternative roadmap...</h3>
+                <p>Your current roadmap remains unchanged.</p>
+                <button type="button" onClick={cancelRegeneration}>
+                  Cancel Generation
+                </button>
+              </div>
+            )}
+
+            {generationError && (
+              <div role="alert">
+                <h3>{generationError.title}</h3>
+                <p>{generationError.description}</p>
+                <p>Your current roadmap has been preserved.</p>
+                {generationError.retryable && (
+                  <button type="button" onClick={regenerate}>
+                    Try Again
+                  </button>
+                )}
+                <button type="button" onClick={() => setGenerationError(null)}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {candidate && (
+              <div>
+                <h3>Alternative Roadmap Ready</h3>
+                <strong>{candidate.title}</strong>
+                <p>{candidate.description}</p>
+                <p>{candidate.duration} · {candidate.phases.length} phases · {getRoadmapTasks(candidate).length} tasks</p>
+                <p>Replacing your roadmap will replace its existing progress and edits.</p>
+                <button type="button" onClick={() => {
+                  setCandidate(null)
+                  setGenerationMessage('Your original roadmap has been kept.')
+                }}>
+                  Keep Current Roadmap
+                </button>
+                <button type="button" onClick={acceptCandidate}>
+                  Use New Roadmap
+                </button>
+              </div>
+            )}
+
+            {generationMessage && <p role="status">{generationMessage}</p>}
+          </div>
+
           <p className="generated-roadmap-action-note">
-            Roadmap management features are coming soon.
+            Save your roadmap on this device. Changes must be saved again after editing. Export PDF lets you print or save your roadmap as a PDF.
+            {!canRegenerate && ' Regeneration requires an original generation setup and is unavailable in demo mode.'}
           </p>
         </section>
 

@@ -23,6 +23,8 @@ import { assessmentHistorySegment, assessmentInstructionsSegment, assessmentPrev
 
 
 const router = createBrowserRouter([
+  { path: '/roadmap/my-roadmaps', lazy: async () => ({ Component: (await import('./pages/MyRoadmaps')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
+  { path: '/roadmap/my-progress', lazy: async () => ({ Component: (await import('./pages/MyProgress')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/roadmap/generator/career-transition', lazy: async () => ({ Component: (await import('./pages/CareerTransitionSetup')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/roadmap/generator/career-growth', lazy: async () => ({ Component: (await import('./pages/CareerGrowthSetup')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/roadmap/generator/custom-roadmap', lazy: async () => ({ Component: (await import('./pages/CustomRoadmapSetup')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },

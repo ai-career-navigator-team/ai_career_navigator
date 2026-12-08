@@ -1,7 +1,6 @@
 import {
   ChartNoAxesColumnIncreasing,
   ChevronRight,
-  Compass,
   Folder,
   Route
 } from 'lucide-react'
@@ -21,17 +20,14 @@ const roadmapCards = [
   {
     title: 'My Roadmaps',
     description: 'Active · Saved · Completed · Edit Roadmap',
-    Icon: Folder
-  },
-  {
-    title: 'Explore Roadmaps',
-    description: 'Career Paths · Templates · Industries · Experience Levels',
-    Icon: Compass
+    Icon: Folder,
+    to: '/roadmap/my-roadmaps'
   },
   {
     title: 'My Progress',
-    description: 'Daily Tasks · Weekly Goals · Milestones · Calendar · Achievements',
-    Icon: ChartNoAxesColumnIncreasing
+    description: 'Task Completion · Milestones · Learning Hours · Progress Charts',
+    Icon: ChartNoAxesColumnIncreasing,
+    to: '/roadmap/my-progress'
   }
 ]
 

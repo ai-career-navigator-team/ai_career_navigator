@@ -1,0 +1,96 @@
+
+.re-hero {
+  padding: 32px;
+  border-radius: 20px;
+  background: #174b99;
+  color: #fff;
+  margin-top: 16px;
+}
+.re-hero h1 {
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 700;
+  margin: 12px 0;
+}
+.re-hero svg { color: #ffcf38; }
+.re-field {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.re-field input, .re-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--gr-control-border);
+  border-radius: 10px;
+  background: var(--gr-background);
+  color: var(--gr-text);
+  font: inherit;
+}
+.re-field textarea { resize: vertical; }
+.re-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0;
+}
+.roadmap-editor main button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--gr-control-border);
+  border-radius: 10px;
+  background: var(--gr-surface);
+  color: var(--gr-text);
+  font: inherit;
+  cursor: pointer;
+}
+.roadmap-editor main button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.roadmap-editor main .re-save {
+  background: #8533d1;
+  color: white;
+}
+.roadmap-editor main .re-remove {
+  color: #b91c1c;
+}
+.re-phase, .re-milestone, .re-task {
+  min-width: 0;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--gr-border);
+  border-radius: 12px;
+  background: var(--gr-background);
+  overflow-wrap: anywhere;
+}
+.re-milestone { background: var(--gr-surface); }
+.roadmap-editor summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.roadmap-editor :is(button, input, textarea, summary):focus-visible {
+  outline: 3px solid var(--gr-focus);
+  outline-offset: 3px;
+}
+.generated-roadmap-action:not(:disabled) { cursor: pointer; }
+[data-theme="dark"] .re-hero { background: #182e54; }
+[data-theme="dark"] .roadmap-editor main .re-remove { color: #fca5a5; }
+@media (max-width: 600px) {
+  .re-phase, .re-milestone, .re-task { padding: 10px; }
+  .re-hero { padding: 22px; }
+  .re-toolbar button { flex: 1; }
+}
