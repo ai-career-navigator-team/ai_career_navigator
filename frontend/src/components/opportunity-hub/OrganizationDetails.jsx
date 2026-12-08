@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Building2 } from 'lucide-react'
+import OrganizationContacts from './OrganizationContacts'
 import OrganizationEditor from './OrganizationEditor'
 import OrganizationOpportunities from './OrganizationOpportunities'
 import OpportunityHubLayout from './OpportunityHubLayout'
@@ -25,7 +26,7 @@ export default function OrganizationDetails({params}) {
       <header className="organizations-hero"><div><p>AI CAREER · ORGANIZATION PROFILE</p><h1>{item.name}</h1><p>{selectOrganizationCategory(item.category)?.name}</p><p>{[item.city,item.country,item.industry].filter(Boolean).join(' · ') || 'Location and industry not provided'}</p></div><Building2 size={80} aria-hidden="true"/></header>
       <section className="organizations-search"><p>User-provided information · Not verified · Saved on this browser</p><div className="organizations-search-actions"><a href={item.website} target="_blank" rel="noopener noreferrer">Visit Website (new tab)</a><button type="button" aria-pressed={item.favorite} onClick={()=>{const next=changeOrganizations(storage(),{type:'favorite',id:item.id}); setActionError(next.error ?? ''); if(!next.error) setState(next); else setState(readOrganizations(storage()))}}>{item.favorite?'Remove favorite':'Add to favorites'}</button></div>{actionError && <p role="alert">{actionError}</p>}</section>
       <nav className="organization-detail-nav" aria-label="Organization sections">{ORGANIZATION_TABS.map(section=><Link key={section.id} to={organizationDetailsUrl(item.id,section.id)} aria-current={tab===section.id?'page':undefined}>{section.label}</Link>)}</nav>
-      <section className="organizations-search"><h2>{ORGANIZATION_TABS.find(section=>section.id===tab)?.label}</h2>{tab==='overview'?<><dl className="organization-detail-fields">{[['Name',item.name],['Category',selectOrganizationCategory(item.category)?.name],['Country',item.country],['City',item.city],['Industry',item.industry],['Website',item.website]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value || 'Not provided'}</dd></div>)}</dl><OrganizationEditor key={item.id} item={item} onApply={apply}/></>:tab==='opportunities'?<OrganizationOpportunities item={item}/>:tab==='notes'?<OrganizationEditor key={item.id} item={item} onApply={apply} notesOnly/>:<p role="status">This section is not available yet. No information has been retrieved.</p>}</section>
+      <section className="organizations-search"><h2>{ORGANIZATION_TABS.find(section=>section.id===tab)?.label}</h2>{tab==='overview'?<><dl className="organization-detail-fields">{[['Name',item.name],['Category',selectOrganizationCategory(item.category)?.name],['Country',item.country],['City',item.city],['Industry',item.industry],['Website',item.website]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value || 'Not provided'}</dd></div>)}</dl><OrganizationEditor key={item.id} item={item} onApply={apply}/></>:tab==='opportunities'?<OrganizationOpportunities item={item}/>:tab==='notes'?<OrganizationEditor key={item.id} item={item} onApply={apply} notesOnly/>:<OrganizationContacts key={item.id} item={item}/>}</section>
     </>}
   </div></OpportunityHubLayout>
 }
