@@ -138,6 +138,25 @@ export async function verifyCareerGuidance({ go, js, until, press, page, appeara
   assert.equal(await js(`${advisor}.querySelectorAll('a').length`),0)
   console.log('PASS Guidance resource filters, preview link isolation, suggested questions and clipboard success/failure')
 
+  const archive = "document.querySelector('.guidance-saved')"
+  const clickArchive = async label => js(`Array.from(${archive}.querySelectorAll('button')).find(b=>b.textContent===${JSON.stringify(label)}).click()`)
+  await until(`${archive}.innerText.includes('Save Guidance Plan')`)
+  await clickArchive('Save Guidance Plan')
+  await until(`${archive}.innerText.includes('· Saved')`)
+  await clickArchive('View plan')
+  await until(`${archive}.innerText.includes('Archived guidance snapshot')`)
+  await js(`(()=>{const el=Array.from(${archive}.querySelectorAll('label')).find(l=>l.textContent.includes('Rename plan')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'Renamed plan');el.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await clickArchive('Rename saved plan')
+  await until(`${archive}.innerText.includes('Renamed plan')`)
+  await clickArchive('Remove saved plan')
+  await clickArchive('Cancel')
+  await clickArchive('Remove saved plan')
+  await clickArchive('Confirm removal')
+  await until(`${archive}.innerText.includes('· History')`)
+  await clickArchive('Close plan')
+  assert.deepEqual(await js('indexedDB.databases()'),databases)
+  console.log('PASS Guidance archive preview save, rename, cancel, remove and history preservation')
+
   await go(preview+'partial','Some guidance sections are unavailable')
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-guidance-card .career-guidance-availability'),item=>item.textContent)"),
     ['Unavailable','No entries yet','Unavailable','Unavailable','Unavailable'])

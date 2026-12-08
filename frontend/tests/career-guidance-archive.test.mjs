@@ -20,3 +20,12 @@ test('archive search, saved filter and sort do not mutate source', () => {
   assert.deepEqual(filterArchive([a,b],' ALPHA ',true,'title'),[a])
   assert.deepEqual(filterArchive([a,b],'',true,'oldest'),[a])
 })
+
+test('archive rejects cross-source snapshots and strips private fields', async () => {
+  const {validateArchiveEntry} = await import('../src/services/careerGuidance/careerGuidanceArchive.js')
+  const item = archiveEntry({...guidance,rawAnswers:['private']},null,'Plan',true)
+  assert.equal(item.guidance.rawAnswers,undefined)
+  assert.throws(()=>validateArchiveEntry(item,'other'))
+  assert.throws(()=>validateArchiveEntry({...item,revision:''},'a'))
+  assert.throws(()=>validateArchiveEntry({...item,id:'wrong'},'a'))
+})

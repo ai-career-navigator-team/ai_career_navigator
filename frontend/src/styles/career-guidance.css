@@ -322,3 +322,8 @@
 .career-test .guidance-saved { grid-template-columns: minmax(0, 1fr); }
 .career-test .guidance-saved form { display: grid; gap: 10px; min-width: 0; }
 .career-test .guidance-saved :focus-visible { outline: var(--ct-focus-ring); outline-offset: var(--ct-focus-offset); }
+
+/* Block 05.E — Archive controls */
+.career-test .guidance-extra :focus-visible { outline: var(--ct-focus-ring); outline-offset: var(--ct-focus-offset); }
+.career-test .guidance-extra a { display: inline-flex; align-items: center; }
+.career-test .guidance-saved :is(form, li, details) { min-inline-size: 0; overflow-wrap: anywhere; }
