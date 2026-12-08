@@ -1,6 +1,6 @@
 # My Opportunities — proposed backend contract
 
-Frontend only. Existing opportunities, organizations, contacts and message drafts use separate versioned browser-local stores. They are not account-private or synchronized. Analysis history is unavailable in production; application tracking is reserved for STEP 10.
+Frontend only. Existing opportunities, organizations, contacts and message drafts use separate versioned browser-local stores. They are not account-private or synchronized. Analysis history is unavailable in production; application tracking is implemented locally; see OPPORTUNITY-APPLICATIONS-API.md.
 
 Proposed authenticated endpoints (not implemented): GET/POST /api/v1/saved-opportunities; PATCH/DELETE /api/v1/saved-opportunities/{id}. Reuse existing organization, contact and networking contracts. A future counts endpoint must distinguish unavailable collections from confirmed zero counts.
 
