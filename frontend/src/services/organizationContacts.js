@@ -15,3 +15,15 @@ export function filterContacts(items,category='') {
   if (!Array.isArray(items) || (category!=='' && !selectContactCategory(category))) return []
   return items.filter(item=>item && selectContactCategory(item.category) && (!category || item.category===category))
 }
+
+export function preparePeopleSearch(organization, name='', category='') {
+  if (typeof organization !== 'string' || typeof name !== 'string' || organization.length>160 || name.length>160 || /[\p{Cc}\p{Cf}]/u.test(organization+name) || !organization.trim()) return null
+  const selected=selectContactCategory(category)
+  if (category!=='' && !selected) return null
+  const query=[organization.trim(),name.trim(),selected?.label ?? 'professional profiles'].filter(Boolean).join(' ')
+  const google=new URL('https://www.google.com/search')
+  google.searchParams.set('q',query)
+  const profiles=new URL('https://www.google.com/search')
+  profiles.searchParams.set('q','site:linkedin.com/in/ '+query)
+  return {query,google:google.href,profiles:profiles.href}
+}
