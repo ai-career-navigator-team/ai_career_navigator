@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom'
+import { readComparisonIds } from '../explore-careers/exploreIntegration.js'
 import CareerComparisonResults from './CareerComparisonResults.jsx'
 import { createComparisonProcessor } from './careerComparisonProcessing.js'
 import { useEffect, useRef, useState } from 'react'
@@ -6,7 +8,8 @@ import CareerSelectionDialog from './CareerSelectionDialog'
 import { createEmptyCareerSlots, selectCareerForSlot, removeCareerFromSlot, clearCareerSelection, getCareerSlotDetails, getExcludedCareerIds, getCareerSelectionState } from './careerSelectionModel.js'
 
 export default function CareerSelectionPanel({onComplete,onSave}) {
-  const [slots, setSlots] = useState(createEmptyCareerSlots)
+  const {search}=useLocation()
+  const [slots, setSlots] = useState(()=>{const ids=readComparisonIds(search);return ids.length>=2?[...ids,...Array(3-ids.length).fill(null)]:createEmptyCareerSlots()})
   const [activeSlot, setActiveSlot] = useState(null)
   const [announcement, setAnnouncement] = useState('')
   const [request, setRequest] = useState(null)

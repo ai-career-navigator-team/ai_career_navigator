@@ -1,0 +1,4 @@
+import { DEMO_CAREER_CATALOG } from '../compare-careers/careerCatalogModel.js'
+export function toggleExploreSelection(ids,id,catalog=DEMO_CAREER_CATALOG){const valid=new Set(catalog.map(c=>c.id));const clean=[...new Set(ids)].filter(x=>valid.has(x)).slice(0,3);if(!valid.has(id))return {ids:clean,message:'Unknown career.'};if(clean.includes(id))return {ids:clean.filter(x=>x!==id),message:'Career removed.'};if(clean.length===3)return {ids:clean,message:'Select at most three careers.'};return {ids:[...clean,id],message:'Career selected.'}}
+export function readComparisonIds(search,catalog=DEMO_CAREER_CATALOG){const ids=new URLSearchParams(search).getAll('career');return ids.length>=2&&ids.length<=3&&new Set(ids).size===ids.length&&ids.every(id=>catalog.some(c=>c.id===id))?ids:[]}
+export function comparisonUrl(ids){const query=new URLSearchParams();ids.forEach(id=>query.append('career',id));return '/career-match/compare-careers?'+query.toString()}
