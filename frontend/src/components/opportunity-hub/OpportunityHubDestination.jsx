@@ -6,6 +6,8 @@ import {
 } from '../../services/opportunityHubNavigation'
 import OpportunityAnalyzer from './OpportunityAnalyzer'
 import OpportunityExplore from './OpportunityExplore'
+import OpportunityOrganizations from './OpportunityOrganizations'
+import SavedOrganizations from './SavedOrganizations'
 import OpportunityHubLayout from './OpportunityHubLayout'
 
 const destinationTitles = new Map([
@@ -31,6 +33,8 @@ function MyOpportunitiesDestination({ params }) {
       </nav>
       {error ? (
         <p className="opportunity-hub-destination-alert" role="alert">{error}</p>
+      ) : section.id === 'saved' ? (
+        <><div className="opportunity-hub-empty-state" role="status">{section.emptyMessage}</div><SavedOrganizations /></>
       ) : (
         <div className="opportunity-hub-empty-state" role="status">
           {section.emptyMessage}
@@ -47,6 +51,10 @@ function OpportunityHubDestination() {
 
   if (destination === 'analyzer') {
     return <OpportunityAnalyzer />
+  }
+
+  if (destination === 'organizations') {
+    return <OpportunityOrganizations params={searchParams} />
   }
 
   if (destination === 'explore') {
