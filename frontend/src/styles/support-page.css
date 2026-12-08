@@ -28,3 +28,5 @@
 
 .support-email { margin-top: 12px !important; overflow-wrap: anywhere; }
 .support-email a { color: var(--sp-accent); text-decoration: underline; }
+
+[data-theme='dark'] .support-form button { color: #10134e; }
