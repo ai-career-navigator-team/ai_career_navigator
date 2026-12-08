@@ -31,7 +31,8 @@ const sections = [
   {
     label: 'Explore Careers',
     description: 'Explore professions, industries and career opportunities.',
-    icon: Compass
+    icon: Compass,
+    to: '/career-match/explore-careers'
   }
 ]
 

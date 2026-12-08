@@ -36,6 +36,7 @@ const router = createBrowserRouter([
   { path: '/career-match', lazy: async () => ({ Component: (await import('./features/career-match/CareerMatchHome')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/career-match/my-matches', lazy: async () => ({ Component: (await import('./features/career-match/my-matches/MyMatchesPage')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/career-match/compare-careers', lazy: async () => ({ Component: (await import('./features/career-match/compare-careers/CompareCareersPage')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
+  { path: '/career-match/explore-careers', lazy: async () => ({ Component: (await import('./features/career-match/explore-careers/ExploreCareersPage')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   {
     path: '/profile',
     lazy: async () => ({ Component: (await import('./pages/MyProfile')).default }),
