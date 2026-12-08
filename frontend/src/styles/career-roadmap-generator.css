@@ -440,3 +440,11 @@
 .career-roadmap-generator-page.career-roadmap-generator-page .career-roadmap-header :is(.career-roadmap-brand,.career-roadmap-menu-icon) { color: #fff; }
 .career-roadmap-generator-page.career-roadmap-generator-page .career-roadmap-brand-highlight { color: var(--rm-accent); }
 }
+
+/* ROADMAP D2 THEME — screen only */
+@media screen {
+.career-roadmap-generator-page.career-roadmap-generator-page { --rm-bg: #4c82c6; --rm-card: #35669e; --rm-border: #9abce1; --rm-text: #fff; --rm-muted: #edf4ff; --rm-accent: #ffcf38; --rm-input: #244e80; background: var(--rm-bg); color: var(--rm-text); }
+[data-theme="dark"] .career-roadmap-generator-page.career-roadmap-generator-page { --rm-bg: #182d49; --rm-card: #203b59; --rm-border: #6885a5; --rm-muted: #d5e1f1; --rm-input: #142940; }
+.career-roadmap-generator-page.career-roadmap-generator-page .career-roadmap-header :is(.career-roadmap-brand,.career-roadmap-menu-icon) { color: #fff; }
+.career-roadmap-generator-page.career-roadmap-generator-page .career-roadmap-brand-highlight { color: var(--rm-accent); }
+}
