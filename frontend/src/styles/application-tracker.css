@@ -19,3 +19,9 @@
 .application-tracker textarea:focus-visible,.application-tracker summary:focus-visible{outline:3px solid var(--org-accent);outline-offset:2px;}
 .tracker-notes{white-space:pre-wrap;}
 .tracker-actions li{overflow-wrap:anywhere;margin-block:8px;}
+
+.application-tracker input,.application-tracker select,.application-tracker textarea{box-sizing:border-box;max-width:100%;}
+.application-tracker .tracker-stage,.application-tracker .organizations-card,.application-tracker .organizations-search{min-width:0;overflow-wrap:anywhere;}
+.application-tracker a:focus-visible{outline:3px solid var(--org-accent);outline-offset:2px;}
+.application-tracker summary{cursor:pointer;padding-block:10px;}
+.application-tracker .tracker-notes{white-space:pre-wrap;overflow-wrap:anywhere;}
