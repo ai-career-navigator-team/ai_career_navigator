@@ -310,3 +310,10 @@
 .career-test .career-guidance-controls[hidden] {
   display: none;
 }
+
+/* Block 05.C */
+.career-test .guidance-extra, .career-test .guidance-extra label { display: grid; gap: 10px; min-width: 0; }
+.career-test .guidance-extra :is(input, select, textarea, button, a) { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; padding: 10px; border: 1px solid var(--ct-border); border-radius: 10px; background: var(--ct-guidance-surface); color: var(--ct-guidance-ink); font: inherit; overflow-wrap: anywhere; }
+.career-test .guidance-extra textarea { resize: vertical; }
+.career-test .guidance-extra :focus-visible { outline: 2px solid var(--ct-focus-ring); outline-offset: 3px; }
+.career-test .guidance-extra button:disabled { opacity: .6; }

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, ClipboardList, Compass, History, Home, MessageCircle, Target, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import CareerGuidanceCore from './CareerGuidanceCore'
+import CareerGuidanceResources from './CareerGuidanceResources'
+import CareerGuidanceAdvisor from './CareerGuidanceAdvisor'
 import '../../../styles/career-guidance.css'
 
 const interactiveSections = new Set([
@@ -160,7 +162,11 @@ export default function CareerGuidanceView({ guidance, demonstration, workspaceI
                     entries={cards[section].entries}
                   />
                 ) : (
-                  <GuidanceEntries card={cards?.[section]} />
+                  section === 'learningResources' && cards?.[section]?.availability === 'available' ? (
+                    <CareerGuidanceResources key={JSON.stringify([workspaceId, guidance.sourceAssessmentId, guidance.guidanceId, guidance.createdAt, cards[section].entries])} entries={cards[section].entries} demonstration={demonstration} />
+                  ) : section === 'advisor' && ['available', 'empty'].includes(cards?.[section]?.availability) ? (
+                    <CareerGuidanceAdvisor key={JSON.stringify([workspaceId, guidance.sourceAssessmentId, guidance.guidanceId, guidance.createdAt, cards[section].entries])} entries={cards[section].entries} demonstration={demonstration} />
+                  ) : <GuidanceEntries card={cards?.[section]} />
                 )}
               </li>
             ))}

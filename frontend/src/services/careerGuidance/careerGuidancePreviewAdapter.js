@@ -11,8 +11,11 @@ const complete = {
   goals: [{ id: 'practice', title: 'Run a small research project', description: 'Choose a question you can investigate this month.' }],
   skills: [{ id: 'interviewing', title: 'Interviewing', description: 'Practice asking open questions and summarizing what you hear.' }],
   actionPlan: [{ id: 'first-step', title: 'Write an interview guide' }],
-  learningResources: [{ id: 'workshop', title: 'Introductory research methods workshop' }],
-  advisor: [],
+  learningResources: [
+    { id: 'workshop', title: 'Introductory research methods workshop', category: 'workshop', provider: 'Demo provider' },
+    { id: 'course', title: 'Research practice course', category: 'course', url: 'https://example.org/course' }
+  ],
+  advisor: [{ id: 'demo-advice', title: 'Explore your next steps', description: 'Synthetic advisor example.' }],
   history: [],
   savedPlans: []
 }

@@ -115,6 +115,29 @@ export async function verifyCareerGuidance({ go, js, until, press, page, appeara
 
   console.log('PASS Guidance interactive goals, editing, removal, priorities, action tasks, progress and temporary preview reset')
 
+  const resources = "document.querySelectorAll('.career-guidance-card')[4]"
+  const advisor = "document.querySelectorAll('.career-guidance-card')[5]"
+  await until(`${resources}.innerText.includes('2 of 2 resources')`)
+  await js(`(()=>{const el=${resources}.querySelector('select');el.value='course';el.dispatchEvent(new Event('change',{bubbles:true}))})()`)
+  await until(`${resources}.innerText.includes('1 of 2 resources')`)
+  await js(`(()=>{const el=${resources}.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'no matching resource');el.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+  await until(`${resources}.innerText.includes('0 of 2 resources')`)
+  await js(`${resources}.querySelector('button').click()`)
+  await until(`${resources}.innerText.includes('2 of 2 resources')`)
+  assert.equal(await js(`${resources}.querySelectorAll('a').length`),0)
+  assert.equal(await js(`${advisor}.querySelector('button:last-of-type').disabled`),true)
+  await js(`${advisor}.querySelector('button').click()`)
+  await until(`${advisor}.querySelector('textarea').value==='Which skills should I develop first?'`)
+  assert.equal(await js(`${advisor}.querySelector('button:last-of-type').disabled`),false)
+  await js(`(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__guidanceCopied=value}}});${advisor}.querySelector('button:last-of-type').click()})()`)
+  await until(`${advisor}.innerText.includes('Question copied.')`)
+  assert.equal(await js('window.__guidanceCopied'),'Which skills should I develop first?')
+  await js(`(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Denied')}}});${advisor}.querySelector('button:last-of-type').click()})()`)
+  await until(`${advisor}.innerText.includes('Copy unavailable.')`)
+  await js("delete navigator.clipboard;delete window.__guidanceCopied")
+  assert.equal(await js(`${advisor}.querySelectorAll('a').length`),0)
+  console.log('PASS Guidance resource filters, preview link isolation, suggested questions and clipboard success/failure')
+
   await go(preview+'partial','Some guidance sections are unavailable')
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.career-guidance-card .career-guidance-availability'),item=>item.textContent)"),
     ['Unavailable','No entries yet','Unavailable','Unavailable','Unavailable'])

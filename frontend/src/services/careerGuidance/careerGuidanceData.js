@@ -1,3 +1,4 @@
+import { categories, secureUrl } from './careerGuidanceResources'
 import { isAssessmentTimestamp } from '../assessment/assessmentData'
 
 export const guidanceSchemaVersion = '1'
@@ -13,15 +14,19 @@ const isText = value => typeof value === 'string' && value.trim().length > 0
 const isRecord = value => value !== null && typeof value === 'object' &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value))
 
-function isEntry(value) {
+function isEntry(value, section) {
+  const fields = ['id', 'title', 'description']
+  if (section === 'learningResources') fields.push('category', 'url', 'provider')
   return isRecord(value) && isText(value.id) && isText(value.title) &&
-    Object.keys(value).every(key => ['id', 'title', 'description'].includes(key)) &&
-    (value.description === undefined || isText(value.description))
+    Object.keys(value).every(key => fields.includes(key)) &&
+    (value.description === undefined || isText(value.description)) &&
+    (value.category === undefined || categories.includes(value.category)) &&
+    (value.url === undefined || secureUrl(value.url)) &&
+    (value.provider === undefined || isText(value.provider))
 }
-
 function isSection(key, value) {
   if (key === 'summary') return isText(value)
-  return listSections.includes(key) && Array.isArray(value) && Array.from(value).every(isEntry) &&
+  return listSections.includes(key) && Array.isArray(value) && Array.from(value).every(entry => isEntry(entry, key)) &&
     new Set(value.map(entry => entry.id)).size === value.length
 }
 
@@ -53,7 +58,7 @@ export function createCareerGuidanceViewModel(payload) {
     const entries = sections?.[name]
     return [name, entries === undefined ? { availability: 'unavailable' } : {
       availability: entries.length ? 'available' : 'empty',
-      entries: entries.map(({ id, title, description }) => ({ id, title, description }))
+      entries: entries.map(({ id, title, description, category, url, provider }) => ({ id, title, description, ...(name === 'learningResources' && { ...(category !== undefined && { category }), ...(url !== undefined && { url }), ...(provider !== undefined && { provider }) }) }))
     }]
   }))
   const summary = sections?.summary
