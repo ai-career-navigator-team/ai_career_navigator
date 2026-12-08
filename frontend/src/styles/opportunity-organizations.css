@@ -54,3 +54,8 @@
 .organizations-saved .organizations-card a { color:var(--org-accent); overflow-wrap:anywhere; }
 .organizations-saved .organizations-card button { padding:8px 12px; }
 .organizations-saved .organizations-card { overflow-wrap:anywhere; }
+
+/* STEP 05D */
+.organizations-saved :is(input,select,button,a):focus-visible { outline:3px solid var(--org-accent); outline-offset:3px; }
+.organizations-saved :is(h2,h3,p,label,a) { overflow-wrap:anywhere; }
+.organizations-saved button { min-height:44px; }

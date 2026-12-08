@@ -8,3 +8,6 @@ test('unsafe URLs and missing categories rejected',()=>{for(const website of ['j
 test('duplicates rejected',()=>{const s=memory();changeOrganizations(s,{type:'add',input,id:'one'});assert.ok(changeOrganizations(s,{type:'add',input,id:'two'}).error);assert.equal(readOrganizations(s).items.length,1)})
 test('unknown version preserved',()=>{const s=memory();s.setItem(STORAGE_KEY,'{"version":2}');assert.ok(changeOrganizations(s,{type:'add',input,id:'one'}).error);assert.equal(s.getItem(STORAGE_KEY),'{"version":2}')})
 test('failed write does not claim success',()=>{const s=memory();s.setItem=()=>{throw new Error()};assert.ok(changeOrganizations(s,{type:'add',input,id:'one'}).error);assert.equal(readOrganizations(s).items.length,0)})
+
+test('missing records and invalid actions fail without writing',()=>{const s=memory();assert.ok(changeOrganizations(s,{type:'remove',id:'missing'}).error);assert.ok(changeOrganizations(s,{type:'favorite',id:'missing'}).error);assert.ok(changeOrganizations(s,null).error);assert.equal(s.getItem(STORAGE_KEY),null)})
+test('website requires explicit HTTPS syntax',()=>{assert.equal(cleanOrganization({...input,website:'https:example.com'}),null)})

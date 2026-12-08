@@ -13,7 +13,7 @@ export function cleanOrganization(input) {
   if (typeof input.website !== 'string' || input.website.length > 2048 || /[\s\\\p{Cc}]/u.test(input.website)) return null
   try {
     const url = new URL(input.website)
-    if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')) return null
+    if (!input.website.startsWith('https://') || url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')) return null
     result.website = url.href
   } catch { return null }
   return {...result, category:input.category, source:'user_provided'}
@@ -38,6 +38,8 @@ export function readOrganizations(storage) {
 export function changeOrganizations(storage, action) {
   const current = readOrganizations(storage)
   if (current.error) return current
+  if (!action || typeof action !== 'object') return {...current,error:'Unsupported action.'}
+  if (['favorite','remove'].includes(action.type) && !current.items.some(item => item.id === action.id)) return {...current,error:'Organization no longer exists.'}
   let items = current.items
   if (action.type === 'add') {
     const clean = cleanOrganization(action.input)
