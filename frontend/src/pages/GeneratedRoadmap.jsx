@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
+import { generateRoadmap } from '../services/roadmapGenerationService.js'
+import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
+import { getRoadmapErrorPresentation } from '../features/career-roadmap/models/roadmapErrors.js'
 import {
   ArrowLeft,
   ChevronsDown,
@@ -53,14 +56,87 @@ function GeneratedRoadmap() {
     <GeneratedRoadmapSession
       key={key}
       initialRoadmap={isDemo ? demoRoadmap : state?.roadmap}
+      roadmapType={state?.roadmapType}
+      setupForm={state?.form}
       isDemo={isDemo}
     />
   )
 }
 
-function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
+function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
   const [editing, setEditing] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
+  const [generationError, setGenerationError] = useState(null)
+  const [candidate, setCandidate] = useState(null)
+  const [generationMessage, setGenerationMessage] = useState('')
+  const generationRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      const controller = generationRef.current
+      generationRef.current = null
+      controller?.abort()
+    }
+  }, [])
+
+  const canRegenerate = !isDemo &&
+    roadmap?.type === roadmapType &&
+    createRoadmapRequest(roadmapType, setupForm).success
+
+  async function regenerate() {
+    if (!canRegenerate || generationRef.current || candidate) return
+
+    if (!window.confirm(
+      'Generate an alternative using your original setup? Your current roadmap will remain unchanged until you accept the new plan.'
+    )) return
+
+    const controller = new AbortController()
+    generationRef.current = controller
+    setRegenerating(true)
+    setGenerationError(null)
+    setGenerationMessage('')
+
+    try {
+      const result = await generateRoadmap(
+        roadmapType,
+        setupForm,
+        { signal: controller.signal }
+      )
+
+      if (generationRef.current !== controller) return
+      setCandidate(result)
+    } catch (error) {
+      if (generationRef.current !== controller) return
+      setGenerationError(getRoadmapErrorPresentation(error))
+    } finally {
+      if (generationRef.current === controller) {
+        generationRef.current = null
+        setRegenerating(false)
+      }
+    }
+  }
+
+  function cancelRegeneration() {
+    const controller = generationRef.current
+    generationRef.current = null
+    controller?.abort()
+    setRegenerating(false)
+    setGenerationMessage('Generation cancelled. Your roadmap is unchanged.')
+  }
+
+  function acceptCandidate() {
+    if (!candidate || validateRoadmapResponse(candidate).length) return
+
+    if (!window.confirm(
+      'Replace your current roadmap? Existing edits and progress will be replaced by the new plan.'
+    )) return
+
+    setRoadmap(candidate)
+    setExpandedPhases(new Set())
+    setCandidate(null)
+    setGenerationMessage('Your new roadmap is ready.')
+  }
 
   const changeTaskStatus = (taskId, status) => {
     setRoadmap(previous => updateRoadmapTaskStatus(previous, taskId, status))
@@ -140,13 +216,13 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
       label: 'Edit Roadmap',
       description: 'Customize your learning path',
       icon: Pencil,
-      onClick: () => setEditing(true)
+      enabled: true
     },
     {
       label: 'Regenerate',
       description: 'Create an alternative plan',
-      icon: RefreshCw
-    },
+      icon: RefreshCw,
+      enabled: canRegenerate    },
     {
       label: 'Export PDF',
       description: 'Download your roadmap',
@@ -778,8 +854,11 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                 <button
                   key={action.label}
                   type="button"
-                  disabled={!isValid || !action.onClick}
-                  onClick={action.onClick}
+                  disabled={!isValid || !action.enabled || regenerating || Boolean(candidate)}
+                  onClick={() => {
+                    if (action.label === 'Edit Roadmap') setEditing(true)
+                    if (action.label === 'Regenerate') regenerate()
+                  }}
                   className={`generated-roadmap-action ${
                     action.primary ? 'primary' : ''
                   }`}
@@ -792,8 +871,58 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
             })}
           </div>
 
+          <div className="roadmap-regeneration-panel">
+            {regenerating && (
+              <div role="status">
+                <h3>Generating an alternative roadmap...</h3>
+                <p>Your current roadmap remains unchanged.</p>
+                <button type="button" onClick={cancelRegeneration}>
+                  Cancel Generation
+                </button>
+              </div>
+            )}
+
+            {generationError && (
+              <div role="alert">
+                <h3>{generationError.title}</h3>
+                <p>{generationError.description}</p>
+                <p>Your current roadmap has been preserved.</p>
+                {generationError.retryable && (
+                  <button type="button" onClick={regenerate}>
+                    Try Again
+                  </button>
+                )}
+                <button type="button" onClick={() => setGenerationError(null)}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {candidate && (
+              <div>
+                <h3>Alternative Roadmap Ready</h3>
+                <strong>{candidate.title}</strong>
+                <p>{candidate.description}</p>
+                <p>{candidate.duration} · {candidate.phases.length} phases · {getRoadmapTasks(candidate).length} tasks</p>
+                <p>Replacing your roadmap will replace its existing progress and edits.</p>
+                <button type="button" onClick={() => {
+                  setCandidate(null)
+                  setGenerationMessage('Your original roadmap has been kept.')
+                }}>
+                  Keep Current Roadmap
+                </button>
+                <button type="button" onClick={acceptCandidate}>
+                  Use New Roadmap
+                </button>
+              </div>
+            )}
+
+            {generationMessage && <p role="status">{generationMessage}</p>}
+          </div>
+
           <p className="generated-roadmap-action-note">
-            Editing is available for this session. Permanent saving, regeneration and PDF export are coming soon.
+            Editing applies to this session only. Permanent saving and PDF export are coming soon.
+            {!canRegenerate && ' Regeneration requires an original generation setup and is unavailable in demo mode.'}
           </p>
         </section>
 

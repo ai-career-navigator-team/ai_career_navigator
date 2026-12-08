@@ -1892,3 +1892,56 @@
     padding: 10px;
   }
 }
+
+/* Roadmap regeneration */
+
+.roadmap-regeneration-panel {
+  overflow-wrap: anywhere;
+}
+
+.roadmap-regeneration-panel > div {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--gr-border);
+  border-radius: 14px;
+  background: var(--gr-background);
+  color: var(--gr-text);
+}
+
+.roadmap-regeneration-panel h3 {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.roadmap-regeneration-panel p {
+  margin: 10px 0;
+  color: var(--gr-secondary);
+}
+
+.roadmap-regeneration-panel button {
+  min-height: 44px;
+  margin: 8px 8px 0 0;
+  padding: 10px 16px;
+  border: 1px solid var(--gr-control-border);
+  border-radius: 10px;
+  background: var(--gr-surface);
+  color: var(--gr-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.roadmap-regeneration-panel button:focus-visible {
+  outline: 3px solid var(--gr-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .roadmap-regeneration-panel > div {
+    padding: 14px;
+  }
+
+  .roadmap-regeneration-panel button {
+    width: 100%;
+    margin-right: 0;
+  }
+}
