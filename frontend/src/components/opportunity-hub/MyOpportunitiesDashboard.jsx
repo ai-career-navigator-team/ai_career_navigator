@@ -7,7 +7,7 @@ import '../../styles/opportunity-organizations.css'
 import '../../styles/my-opportunities.css'
 
 const cards = [
-  ['Saved Opportunities', Bookmark, null, '/job-finder/my-opportunities?section=saved', 'Opportunity saving is planned for the next step.'],
+  ['Saved Opportunities', Bookmark, 'opportunities', '/job-finder/my-opportunities?section=saved', 'Manage saved opportunities.'],
   ['Saved Organizations', Building2, 'organizations', '/job-finder/my-opportunities?section=saved', 'Manage saved organizations.'],
   ['Saved Contacts', Users, 'contacts', '/job-finder/my-opportunities?section=contacts', 'Manage professional connections.'],
   ['Saved Messages', Mail, 'messages', '/job-finder/networking', 'Review your message drafts.'],

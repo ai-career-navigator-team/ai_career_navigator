@@ -10,6 +10,7 @@ import NetworkingAssistant from './NetworkingAssistant'
 import OpportunityExplore from './OpportunityExplore'
 import OpportunityOrganizations from './OpportunityOrganizations'
 import SavedOrganizations from './SavedOrganizations'
+import SavedOpportunities from './SavedOpportunities'
 import AllSavedContacts from './AllSavedContacts'
 import OrganizationDetails from './OrganizationDetails'
 import OpportunityHubLayout from './OpportunityHubLayout'
@@ -40,7 +41,7 @@ function MyOpportunitiesDestination({ params }) {
       ) : section.id === 'contacts' ? (
         <AllSavedContacts />
       ) : section.id === 'saved' ? (
-        <><div className="opportunity-hub-empty-state" role="status">{section.emptyMessage}</div><SavedOrganizations /></>
+        <><SavedOpportunities /><SavedOrganizations /></>
       ) : (
         <div className="opportunity-hub-empty-state" role="status">
           {section.emptyMessage}
