@@ -317,3 +317,8 @@
 .career-test .guidance-extra textarea { resize: vertical; }
 .career-test .guidance-extra :focus-visible { outline: 2px solid var(--ct-focus-ring); outline-offset: 3px; }
 .career-test .guidance-extra button:disabled { opacity: .6; }
+
+/* Block 05.D — Local guidance archive */
+.career-test .guidance-saved { grid-template-columns: minmax(0, 1fr); }
+.career-test .guidance-saved form { display: grid; gap: 10px; min-width: 0; }
+.career-test .guidance-saved :focus-visible { outline: var(--ct-focus-ring); outline-offset: var(--ct-focus-offset); }

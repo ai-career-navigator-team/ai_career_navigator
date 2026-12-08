@@ -202,6 +202,26 @@ export function createAssessmentDeletionMarker(workspaceId, sessionId, current, 
 }
 
 export const assessmentRepository = {
+  async readGuidanceArchive(workspaceId, signal) {
+    const records = await transact(workspaceId, 'readonly', store => readWorkspace(store, workspaceId), signal)
+    return records.filter(record => record.status === 'completed' && record.guidanceArchive).flatMap(record => {
+      validateCompletedAssessment(record, workspaceId, record.session.id)
+      return record.guidanceArchive.map(item => ({ ...item, sourceAssessmentId: record.session.id }))
+    })
+  },
+  async writeGuidanceArchive(workspaceId, sessionId, item, expectedRevision, signal) {
+    await updateRecord(workspaceId, sessionId, (store, key, current, abort) => {
+      validateCompletedAssessment(current, workspaceId, sessionId)
+      const archive = current.guidanceArchive ?? []
+      const previous = archive.find(entry => entry.id === item.id)
+      if ((previous?.revision ?? null) !== expectedRevision) throw new Error('Archive changed.')
+      if (!previous && archive.length >= 100) throw new Error('Archive limit reached.')
+      store.put({ ...current, guidanceArchive: [...archive.filter(entry => entry.id !== item.id), item] }).onsuccess = () => {
+        try { requireWorkspace(workspaceId) } catch (error) { abort(error) }
+      }
+    }, signal)
+  },
+
   async readGuidanceProgress(workspaceId, sessionId, signal) {
     const record = await transact(
       workspaceId,

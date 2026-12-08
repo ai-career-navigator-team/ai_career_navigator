@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, ClipboardList, Compass, History, Home, MessageCircle, Target, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import CareerGuidanceSaved from './CareerGuidanceSaved'
 import CareerGuidanceCore from './CareerGuidanceCore'
 import CareerGuidanceResources from './CareerGuidanceResources'
 import CareerGuidanceAdvisor from './CareerGuidanceAdvisor'
@@ -174,6 +175,7 @@ export default function CareerGuidanceView({ guidance, demonstration, workspaceI
         </section>
 
         <GuidanceArchive cards={cards} />
+        {(demonstration && cards || workspaceId && !demonstration && !['loading', 'empty'].includes(status) && reason !== 'workspace-unavailable') && <CareerGuidanceSaved key={JSON.stringify([workspaceId, guidance.sourceAssessmentId, guidance.guidanceId, guidance.createdAt])} {...{ guidance, demonstration, workspaceId }} />}
       </div>
     </>
   )
