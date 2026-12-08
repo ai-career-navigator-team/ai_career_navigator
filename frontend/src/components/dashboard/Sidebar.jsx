@@ -15,7 +15,6 @@ import ThemeToggleButton from '../ThemeToggleButton'
 import {
   LayoutDashboard,
   ShieldCheck,
-  GraduationCap,
   TrendingUp,
   Route,
   BookOpen,
@@ -48,11 +47,6 @@ const mainMenu = [
     label: 'Career Test',
     path: '/career-test',
     icon: ShieldCheck
-  },
-  {
-    label: 'My Skills',
-    path: '/my-skills',
-    icon: GraduationCap
   },
   {
     label: 'AI Career Match',

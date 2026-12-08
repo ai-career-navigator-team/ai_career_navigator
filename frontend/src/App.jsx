@@ -14,10 +14,6 @@ import { ThemeProvider } from './context/ThemeContext'
 
 // Import application pages
 import Home from './pages/Home'
-import MySkills from './pages/MySkills'
-import SkillComparison from './pages/SkillComparison'
-import SkillAssessmentSession, { SkillAssessmentSessionPreview } from './pages/SkillAssessmentSession'
-import { assessmentHistorySegment, assessmentInstructionsSegment, assessmentPreviewSegment, assessmentResultsSegment, assessmentRetakeSegment, assessmentSessionSegment, assessmentSetupSegment, mySkillsSections, skillAssessmentSegment, skillComparisonSelectionPath, skillComparisonTypesPath, skillProfilePath } from './components/my-skills/mySkillsSections'
 
 
 
@@ -44,38 +40,7 @@ const router = createBrowserRouter([
     lazy: async () => ({ Component: (await import('./pages/MyProfile')).default }),
     hydrateFallbackElement: <p role="status">Loading profile…</p>
   },
-  { path: '/my-skills', element: <MySkills /> },
-  {
-    path: skillComparisonTypesPath,
-    lazy: async () => ({ Component: (await import('./pages/SkillComparisonTypes')).default }), hydrateFallbackElement: <p role="status">Loading…</p>,
-  },
-  { path: skillComparisonSelectionPath, lazy: async () => ({ Component: (await import('./pages/SkillComparisonSelection')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-  {
-    path: skillProfilePath,
-    children: [
-      { index: true, lazy: async () => ({ Component: (await import('./pages/MySkillProfile')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-      {
-        path: skillAssessmentSegment,
-        lazy: async () => ({ Component: (await import('./pages/SkillAssessmentLayout')).default }), hydrateFallbackElement: <p role="status">Loading…</p>,
-        children: [
-          { index: true, lazy: async () => ({ Component: (await import('./pages/SkillAssessment')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-          { path: assessmentSetupSegment, lazy: async () => ({ Component: (await import('./pages/SkillAssessmentSetup')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-          { path: assessmentInstructionsSegment, lazy: async () => ({ Component: (await import('./pages/SkillAssessmentInstructions')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-          { path: assessmentSessionSegment, element: <SkillAssessmentSession /> },
-          { path: assessmentPreviewSegment, element: <SkillAssessmentSessionPreview /> },
-          { path: assessmentResultsSegment, lazy: async () => ({ Component: (await import('./pages/SkillAssessmentResults')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-          { path: assessmentHistorySegment, lazy: async () => ({ Component: (await import('./pages/SkillAssessmentHistory')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-          { path: assessmentRetakeSegment, lazy: async () => ({ Component: (await import('./pages/SkillAssessmentRetake')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
-        ],
-      },
-    ],
-  },
-  ...mySkillsSections.filter(section => section.path !== skillProfilePath).map(section => ({
-    path: section.path,
-    element: section.path === '/my-skills/comparison'
-      ? <SkillComparison />
-      : <MySkills section={section} />,
-  })),
+  { path: '/my-skills/*', loader: () => replace('/dashboard') },
   { path: '/about', lazy: async () => ({ Component: (await import('./pages/About')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/signin', lazy: async () => ({ Component: (await import('./pages/SignIn')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
   { path: '/signup', lazy: async () => ({ Component: (await import('./pages/SignUp')).default }), hydrateFallbackElement: <p role="status">Loading…</p> },
