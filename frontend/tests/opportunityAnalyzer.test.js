@@ -9,6 +9,7 @@ import { EXPLORE_CATEGORY_DISCOVERY } from '../src/services/opportunityExploreCr
 
 let vite
 let markup
+let connectedMarkup
 
 before(async () => {
   globalThis.window = {
@@ -40,13 +41,29 @@ before(async () => {
   })
   const { default: Destination } = await vite.ssrLoadModule('/src/components/opportunity-hub/OpportunityHubDestination.jsx')
   const { ThemeProvider } = await vite.ssrLoadModule('/src/context/ThemeContext.jsx')
-  markup = renderToStaticMarkup(createElement(ThemeProvider, null,
+  const { UserProvider } = await vite.ssrLoadModule('/src/context/UserContext.jsx')
+  markup = renderToStaticMarkup(createElement(UserProvider, null, createElement(ThemeProvider, null,
     createElement(MemoryRouter, { initialEntries: ['/job-finder/analyzer'] },
       createElement(Routes, null,
         createElement(Route, {
           path: '/job-finder/:destination',
           element: createElement(Destination)
         })
+      )
+    )
+  )))
+  const session = new Map()
+  globalThis.window.sessionStorage = {
+    getItem: key => session.get(key) ?? null,
+    setItem: (key, value) => session.set(key, value),
+    removeItem: key => session.delete(key)
+  }
+  connectedMarkup = renderToStaticMarkup(createElement(UserProvider, null,
+    createElement(ThemeProvider, null,
+      createElement(MemoryRouter, { initialEntries: ['/job-finder/analyzer'] },
+        createElement(Routes, null, createElement(Route, {
+          path: '/job-finder/:destination', element: createElement(Destination)
+        }))
       )
     )
   ))
@@ -85,4 +102,9 @@ test('Analyzer marks the planned capabilities and disables analysis with an expl
   assert.match(markup, /Planned capabilities for future analysis/)
   assert.match(markup, /<h3>Analysis history unavailable<\/h3>/)
   assert.match(markup, /Analysis history is not connected yet/)
+})
+test('Analyzer connects history in an active local workspace without enabling AI', () => {
+  assert.match(connectedMarkup, /History &amp; Saved Analyses/)
+  assert.doesNotMatch(connectedMarkup, /Analysis history is not connected yet/)
+  assert.match(connectedMarkup, /<button type="button" disabled="" aria-describedby="analyzer-action-help">/)
 })

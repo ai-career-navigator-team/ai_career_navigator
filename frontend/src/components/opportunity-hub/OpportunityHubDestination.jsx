@@ -6,6 +6,8 @@ import {
 } from '../../services/opportunityHubNavigation'
 import MyOpportunitiesDashboard from './MyOpportunitiesDashboard'
 import OpportunityAnalyzer from './OpportunityAnalyzer'
+import { useOpportunityHistory } from './useOpportunityHistory'
+import AnalysisHistory from './analysis/AnalysisHistory.jsx'
 import NetworkingAssistant from './NetworkingAssistant'
 import OpportunityExplore from './OpportunityExplore'
 import OpportunityOrganizations from './OpportunityOrganizations'
@@ -25,6 +27,7 @@ const destinationTitles = new Map([
 
 function MyOpportunitiesDestination({ params }) {
   const { section, error } = parseMyOpportunitySection(params)
+  const { store, provider, capabilities, scope } = useOpportunityHistory()
 
   return (
     <>
@@ -51,7 +54,7 @@ function MyOpportunitiesDestination({ params }) {
       ) : section.id === 'messages' ? (
         <section className="opportunity-organizations networking-assistant"><h2>Saved Messages</h2><Link to="/job-finder/networking">Create a message</Link><NetworkingDrafts message="" metadata={{type:'introduce',recipient:'',organization:''}} historyOnly /></section>
       ) : section.id === 'analyses' ? (
-        <section className="opportunity-organizations organizations-search"><h2>Saved Analyses</h2><p role="status">Analysis history is not connected yet. Saved analysis counts are unavailable.</p><Link to="/job-finder/analyzer">Open Opportunity Analyzer</Link></section>
+        <section className="opportunity-organizations organizations-search"><Link to="/job-finder/analyzer">Open Opportunity Analyzer</Link>{store ? <AnalysisHistory key={scope} store={store} provider={provider} capabilities={capabilities} /> : <p role="status">Local analysis history is unavailable.</p>}</section>
       ) : section.id === 'applied' || section.id === 'interviews' ? (
         <ApplicationTracker key={section.id} interviewsOnly={section.id === 'interviews'} />
       ) : (
@@ -65,6 +68,7 @@ function MyOpportunitiesDestination({ params }) {
 
 function OpportunityHubDestination() {
   const { destination } = useParams()
+  const { store, provider, scope } = useOpportunityHistory()
   const [searchParams] = useSearchParams()
   const title = destinationTitles.get(destination) ?? 'Section unavailable'
 
@@ -77,7 +81,7 @@ function OpportunityHubDestination() {
   }
 
   if (destination === 'analyzer') {
-    return <OpportunityAnalyzer />
+    return <OpportunityAnalyzer key={scope ?? "unavailable"} provider={provider} historyStore={store} />
   }
 
   if (destination === 'organization') {
