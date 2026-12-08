@@ -1,7 +1,8 @@
 
 import {
   calculateRoadmapProgress,
-  getRoadmapTasks
+  getRoadmapTasks,
+  calculateMilestoneProgress
 } from './roadmapResponse.js'
 
 export function summarizeSavedRoadmaps(records) {
@@ -18,8 +19,31 @@ export function summarizeSavedRoadmaps(records) {
     phases: [{ milestones: [{ tasks }] }]
   })
 
+  const milestones = roadmaps.flatMap(record =>
+    record.roadmap.phases.flatMap(phase => phase.milestones)
+  )
+
+  const completedMilestones = milestones.filter(
+    milestone => calculateMilestoneProgress(milestone).status === 'completed'
+  ).length
+
+  const totalHours = tasks.reduce(
+    (sum, task) => sum + (task.estimatedHours ?? 0), 0
+  )
+
+  const completedHours = tasks.reduce(
+    (sum, task) => sum + (
+      task.status === 'completed' ? (task.estimatedHours ?? 0) : 0
+    ), 0
+  )
+
   return {
     ...progress,
+    totalMilestones: milestones.length,
+    completedMilestones,
+    totalHours,
+    completedHours,
+    remainingHours: Math.max(0, totalHours - completedHours),
     roadmaps,
     totalRoadmaps: roadmaps.length,
     completedRoadmaps: roadmaps.filter(

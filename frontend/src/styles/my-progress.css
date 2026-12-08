@@ -173,3 +173,119 @@
   }
   .mp-roadmaps { grid-template-columns: 1fr; }
 }
+
+/* BLOCK 08B: Progress insights */
+
+.mp-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mp-insights-grid .mp-heading svg {
+  color: var(--mp-accent);
+}
+
+.mp-task-chart {
+  display: flex;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--mp-border);
+  margin: 20px 0;
+}
+
+.mp-segment {
+  height: 100%;
+}
+
+.mp-completed { background: #16a34a; }
+.mp-active { background: #eab308; }
+.mp-pending { background: #94a3b8; }
+
+.mp-chart-legend {
+  display: grid;
+  gap: 12px;
+}
+
+.mp-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  margin: 8px 0;
+}
+
+.mp-legend-row span {
+  overflow-wrap: anywhere;
+}
+
+.mp-legend-row strong {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.mp-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.mp-big-number {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--mp-text);
+  overflow-wrap: anywhere;
+}
+
+.mp-big-number small {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.mp-milestone-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mp-milestone-group {
+  border: 1px solid var(--mp-border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.mp-milestone-group summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.mp-phase {
+  margin-top: 20px;
+}
+
+.mp-phase h3 {
+  font-weight: 700;
+  color: var(--mp-accent);
+  overflow-wrap: anywhere;
+}
+
+.mp-milestone {
+  border-bottom: 1px solid var(--mp-border);
+  padding: 12px 0;
+}
+
+@media (max-width: 1000px) {
+  .mp-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .mp-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}

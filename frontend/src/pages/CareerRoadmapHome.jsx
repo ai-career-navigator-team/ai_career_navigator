@@ -25,7 +25,7 @@ const roadmapCards = [
   },
   {
     title: 'My Progress',
-    description: 'Daily Tasks · Weekly Goals · Milestones · Calendar · Achievements',
+    description: 'Task Completion · Milestones · Learning Hours · Progress Charts',
     Icon: ChartNoAxesColumnIncreasing,
     to: '/roadmap/my-progress'
   }

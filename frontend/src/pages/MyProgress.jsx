@@ -13,6 +13,7 @@ import {
 } from '../services/roadmapRepository.js'
 import { isCVWorkspaceActive } from '../services/cvWorkspace.js'
 import { summarizeSavedRoadmaps } from '../features/career-roadmap/models/roadmapProgress.js'
+import ProgressInsights from '../components/career-roadmap/ProgressInsights'
 import '../styles/my-progress.css'
 
 function loadProgress(workspace) {
@@ -125,6 +126,8 @@ function ProgressDashboard({ workspace }) {
               <p>{data.completedTasks} of {data.totalTasks} tasks completed</p>
               <small>Based on your saved roadmaps in this browser workspace.</small>
             </section>
+
+            <ProgressInsights data={data} />
 
             <section className="mp-panel">
               <div className="mp-heading">
