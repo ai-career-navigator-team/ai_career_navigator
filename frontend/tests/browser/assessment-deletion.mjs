@@ -271,6 +271,33 @@ try {
   }
 
   console.log('PASS Guidance real IndexedDB persistence, revision conflicts, isolation, cancellation and completed deletion')
+  const archiveResult = await js(`(async()=>{
+    const {archiveEntry}=await import('/src/services/careerGuidance/careerGuidanceArchive.js')
+    const id='guidance-archive-final-test'
+    const completed=await repo.complete(workspace,make(id,true))
+    const guidance={status:'ready',sourceAssessmentId:id,guidanceId:'archive-final',createdAt:'2026-09-30T12:00:00Z',cards:{goals:{availability:'available',entries:[{id:'goal',title:'Learn'}]}}}
+    const initial=archiveEntry(guidance,null,'Initial',true)
+    const read=async()=> (await repo.readGuidanceArchive(workspace)).find(x=>x.sourceAssessmentId===id)
+    await repo.writeGuidanceArchive(workspace,id,initial,null)
+    const loaded=await read()
+    const candidates=['First','Second'].map(name=>archiveEntry(guidance,loaded,name,true))
+    const outcomes=await Promise.allSettled(candidates.map(item=>repo.writeGuidanceArchive(workspace,id,item,loaded.revision)))
+    const winner=await read()
+    const removed=archiveEntry(guidance,winner,winner.title,false)
+    await repo.writeGuidanceArchive(workspace,id,removed,winner.revision)
+    const history=await read()
+    const rejects=async fn=>{try{await fn();return false}catch{return true}}
+    const wrongSource=await rejects(()=>repo.writeGuidanceArchive(workspace,id,{...removed,sourceAssessmentId:'other'},removed.revision))
+    const wrongWorkspace=await rejects(()=>repo.readGuidanceArchive('unauthorized-archive-workspace'))
+    const controller=new AbortController();controller.abort()
+    const cancelled=await rejects(()=>repo.readGuidanceArchive(workspace,controller.signal))
+    const unchanged=await repo.getCompleted(workspace,id)
+    await repo.deleteCompleted(workspace,id,{...completed.session,sessionId:id,completedAt:completed.completedAt,revision:completed.revision})
+    return {loaded:loaded.revision===initial.revision,race:outcomes.filter(x=>x.status==='fulfilled').length,history:history.saved===false&&history.firstViewedAt===initial.firstViewedAt,wrongSource,wrongWorkspace,cancelled,immutable:unchanged.revision===completed.revision&&JSON.stringify(unchanged.answers)===JSON.stringify(completed.answers),deleted:!(await read()),blocked:await rejects(()=>repo.writeGuidanceArchive(workspace,id,removed,null))}
+  })()`)
+  assert.deepEqual(archiveResult,{loaded:true,race:1,history:true,wrongSource:true,wrongWorkspace:true,cancelled:true,immutable:true,deleted:true,blocked:true})
+  console.log('PASS Guidance archive real IndexedDB, concurrent revision writes, isolation, cancellation and deletion')
+
 
   const seeded=await js(`(async()=>{
     const completed=await repo.complete(workspace,make('delete-check-completed',true))

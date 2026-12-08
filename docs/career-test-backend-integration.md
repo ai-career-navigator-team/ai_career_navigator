@@ -329,3 +329,6 @@ Later blocks own personalized generation, goal, skill and action-plan management
 
 ### Block 05.E — Guidance archive boundary
 Archive snapshots are local, read-only projections tied to a verified completed assessment. Removing a saved flag preserves history. Deleting the source removes its archive and progress. Archive writes use expected revisions; conflicts require reload. Preview interactions do not persist. Production guidance provider, server ownership, cross-device sync and real archive transaction regression remain outstanding; do not interpret preview success as production readiness.
+
+### Block 05.F — Frontend handoff
+The archive repository regression covers real IndexedDB writes, concurrent revision conflicts, source/workspace isolation, cancellation, immutable assessment answers and source deletion. This is not a separate-tab UI synchronization test. Archive UI interactions are tested in isolated preview. Production guidance remains unavailable without a configured provider. Backend integration must enforce authenticated ownership, versioned source identity, deletion, revision conflicts and durable server persistence. Resource and advisor integration must not silently transmit assessment data. Cross-device synchronization and live AI generation remain unverified.
