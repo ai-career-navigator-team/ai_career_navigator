@@ -1,0 +1,3 @@
+# Networking Assistant — proposed API contract
+
+Frontend-only local templates and explicit browser draft storage (maximum 50 drafts). No automatic sending, account isolation, translation or synchronization. Proposed authenticated endpoints: POST /api/v1/networking/messages/generate, GET/POST /api/v1/networking/drafts, PATCH/DELETE /api/v1/networking/drafts/{id}. Backend must validate ownership, type, language, tone, length, text bounds and revision conflicts; require explicit consent for migration and persistence. Generation must not send messages or invent professional claims. No transport is enabled.
