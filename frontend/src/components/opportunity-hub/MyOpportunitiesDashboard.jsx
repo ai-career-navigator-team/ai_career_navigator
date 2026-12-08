@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Bookmark, Building2, Users, Mail, FileSearch, ClipboardList } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, Building2, Users, Mail, FileSearch, ClipboardList, CalendarDays } from 'lucide-react'
 import OpportunityHubLayout from './OpportunityHubLayout'
 import { useOpportunityHistory } from './useOpportunityHistory'
 import { readRecentActivity } from '../../services/recentOpportunityActivity.js'
@@ -14,11 +14,12 @@ const cards = [
   ['Saved Contacts', Users, 'contacts', '/job-finder/my-opportunities?section=contacts', 'Manage professional connections.'],
   ['Saved Messages', Mail, 'messages', '/job-finder/my-opportunities?section=messages', 'Review your message drafts.'],
   ['Saved Analyses', FileSearch, 'analyses', '/job-finder/my-opportunities?section=analyses', 'Review your saved analyses.'],
-  ['Application Tracker', ClipboardList, 'applications', '/job-finder/my-opportunities?section=applied', 'Track your applications and next steps.']
+  ['Application Tracker', ClipboardList, 'applications', '/job-finder/my-opportunities?section=applied', 'Track your applications and next steps.'],
+  ['Interviews', CalendarDays, 'interviews', '/job-finder/my-opportunities?section=interviews', 'Review applications at the interview stage.']
 ]
 function readCounts() {
   try { return readDashboardCounts(window.localStorage) }
-  catch { return {opportunities:null,organizations:null,contacts:null,messages:null,applications:null} }
+  catch { return {opportunities:null,organizations:null,contacts:null,messages:null,applications:null,interviews:null} }
 }
 export default function MyOpportunitiesDashboard() {
   const { store } = useOpportunityHistory()

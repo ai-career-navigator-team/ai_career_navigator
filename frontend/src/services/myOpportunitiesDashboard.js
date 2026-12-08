@@ -9,5 +9,5 @@ export function readDashboardCounts(storage) {
     const state = reader(storage)
     return state.error ? null : state.items.length
   }
-  return { opportunities: count(readOpportunities), organizations: count(readOrganizations), contacts: count(readContacts), messages: count(readDrafts), applications: count(readApplications) }
+  return { opportunities: count(readOpportunities), organizations: count(readOrganizations), contacts: count(readContacts), messages: count(readDrafts), applications: count(readApplications), interviews: (() => { const state = readApplications(storage); return state.error ? null : state.items.filter(item => item.status === 'Interview').length })() }
 }

@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
-import {Link,useBlocker} from 'react-router-dom'
+import {Link,useBlocker,useSearchParams} from 'react-router-dom'
+import {resolveApplicationSource,importApplicationSource} from '../../services/applicationNavigation.js'
 import {ClipboardList} from 'lucide-react'
 import {APPLICATION_STAGES,summarizeApplications,readApplications,changeApplications,categories,upcomingActions} from '../../services/applicationTracker.js'
 import {readOpportunities} from '../../services/savedOpportunities.js'
@@ -10,11 +11,23 @@ function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMont
 function read(){try{return readApplications(window.localStorage)}catch{return {items:[],error:'Storage unavailable.'}}}
 function saved(){try{return readOpportunities(window.localStorage)}catch{return {items:[],error:'Storage unavailable.'}}}
 export default function ApplicationTracker({interviewsOnly=false}) {
+ const [params]=useSearchParams()
  const [view,setView]=useState('board'),[state,setState]=useState(read),[sources,setSources]=useState(saved),[draft,setDraft]=useState(null),[editing,setEditing]=useState(null),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('recent')
  useEffect(()=>{const refresh=()=>{setState(read());setSources(saved())};window.addEventListener('storage',refresh);window.addEventListener('focus',refresh);return()=>{window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh)}},[])
  function apply(a){try{const next=changeApplications(window.localStorage,a);setState(next.error?read():next);setNotice(next.error||'Changes saved.');return !next.error}catch{setNotice('Storage unavailable.');return false}}
  useEffect(()=>{if(!draft)return;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[draft])
  const blocker=useBlocker(Boolean(draft))
+ const sourceRequest=params.getAll('source')
+ const sourceKey=JSON.stringify(sourceRequest)
+ const [handledSource,setHandledSource]=useState(null)
+ useEffect(()=>{
+   if(interviewsOnly||!params.has('source')||handledSource===sourceKey||draft)return
+   const result=resolveApplicationSource(params,sources,state)
+   setHandledSource(sourceKey)
+   if(result.error){setNotice(result.error);return}
+   if(result.existing){setEditing(result.existing);setDraft({...result.existing});return}
+   setEditing(null);setDraft(importApplicationSource(blank,result.source))
+ },[params,sourceKey,handledSource,draft,sources,state,interviewsOnly])
  const [today,setToday]=useState(localDate)
  useEffect(()=>{const refresh=()=>setToday(localDate());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])
  const actions=upcomingActions(interviewsOnly?state.items.filter(x=>x.status==='Interview'):state.items,today).filter(x=>!interviewsOnly||x.kind==='Interview')
