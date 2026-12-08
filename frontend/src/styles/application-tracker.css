@@ -1,0 +1,10 @@
+ .application-tracker .tracker-stats,.application-tracker .tracker-board {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;}
+.application-tracker .tracker-stats strong {font-size:1.8rem;color:var(--org-text);}
+.application-tracker .tracker-controls {display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+.application-tracker button {min-height:44px;padding:10px 16px;border:1px solid var(--org-border);border-radius:10px;background:var(--org-surface);color:var(--org-text);font:inherit;}
+.application-tracker button[aria-pressed=true] {border-color:var(--org-accent);color:var(--org-accent);font-weight:700;}
+.application-tracker button:disabled {background:#ffbe00;color:#08060d;opacity:.65;cursor:not-allowed;}
+.application-tracker button:focus-visible {outline:3px solid var(--org-accent);outline-offset:2px;}
+.application-tracker a {color:var(--org-accent);overflow-wrap:anywhere;}
+.application-tracker .tracker-stage {display:grid;align-content:start;gap:12px;min-height:140px;}
+.application-tracker .tracker-stage p {color:var(--org-muted);}

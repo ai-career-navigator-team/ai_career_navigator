@@ -13,6 +13,7 @@ import SavedOrganizations from './SavedOrganizations'
 import NetworkingDrafts from './NetworkingDrafts'
 import '../../styles/networking-assistant.css'
 import SavedOpportunities from './SavedOpportunities'
+import ApplicationTracker from './ApplicationTracker'
 import AllSavedContacts from './AllSavedContacts'
 import OrganizationDetails from './OrganizationDetails'
 import OpportunityHubLayout from './OpportunityHubLayout'
@@ -52,7 +53,7 @@ function MyOpportunitiesDestination({ params }) {
       ) : section.id === 'analyses' ? (
         <section className="opportunity-organizations organizations-search"><h2>Saved Analyses</h2><p role="status">Analysis history is not connected yet. Saved analysis counts are unavailable.</p><Link to="/job-finder/analyzer">Open Opportunity Analyzer</Link></section>
       ) : section.id === 'applied' || section.id === 'interviews' ? (
-        <p role="status">Application tracking is planned for a future step.</p>
+        <ApplicationTracker interviewsOnly={section.id === 'interviews'} />
       ) : (
         <div className="opportunity-hub-empty-state" role="status">
           {section.emptyMessage}
