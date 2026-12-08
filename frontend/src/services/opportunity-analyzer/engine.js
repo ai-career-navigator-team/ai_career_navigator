@@ -256,6 +256,7 @@ export function createAnalysisEngine({
 
       finish(run, validated.result.status, {
         result: validated.result,
+        request: structuredClone(request),
         error: null
       })
     } catch {

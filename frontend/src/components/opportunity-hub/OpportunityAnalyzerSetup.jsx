@@ -151,12 +151,12 @@ function ConfigurationSummary({ configuration, errors, isValid, onReset }) {
   )
 }
 
-export default function OpportunityAnalyzerSetup() {
+export default function OpportunityAnalyzerSetup({ provider, availability, busy = false, onAnalyze, onCancel } = {}) {
   const [draft, setDraft] = useState(createAnalyzerDraft)
   const dialog = useRef(null)
   const [touched, setTouched] = useState({})
   const result = buildAnalyzerConfiguration(draft)
-  const readiness = getAnalysisReadiness(result)
+  const readiness = getAnalysisReadiness(result, { provider, availability })
   const { errors, hostname } = result
   const manual = draft.sourceType === 'url'
   const update = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
@@ -224,10 +224,11 @@ export default function OpportunityAnalyzerSetup() {
       }} />
 
       <div className="opportunity-analyzer-action">
-        <button type="button" disabled aria-describedby="analyzer-action-help">
+        <button type="button" disabled={busy || !onAnalyze || !readiness.canAnalyze} onClick={() => onAnalyze?.(draft)} aria-describedby="analyzer-action-help">
           <ScanSearch size={19} aria-hidden="true" />
           Analyze Opportunity
         </button>
+        {busy && <button type="button" onClick={onCancel}>Cancel analysis</button>}
         <p
           id="analyzer-action-help"
           role="status"
