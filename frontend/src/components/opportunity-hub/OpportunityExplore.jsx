@@ -242,6 +242,8 @@ function ExploreSearch({ params, data, available, storageIssue, updateData, pend
           <img className="opportunity-hub-magnifier" src={magnifier} alt="" />
         </section>
 
+        <p>Found an opportunity on an external platform? <Link to="/job-finder/analyzer">Open Opportunity Analyzer</Link> to enter its details manually.</p>
+
         <OpportunityExploreFilters
           categories={categoryOptions}
           categoryId={draftCategory}

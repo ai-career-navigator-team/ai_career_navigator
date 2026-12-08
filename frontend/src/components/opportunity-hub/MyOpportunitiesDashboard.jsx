@@ -16,7 +16,7 @@ const cards = [
 ]
 function readCounts() {
   try { return readDashboardCounts(window.localStorage) }
-  catch { return {opportunities:null,organizations:null,contacts:null,messages:null} }
+  catch { return {opportunities:null,organizations:null,contacts:null,messages:null,applications:null} }
 }
 export default function MyOpportunitiesDashboard() {
   const [counts,setCounts]=useState(readCounts)

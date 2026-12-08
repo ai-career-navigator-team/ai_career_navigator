@@ -95,8 +95,8 @@ export default function OpportunityAnalyzer({ provider = getDefaultAnalysisProvi
         {!historyStore && <section className="opportunity-analyzer-card opportunity-analyzer-history" aria-labelledby="analyzer-history-title">
           <h2 id="analyzer-history-title"><History size={22} aria-hidden="true" /> Recent Analyses</h2>
           <div className="opportunity-analyzer-empty">
-            <h3>No analyses yet</h3>
-            <p>Your analyzed opportunities will appear here.</p>
+            <h3>Analysis history unavailable</h3>
+            <p>Analysis history is not connected yet.</p>
           </div>
         </section>}
       </div>
