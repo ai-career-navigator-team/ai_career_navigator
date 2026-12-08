@@ -70,3 +70,7 @@
 .organization-detail-fields div { min-width:0; }
 .organization-detail-fields dt { color:var(--org-muted); font-size:.9rem; }
 .organization-detail-fields dd { margin:6px 0 0; font-weight:600; }
+
+/* STEP 06B */
+.organization-opportunity-content { display:grid; gap:18px; min-width:0; }
+.organization-opportunity-content > p { color:var(--org-muted); line-height:1.6; }
