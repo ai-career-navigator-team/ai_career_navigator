@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { saveRoadmap } from '../services/roadmapRepository.js'
+import { saveRoadmap, getSavedRoadmap } from '../services/roadmapRepository.js'
 import { generateRoadmap } from '../services/roadmapGenerationService.js'
 import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
 import { getRoadmapErrorPresentation } from '../features/career-roadmap/models/roadmapErrors.js'
@@ -49,14 +49,41 @@ const taskStatusOptions = [
 function GeneratedRoadmap() {
   const { key, state, search } = useLocation()
 
+  const savedId = new URLSearchParams(search).get('saved')
+  const [savedResult] = useState(() => {
+    if (!savedId) return null
+    try {
+      return { record: getSavedRoadmap(savedId) }
+    } catch {
+      return { record: null }
+    }
+  })
+
   const isDemo =
+    !savedId &&
     import.meta.env.DEV &&
     new URLSearchParams(search).get('preview') === 'demo'
+
+  if (savedId && !savedResult?.record) {
+    return (
+      <div className="generated-roadmap-page">
+        <CareerRoadmapHeader />
+        <main className="generated-roadmap-main">
+          <section className="generated-roadmap-section" role="alert">
+            <h2>Saved roadmap unavailable</h2>
+            <p>This roadmap could not be loaded from this browser.</p>
+            <Link to="/roadmap/my-roadmaps">Back to My Roadmaps</Link>
+          </section>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <GeneratedRoadmapSession
       key={key}
-      initialRoadmap={isDemo ? demoRoadmap : state?.roadmap}
+      initialRoadmap={savedId ? savedResult.record.roadmap : isDemo ? demoRoadmap : state?.roadmap}
+      fromSaved={Boolean(savedId)}
       roadmapType={state?.roadmapType}
       setupForm={state?.form}
       isDemo={isDemo}
@@ -64,7 +91,7 @@ function GeneratedRoadmap() {
   )
 }
 
-function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm }) {
+function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
   const [editing, setEditing] = useState(false)
   const [saveMessage, setSaveMessage] = useState(null)
@@ -364,11 +391,11 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
 
 
         <Link
-          to="/roadmap/generator"
+          to={fromSaved ? "/roadmap/my-roadmaps" : "/roadmap/generator"}
           className="generated-roadmap-back"
         >
           <ArrowLeft size={18} />
-          Back to Generator
+          {fromSaved ? 'Back to My Roadmaps' : 'Back to Generator'}
         </Link>
 
         {isDemo && (

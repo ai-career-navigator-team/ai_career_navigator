@@ -20,7 +20,8 @@ const roadmapCards = [
   {
     title: 'My Roadmaps',
     description: 'Active · Saved · Completed · Edit Roadmap',
-    Icon: Folder
+    Icon: Folder,
+    to: '/roadmap/my-roadmaps'
   },
   {
     title: 'My Progress',

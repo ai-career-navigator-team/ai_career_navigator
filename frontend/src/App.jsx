@@ -29,8 +29,10 @@ import CareerGrowthSetup from './pages/CareerGrowthSetup'
 import CustomRoadmapSetup from './pages/CustomRoadmapSetup'
 import RoadmapGenerating from './pages/RoadmapGenerating'
 import GeneratedRoadmap from './pages/GeneratedRoadmap'
+import MyRoadmaps from './pages/MyRoadmaps'
 
 const router = createBrowserRouter([
+  { path: '/roadmap/my-roadmaps', element: <MyRoadmaps /> },
   { path: '/roadmap/generator/career-growth', element: <CareerGrowthSetup /> },
   { path: '/roadmap/generator/custom-roadmap', element: <CustomRoadmapSetup /> },
   { path: '/roadmap/generator/generating', element: <RoadmapGenerating /> },
