@@ -78,3 +78,17 @@ test('Explore accepts split category links and existing Hub category links', () 
     assert.equal(parsed.category.id, category)
   }
 })
+
+
+test('navigation configuration preserves all seven immutable sections', () => {
+  assert.deepEqual(MY_OPPORTUNITY_SECTIONS.map(x => x.id), ['saved', 'applied', 'interviews', 'contacts', 'organizations', 'messages', 'analyses'])
+  for (const collection of [OPPORTUNITY_CATEGORIES, MY_OPPORTUNITY_SECTIONS]) {
+    assert.ok(Object.isFrozen(collection))
+    assert.ok(collection.every(Object.isFrozen))
+    assert.throws(() => collection.push({id: 'invalid'}), TypeError)
+  }
+  for (const id of ['summer-schools', 'winter-schools', 'competitions', 'hackathons']) {
+    assert.ok(Object.isFrozen(parseOpportunityExploreParams(new URLSearchParams({category: id})).category))
+  }
+  assert.ok(parseMyOpportunitySection(new URLSearchParams('section=saved&section=applied')).error)
+})
