@@ -24,6 +24,7 @@ function Navbar() {
 
       {/* 01. Mobile menu */}
       <button
+        type="button"
         className="mobile-menu"
         aria-label="Toggle navigation"
         aria-expanded={menuOpen}
@@ -35,15 +36,15 @@ function Navbar() {
       {/* 02. Navigation links */}
       <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
 
-        <NavLink to="/" end>
+        <NavLink to="/" end onClick={() => setMenuOpen(false)}>
           Home
         </NavLink>
 
-        <NavLink to="/dashboard">
+        <NavLink to="/dashboard" onClick={() => setMenuOpen(false)}>
           Dashboard
         </NavLink>
 
-        <NavLink to="/about">
+        <NavLink to="/about" onClick={() => setMenuOpen(false)}>
           About
         </NavLink>
 

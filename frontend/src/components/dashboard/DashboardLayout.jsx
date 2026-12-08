@@ -38,6 +38,15 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
 
+  useEffect(() => {
+    if (!sidebarOpen || OverlayHeader) return
+    function handleEscape(event) {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [sidebarOpen, OverlayHeader])
+
   // 03. SIDEBAR CONTROLS
 
   function openSidebar() {

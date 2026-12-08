@@ -164,7 +164,7 @@ function Sidebar({ isOpen, onClose }) {
       <div className="sidebar-header">
 
         <Link
-          to="/dashboard"
+          to="/"
           className="sidebar-brand"
           onClick={onClose}
         >
