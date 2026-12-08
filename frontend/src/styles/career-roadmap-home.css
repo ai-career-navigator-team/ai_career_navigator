@@ -416,3 +416,24 @@
 [data-theme="dark"] .career-roadmap-location-pin circle {
   fill: #bfc9d8;
 }
+
+/* Muted roadmap navigation cards in Dark Mode */
+
+[data-theme="dark"] .career-roadmap-card {
+  background: #1c2d43;
+  border-color: #344b65;
+}
+
+[data-theme="dark"] .career-roadmap-card:hover {
+  background: #243951;
+  border-color: #48617c;
+}
+
+[data-theme="dark"] .career-roadmap-card-icon {
+  background: #293d55;
+  border-color: #344b65;
+}
+
+[data-theme="dark"] .career-roadmap-card-description {
+  color: #b8c7da;
+}
