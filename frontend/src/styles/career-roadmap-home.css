@@ -491,3 +491,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Preserve the black location pin outline in both themes */
+.career-roadmap-location-pin path,
+.career-roadmap-location-pin circle,
+:where(html[data-theme="dark"]) .career-roadmap-location-pin path,
+:where(html[data-theme="dark"]) .career-roadmap-location-pin circle {
+  stroke: #000000;
+}
