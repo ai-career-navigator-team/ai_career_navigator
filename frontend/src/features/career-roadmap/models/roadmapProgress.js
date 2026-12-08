@@ -54,3 +54,11 @@ export function summarizeSavedRoadmaps(records) {
     ).length
   }
 }
+
+
+export function selectProgressRecords(records, includeDemo = false) {
+  return records.filter(record =>
+    includeDemo ||
+    (!record.isDemo && record.roadmap.id !== 'demo-ai-engineer')
+  )
+}

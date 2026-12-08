@@ -12,11 +12,11 @@ import {
   listSavedRoadmaps
 } from '../services/roadmapRepository.js'
 import { isCVWorkspaceActive } from '../services/cvWorkspace.js'
-import { summarizeSavedRoadmaps } from '../features/career-roadmap/models/roadmapProgress.js'
+import { summarizeSavedRoadmaps, selectProgressRecords } from '../features/career-roadmap/models/roadmapProgress.js'
 import ProgressInsights from '../components/career-roadmap/ProgressInsights'
 import '../styles/my-progress.css'
 
-function loadProgress(workspace) {
+function loadProgress(workspace, includeDemo = false) {
   try {
     if (!isCVWorkspaceActive(workspace)) {
       throw new Error('Workspace unavailable.')
@@ -26,9 +26,9 @@ function loadProgress(workspace) {
       workspace, import.meta.env.DEV
     )
 
-    const records = listSavedRoadmaps(storage).filter(
-      record => import.meta.env.DEV ||
-        (!record.isDemo && record.roadmap.id !== 'demo-ai-engineer')
+    const records = selectProgressRecords(
+      listSavedRoadmaps(storage),
+      import.meta.env.DEV && includeDemo
     )
 
     return {
@@ -50,23 +50,43 @@ export default function MyProgress() {
 }
 
 function ProgressDashboard({ workspace }) {
+  const [includeDemo, setIncludeDemo] = useState(false)
   const [result, setResult] = useState(
     () => loadProgress(workspace)
   )
 
+  function changeDemoVisibility(checked) {
+    setIncludeDemo(checked)
+    setResult(loadProgress(workspace, checked))
+  }
+
   useEffect(() => {
     function refresh() {
-      setResult(loadProgress(workspace))
+      setResult(loadProgress(workspace, includeDemo))
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        refresh()
+      }
     }
 
     window.addEventListener('storage', refresh)
     window.addEventListener('focus', refresh)
+    window.addEventListener('pageshow', refresh)
+    document.addEventListener(
+      'visibilitychange', onVisibilityChange
+    )
 
     return () => {
       window.removeEventListener('storage', refresh)
       window.removeEventListener('focus', refresh)
+      window.removeEventListener('pageshow', refresh)
+      document.removeEventListener(
+        'visibilitychange', onVisibilityChange
+      )
     }
-  }, [workspace])
+  }, [workspace, includeDemo])
 
   const data = result.data
 
@@ -85,12 +105,48 @@ function ProgressDashboard({ workspace }) {
           <p>Track your achievements and keep moving toward your career goals.</p>
         </section>
 
+        <div className="mp-toolbar">
+          <div>
+            <strong>Saved Progress</strong>
+            <p>Save changes in your roadmaps to update this dashboard.</p>
+            <small>Local browser workspace only. Account sync is not connected.</small>
+          </div>
+
+          <button
+            className="mp-refresh"
+            onClick={() => setResult(
+              loadProgress(workspace, includeDemo)
+            )}
+          >
+            Refresh Progress
+          </button>
+
+          {import.meta.env.DEV && (
+            <label className="mp-demo-toggle">
+              <input
+                type="checkbox"
+                checked={includeDemo}
+                onChange={event =>
+                  changeDemoVisibility(event.target.checked)
+                }
+              />
+              Include development demos
+            </label>
+          )}
+        </div>
+
+        {includeDemo && import.meta.env.DEV && (
+          <p className="mp-demo-notice" role="status">
+            Development preview: statistics may include demo roadmaps.
+          </p>
+        )}
+
         {result.error ? (
           <section className="mp-panel" role="alert">
             <h2>Unable to load your progress</h2>
             <p>Your saved data has not been changed.</p>
             <button className="mp-button"
-              onClick={() => setResult(loadProgress(workspace))}>
+              onClick={() => setResult(loadProgress(workspace, includeDemo))}>
               Try Again
             </button>
           </section>

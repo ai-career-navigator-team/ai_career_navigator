@@ -1,7 +1,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { summarizeSavedRoadmaps } from '../models/roadmapProgress.js'
+import { summarizeSavedRoadmaps, selectProgressRecords } from '../models/roadmapProgress.js'
 
 function makeRoadmap(statuses) {
   return {
@@ -132,4 +132,41 @@ test('Reverting a task recalculates milestone and hour totals', () => {
   assert.equal(after.completedHours, 0)
   assert.equal(after.completedMilestones, 0)
   assert.equal(after.remainingHours, 4)
+})
+
+
+test('Exclude development demos from personal progress', () => {
+  const records = [
+    { roadmap: { id: 'real-roadmap' } },
+    { roadmap: { id: 'demo-ai-engineer' } },
+    { roadmap: { id: 'demo-copy' }, isDemo: true }
+  ]
+
+  assert.deepEqual(
+    selectProgressRecords(records),
+    [records[0]]
+  )
+})
+
+test('Allow explicit development demo preview', () => {
+  const records = [
+    { roadmap: { id: 'real-roadmap' } },
+    { roadmap: { id: 'demo-copy' }, isDemo: true }
+  ]
+
+  assert.deepEqual(
+    selectProgressRecords(records, true),
+    records
+  )
+})
+
+test('Demo filtering does not mutate saved records', () => {
+  const records = [
+    { roadmap: { id: 'demo-ai-engineer' } }
+  ]
+
+  const before = structuredClone(records)
+
+  assert.deepEqual(selectProgressRecords(records), [])
+  assert.deepEqual(records, before)
 })
