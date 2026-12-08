@@ -8,6 +8,7 @@ import OpportunityAnalyzer from './OpportunityAnalyzer'
 import OpportunityExplore from './OpportunityExplore'
 import OpportunityOrganizations from './OpportunityOrganizations'
 import SavedOrganizations from './SavedOrganizations'
+import AllSavedContacts from './AllSavedContacts'
 import OrganizationDetails from './OrganizationDetails'
 import OpportunityHubLayout from './OpportunityHubLayout'
 
@@ -34,6 +35,8 @@ function MyOpportunitiesDestination({ params }) {
       </nav>
       {error ? (
         <p className="opportunity-hub-destination-alert" role="alert">{error}</p>
+      ) : section.id === 'contacts' ? (
+        <AllSavedContacts />
       ) : section.id === 'saved' ? (
         <><div className="opportunity-hub-empty-state" role="status">{section.emptyMessage}</div><SavedOrganizations /></>
       ) : (
