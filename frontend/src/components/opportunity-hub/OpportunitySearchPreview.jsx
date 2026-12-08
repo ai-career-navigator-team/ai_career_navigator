@@ -62,7 +62,7 @@ function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
             <ArrowUpRight size={15} aria-hidden="true" />
             <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
           </button>
-        ) : <a href={destination} target="_blank" rel="noopener noreferrer" onClick={event => checkLink(event, execution)}>
+        ) : <a href={destination} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={event => checkLink(event, execution)}>
           {method === 'website' ? 'Open official site' : 'Open Search'}
           <ArrowUpRight size={15} aria-hidden="true" />
           <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
@@ -80,7 +80,7 @@ function OpportunitySearchPreview({ platformName, execution, onOpen, opened }) {
             Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
             <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
           </button>
-        ) : <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer" onClick={event => checkLink(event, fallback)}>
+        ) : <a className="opportunity-search-fallback" href={fallback.destination} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={event => checkLink(event, fallback)}>
           Official website fallback <ArrowUpRight size={14} aria-hidden="true" />
           <span className="opportunity-hub-visually-hidden"> (opens in a new tab)</span>
         </a>

@@ -24,7 +24,7 @@ function OrganizationSearch({ initial }) {
       <div className="organizations-search-actions"><button type="submit">Prepare Search</button><button type="button" onClick={() => { setDraft({category:'',query:'',country:'',city:'',industry:''}); setError(''); navigate(organizationCategoryUrl('')) }}>Clear Filters</button></div>
       {error && <p role="alert">{error}</p>}
     </form>
-    {plan && Object.values(initial).some(Boolean) && <div className="organizations-search-preview"><h3>External Search Preview</h3><p>{plan.query}</p><p>Criteria are sent as search keywords, not verified platform filters. Results open on Google.</p><a href={plan.destination} target="_blank" rel="noopener noreferrer">Search on Google (opens new tab)</a></div>}
+    {plan && Object.values(initial).some(Boolean) && <div className="organizations-search-preview"><h3>External Search Preview</h3><p>{plan.query}</p><p>Criteria are sent as search keywords, not verified platform filters. Results open on Google.</p><a href={plan.destination} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Search on Google (opens new tab)</a></div>}
   </section>
 }
 

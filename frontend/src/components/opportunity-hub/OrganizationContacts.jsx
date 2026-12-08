@@ -25,7 +25,7 @@ export default function OrganizationContacts({item,contacts=[]}) {
         <div className="organizations-search-actions"><button type="submit">Prepare Search</button><button type="button" onClick={()=>{setName('');setCategory('');setPlan(null);setError('')}}>Clear Search</button></div>
       </form>
       {error && <p role="alert">{error}</p>}
-      {plan && <div className="organizations-search-preview"><h3>External Search Preview</h3><p>{plan.query}</p><p>Results are not verified contacts or confirmed affiliations.</p><a href={plan.google} target="_blank" rel="noopener noreferrer">Search on Google (new tab)</a><a href={plan.profiles} target="_blank" rel="noopener noreferrer">Find LinkedIn profiles via Google (new tab)</a></div>}
+      {plan && <div className="organizations-search-preview"><h3>External Search Preview</h3><p>{plan.query}</p><p>Results are not verified contacts or confirmed affiliations.</p><a href={plan.google} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Search on Google (new tab)</a><a href={plan.profiles} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Find LinkedIn profiles via Google (new tab)</a></div>}
     </section>
     <SavedContacts item={item}/>
     <Link to="/job-finder/networking">Open AI Networking Assistant</Link>
