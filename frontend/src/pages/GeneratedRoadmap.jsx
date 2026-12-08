@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
+import RoadmapEditor from '../components/career-roadmap/RoadmapEditor'
 import TaskLearningResources from '../components/career-roadmap/TaskLearningResources'
 import {
   validateRoadmapResponse,
@@ -59,6 +60,7 @@ function GeneratedRoadmap() {
 
 function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
+  const [editing, setEditing] = useState(false)
 
   const changeTaskStatus = (taskId, status) => {
     setRoadmap(previous => updateRoadmapTaskStatus(previous, taskId, status))
@@ -137,7 +139,8 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
     {
       label: 'Edit Roadmap',
       description: 'Customize your learning path',
-      icon: Pencil
+      icon: Pencil,
+      onClick: () => setEditing(true)
     },
     {
       label: 'Regenerate',
@@ -202,6 +205,22 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
     }
   ]
 
+
+  if (editing && isValid) {
+    return (
+      <RoadmapEditor
+        roadmap={roadmap}
+        isDemo={isDemo}
+        onCancel={() => setEditing(false)}
+        onSave={updated => {
+          if (validateRoadmapResponse(updated).length !== 0) return
+          setRoadmap(updated)
+          setExpandedPhases(new Set())
+          setEditing(false)
+        }}
+      />
+    )
+  }
 
   return (
     <div className="generated-roadmap-page">
@@ -759,7 +778,8 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
                 <button
                   key={action.label}
                   type="button"
-                  disabled
+                  disabled={!isValid || !action.onClick}
+                  onClick={action.onClick}
                   className={`generated-roadmap-action ${
                     action.primary ? 'primary' : ''
                   }`}
@@ -773,7 +793,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo }) {
           </div>
 
           <p className="generated-roadmap-action-note">
-            Roadmap management features are coming soon.
+            Editing is available for this session. Permanent saving, regeneration and PDF export are coming soon.
           </p>
         </section>
 
