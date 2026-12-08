@@ -47,6 +47,7 @@ function Support() {
               <button type="button" className="support-back" onClick={() => setActive(null)}><ArrowLeft size={18} /> Back to Support</button>
               <h2 id="support-panel-title">{selected.title}</h2>
               <p>{selected.description}</p>
+              {active === 'contact' && <p className="support-email">Email us directly: <a href="mailto:aicareer735@gmail.com">aicareer735@gmail.com</a></p>}
               {active === 'help' ? (
                 <div className="support-guides">
                   {guides.map(([title, description, path]) => (
