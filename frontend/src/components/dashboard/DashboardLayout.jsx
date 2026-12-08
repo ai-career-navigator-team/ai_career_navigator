@@ -21,6 +21,7 @@ import '../../styles/dashboard.css'
 function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
   const sidebarDialog = useRef(null)
   const sidebarDialogId = useId()
+  const mainId = useId()
   const location = useLocation()
 
   useEffect(() => {
@@ -61,6 +62,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
   if (OverlayHeader) {
     return (
       <div className="dashboard-layout dashboard-layout-overlay">
+      <a className="dashboard-skip-link" href={`#${mainId}`} onClick={event => { event.preventDefault(); const main = document.getElementById(mainId); main?.focus(); main?.scrollIntoView({ block: "start" }) }}>Skip to main content</a>
         <dialog
           id={sidebarDialogId}
           ref={sidebarDialog}
@@ -85,7 +87,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
               openSidebar()
             }}
           />
-          <main className="dashboard-main">{children}</main>
+          <main id={mainId} tabIndex={-1} className="dashboard-main">{children}</main>
         </div>
       </div>
     )
@@ -96,6 +98,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
   return (
 
     <div className="dashboard-layout">
+      <a className="dashboard-skip-link" href={`#${mainId}`} onClick={event => { event.preventDefault(); const main = document.getElementById(mainId); main?.focus(); main?.scrollIntoView({ block: "start" }) }}>Skip to main content</a>
 
       {/* Mobile background overlay */}
 
@@ -132,7 +135,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
 
         {/* Main page content */}
 
-        <main className="dashboard-main">
+        <main id={mainId} tabIndex={-1} className="dashboard-main">
 
           {children}
 
