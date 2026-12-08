@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { saveRoadmap, getSavedRoadmap } from '../services/roadmapRepository.js'
+import { useUser } from '../context/UserContext'
+import { saveRoadmap, getSavedRoadmap, createRoadmapStorage } from '../services/roadmapRepository.js'
 import { generateRoadmap } from '../services/roadmapGenerationService.js'
 import { createRoadmapRequest } from '../features/career-roadmap/models/roadmapRequest.js'
 import { getRoadmapErrorPresentation } from '../features/career-roadmap/models/roadmapErrors.js'
@@ -48,28 +49,41 @@ const taskStatusOptions = [
 
 function GeneratedRoadmap() {
   const location = useLocation()
-  return <GeneratedRoadmapLoader key={location.key} location={location} />
+  const { cvWorkspace } = useUser()
+
+  return <GeneratedRoadmapLoader
+    key={JSON.stringify([cvWorkspace, location.key])}
+    location={location}
+    workspace={cvWorkspace}
+  />
 }
 
-function GeneratedRoadmapLoader({ location }) {
+function GeneratedRoadmapLoader({ location, workspace }) {
+  const [storage] = useState(() =>
+    createRoadmapStorage(workspace, import.meta.env.DEV)
+  )
   const { key, state, search } = location
 
   const savedId = new URLSearchParams(search).get('saved')
   const [savedResult] = useState(() => {
     if (!savedId) return null
     try {
-      return { record: getSavedRoadmap(savedId) }
+      return { record: getSavedRoadmap(savedId, storage) }
     } catch {
       return { record: null }
     }
   })
 
   const isDemo =
-    !savedId &&
-    import.meta.env.DEV &&
-    new URLSearchParams(search).get('preview') === 'demo'
+    import.meta.env.DEV && (
+      savedId === 'demo-ai-engineer' ||
+      (!savedId && new URLSearchParams(search).get('preview') === 'demo')
+    )
 
-  if (savedId && !savedResult?.record) {
+  if (savedId && (
+    !savedResult?.record ||
+    (!import.meta.env.DEV && savedId === 'demo-ai-engineer')
+  )) {
     return (
       <div className="generated-roadmap-page">
         <CareerRoadmapHeader />
@@ -89,6 +103,7 @@ function GeneratedRoadmapLoader({ location }) {
       key={key}
       initialRoadmap={savedId ? savedResult.record.roadmap : isDemo ? demoRoadmap : state?.roadmap}
       fromSaved={Boolean(savedId)}
+      storage={storage}
       startEditing={Boolean(savedId) &&
         new URLSearchParams(search).get('edit') === '1'}
       roadmapType={state?.roadmapType}
@@ -98,14 +113,14 @@ function GeneratedRoadmapLoader({ location }) {
   )
 }
 
-function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved, startEditing }) {
+function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved, startEditing, storage }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
   const [editing, setEditing] = useState(startEditing ?? false)
   const [saveMessage, setSaveMessage] = useState(null)
 
   function handleSaveRoadmap() {
     try {
-      const result = saveRoadmap(roadmap)
+      const result = saveRoadmap(roadmap, storage)
       setSaveMessage({
         success: true,
         text: result.updated

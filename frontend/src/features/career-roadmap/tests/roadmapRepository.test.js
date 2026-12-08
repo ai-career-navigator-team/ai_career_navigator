@@ -6,7 +6,8 @@ import {
   listSavedRoadmaps,
   getSavedRoadmap,
   duplicateRoadmap,
-  deleteSavedRoadmap
+  deleteSavedRoadmap,
+  createRoadmapStorage
 } from '../../../services/roadmapRepository.js'
 
 function memoryStorage() {
@@ -143,4 +144,43 @@ test('Failed deletion preserves saved data', () => {
   storage.setItem = () => { throw new Error('Storage unavailable') }
   assert.throws(() => deleteSavedRoadmap(demoRoadmap.id, storage))
   assert.equal(listSavedRoadmaps(storage).length, 1)
+})
+
+test('Isolate saved roadmaps between workspaces', () => {
+  const base = memoryStorage()
+  const a = createRoadmapStorage('workspace-a', false, base)
+  const b = createRoadmapStorage('workspace-b', false, base)
+
+  saveRoadmap(demoRoadmap, a)
+  assert.equal(listSavedRoadmaps(a).length, 1)
+  assert.equal(listSavedRoadmaps(b).length, 0)
+  assert.equal(getSavedRoadmap(demoRoadmap.id, b), null)
+  assert.equal(deleteSavedRoadmap(demoRoadmap.id, b), false)
+})
+
+test('Separate development and production data', () => {
+  const base = memoryStorage()
+  const dev = createRoadmapStorage('workspace-a', true, base)
+  const prod = createRoadmapStorage('workspace-a', false, base)
+
+  saveRoadmap(demoRoadmap, dev)
+  assert.equal(listSavedRoadmaps(dev).length, 1)
+  assert.equal(listSavedRoadmaps(prod).length, 0)
+})
+
+test('Preserve legacy storage without assigning ownership', () => {
+  const base = memoryStorage()
+  saveRoadmap(demoRoadmap, base)
+
+  const scoped = createRoadmapStorage('workspace-a', false, base)
+  assert.equal(listSavedRoadmaps(scoped).length, 0)
+  assert.equal(listSavedRoadmaps(base).length, 1)
+})
+
+test('Reject missing workspace without writing shared data', () => {
+  const base = memoryStorage()
+  const scoped = createRoadmapStorage(null, false, base)
+
+  assert.throws(() => saveRoadmap(demoRoadmap, scoped))
+  assert.equal(listSavedRoadmaps(base).length, 0)
 })

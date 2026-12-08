@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useUser } from '../context/UserContext'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft, Folder, Plus, Search, Clock,
   Layers, ArrowRight, CheckCircle2, Route, Pencil, Copy, Trash2
 } from 'lucide-react'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
-import { listSavedRoadmaps, duplicateRoadmap, deleteSavedRoadmap } from '../services/roadmapRepository.js'
+import { listSavedRoadmaps, duplicateRoadmap, deleteSavedRoadmap, createRoadmapStorage } from '../services/roadmapRepository.js'
 import { calculateRoadmapProgress } from '../features/career-roadmap/models/roadmapResponse.js'
 import '../styles/my-roadmaps.css'
 
@@ -16,16 +17,35 @@ const typeLabels = {
   'custom-roadmap': 'Custom Roadmap'
 }
 
-function loadRoadmaps() {
+function loadRoadmaps(storage) {
   try {
-    return { records: listSavedRoadmaps(), error: false }
+    return { records: listSavedRoadmaps(storage), error: false }
   } catch {
     return { records: [], error: true }
   }
 }
 
 function MyRoadmaps() {
-  const [result, setResult] = useState(loadRoadmaps)
+  const { cvWorkspace } = useUser()
+  return <MyRoadmapsLibrary
+    key={cvWorkspace ?? 'unavailable'}
+    workspace={cvWorkspace}
+  />
+}
+
+function MyRoadmapsLibrary({ workspace }) {
+  const [storage] = useState(() =>
+    createRoadmapStorage(workspace, import.meta.env.DEV)
+  )
+  const [result, setResult] = useState(() => loadRoadmaps(storage))
+
+  useEffect(() => {
+    function refresh() {
+      setResult(loadRoadmaps(storage))
+    }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [storage])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [type, setType] = useState('all')
@@ -34,8 +54,8 @@ function MyRoadmaps() {
 
   function handleDuplicate(roadmap) {
     try {
-      duplicateRoadmap(roadmap.id)
-      setResult(loadRoadmaps())
+      duplicateRoadmap(roadmap.id, storage)
+      setResult(loadRoadmaps(storage))
       setMessage({
         success: true,
         text: 'Roadmap duplicated with zero progress.'
@@ -54,10 +74,10 @@ function MyRoadmaps() {
     )) return
 
     try {
-      if (!deleteSavedRoadmap(roadmap.id)) {
+      if (!deleteSavedRoadmap(roadmap.id, storage)) {
         throw new Error('Roadmap not found.')
       }
-      setResult(loadRoadmaps())
+      setResult(loadRoadmaps(storage))
       setMessage({
         success: true,
         text: 'Roadmap deleted.'
@@ -152,13 +172,13 @@ function MyRoadmaps() {
               </button>
             </div>
           )}
-          <p>Roadmaps saved in this browser. Cloud sync is not available yet.</p>
+          <p>Roadmaps saved in this browser workspace. Account sync is not available yet.</p>
 
           {result.error ? (
             <div className="mr-empty" role="alert">
               <h3>Unable to load your roadmaps</h3>
               <p>Your stored data has not been changed.</p>
-              <button onClick={() => setResult(loadRoadmaps())}>Try Again</button>
+              <button onClick={() => setResult(loadRoadmaps(storage))}>Try Again</button>
             </div>
           ) : (
             <>

@@ -99,3 +99,25 @@ export function deleteSavedRoadmap(
   storage.setItem(STORAGE_KEY, JSON.stringify(remaining))
   return true
 }
+
+// Isolate local data without treating a browser workspace
+// as an authenticated account.
+export function createRoadmapStorage(
+  workspace,
+  development = false,
+  storage = globalThis.localStorage
+) {
+  function scopedKey(key) {
+    if (typeof workspace !== 'string' || !workspace.trim()) {
+      throw new Error('Roadmap workspace unavailable.')
+    }
+
+    const environment = development ? 'development' : 'production'
+    return `${key}:${environment}:${encodeURIComponent(workspace)}`
+  }
+
+  return {
+    getItem: key => storage.getItem(scopedKey(key)),
+    setItem: (key, value) => storage.setItem(scopedKey(key), value)
+  }
+}
