@@ -1,0 +1,11 @@
+import { readOrganizations } from './savedOrganizations.js'
+import { readContacts } from './savedContacts.js'
+import { readDrafts } from './networkingDrafts.js'
+
+export function readDashboardCounts(storage) {
+  const count = reader => {
+    const state = reader(storage)
+    return state.error ? null : state.items.length
+  }
+  return { organizations: count(readOrganizations), contacts: count(readContacts), messages: count(readDrafts) }
+}

@@ -1,0 +1,7 @@
+.my-opportunities-dashboard .my-opportunities-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
+.my-opportunities-dashboard .organizations-card h2 {font-size:1rem;font-weight:700;}
+.my-opportunities-dashboard .my-opportunities-count {font-size:clamp(1.25rem,3vw,2rem);color:var(--org-text);overflow-wrap:anywhere;}
+.my-opportunities-dashboard > a {display:inline-flex;align-items:center;gap:8px;min-height:44px;}
+.my-opportunities-dashboard .organizations-directory p {margin-top:12px;color:var(--org-muted);}
+@container (min-width:560px) {.my-opportunities-dashboard .my-opportunities-grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@container (min-width:900px) {.my-opportunities-dashboard .my-opportunities-grid {grid-template-columns:repeat(3,minmax(0,1fr));}}
