@@ -1,3 +1,4 @@
+import SavedContacts from './SavedContacts'
 import {useState} from 'react'
 import {Users,BriefcaseBusiness,Search,Building2,GraduationCap,BookOpen,CalendarDays,UserRound} from 'lucide-react'
 import {CONTACT_CATEGORIES,selectContactCategory,filterContacts,preparePeopleSearch} from '../../services/organizationContacts.js'
@@ -25,6 +26,7 @@ export default function OrganizationContacts({item,contacts=[]}) {
       {error && <p role="alert">{error}</p>}
       {plan && <div className="organizations-search-preview"><h3>External Search Preview</h3><p>{plan.query}</p><p>Results are not verified contacts or confirmed affiliations.</p><a href={plan.google} target="_blank" rel="noopener noreferrer">Search on Google (new tab)</a><a href={plan.profiles} target="_blank" rel="noopener noreferrer">Find LinkedIn profiles via Google (new tab)</a></div>}
     </section>
+    <SavedContacts item={item}/>
     <div className="organizations-directory"><h3>{selectContactCategory(category)?.label ?? 'People Directory'}</h3>{visible.length ? <div className="organizations-grid">{visible.map(contact=><ContactCard key={contact.id} contact={contact}/>)}</div> : <div className="organizations-empty" role="status"><Users size={32} aria-hidden="true"/><strong>No contacts available</strong><p>No professional directory is connected yet. No contact information has been retrieved.</p></div>}</div>
   </div>
 }
