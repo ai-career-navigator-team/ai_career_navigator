@@ -54,3 +54,48 @@ export function saveRoadmap(roadmap, storage = globalThis.localStorage) {
 
   return { record, updated: index >= 0 }
 }
+
+export function duplicateRoadmap(
+  id,
+  storage = globalThis.localStorage,
+  createId = () => globalThis.crypto.randomUUID()
+) {
+  const original = getSavedRoadmap(id, storage)
+  if (!original) throw new Error('Roadmap not found.')
+
+  const roadmap = structuredClone(original.roadmap)
+  roadmap.id = createId()
+  roadmap.title += ' (Copy)'
+
+  if (getSavedRoadmap(roadmap.id, storage)) {
+    throw new Error('Duplicate roadmap ID.')
+  }
+
+  for (const phase of roadmap.phases) {
+    phase.id = createId()
+    for (const milestone of phase.milestones) {
+      milestone.id = createId()
+      for (const task of milestone.tasks) {
+        task.id = createId()
+        task.status = 'not-started'
+      }
+    }
+  }
+
+  return saveRoadmap(roadmap, storage).record
+}
+
+export function deleteSavedRoadmap(
+  id,
+  storage = globalThis.localStorage
+) {
+  const records = listSavedRoadmaps(storage)
+  const remaining = records.filter(
+    record => record.roadmap.id !== id
+  )
+
+  if (remaining.length === records.length) return false
+
+  storage.setItem(STORAGE_KEY, JSON.stringify(remaining))
+  return true
+}

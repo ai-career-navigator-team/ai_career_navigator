@@ -47,7 +47,12 @@ const taskStatusOptions = [
 ]
 
 function GeneratedRoadmap() {
-  const { key, state, search } = useLocation()
+  const location = useLocation()
+  return <GeneratedRoadmapLoader key={location.key} location={location} />
+}
+
+function GeneratedRoadmapLoader({ location }) {
+  const { key, state, search } = location
 
   const savedId = new URLSearchParams(search).get('saved')
   const [savedResult] = useState(() => {
@@ -84,6 +89,8 @@ function GeneratedRoadmap() {
       key={key}
       initialRoadmap={savedId ? savedResult.record.roadmap : isDemo ? demoRoadmap : state?.roadmap}
       fromSaved={Boolean(savedId)}
+      startEditing={Boolean(savedId) &&
+        new URLSearchParams(search).get('edit') === '1'}
       roadmapType={state?.roadmapType}
       setupForm={state?.form}
       isDemo={isDemo}
@@ -91,9 +98,9 @@ function GeneratedRoadmap() {
   )
 }
 
-function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved }) {
+function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupForm, fromSaved, startEditing }) {
   const [roadmap, setRoadmap] = useState(initialRoadmap)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing ?? false)
   const [saveMessage, setSaveMessage] = useState(null)
 
   function handleSaveRoadmap() {
@@ -186,6 +193,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
   }
 
   const changeTaskStatus = (taskId, status) => {
+    setSaveMessage(null)
     setRoadmap(previous => updateRoadmapTaskStatus(previous, taskId, status))
   }
 
@@ -339,6 +347,7 @@ function GeneratedRoadmapSession({ initialRoadmap, isDemo, roadmapType, setupFor
         onCancel={() => setEditing(false)}
         onSave={updated => {
           if (validateRoadmapResponse(updated).length !== 0) return
+          setSaveMessage(null)
           setRoadmap(updated)
           setExpandedPhases(new Set())
           setEditing(false)

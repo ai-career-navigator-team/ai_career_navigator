@@ -4,7 +4,9 @@ import { demoRoadmap } from '../fixtures/demoRoadmap.js'
 import {
   saveRoadmap,
   listSavedRoadmaps,
-  getSavedRoadmap
+  getSavedRoadmap,
+  duplicateRoadmap,
+  deleteSavedRoadmap
 } from '../../../services/roadmapRepository.js'
 
 function memoryStorage() {
@@ -71,4 +73,74 @@ test('Do not overwrite corrupted storage', () => {
 
 test('Unknown roadmap returns null', () => {
   assert.equal(getSavedRoadmap('unknown', memoryStorage()), null)
+})
+
+test('Duplicate roadmap with independent IDs and reset progress', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+  const copy = duplicateRoadmap(demoRoadmap.id, storage).roadmap
+
+  assert.notEqual(copy.id, demoRoadmap.id)
+  assert.equal(copy.title, demoRoadmap.title + ' (Copy)')
+  assert.equal(listSavedRoadmaps(storage).length, 2)
+
+  for (const [pi, phase] of copy.phases.entries()) {
+    const originalPhase = demoRoadmap.phases[pi]
+    assert.notEqual(phase.id, originalPhase.id)
+
+    for (const [mi, milestone] of phase.milestones.entries()) {
+      const originalMilestone = originalPhase.milestones[mi]
+      assert.notEqual(milestone.id, originalMilestone.id)
+
+      for (const [ti, task] of milestone.tasks.entries()) {
+        const originalTask = originalMilestone.tasks[ti]
+        assert.notEqual(task.id, originalTask.id)
+        assert.equal(task.status, 'not-started')
+        assert.deepEqual(task.resources, originalTask.resources)
+      }
+    }
+  }
+
+  assert.deepEqual(
+    getSavedRoadmap(demoRoadmap.id, storage).roadmap,
+    demoRoadmap
+  )
+})
+
+test('Reject duplicate of unknown roadmap', () => {
+  assert.throws(() => duplicateRoadmap('unknown', memoryStorage()))
+})
+
+test('Reject duplicate ID collision', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+  assert.throws(() =>
+    duplicateRoadmap(demoRoadmap.id, storage, () => demoRoadmap.id)
+  )
+  assert.equal(listSavedRoadmaps(storage).length, 1)
+})
+
+test('Delete only selected roadmap', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+  saveRoadmap({ ...demoRoadmap, id: 'second' }, storage)
+  assert.equal(deleteSavedRoadmap(demoRoadmap.id, storage), true)
+  assert.equal(getSavedRoadmap(demoRoadmap.id, storage), null)
+  assert.equal(listSavedRoadmaps(storage).length, 1)
+  assert.ok(getSavedRoadmap('second', storage))
+})
+
+test('Delete unknown roadmap without changing data', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+  assert.equal(deleteSavedRoadmap('unknown', storage), false)
+  assert.equal(listSavedRoadmaps(storage).length, 1)
+})
+
+test('Failed deletion preserves saved data', () => {
+  const storage = memoryStorage()
+  saveRoadmap(demoRoadmap, storage)
+  storage.setItem = () => { throw new Error('Storage unavailable') }
+  assert.throws(() => deleteSavedRoadmap(demoRoadmap.id, storage))
+  assert.equal(listSavedRoadmaps(storage).length, 1)
 })

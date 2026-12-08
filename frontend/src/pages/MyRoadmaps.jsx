@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft, Folder, Plus, Search, Clock,
-  Layers, ArrowRight, CheckCircle2, Route
+  Layers, ArrowRight, CheckCircle2, Route, Pencil, Copy, Trash2
 } from 'lucide-react'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
-import { listSavedRoadmaps } from '../services/roadmapRepository.js'
+import { listSavedRoadmaps, duplicateRoadmap, deleteSavedRoadmap } from '../services/roadmapRepository.js'
 import { calculateRoadmapProgress } from '../features/career-roadmap/models/roadmapResponse.js'
 import '../styles/my-roadmaps.css'
 
@@ -30,6 +30,45 @@ function MyRoadmaps() {
   const [filter, setFilter] = useState('all')
   const [type, setType] = useState('all')
   const [sort, setSort] = useState('recent')
+  const [message, setMessage] = useState(null)
+
+  function handleDuplicate(roadmap) {
+    try {
+      duplicateRoadmap(roadmap.id)
+      setResult(loadRoadmaps())
+      setMessage({
+        success: true,
+        text: 'Roadmap duplicated with zero progress.'
+      })
+    } catch {
+      setMessage({
+        success: false,
+        text: 'Unable to duplicate this roadmap.'
+      })
+    }
+  }
+
+  function handleDelete(roadmap) {
+    if (!window.confirm(
+      `Permanently delete "${roadmap.title}"?`
+    )) return
+
+    try {
+      if (!deleteSavedRoadmap(roadmap.id)) {
+        throw new Error('Roadmap not found.')
+      }
+      setResult(loadRoadmaps())
+      setMessage({
+        success: true,
+        text: 'Roadmap deleted.'
+      })
+    } catch {
+      setMessage({
+        success: false,
+        text: 'Unable to delete this roadmap.'
+      })
+    }
+  }
 
   const records = result.records
     .filter(record => import.meta.env.DEV ||
@@ -103,6 +142,16 @@ function MyRoadmaps() {
 
         <section className="mr-library">
           <h2>Your Roadmaps</h2>
+          {message && (
+            <div className="mr-message"
+              role={message.success ? 'status' : 'alert'}>
+              <span>{message.text}</span>
+              <button type="button"
+                onClick={() => setMessage(null)}>
+                Dismiss
+              </button>
+            </div>
+          )}
           <p>Roadmaps saved in this browser. Cloud sync is not available yet.</p>
 
           {result.error ? (
@@ -182,6 +231,21 @@ function MyRoadmaps() {
                       to={'/roadmap/generated?saved=' + encodeURIComponent(roadmap.id)}>
                       Open Roadmap <ArrowRight size={18} />
                     </Link>
+
+                    <div className="mr-card-actions">
+                      <Link to={'/roadmap/generated?saved=' +
+                        encodeURIComponent(roadmap.id) + '&edit=1'}>
+                        <Pencil size={16} /> Edit
+                      </Link>
+                      <button type="button"
+                        onClick={() => handleDuplicate(roadmap)}>
+                        <Copy size={16} /> Duplicate
+                      </button>
+                      <button type="button" className="mr-delete"
+                        onClick={() => handleDelete(roadmap)}>
+                        <Trash2 size={16} /> Delete
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>
