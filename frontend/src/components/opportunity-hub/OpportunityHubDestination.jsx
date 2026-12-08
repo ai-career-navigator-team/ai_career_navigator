@@ -53,7 +53,7 @@ function MyOpportunitiesDestination({ params }) {
       ) : section.id === 'analyses' ? (
         <section className="opportunity-organizations organizations-search"><h2>Saved Analyses</h2><p role="status">Analysis history is not connected yet. Saved analysis counts are unavailable.</p><Link to="/job-finder/analyzer">Open Opportunity Analyzer</Link></section>
       ) : section.id === 'applied' || section.id === 'interviews' ? (
-        <ApplicationTracker interviewsOnly={section.id === 'interviews'} />
+        <ApplicationTracker key={section.id} interviewsOnly={section.id === 'interviews'} />
       ) : (
         <div className="opportunity-hub-empty-state" role="status">
           {section.emptyMessage}

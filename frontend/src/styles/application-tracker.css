@@ -8,3 +8,9 @@
 .application-tracker a {color:var(--org-accent);overflow-wrap:anywhere;}
 .application-tracker .tracker-stage {display:grid;align-content:start;gap:12px;min-height:140px;}
 .application-tracker .tracker-stage p {color:var(--org-muted);}
+
+.application-tracker .tracker-primary:not(:disabled){background:#ffbe00;color:#08060d;font-weight:700;}
+.application-tracker label{display:grid;gap:6px;min-width:0;}
+.application-tracker input,.application-tracker select{width:100%;min-width:0;min-height:44px;background:var(--org-surface);color:var(--org-text);border:1px solid var(--org-border);border-radius:8px;padding:8px;font:inherit;}
+.application-tracker input:focus-visible,.application-tracker select:focus-visible{outline:3px solid var(--org-accent);outline-offset:2px;}
+.application-tracker article{min-width:0;overflow-wrap:anywhere;}
