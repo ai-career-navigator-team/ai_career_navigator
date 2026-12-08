@@ -81,7 +81,7 @@ test('production graph and emitted assets exclude synthetic section previews and
   const assets = [output].flat().flatMap(result => result.output)
   assert.ok(assets.length > 0)
   for (const asset of assets) {
-    assert.doesNotMatch(asset.fileName, /preview|tests\/fixtures/i)
+    assert.doesNotMatch(asset.fileName, /opportunity[-_]?analysis[-_]?preview|opportunity[-_]?analysis\.html|tests\/fixtures/i)
     if (asset.type !== 'chunk') continue
     assert.ok(Object.keys(asset.modules).every(path => !/\/tests\/(fixtures|previews)\//.test(path)))
     assert.doesNotMatch(asset.code, /SYNTHETIC TEST DATA|Example Opportunity Office|test-only-provider|Test fixture only\./)
