@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createTransport,createConnectedCareerServices} from './transport.js';
+const url='https://example.invalid/contract';
+const getToken=async()=> 'test-token';
+test('explicit HTTPS configuration',()=>{assert.throws(()=>createTransport({url:'http://example.invalid'}));assert.throws(()=>createTransport({url:'https://user:pass@example.invalid'}))});
+test('no session means no request',async()=>{let called=false;const run=createTransport({url,fetcher:async()=>{called=true}});await assert.rejects(run({}),{code:'UNAUTHORIZED'});assert.equal(called,false)});
+test('minimal request and injected authorization',async()=>{const request={schemaVersion:1,operation:'list'};const run=createTransport({url,getToken,fetcher:async(u,o)=>{assert.equal(u,url);assert.equal(o.headers.Authorization,'Bearer test-token');assert.deepEqual(JSON.parse(o.body),request);assert.equal(o.redirect,'error');return {ok:true,json:async()=>({schemaVersion:1})}}});assert.deepEqual(await run(request),{schemaVersion:1})});
+test('HTTP unauthorized',async()=>{const run=createTransport({url,getToken,fetcher:async()=>({ok:false,status:401})});await assert.rejects(run({}),{code:'UNAUTHORIZED'})});
+test('network errors hide details',async()=>{const run=createTransport({url,getToken,fetcher:async()=>{throw Error('private')}});await assert.rejects(run({}),{code:'NETWORK_ERROR'})});
+test('invalid JSON',async()=>{const run=createTransport({url,getToken,fetcher:async()=>({ok:true,json:async()=>{throw Error('private')}})});await assert.rejects(run({}),{code:'INVALID_RESPONSE'})});
+test('timeout even when provider ignores abort',async()=>{const run=createTransport({url,getToken,timeoutMs:10,fetcher:()=>new Promise(()=>{})});await assert.rejects(run({}),{code:'TIMEOUT'})});
+test('connected match rejects demonstration response',async()=>{const services=createConnectedCareerServices({match:url,comparison:url,discovery:url,getToken,fetcher:async()=>({ok:true,json:async()=>({schemaVersion:1,source:'demonstration',matches:[]})})});await assert.rejects(services.match.listMatches())});
