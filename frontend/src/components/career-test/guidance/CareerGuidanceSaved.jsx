@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { assessmentRepository } from '../../../services/assessment/assessmentRepository'
+import { publishArchiveChange, subscribeArchiveChange } from '../../../services/careerGuidance/careerGuidanceArchiveEvents'
 import { archiveEntry, filterArchive } from '../../../services/careerGuidance/careerGuidanceArchive'
 
 export default function CareerGuidanceSaved({ guidance, demonstration, workspaceId }) {
@@ -24,7 +25,17 @@ export default function CareerGuidanceSaved({ guidance, demonstration, workspace
         let records = demonstration ? [] : await assessmentRepository.readGuidanceArchive(workspaceId, controller.signal)
         if (ready && !records.some(item => item.id === currentId && item.sourceAssessmentId === guidance.sourceAssessmentId)) {
           const entry = archiveEntry(guidance, null, 'My career plan', false)
-          if (!demonstration) await assessmentRepository.writeGuidanceArchive(workspaceId, entry.sourceAssessmentId, entry, null, controller.signal)
+          if (!demonstration) {
+            try {
+              await assessmentRepository.writeGuidanceArchive(workspaceId, entry.sourceAssessmentId, entry, null, controller.signal)
+              publishArchiveChange(workspaceId)
+            } catch (error) {
+              const latest = await assessmentRepository.readGuidanceArchive(workspaceId, controller.signal)
+              if (!latest.some(item => item.id === currentId && item.sourceAssessmentId === guidance.sourceAssessmentId)) throw error
+              if (!controller.signal.aborted) { setItems(latest); setStatus('ready') }
+              return
+            }
+          }
           records = [...records, entry]
         }
         if (!controller.signal.aborted) { setItems(records); setStatus('ready') }
@@ -32,6 +43,15 @@ export default function CareerGuidanceSaved({ guidance, demonstration, workspace
     })
     return () => controller.abort()
   }, [workspaceId, demonstration, guidance, ready, currentId, reload])
+  useEffect(() => {
+    if (demonstration || !workspaceId) return
+    function refresh() {
+      active.current?.abort()
+      setSelected(null); setConfirm(false); setRename('')
+      setStatus('loading'); setReload(value => value + 1)
+    }
+    return subscribeArchiveChange(workspaceId, refresh)
+  }, [workspaceId, demonstration])
   async function change(plan, name, saved) {
     if (status !== 'ready') return
     setStatus('saving')
@@ -39,7 +59,10 @@ export default function CareerGuidanceSaved({ guidance, demonstration, workspace
     if (signal.aborted) return
     try {
       const entry = archiveEntry(plan.guidance, plan, name, saved)
-      if (!demonstration) await assessmentRepository.writeGuidanceArchive(workspaceId, entry.sourceAssessmentId, entry, plan.revision, signal)
+      if (!demonstration) {
+        await assessmentRepository.writeGuidanceArchive(workspaceId, entry.sourceAssessmentId, entry, plan.revision, signal)
+        publishArchiveChange(workspaceId)
+      }
       if (!signal.aborted) {
         setItems(previous => previous.map(item => item.id === plan.id && item.sourceAssessmentId === plan.sourceAssessmentId ? entry : item))
         setStatus('ready'); setConfirm(false)
