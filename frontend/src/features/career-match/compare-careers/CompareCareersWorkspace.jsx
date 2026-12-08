@@ -1,10 +1,12 @@
+import { useUser } from '../../../context/UserContext'
+import ComparisonLibrary from './ComparisonLibrary.jsx'
+import { useComparisonLibrary, profileScope } from './comparisonLibrary.js'
 import CareerSelectionPanel from './CareerSelectionPanel'
 import { useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   Bookmark,
   History,
-  PlusCircle,
 } from 'lucide-react'
 
 const TABS = [
@@ -25,49 +27,12 @@ const TABS = [
   },
 ]
 
-function EmptyComparisonPanel({ saved, onNew }) {
-  const Icon = saved ? Bookmark : History
-
-  return (
-    <section className="compare-workspace__empty">
-      <div
-        className="compare-workspace__empty-icon"
-        aria-hidden="true"
-      >
-        <Icon size={34} />
-      </div>
-
-      <h2>
-        {saved
-          ? 'No saved comparisons'
-          : 'No comparisons yet'}
-      </h2>
-
-      <p>
-        {saved
-          ? 'Save your comparisons to revisit them later.'
-          : 'Your previous career comparisons will appear here.'}
-      </p>
-
-      <p className="compare-workspace__availability">
-        {saved
-          ? 'Saving comparisons is not available yet.'
-          : 'Comparison history is not available yet.'}
-      </p>
-
-      <button
-        type="button"
-        className="compare-workspace__primary"
-        onClick={onNew}
-      >
-        <PlusCircle size={19} aria-hidden="true" />
-        New Comparison
-      </button>
-    </section>
-  )
-}
-
 export default function CompareCareersWorkspace() {
+  const { profile } = useUser()
+  return <ScopedWorkspace key={profileScope(profile)} scope={profileScope(profile)} />
+}
+function ScopedWorkspace({ scope }) {
+  const library = useComparisonLibrary(scope)
   const [activeTab, setActiveTab] = useState('new')
   const tabRefs = useRef({})
 
@@ -154,12 +119,9 @@ export default function CompareCareersWorkspace() {
           className="compare-workspace__panel"
         >
           {tab.id === 'new' ? (
-            <CareerSelectionPanel />
+            <CareerSelectionPanel onComplete={library.record} onSave={library.saveResult} />
           ) : (
-            <EmptyComparisonPanel
-              saved={tab.id === 'saved'}
-              onNew={() => activateTab('new', true)}
-            />
+            <ComparisonLibrary saved={tab.id === 'saved'} library={library} onNew={() => activateTab('new', true)} />
           )}
         </div>
       ))}
