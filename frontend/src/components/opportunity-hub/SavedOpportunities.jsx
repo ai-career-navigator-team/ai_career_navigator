@@ -8,7 +8,7 @@ const label=x=>x.replaceAll('-',' ')
 function read(){try{return readOpportunities(window.localStorage)}catch{return {items:[],error:'Storage unavailable.'}}}
 export default function SavedOpportunities(){const [state,setState]=useState(read),[draft,setDraft]=useState(null),[editing,setEditing]=useState(null),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[country,setCountry]=useState(''),[favorites,setFavorites]=useState(false),[sort,setSort]=useState('recent'),[notice,setNotice]=useState('')
  useEffect(()=>{const refresh=()=>setState(read());window.addEventListener('storage',refresh);return()=>window.removeEventListener('storage',refresh)},[])
- function apply(a){try{const next=changeOpportunities(window.localStorage,a);setState(next);setNotice(next.error||'Changes saved.');return !next.error}catch{setNotice('Storage unavailable.');return false}}
+ function apply(a){try{const next=changeOpportunities(window.localStorage,a);setState(next.error?read():next);setNotice(next.error||'Changes saved.');return !next.error}catch{setNotice('Storage unavailable.');return false}}
  const items=state.items.filter(x=>(!category||x.category===category)&&(!country||x.country===country)&&(!favorites||x.favorite)&&[x.title,x.organization,x.country,x.city].join(' ').toLowerCase().includes(query.toLowerCase()));if(sort==='title')items.sort((a,b)=>a.title.localeCompare(b.title));if(sort==='deadline')items.sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999'))
  const [date,setDate]=useState(localDate)
  useEffect(()=>{const refresh=()=>setDate(localDate());const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[])
