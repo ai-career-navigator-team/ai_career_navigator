@@ -1,6 +1,6 @@
 export const MAX_OPPORTUNITY_QUERY_LENGTH = 200
 
-export const OPPORTUNITY_CATEGORIES = [
+export const OPPORTUNITY_CATEGORIES = Object.freeze([
   { id: 'jobs', name: 'Jobs', terms: 'jobs' },
   { id: 'internships', name: 'Internships', terms: 'internships' },
   { id: 'scholarships', name: 'Scholarships', terms: 'scholarships' },
@@ -11,9 +11,9 @@ export const OPPORTUNITY_CATEGORIES = [
   { id: 'competitions-hackathons', name: 'Competitions & hackathons', terms: 'competitions and hackathons' },
   { id: 'exchange-programs', name: 'Exchange programs', terms: 'student exchange programs' },
   { id: 'research', name: 'Research', terms: 'research fellowships' }
-]
+].map(Object.freeze))
 
-export const MY_OPPORTUNITY_SECTIONS = [
+export const MY_OPPORTUNITY_SECTIONS = Object.freeze([
   {
     id: 'saved',
     name: 'Saved',
@@ -37,8 +37,11 @@ export const MY_OPPORTUNITY_SECTIONS = [
     name: 'Contacts',
     description: 'People and contacts you save will appear here.',
     emptyMessage: 'No contacts saved yet.'
-  }
-]
+  },
+  { id: 'organizations', name: 'Organizations' },
+  { id: 'messages', name: 'Messages' },
+  { id: 'analyses', name: 'Analyses' }
+].map(Object.freeze))
 
 const exploreCategoriesById = new Map([
   ...OPPORTUNITY_CATEGORIES,
@@ -46,12 +49,7 @@ const exploreCategoriesById = new Map([
   { id: 'winter-schools', name: 'Winter Schools', terms: 'winter schools' },
   { id: 'competitions', name: 'Competitions', terms: 'competitions' },
   { id: 'hackathons', name: 'Hackathons', terms: 'hackathons' }
-].map(category => [category.id, category]))
-MY_OPPORTUNITY_SECTIONS.push(
-  { id: 'organizations', name: 'Organizations' },
-  { id: 'messages', name: 'Messages' },
-  { id: 'analyses', name: 'Analyses' }
-)
+].map(category => [category.id, Object.freeze(category)]))
 const sectionsById = new Map(MY_OPPORTUNITY_SECTIONS.map(section => [section.id, section]))
 
 export function validateOpportunityQuery(value) {
