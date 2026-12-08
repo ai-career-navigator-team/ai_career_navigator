@@ -4,6 +4,7 @@
 
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: clip;
   color: #fff;
   background-color: var(--career-match-purple);
@@ -41,6 +42,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   isolation: isolate;
 }
 
