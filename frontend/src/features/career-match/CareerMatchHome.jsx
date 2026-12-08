@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   ArrowUpRight,
-  Bookmark,
+
   Compass,
   Menu,
   Target
@@ -32,11 +32,6 @@ const sections = [
     label: 'Explore Careers',
     description: 'Explore professions, industries and career opportunities.',
     icon: Compass
-  },
-  {
-    label: 'Saved Careers',
-    description: 'Access and manage your favorite careers.',
-    icon: Bookmark
   }
 ]
 

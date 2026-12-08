@@ -496,3 +496,9 @@ html[data-theme="dark"] .career-match-page {
     padding-inline: 14px;
   }
 }
+
+/* Three primary Career Match modules */
+.career-match-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .career-match-sections { grid-template-columns: minmax(0, 1fr); }
+}
