@@ -17,3 +17,31 @@ export function organizationCategoryUrl(value) {
   const category = selectOrganizationCategory(value)
   return '/job-finder/organizations' + (category ? '?' + new URLSearchParams({ category: category.id }) : '')
 }
+
+export const ORGANIZATION_SEARCH_FIELDS = Object.freeze(['query', 'country', 'city', 'industry'])
+export function normalizeOrganizationSearch(input = {}) {
+  const result = { category: selectOrganizationCategory(input.category)?.id ?? '' }
+  for (const field of ORGANIZATION_SEARCH_FIELDS) {
+    const value = input[field] ?? ''
+    if (typeof value !== 'string' || /[\p{Cc}\p{Cf}]/u.test(value) || value.length > 160) return null
+    result[field] = value.normalize('NFKC').trim().replace(/\s+/gu, ' ')
+    if (result[field].length > 160) return null
+  }
+  return result
+}
+export function readOrganizationSearch(params) {
+  return normalizeOrganizationSearch(Object.fromEntries(['category', ...ORGANIZATION_SEARCH_FIELDS].map(key => [key, params.get(key) ?? ''])))
+}
+export function organizationSearchUrl(input) {
+  const criteria = normalizeOrganizationSearch(input)
+  if (!criteria) return null
+  return '/job-finder/organizations' + (Object.values(criteria).some(Boolean) ? '?' + new URLSearchParams(Object.entries(criteria).filter(([,value]) => value)) : '')
+}
+export function prepareOrganizationSearch(input) {
+  const criteria = normalizeOrganizationSearch(input)
+  if (!criteria) return null
+  const query = [criteria.query, selectOrganizationCategory(criteria.category)?.name, criteria.industry, criteria.city, criteria.country].filter(Boolean).join(' ') || 'organizations official websites'
+  const url = new URL('https://www.google.com/search')
+  url.searchParams.set('q', query)
+  return { criteria, query, destination: url.href }
+}
