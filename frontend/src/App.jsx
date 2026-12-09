@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, replace, Route, RouterProvider } from 'react-router-dom'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import About from './pages/About'
@@ -22,15 +22,6 @@ const JobFinder = lazy(() => import('./pages/JobFinder'))
 const Support = lazy(() => import('./pages/Support'))
 const MyProfile = lazy(() => import('./pages/MyProfile'))
 const Settings = lazy(() => import('./pages/Settings'))
-const MySkills = lazy(() => import('./pages/MySkills'))
-const MySkillProfile = lazy(() => import('./pages/MySkillProfile'))
-const SkillAssessmentLayout = lazy(() => import('./pages/SkillAssessmentLayout'))
-const SkillAssessment = lazy(() => import('./pages/SkillAssessment'))
-const SkillAttempt = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillAttempt })))
-const SkillDevelopment = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillDevelopment })))
-const ExploreSkills = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.ExploreSkills })))
-const SkillComparisonFlow = lazy(() => import('./pages/SkillComparisonFlow'))
-const SkillAssessmentSetup = lazy(() => import('./pages/SkillAssessmentSetup'))
 const CareerTest = lazy(() => import('./pages/CareerTest'))
 const CareerMatch = lazy(() => import('./pages/CareerMatch'))
 const InterviewSimulator = lazy(() => import('./pages/InterviewSimulator'))
@@ -49,6 +40,7 @@ const router = createBrowserRouter(createRoutesFromElements(
     <Route path="/signin" element={<SignIn />} />
     <Route path="/password-recovery" element={<PasswordRecovery />} />
     <Route path="/signup" element={<SignUp />} />
+    <Route path="/my-skills/*" loader={() => replace('/dashboard')} />
     <Route element={
       <RequireSession>
         <UserProvider>
@@ -102,22 +94,6 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/session" element={<InterviewSimulator view="session" />} />
         <Route path="/interview-simulator/results/:id" element={<InterviewSimulator view="results" />} />
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
-        <Route path="/my-skills" element={<MySkills />} />
-        <Route path="/my-skills/comparison" element={<Navigate to="/my-skills/profile#skill-comparison" replace />} />
-        <Route path="/my-skills/comparison/compare" element={<SkillComparisonFlow />} />
-        <Route path="/my-skills/comparison/compare/select" element={<SkillComparisonFlow select />} />
-        <Route path="/my-skills/development" element={<SkillDevelopment />} />
-        <Route path="/my-skills/explore" element={<ExploreSkills />} />
-        <Route path="/my-skills/profile" element={<MySkillProfile />} />
-        <Route path="/my-skills/profile/assessment" element={<SkillAssessmentLayout />}>
-          <Route index element={<SkillAssessment />} />
-          <Route path="setup" element={<SkillAssessmentSetup />} />
-          <Route path="instructions" element={<SkillAssessmentSetup instructions />} />
-          <Route path="history" element={<SkillAssessment view="history" />} />
-          <Route path="results" element={<SkillAssessment view="results" />} />
-          <Route path="retake" element={<SkillAssessmentSetup retake />} />
-          <Route path=":attemptId" element={<SkillAttempt />} />
-        </Route>
         <Route path="/profile" element={<MyProfile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/resume" element={<CVBuilder />} />

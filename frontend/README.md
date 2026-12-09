@@ -37,6 +37,6 @@ Logout removes the browser's session token. The current API has no logout, token
 ### Unavailable or pending integration
 
 - Google and Apple sign-in, password recovery, notifications, and server-side session revocation have no implemented endpoints.
-- Assessment and results, Profile, My Skills, Learning Hub, and challenge catalog/submission screens still need frontend routes and UI. Dashboard currently shows challenge progress only. Assessment history has no read endpoint.
+- Assessment and results, Profile, Learning Hub, and challenge catalog/submission screens still need frontend routes and UI. Dashboard currently shows challenge progress only. Assessment history has no read endpoint.
 - The existing-account guest assessment transfer endpoint is available for a future assessment flow. This frontend implements the guest upgrade on registration.
 - Roadmap, Interview Simulator, Job Finder, Resume, AI Assistant, and Support remain inactive in the navigation. Dedicated roadmap and interview APIs are still pending.

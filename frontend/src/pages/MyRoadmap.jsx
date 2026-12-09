@@ -180,7 +180,7 @@ function RoadmapForm({ planType, generating }) {
           <button className="career-path-secondary-button" type="button" onClick={previewRequirements}
             disabled={!validTarget || (transition && !current) || preview.busy || mutation.busy}>
             {preview.busy ? t('Loading skill review…', '正在加载技能对照…')
-              : transition ? t('Compare role requirements', '比较职业要求') : t('Review my skill gaps', '查看我的技能差距')}
+              : transition ? t('Compare role requirements', '比较职业要求') : t('Review skill gaps', '查看技能差距')}
           </button>
           <RequestState error={preview.error} />
           {matchesReview && <section className="career-path-feedback" aria-label={t('Skill review', '技能对照')}>
@@ -418,7 +418,7 @@ const planTitles = {
 const planDescriptions = {
   'career-path': ['Choose a target from your matches or browse the career catalog.', '从匹配结果中选择目标，或浏览职业目录。'],
   'career-transition': ['Compare your current and target professions. The comparison stays on this screen; the saved plan focuses on your target and recorded skills.', '比较当前职业和目标职业。对照仅在此展示，保存的计划以目标职业和已记录技能为准。'],
-  'career-growth': ['Choose your current profession and review gaps in your saved skill profile before planning what to learn next.', '选择当前职业，并在规划下一阶段学习前查看已保存技能档案中的差距。'],
+  'career-growth': ['Choose your current profession and compare its requirements with your saved skills.', '选择当前职业，并将职业要求与已保存的技能进行比较。'],
   'custom-roadmap': ['Choose a profession and study budget, then edit the tasks, outcomes, and time estimates in the saved plan.', '选择职业和学习时间，然后在保存的计划中编辑任务、成果和预计时间。']
 }
 
