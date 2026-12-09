@@ -192,6 +192,7 @@ def scenario(browser, ui, api, backend, language):
         expect(desktop.get_by_text(reply, exact=True)).to_be_visible()
 
         desktop.goto(ui + '/ai-assistant', wait_until='domcontentloaded')
+        expect(desktop.get_by_role('heading', name=text('AI Career Assistant', 'AI 职业助手'), exact=True)).to_be_visible()
         cases = [(text('Suggest a project.', '推荐一个项目。'), 'openai-compatible')]
         if language == 'zh-CN':
             cases.append(('给出下一步。 [fallback]', 'groq'))
