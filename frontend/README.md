@@ -17,6 +17,8 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## Connecting to the Career Navigator API
 
+Cloudflare Pages production builds deploy from `main`.
+
 1. Install the frontend dependencies with `npm ci`.
 2. Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` to the Express server origin or reverse-proxy prefix, without the `/api` suffix. The default is `http://localhost:3000`. Set the value before starting Vite or building the frontend. It is public configuration.
 3. Run `npm run dev`. The backend needs a seeded PostgreSQL database, its current migrations, and a configured `AUTH_TOKEN_SECRET`. Consult the backend branch's README and `/api-docs` for setup.
