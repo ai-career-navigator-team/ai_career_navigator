@@ -19,6 +19,7 @@ import '../../styles/dashboard.css'
 function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
   const dialog = useRef(null)
   const menuId = useId()
+  const mainId = useId()
   const location = useLocation()
   useEffect(() => { dialog.current?.close() }, [location.key])
 
@@ -28,6 +29,21 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
 
 
   const { t } = useLocale()
+  useEffect(() => {
+    if (!sidebarOpen || OverlayHeader) return
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [sidebarOpen, OverlayHeader])
+
+  const skipLink = <a className="dashboard-skip-link" href={`#${mainId}`} onClick={(event) => {
+    event.preventDefault()
+    const main = document.getElementById(mainId)
+    main?.focus()
+    main?.scrollIntoView({ block: 'start' })
+  }}>{t('Skip to main content', '跳转到主要内容')}</a>
 
 
   // 03. SIDEBAR CONTROLS
@@ -42,6 +58,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
 
 
   if (OverlayHeader) return <div className="dashboard-layout dashboard-layout-overlay">
+    {skipLink}
     <dialog ref={dialog} id={menuId} className="dashboard-sidebar-dialog" aria-label={t('Dashboard navigation', '仪表板导航')}
       onClose={closeSidebar} onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current.close()
@@ -53,7 +70,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
         dialog.current.showModal()
         openSidebar()
       }} />
-      <main className="dashboard-main">{children}</main>
+      <main id={mainId} tabIndex={-1} className="dashboard-main">{children}</main>
     </div>
   </div>
 
@@ -61,6 +78,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
 
   return (
     <div className="dashboard-layout">
+      {skipLink}
 
       {/* Mobile background overlay */}
       {sidebarOpen && (
@@ -85,7 +103,7 @@ function DashboardLayout({ children, overlayHeader: OverlayHeader }) {
         <DashboardHeader onMenuClick={openSidebar} />
 
         {/* Main page content */}
-        <main className="dashboard-main">
+        <main id={mainId} tabIndex={-1} className="dashboard-main">
 
           {children}
 

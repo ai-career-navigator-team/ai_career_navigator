@@ -12,6 +12,7 @@
 .cv-builder-page {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
 
   display: flex;
@@ -809,4 +810,9 @@ body:has(.cv-builder-drawer[open]) {
   color: #071b60;
   background: #d9f1ff;
   border-radius: 10px;
+}
+.cv-version-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
 }

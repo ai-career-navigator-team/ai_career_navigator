@@ -1,0 +1,1 @@
+ALTER TABLE quiz_sessions ADD COLUMN IF NOT EXISTS hidden_in_career_match BOOLEAN NOT NULL DEFAULT FALSE;

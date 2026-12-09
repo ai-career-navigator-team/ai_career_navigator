@@ -131,6 +131,7 @@ export function resumeRecord(server, decoration) {
   return {
     ...local, id: server.id, title: server.title, language: server.language,
     createdAt: server.created_at, updatedAt: server.updated_at, fileType: server.file_media_type,
+    ...(Object.hasOwn(server, 'source_resume_id') && { sourceResumeId: server.source_resume_id }),
     extractedText: server.extracted_text, status, step, completedSteps,
     ...(data && { data: hydrateEditor(server, data, local?.data) })
   }
@@ -217,6 +218,7 @@ export function createCVRepository(request, userId, locale) {
     },
     async save(record, updating) {
       const body = resumePayload(record, locale)
+      if (!updating && record.sourceResumeId) body.source_resume_id = record.sourceResumeId
       const { resume } = await request(updating ? `${endpoint}/${record.id}` : endpoint, {
         method: updating ? 'PATCH' : 'POST', body
       })

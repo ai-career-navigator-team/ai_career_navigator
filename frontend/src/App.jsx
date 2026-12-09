@@ -72,11 +72,22 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="/career-match/my-matches" element={<CareerMatch view="results" />} />
       <Route path="/career-match/saved" element={<CareerMatch view="saved" />} />
       <Route path="/career-match/explore" element={<CareerMatch view="explore" />} />
+      <Route path="/career-match/explore-careers" element={<CareerMatch view="explore" />} />
+      <Route path="/career-match/compare-careers" element={<CareerMatch view="compare" />} />
+      <Route path="/career-match/explore-careers/:id" element={<CareerMatch view="profession" />} />
       <Route path="/learning-hub/my-book" element={<Navigate to="/learning-hub?view=notebooks" replace />} />
+      <Route path="/learning-hub/explore" element={<LearningHub section="catalog" />} />
+      <Route path="/learning-hub/my-learning" element={<LearningHub section="started" />} />
+      <Route path="/learning-hub/paths" element={<LearningHub section="paths" />} />
+      <Route path="/learning-hub/projects" element={<LearningHub section="practice" />} />
+      <Route path="/learning-hub/saved" element={<LearningHub section="saved" />} />
+      <Route path="/learning-hub/certificates" element={<LearningHub section="certificates" />} />
       <Route path="/learning-hub/:challengeId?" element={<LearningHub />} />
       <Route path="/job-finder/:destination?" element={<JobFinder />} />
       <Route element={<RequireSession registeredOnly />}>
         <Route path="/roadmap/generated" element={<MyRoadmap generated />} />
+        <Route path="/roadmap/my-roadmaps" element={<MyRoadmap library />} />
+        <Route path="/roadmap/my-progress" element={<MyRoadmap progress />} />
         <Route path="/roadmap/:id?" element={<MyRoadmap />} />
         <Route path="/roadmap/generator" element={<CareerRoadmapGenerator />} />
         <Route path="/roadmap/generator/:planType" element={<MyRoadmap setup />} />

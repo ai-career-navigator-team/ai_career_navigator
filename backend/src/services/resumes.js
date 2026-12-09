@@ -4,7 +4,7 @@ import { editorFields, extractResumeFields, resumeEditorFields } from './resume-
 import { skillsBody, skillsError } from './user-skills.js';
 
 export const resumeSections = ['skills', 'education', 'work_experience', 'projects', 'certifications'];
-const columns = 'id, title, language, sections, file_media_type, extracted_text, created_at, updated_at, contact, styling, custom_sections, draft_progress';
+const columns = 'id, title, language, sections, file_media_type, extracted_text, created_at, updated_at, contact, styling, custom_sections, draft_progress, source_resume_id';
 const emptySections = Object.fromEntries(resumeSections.map((section) => [section, []]));
 
 export function resumeUuid(value) {
@@ -57,28 +57,32 @@ export async function readResume(database, userId, id) {
 
 export async function listResumes(database, userId, offset) {
   const { rows } = await database.query(
-    'SELECT id, title, language, file_media_type, created_at, updated_at, draft_progress FROM resumes ' +
+    'SELECT id, title, language, file_media_type, created_at, updated_at, draft_progress, source_resume_id FROM resumes ' +
     'WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 21 OFFSET $2', [userId, offset],
   );
   return { resumes: rows.slice(0, 20), next_offset: rows.length > 20 ? offset + 20 : null };
 }
 
 export async function createResume(database, userId, raw, upload) {
-  const { title, language, sections } = skillsBody(raw, ['title', 'language', 'sections', ...(upload ? [] : editorFields)]);
+  const { title, language, sections, source_resume_id: sourceId } = skillsBody(raw,
+    ['title', 'language', 'sections', ...(upload ? [] : [...editorFields, 'source_resume_id'])]);
+  if (sourceId !== undefined) resumeUuid(sourceId);
   const editor = resumeEditorFields(raw);
   const selectedLanguage = checkLanguage(language);
   const label = title === undefined && upload ? null : resumeText(title, 120, 'title');
   const data = { ...emptySections, ...readSections(sections) };
   const extractedText = upload ? await extractResumeText(upload.buffer, upload.mediaType) : null;
   const { rows: [resume] } = await database.query(
-    'INSERT INTO resumes (id, user_id, title, language, sections, file_media_type, file_content, extracted_text, contact, styling, custom_sections, draft_progress) ' +
+    'INSERT INTO resumes (id, user_id, title, language, sections, file_media_type, file_content, extracted_text, contact, styling, custom_sections, draft_progress, source_resume_id) ' +
     "SELECT $1, id, COALESCE($3, CASE WHEN COALESCE($4, preferred_language) = 'zh-CN' THEN '简历' ELSE 'Resume' END), " +
-    'COALESCE($4, preferred_language), $5::jsonb, $6, $7, $8, $9, $10, $11, $12 FROM users WHERE id = $2 AND NOT is_guest RETURNING ' + columns,
+    'COALESCE($4, preferred_language), $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13::uuid FROM users ' +
+    'WHERE id = $2 AND NOT is_guest AND ($13::uuid IS NULL OR EXISTS ' +
+    '(SELECT 1 FROM resumes WHERE user_id = $2 AND id = $13::uuid FOR KEY SHARE)) RETURNING ' + columns,
     [randomUUID(), userId, label, selectedLanguage ?? null, JSON.stringify(data),
       upload?.mediaType ?? null, upload?.buffer ?? null, extractedText, JSON.stringify(editor.contact),
-      JSON.stringify(editor.styling), JSON.stringify(editor.custom ?? []), JSON.stringify(editor.progress)],
+      JSON.stringify(editor.styling), JSON.stringify(editor.custom ?? []), JSON.stringify(editor.progress), sourceId ?? null],
   );
-  if (!resume) throw skillsError(401, 'Authentication required');
+  if (!resume) throw sourceId ? skillsError(404, 'Source resume not found') : skillsError(401, 'Authentication required');
   return resume;
 }
 

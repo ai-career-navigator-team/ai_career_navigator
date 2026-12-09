@@ -1,0 +1,24 @@
+.opportunity-records header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.opportunity-record-grid, .opportunity-application-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  list-style: none;
+  gap: 1rem;
+  padding: 0;
+}
+.opportunity-record-grid > li, .opportunity-application-board > section, .opportunity-record-editor {
+  background: #f8f5ff;
+  padding: 1rem;
+  border: 1px solid #bcb0e180;
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.opportunity-record-grid p { white-space: pre-wrap; }
+html[data-theme='dark'] :is(.opportunity-record-grid > li, .opportunity-application-board > section, .opportunity-record-editor) {
+  background: #202136;
+}

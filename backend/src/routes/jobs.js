@@ -7,9 +7,11 @@ import { analyzeOpportunity } from '../services/opportunity-analysis.js';
 import { searchOrganizations } from '../services/opportunity-providers.js';
 import { searchVacancies } from '../services/job-search.js';
 import { skillsBody, skillsError } from '../services/user-skills.js';
+import { createWorkspaceRecord } from './opportunity-workspace.js';
 
 const statuses = ['saved', 'applied', 'interviewing', 'offer', 'rejected', 'withdrawn'];
-const fields = 'id, url, title, employer, location, status, notes, applied_on::text AS applied_on, created_at, updated_at';
+const fields = 'id, url, title, employer, location, status, notes, applied_on::text AS applied_on, ' +
+  'follow_up_on::text AS follow_up_on, next_action, created_at, updated_at';
 const optionalText = (value, field, limit) => value == null ? null : inputText(value, field, limit);
 
 export default function createJobsRouter(database, provider, organizationProvider) {
@@ -50,7 +52,17 @@ export default function createJobsRouter(database, provider, organizationProvide
   }
 
   router.post('/analyze', handle(async (request, response, userId) => {
-    response.json(await analyzeOpportunity(database, userId, request.body));
+    const { save, ...input } = skillsBody(request.body, ['saved_job_id', 'title', 'description', 'url', 'profession_slug', 'language', 'resume_context', 'save']);
+    if (save !== undefined && typeof save !== 'boolean') throw skillsError(400, 'save must be a boolean');
+    const result = await analyzeOpportunity(database, userId, input);
+    if (save) {
+      const record = await createWorkspaceRecord(database, userId, 'analyses', result.opportunity.title, {
+        ...result, career_goals: null,
+        recommendations: result.recommendations.map(recommendation => ({ ...recommendation, evidence: null })),
+      });
+      return response.json({ ...result, saved_analysis_id: record.id });
+    }
+    return response.json(result);
   }));
 
   router.post('/saved', handle(async (request, response, userId) => {
@@ -95,8 +107,8 @@ export default function createJobsRouter(database, provider, organizationProvide
   }));
 
   router.patch('/saved/:id', handle(async (request, response, userId) => {
-    const body = skillsBody(request.body, ['status', 'notes', 'applied_on']);
-    const { status, notes, applied_on: appliedOn } = body;
+    const body = skillsBody(request.body, ['status', 'notes', 'applied_on', 'follow_up_on', 'next_action']);
+    const { status, notes, applied_on: appliedOn, follow_up_on: followUp, next_action: nextAction } = body;
     if (!Object.keys(body).length || (status !== undefined && !statuses.includes(status))) {
       throw skillsError(400, 'Supply valid application tracking fields');
     }
@@ -107,6 +119,8 @@ export default function createJobsRouter(database, provider, organizationProvide
          UPDATE saved_jobs SET status = COALESCE($3, saved_jobs.status),
            notes = CASE WHEN $4 THEN $5 ELSE notes END,
            applied_on = CASE WHEN $6 THEN $7::date ELSE applied_on END,
+           follow_up_on = CASE WHEN $8 THEN $9::date ELSE follow_up_on END,
+           next_action = CASE WHEN $10 THEN $11 ELSE next_action END,
            updated_at = clock_timestamp()
          WHERE user_id = $1 AND id IN (SELECT id FROM previous)
          RETURNING ${fields}
@@ -116,7 +130,9 @@ export default function createJobsRouter(database, provider, organizationProvide
        )
        SELECT * FROM changed`,
       [userId, recordId(request.params.id), status ?? null, notes !== undefined, optionalText(notes, 'notes', 4000),
-        appliedOn !== undefined, calendarDate(appliedOn ?? null, 'applied_on')],
+        appliedOn !== undefined, calendarDate(appliedOn ?? null, 'applied_on'),
+        followUp !== undefined, calendarDate(followUp ?? null, 'follow_up_on'),
+        nextAction !== undefined, optionalText(nextAction, 'next_action', 1000)],
     );
     if (!job) throw skillsError(404, 'Saved job not found');
     response.json({ job });

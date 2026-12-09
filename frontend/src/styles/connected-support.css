@@ -1,0 +1,14 @@
+.connected-support header, .connected-support-grid article {
+  border: 1px solid #b5a7dc80;
+  border-radius: 1rem;
+  padding: 1rem;
+  background: #f6f2ff;
+}
+.connected-support-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.connected-support a { text-decoration: underline; }
+html[data-theme='dark'] .connected-support :is(header, article) { background: #21213b; }

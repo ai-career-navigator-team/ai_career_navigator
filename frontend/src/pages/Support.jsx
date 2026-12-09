@@ -4,11 +4,36 @@ import useDemoResource from '../components/career-demo/useDemoResource'
 import { MutationStatus } from '../components/connected/ConnectedControls'
 import { pathId, useMutation } from '../components/connected/requests'
 import { useLocale } from '../lib/locale'
+import { BookOpen, LifeBuoy, Mail } from 'lucide-react'
+import '../styles/connected-support.css'
 
 const endpoint = '/api/support'
 const statuses = {
   open: ['Open', '待处理'], in_progress: ['In progress', '处理中'],
   resolved: ['Resolved', '已解决'], closed: ['Closed', '已关闭']
+}
+
+function SupportCenter() {
+  const { t } = useLocale()
+  return <section className="connected-support" aria-label={t('Support Center', '支持中心')}>
+    <header><LifeBuoy aria-hidden="true" /><h2>{t('Support Center', '支持中心')}</h2>
+      <p>{t('Find an answer or send the team a support ticket.', '查找解答或向团队提交支持工单。')}</p>
+    </header>
+    <div className="connected-support-grid">
+      <article><BookOpen aria-hidden="true" /><h3>{t('Frequently asked questions', '常见问题')}</h3>
+        <details><summary>{t('Where are my Career Test results?', '在哪里查看职业测评结果？')}</summary>
+          <p><Link to="/career-test/profile">{t('Open your Career Profile', '打开职业档案')}</Link>.</p>
+        </details>
+        <details><summary>{t('How can I find my saved plans?', '如何找到已保存的计划？')}</summary>
+          <p><Link to="/roadmap/my-roadmaps">{t('Open My Roadmaps', '打开我的路线图')}</Link>.</p>
+        </details>
+      </article>
+      <article><Mail aria-hidden="true" /><h3>{t('Contact the team', '联系团队')}</h3>
+        <p><a href="#support-request">{t('Use the support form', '使用支持表单')}</a></p>
+        <p><a href="mailto:aicareer735@gmail.com">aicareer735@gmail.com</a></p>
+      </article>
+    </div>
+  </section>
 }
 
 function Tickets({ staffView }) {
@@ -20,8 +45,9 @@ function Tickets({ staffView }) {
   const mutation = useMutation()
 
   return <>
+    {!staff && <SupportCenter />}
     <Link to={staff ? '/support' : '/support?staff=1'}>{staff ? t('My support tickets', '我的支持工单') : t('Staff queue', '支持人员队列')}</Link>
-    {!staff && <form className="connected-form app-workspace-surface" onSubmit={(event) => {
+    {!staff && <form id="support-request" className="connected-form app-workspace-surface" onSubmit={(event) => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       void mutation.run(async (request) => {

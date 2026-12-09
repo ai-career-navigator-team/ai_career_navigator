@@ -84,7 +84,8 @@ function Library({ mode }) {
   const { user } = useSession()
   const [field, setField] = useState('')
   const [query, setQuery] = useState('')
-  const [profession, setProfession] = useState('')
+  const [params] = useSearchParams()
+  const [profession, setProfession] = useState(() => params.get('profession_slug') ?? '')
   const [visible, setVisible] = useState(18)
   const careers = useDemoResource('/api/careers?view=picker')
   const filters = new URLSearchParams({ language: locale, ...(profession ? { profession_slug: profession } : {}) })
@@ -105,12 +106,12 @@ function Library({ mode }) {
   }
   const entries = reference.data?.resources.filter((item) => (!field || item.careerFields.includes(field)) &&
     (!query.trim() || [item.title, item.provider, ...item.skills].some((text) => text.toLowerCase().includes(query.trim().toLowerCase()))) &&
-    (mode === 'catalog' || Boolean(progressById.get(item.id)?.[({ saved: 'bookmarked_at', completed: 'completed_at', scheduled: 'remind_at' })[mode]])))
+    (mode === 'catalog' || Boolean(progressById.get(item.id)?.[({ saved: 'bookmarked_at', completed: 'completed_at', started: 'started_at', scheduled: 'remind_at' })[mode]])))
   const tasks = practice.data?.challenges.filter((item) => (!field || item.career_field === field) &&
     (!query.trim() || item.title.toLowerCase().includes(query.trim().toLowerCase())))
 
   return <>
-    {!user.is_guest && mode === 'completed' && <Link className="learning-workspace__back" to="/learning-hub?view=scheduled">
+    {!user.is_guest && ['started', 'completed'].includes(mode) && <Link className="learning-workspace__back" to="/learning-hub?view=scheduled">
       <Clock3 size={17} aria-hidden="true" /> {t('Scheduled reminders', '已安排的提醒')}
     </Link>}
     {!user.is_guest && mode === 'scheduled' && <Link className="learning-workspace__back" to="/learning-hub?view=completed">
@@ -152,9 +153,10 @@ function Library({ mode }) {
           <p>{item.description}</p><p className="learning-record__meta">{item.provider} · {item.learningLanguages?.join(', ')}</p>
           {!user.is_guest && progress.data && <div className="connected-tools">
             {[
+              ['started', status?.started_at, t('Start learning', '开始学习'), t('Reset start', '清除开始记录')],
               ['bookmarked', status?.bookmarked_at, t('Save resource', '保存资源'), t('Remove bookmark', '移除收藏')],
               ['completed', status?.completed_at, t('Mark complete', '标记完成'), t('Mark incomplete', '标记未完成')]
-            ].map(([key, value, enable, disable]) => <button key={key} disabled={mutation.busy}
+            ].map(([key, value, enable, disable]) => <button key={key} disabled={mutation.busy || (key === 'started' && Boolean(status?.completed_at))}
               onClick={() => updateProgress(item.id, { [key]: !value })}>{value ? disable : enable}</button>)}
             {!status?.completed_at && <details>
               <summary>{t('Learning reminder', '学习提醒')}</summary>
@@ -187,15 +189,16 @@ function Library({ mode }) {
   </>
 }
 
-export default function LearningHub() {
+export default function LearningHub({ section }) {
   const { t } = useLocale()
   const { challengeId } = useParams()
   const { user } = useSession()
   const [params] = useSearchParams()
-  const match = params.get('view')
+  const match = section ?? params.get('view')
   const titles = {
     catalog: ['Explore Learning', '探索学习'], saved: ['Saved resources', '已保存资源'],
-    completed: ['My Learning', '我的学习'], practice: ['Practical Challenges', '实践挑战'],
+    completed: ['Completed Learning', '已完成的学习'], started: ['My Learning', '我的学习'],
+    paths: ['Learning Paths', '学习路径'], practice: ['Practical Challenges', '实践挑战'],
     scheduled: ['Scheduled reminders', '已安排的提醒'], notebooks: ['My Book', '我的笔记'],
     notes: ['Quick Note', '速记'], certificates: ['Certificates', '证书']
   }
@@ -204,8 +207,13 @@ export default function LearningHub() {
   useEffect(() => { window.scrollTo(0, 0) }, [view, challengeId])
   return <LearningHubHome view={challengeId ? 'challenge' : view} title={title}>
     {challengeId ? <ChallengeDetail key={challengeId} id={challengeId} />
+      : view === 'paths' ? <div className="learning-surface">
+        <p>{t('Use a saved roadmap to follow profession-specific resources and practice.', '使用已保存的路线图，按职业学习资源并完成实践。')}</p>
+        <Link to={user.is_guest ? '/signup' : '/roadmap/my-roadmaps'}>{t('Open My Roadmaps', '打开我的路线图')}</Link>{' · '}
+        <Link to="/learning-hub/explore">{t('Browse learning resources', '浏览学习资源')}</Link>
+      </div>
       : ['notebooks', 'notes', 'certificates'].includes(view) ? <PersonalLibrary key={view} view={view} />
-      : user.is_guest && ['saved', 'completed', 'scheduled'].includes(view)
+      : user.is_guest && ['saved', 'started', 'completed', 'scheduled'].includes(view)
         ? <Link className="learning-workspace__back" to="/signup">{t('Create an account to track your learning.', '创建账户以跟踪学习进度。')}</Link>
         : <Library key={view} mode={view ?? 'catalog'} />}
   </LearningHubHome>

@@ -1,0 +1,42 @@
+.career-discovery {
+  display: grid;
+  gap: 1rem;
+}
+
+.career-discovery-intro, .career-discovery-card {
+  background: var(--surface, var(--app-workspace-surface, #fff));
+  border: 1px solid var(--app-border, #b9ace2);
+  border-radius: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.career-discovery-intro {
+  background: linear-gradient(125deg, #f7f1ff, #ecf5ff);
+}
+
+html[data-theme='dark'] .career-discovery-intro {
+  background: linear-gradient(125deg, #25203b, #151f37);
+}
+
+html[data-theme='dark'] .career-discovery-card {
+  background: #1e2035;
+}
+
+.career-discovery-options, .career-discovery-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.career-discovery-chips { display: flex; flex-wrap: wrap; }
+.career-discovery-table { overflow: auto; }
+.career-discovery-table table { border-collapse: collapse; width: 100%; }
+.career-discovery-table :is(th, td) {
+  min-width: 8rem;
+  padding: 0.65rem;
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid #b9ace2;
+}

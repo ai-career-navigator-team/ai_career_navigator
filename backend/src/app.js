@@ -15,6 +15,7 @@ import dashboardRouter from './routes/dashboard.js';
 import healthRouter from './routes/health.js';
 import interviewsRouter from './routes/interviews.js';
 import jobsRouter from './routes/jobs.js';
+import opportunityWorkspaceRouter from './routes/opportunity-workspace.js';
 import learningRouter from './routes/learning.js';
 import learningLibraryRouter from './routes/learning-library.js';
 import savedCareersRouter from './routes/saved-careers.js';
@@ -53,6 +54,7 @@ export function createApp(database = pool, { getAccountMailer, vacancyProvider =
   app.use('/api/roadmaps', roadmapsRouter(database));
   app.use('/api/dashboard', dashboardRouter(database));
   app.use('/api/learning', learningLibraryRouter(database), learningRouter(database));
+  app.use('/api/jobs/workspace', opportunityWorkspaceRouter(database));
   app.use('/api/jobs', jobsRouter(database, vacancyProvider, organizationProvider));
   app.use('/api/support', supportRouter(database));
   app.use('/api/assessment', assessmentRouter(database));
@@ -60,7 +62,7 @@ export function createApp(database = pool, { getAccountMailer, vacancyProvider =
   app.use((request, response) => {
     response.status(404).json({ error: 'Route not found' });
   });
-  app.use((error, request, response, next) => {
+  app.use((error, request, response, _next) => {
     const clientError = Number.isInteger(error.status) && error.status >= 400 && error.status < 500;
     const status = clientError || error.status === 503 ? error.status : 500;
     const message = status === 500 ? 'Internal server error' : error.message;

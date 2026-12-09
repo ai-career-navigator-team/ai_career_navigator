@@ -221,22 +221,63 @@ function RoadmapForm({ planType, generating }) {
 }
 
 function RoadmapList({ progressView = false, generated = false }) {
-  const { t } = useLocale()
-  const listPath = endpoint + (progressView ? '?status=active' : '?status=all')
+  const { t, locale } = useLocale()
+  const [status, setStatus] = useState('all')
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState('recent')
+  const listPath = endpoint + '?status=' + (status === 'archived' ? 'archived' : status === 'active' ? 'active' : 'all')
   const plans = useDemoResource(listPath)
   const mutation = useMutation()
+  const records = plans.data?.roadmaps ?? []
+  const isComplete = plan => plan.progress.total_milestones > 0 &&
+    plan.progress.completed_milestones === plan.progress.total_milestones
+  const visible = records.filter(plan => (status !== 'completed' || isComplete(plan)) &&
+    (!query.trim() || careerText(plan.profession, locale).title.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale))))
+  if (sort === 'title') visible.sort((left, right) => careerText(left.profession, locale).title.localeCompare(careerText(right.profession, locale).title, locale))
+  const metrics = records.reduce((acc, { progress }) => ({
+    completed: acc.completed + progress.completed_milestones,
+    total: acc.total + progress.total_milestones,
+    minutes: acc.minutes + progress.completed_estimated_minutes
+  }), { completed: 0, total: 0, minutes: 0 })
+  const hours = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, style: 'unit', unit: 'hour' }).format(metrics.minutes / 60)
   return <>
     <Link id="roadmap-generator" to="/roadmap/generator">{t('Create a roadmap', '创建路线图')}</Link>
     <section className="app-workspace-surface" id="saved-roadmaps">
       <h2>{generated ? t('Generated roadmaps', '已生成的路线图')
         : progressView ? t('My Progress', '我的进度') : t('My Roadmaps', '我的路线图')}</h2>
+      <nav className="connected-tools" aria-label={t('Roadmap workspace', '路线图工作区')}>
+        <Link to="/roadmap/my-roadmaps">{t('My Roadmaps', '我的路线图')}</Link>
+        <Link to="/roadmap/my-progress">{t('My Progress', '我的进度')}</Link>
+      </nav>
+      <div className="connected-tools">
+        <label>{t('Search roadmaps', '搜索路线图')} <input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <label>{t('Status', '状态')} <select value={status} onChange={event => setStatus(event.target.value)}>
+          <option value="all">{t('All', '全部')}</option><option value="active">{t('Active', '进行中')}</option>
+          <option value="completed">{t('Completed', '已完成')}</option><option value="archived">{t('Archived', '已归档')}</option>
+        </select></label>
+        <label>{t('Sort by', '排序方式')} <select value={sort} onChange={event => setSort(event.target.value)}>
+          <option value="recent">{t('Most recent', '最近创建')}</option><option value="title">{t('Profession name', '职业名称')}</option>
+        </select></label>
+      </div>
       <RequestState {...plans} retry={plans.reload} />
-      {plans.data?.roadmaps.length === 0 && <p>{progressView ? t('No active roadmaps yet.', '暂无进行中的路线图。') : t('No saved roadmaps yet.', '暂无已保存的路线图。')}</p>}
+      {plans.data && visible.length === 0 && <p>{t('No matching roadmaps.', '没有符合条件的路线图。')}</p>}
       {plans.data?.roadmaps.length === 0 && <Link to="/roadmap/generator">{t('Create your first roadmap', '创建你的第一份路线图')}</Link>}
-      <ul className="career-demo-results">{plans.data?.roadmaps.map((plan) => <li key={plan.id}>
-        <Link to={'/roadmap/' + plan.id}>{plan.profession.title}</Link>
+      {progressView && plans.data && <dl className="connected-tools">
+        <div><dt>{t('Milestones on loaded roadmaps', '已加载路线图的里程碑')}</dt><dd>{metrics.completed}/{metrics.total}</dd></div>
+        <div><dt>{t('Estimated study time completed', '已完成的预计学习时间')}</dt><dd>{hours}</dd></div>
+      </dl>}
+      <ul className="career-demo-results">{visible.map((plan) => <li key={plan.id}>
+        <Link to={'/roadmap/' + pathId(plan.id)}>{careerText(plan.profession, locale).title}</Link>
         {' · '}{plan.progress.completed_milestones}/{plan.progress.total_milestones}
         {plan.archived_at && ' · ' + t('Archived', '已归档')}
+        {isComplete(plan) && ' · ' + t('Completed', '已完成')}
+        {!progressView && <div className="connected-tools">
+          <Link to={'/roadmap/' + pathId(plan.id) + '?edit=1'}>{t('Edit roadmap', '编辑路线图')}</Link>
+          <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
+            await request(endpoint + '/' + pathId(plan.id) + '/duplicate', { method: 'POST' })
+            plans.reload()
+          })}>{t('Duplicate roadmap', '复制路线图')}</button>
+        </div>}
         {progressView && plan.progress.total_milestones > 0 && <div>
           <progress aria-label={t('Milestone progress', '里程碑进度')} value={plan.progress.completed_milestones} max={plan.progress.total_milestones} />
           <p>{t('Completed study minutes', '已完成学习分钟数')} · {plan.progress.completed_estimated_minutes}</p>
@@ -251,8 +292,24 @@ function RoadmapList({ progressView = false, generated = false }) {
   </>
 }
 
-function RoadmapDetail({ id }) {
+function MilestoneFields({ milestone }) {
   const { t } = useLocale()
+  return <>
+    <label>{t('Title', '标题')}<input name="title" required maxLength={120} defaultValue={milestone?.title} /></label>
+    <label>{t('Action', '行动')}<textarea name="action" required maxLength={400} defaultValue={milestone?.action} /></label>
+    <label>{t('Outcome', '成果')}<textarea name="outcome" required maxLength={240} defaultValue={milestone?.outcome} /></label>
+    <label>{t('Estimated minutes', '预计分钟数')}<input type="number" name="minutes" min={5} max={2400} required defaultValue={milestone?.estimated_minutes ?? 30} /></label>
+  </>
+}
+
+function milestoneValues(form) {
+  const fields = new FormData(form)
+  return { title: fields.get('title').trim(), action: fields.get('action').trim(), outcome: fields.get('outcome').trim(),
+    estimated_minutes: Number(fields.get('minutes')) }
+}
+
+function RoadmapDetail({ id }) {
+  const { t, locale } = useLocale()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const edit = params.get('edit') === '1'
@@ -261,15 +318,27 @@ function RoadmapDetail({ id }) {
   const mutation = useMutation()
   const plan = resource.data?.roadmap
 
+  function move(index, direction) {
+    const ids = plan.milestones.map(milestone => milestone.id)
+    const target = index + direction
+    if (target < 0 || target >= ids.length) return
+    const [selected] = ids.splice(index, 1)
+    ids.splice(target, 0, selected)
+    void mutation.run(async (request) => resource.setData(await request(path + '/milestones/order', {
+      method: 'PUT', body: { milestone_ids: ids }
+    })))
+  }
+
   return <>
     <Link to="/roadmap">{t('Back to My Roadmaps', '返回我的路线图')}</Link>
     <RequestState {...resource} retry={resource.reload} />
     {plan && <>
-      <header className="app-workspace-surface"><h1>{plan.profession.title}</h1>
+      <header className="app-workspace-surface"><h1>{careerText(plan.profession, locale).title}</h1>
       <p>{plan.personalization?.status === 'ai' ? t('AI-personalized plan', 'AI 个性化计划')
         : t('Rule-based plan', '基于规则的计划')}</p>
       <p>{t('Completed milestones', '已完成里程碑')} {plan.progress.completed_milestones}/{plan.progress.total_milestones}</p>
       <div className="connected-tools">
+        <Link to={edit ? '/roadmap/' + pathId(id) : '?edit=1'}>{edit ? t('Done editing', '完成编辑') : t('Edit roadmap structure', '编辑路线图结构')}</Link>
         <button disabled={mutation.busy} onClick={() => mutation.run(async (request) => {
           const { roadmap } = await request(path, { method: 'PATCH', body: { archived: !plan.archived_at } })
           resource.setData({ roadmap: { ...plan, archived_at: roadmap.archived_at } })
@@ -282,10 +351,32 @@ function RoadmapDetail({ id }) {
         }}>{t('Delete roadmap', '删除路线图')}</button>
       </div>
       </header>
-      <ol className="roadmap-milestones">{plan.milestones.map((milestone) => <li className="app-workspace-surface" key={milestone.id}>
+      {edit && plan.milestones.length < 12 && <details className="app-workspace-surface">
+        <summary>{t('Add milestone', '添加里程碑')}</summary>
+        <form className="connected-form" onSubmit={event => {
+          event.preventDefault()
+          const form = event.currentTarget
+          const body = milestoneValues(form)
+          void mutation.run(async (request) => {
+            resource.setData(await request(path + '/milestones', { method: 'POST', body }))
+            form.reset()
+          })
+        }}>
+          <MilestoneFields /><button disabled={mutation.busy}>{t('Create milestone', '创建里程碑')}</button>
+        </form>
+      </details>}
+      <ol className="roadmap-milestones">{plan.milestones.map((milestone, index) => <li className="app-workspace-surface" key={milestone.id}>
         <h3>{milestone.title}</h3>
         {milestone.objective && <p>{milestone.objective}</p>}
         <p>{milestone.action}</p><p>{milestone.outcome}</p>
+        {edit && <div className="connected-tools">
+          <button disabled={mutation.busy || index === 0} onClick={() => move(index, -1)}>{t('Move up', '上移')}</button>
+          <button disabled={mutation.busy || index === plan.milestones.length - 1} onClick={() => move(index, 1)}>{t('Move down', '下移')}</button>
+          <button disabled={mutation.busy} onClick={() => {
+            if (window.confirm(t('Remove this milestone?', '移除此里程碑？'))) void mutation.run(async (request) =>
+              resource.setData(await request(path + '/milestones/' + pathId(milestone.id), { method: 'DELETE' })))
+          }}>{t('Remove milestone', '移除里程碑')}</button>
+        </div>}
         <label><input type="checkbox" checked={Boolean(milestone.completed_at)} disabled={mutation.busy}
           onChange={(event) => {
             const completed = event.target.checked
@@ -297,18 +388,14 @@ function RoadmapDetail({ id }) {
           <summary>{t('Edit milestone', '编辑里程碑')}</summary>
           <form className="connected-form" key={milestone.updated_at} onSubmit={(event) => {
             event.preventDefault()
-            const form = new FormData(event.currentTarget)
+            const form = event.currentTarget
             void mutation.run(async (request) => resource.setData(await request(path + '/milestones/' + pathId(milestone.id), {
               method: 'PATCH', body: {
-                title: form.get('title').trim(), action: form.get('action').trim(), outcome: form.get('outcome').trim(),
-                estimated_minutes: Number(form.get('minutes')), notes: form.get('notes').trim() || null
+                ...milestoneValues(form), notes: new FormData(form).get('notes').trim() || null
               }
             })))
           }}>
-            <label>{t('Title', '标题')}<input name="title" required maxLength={120} defaultValue={milestone.title} /></label>
-            <label>{t('Action', '行动')}<textarea name="action" required maxLength={400} defaultValue={milestone.action} /></label>
-            <label>{t('Outcome', '成果')}<textarea name="outcome" required maxLength={240} defaultValue={milestone.outcome} /></label>
-            <label>{t('Estimated minutes', '预计分钟数')}<input type="number" name="minutes" min={5} max={2400} required defaultValue={milestone.estimated_minutes} /></label>
+            <MilestoneFields milestone={milestone} />
             <label>{t('Notes', '备注')}<textarea name="notes" maxLength={1000} defaultValue={milestone.notes ?? ''} /></label>
             <button disabled={mutation.busy}>{t('Save milestone', '保存里程碑')}</button>
           </form>
@@ -367,7 +454,7 @@ function RoadmapSetup({ planType, generating }) {
   </div>
 }
 
-export default function MyRoadmap({ setup = false, generated = false }) {
+export default function MyRoadmap({ setup = false, generated = false, library = false, progress = false }) {
   const { id, planType } = useParams()
   const [params] = useSearchParams()
   if (setup) {
@@ -378,8 +465,8 @@ export default function MyRoadmap({ setup = false, generated = false }) {
   }
   const requestedId = params.get('id') ?? params.get('roadmapId')
   const roadmapId = generated ? (isUuid(requestedId) ? requestedId : null) : id
-  const progressView = params.get('view') === 'progress'
-  return <CareerRoadmapHome detail={Boolean(roadmapId) || progressView || generated}>
+  const progressView = progress || params.get('view') === 'progress'
+  return <CareerRoadmapHome detail={Boolean(roadmapId) || progressView || generated || library}>
     {roadmapId ? <RoadmapDetail key={roadmapId} id={roadmapId} />
       : <RoadmapList key={String(progressView)} progressView={progressView} generated={generated} />}
   </CareerRoadmapHome>

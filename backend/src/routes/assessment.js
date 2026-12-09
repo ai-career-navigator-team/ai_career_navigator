@@ -268,12 +268,14 @@ export default function createAssessmentRouter(database) {
         throw validationError('before must be a positive session ID');
       }
       const { rows } = await database.query(
-        `SELECT ${resultColumns} FROM quiz_sessions
+        `SELECT ${resultColumns}, hidden_in_career_match FROM quiz_sessions
          WHERE user_id = $1 AND ($2::integer IS NULL OR id < $2)
          ORDER BY id DESC LIMIT $3`, [userId, before ?? null, historyPageSize + 1],
       );
       response.set('Cache-Control', 'private, no-store').json({
-        assessments: rows.slice(0, historyPageSize).map((row) => savedResult(row, userId)),
+        assessments: rows.slice(0, historyPageSize).map((row) => ({
+          ...savedResult(row, userId), ...(row.hidden_in_career_match && { hidden_in_career_match: true }),
+        })),
         next_before: rows.length > historyPageSize ? rows[historyPageSize - 1].id : null,
       });
     } catch (error) {

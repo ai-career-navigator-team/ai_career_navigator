@@ -1,0 +1,19 @@
+.connected-guidance { display: grid; gap: 1.25rem; }
+.connected-guidance-heading,
+.connected-guidance-grid article {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid #baafe580;
+  border-radius: 1.2rem;
+}
+.connected-guidance-heading {
+  background: linear-gradient(125deg, #f7f0ff, #ecf5ff);
+}
+.connected-guidance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.connected-guidance-grid article { background: #fbfaff; }
+html[data-theme='dark'] .connected-guidance-heading { background: linear-gradient(125deg, #28213f, #182743); }
+html[data-theme='dark'] .connected-guidance-grid article { background: #1f2035; }
+.connected-guidance-grid a { text-decoration: underline; }

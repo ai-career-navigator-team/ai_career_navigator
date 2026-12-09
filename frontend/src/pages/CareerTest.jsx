@@ -1,3 +1,4 @@
+import ConnectedGuidance from '../components/career-test/guidance/ConnectedGuidance'
 import { useRef, useState } from 'react'
 import { ArrowRight, CircleCheck, Clipboard } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -90,18 +91,6 @@ function StartAssessment() {
     <RequestState error={mutation.error} />
     <Link to={route + '/profile'}>{t('View assessment history', '查看测评历史')}</Link>
   </AssessmentIntroduction>
-}
-
-function Guidance() {
-  const { t } = useLocale()
-  return <section className="career-test-introduction">
-    <h1>{t('Career Guidance', '职业指导')}</h1>
-    <ul>
-      <li><Link to="/career-match/my-matches">{t('Open your career matches', '查看职业匹配')}</Link></li>
-      <li><Link to="/roadmap">{t('Plan your next steps', '规划后续步骤')}</Link></li>
-      <li><Link to="/ai-assistant">{t('Ask the Career Assistant', '咨询职业助手')}</Link></li>
-    </ul>
-  </section>
 }
 
 function Assessment({ id, view }) {
@@ -202,7 +191,7 @@ export default function CareerTest({ view }) {
         {isHome ? <CareerTestHome /> : <>
           <AssessmentBreadcrumb currentPage={id ? view ?? 'session' : view} />
           {id ? <Assessment key={id} id={id} view={view ?? 'session'} />
-            : view === 'profile' ? <CareerProfile /> : view === 'guidance' ? <Guidance /> : <StartAssessment />}
+            : view === 'profile' ? <CareerProfile /> : view === 'guidance' ? <ConnectedGuidance /> : <StartAssessment />}
         </>}
       </div>
     </DashboardLayout>

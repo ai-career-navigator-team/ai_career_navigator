@@ -258,6 +258,7 @@ const resumeEditor = {
 };
 const resumeSummary = {
   id: uuid, title: resumeTitle, language,
+  source_resume_id: { ...uuid, nullable: true },
   file_media_type: { ...choices('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null), nullable: true },
   created_at: dateTime, updated_at: dateTime,
   draft_progress: resumeEditor.draft_progress,
@@ -302,7 +303,7 @@ export const schemas = {
   AccountDelete: object({ ...currentPassword, confirmation: choices('DELETE') }),
   ResumeEntry: { ...resumeEntry, additionalProperties: false },
   ResumeSectionUpdate: { ...object(resumeSections, []), additionalProperties: false },
-  ResumeCreate: { ...object(resumeUpdate, ['title']), additionalProperties: false },
+  ResumeCreate: { ...object({ ...resumeUpdate, source_resume_id: { type: 'string', format: 'uuid' } }, ['title']), additionalProperties: false },
   ResumeUpdate: { ...object(resumeUpdate, []), minProperties: 1, additionalProperties: false },
   Resume: object({ ...resumeSummary, ...resumeEditor, sections: object(resumeSections), extracted_text: { ...nullableText, maxLength: 40000 } }),
   ResumeResponse: object({ resume: ref('Resume') }),

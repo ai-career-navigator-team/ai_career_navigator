@@ -1,4 +1,5 @@
 import { OpportunityAnalysis, OrganizationSearch } from '../components/opportunity-hub/OpportunityTools'
+import OpportunityWorkspace from '../components/opportunity-hub/OpportunityWorkspace'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
@@ -26,19 +27,25 @@ function SavedJob({ job, update, busy }) {
   return <li>
     <h3><ExternalLink url={job.url}>{job.title}</ExternalLink></h3>
     <p>{[job.employer, job.location, t(...statuses[job.status])].filter(Boolean).join(' · ')}</p>
+    {job.follow_up_on && <p>{t('Follow up on', '跟进日期')} · <time dateTime={job.follow_up_on}>
+      {new Date(job.follow_up_on + 'T00:00:00').toLocaleDateString(locale)}</time></p>}
+    {job.next_action && <p>{t('Next action', '后续行动')} · {job.next_action}</p>}
     <button onClick={() => setOpen((value) => !value)}>{open ? t('Hide application', '隐藏申请') : t('View application', '查看申请')}</button>
     {open && <>
       <form className="connected-form" key={job.updated_at} onSubmit={(event) => {
         event.preventDefault()
         const fields = new FormData(event.currentTarget)
         update(job, {
-          status: fields.get('status'), notes: fields.get('notes').trim() || null, applied_on: fields.get('date') || null
+          status: fields.get('status'), notes: fields.get('notes').trim() || null, applied_on: fields.get('date') || null,
+          follow_up_on: fields.get('follow_up_on') || null, next_action: fields.get('next_action').trim() || null
         }, detail.reload)
       }}>
         <label>{t('Application status', '申请状态')}<select name="status" defaultValue={job.status}>
           {Object.entries(statuses).map(([key, labels]) => <option key={key} value={key}>{t(...labels)}</option>)}
         </select></label>
         <label>{t('Application date', '申请日期')}<input name="date" type="date" defaultValue={job.applied_on ?? ''} /></label>
+        <label>{t('Follow-up date', '跟进日期')}<input name="follow_up_on" type="date" defaultValue={job.follow_up_on ?? ''} /></label>
+        <label>{t('Next action', '后续行动')}<textarea name="next_action" defaultValue={job.next_action ?? ''} maxLength={1000} /></label>
         <label>{t('Notes', '备注')}<textarea name="notes" defaultValue={job.notes ?? ''} maxLength={4000} /></label>
         <button disabled={busy}>{t('Save application', '保存申请')}</button>
       </form>
@@ -53,8 +60,11 @@ function SavedJob({ job, update, busy }) {
 }
 
 const activitySections = [
-  ['saved', 'Saved', '已保存'], ['applied', 'Applied', '已申请'], ['interviews', 'Interviews', '面试']
+  ['saved', 'Saved', '已保存'], ['applied', 'Applied', '已申请'], ['interviews', 'Interviews', '面试'],
+  ['contacts', 'Contacts', '联系人'], ['organizations', 'Organizations', '组织'],
+  ['messages', 'Networking', '人脉拓展'], ['analyses', 'Analyses', '分析']
 ]
+const recordSections = new Set(['contacts', 'organizations', 'messages', 'analyses'])
 const vacancyKinds = new Map([['jobs', 'job'], ['internships', 'internship']])
 const activityFilters = new Map([['saved', 'saved'], ['applied', 'applied'], ['interviews', 'interviewing']])
 const destinationTitles = {
@@ -83,13 +93,14 @@ function JobWorkspace({ destination, params, setParams }) {
   const [query, setQuery] = useState(() => exploring && (Object.keys(initialSearch).length || params.has('search')) ? initialSearch : null)
   const activity = destination === 'my-opportunities' ? params.get('section') : null
   const filter = activityFilters.get(activity)
+  const [board, setBoard] = useState(false)
   const savedPath = endpoint + '/saved' + (filter ? '?status=' + filter : '')
   const [profession, setProfession] = useState(slug)
   const careers = useDemoResource('/api/careers?view=picker')
   const professions = (careers.data ?? []).map((item) => ({ slug: item.slug, title: careerText(item, locale).title }))
     .sort((left, right) => left.title.localeCompare(right.title, locale))
   const search = useDemoResource(query ? endpoint + '/search?' + new URLSearchParams({ ...query, language: locale }) : null)
-  const saved = useDemoResource(!user.is_guest ? savedPath : null)
+  const saved = useDemoResource(!user.is_guest && !recordSections.has(activity) ? savedPath : null)
   const mutation = useMutation()
   const vacancyPaging = useMutation()
   const savedPaging = useMutation()
@@ -198,8 +209,18 @@ function JobWorkspace({ destination, params, setParams }) {
       </form>
       <MutationStatus mutation={mutation} />
       <RequestState {...saved} retry={saved.reload} />
+      {!filter && <div className="connected-tools" aria-label={t('Application layout', '申请布局')}>
+        <button aria-pressed={!board} onClick={() => setBoard(false)}>{t('List view', '列表视图')}</button>
+        <button aria-pressed={board} onClick={() => setBoard(true)}>{t('Application board', '申请看板')}</button>
+      </div>}
       {saved.data?.jobs.length === 0 && <p>{filter ? t('No applications with this status.', '暂无此状态的申请。') : t('No saved jobs yet.', '暂无已保存职位。')}</p>}
-      <ul className="career-demo-results">{saved.data?.jobs.map((job) => <SavedJob key={job.id} job={job} update={update} busy={mutation.busy} />)}</ul>
+      {board && !filter ? <div className="opportunity-application-board">
+        {Object.entries(statuses).map(([status, labels]) => <section key={status}>
+          <h3>{t(...labels)}</h3>
+          <ul className="career-demo-results">{saved.data?.jobs.filter(job => job.status === status).map(job =>
+            <SavedJob key={job.id} job={job} update={update} busy={mutation.busy} />)}</ul>
+        </section>)}
+      </div> : <ul className="career-demo-results">{saved.data?.jobs.map((job) => <SavedJob key={job.id} job={job} update={update} busy={mutation.busy} />)}</ul>}
       <RequestState error={savedPaging.error} />
       {saved.data?.next_offset != null && <button disabled={mutation.busy || savedPaging.busy} onClick={loadMoreSavedJobs}>{t('Load more saved jobs', '加载更多已保存职位')}</button>}
     </>}
@@ -223,9 +244,7 @@ function JobWorkspace({ destination, params, setParams }) {
             aria-current={activity === key ? 'page' : undefined}>{t(en, zh)}</Link>)}
           <Link to="/job-finder/my-opportunities" aria-current={!activity ? 'page' : undefined}>{t('All', '全部')}</Link>
         </nav>
-        {activity === 'contacts' && <p>{t('The organization directory lists research and educational institutions.', '组织目录列出科研和教育机构。')}{' '}
-          <Link to="/job-finder/organizations">{t('Explore organizations', '探索组织')}</Link></p>}
-        {savedActivity}
+        {recordSections.has(activity) ? <OpportunityWorkspace key={activity} kind={activity} /> : savedActivity}
       </>}
     </section>
   </OpportunityHubLayout>
