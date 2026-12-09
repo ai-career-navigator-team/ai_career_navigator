@@ -121,7 +121,7 @@ export async function evaluateSubmission(database, userId, id) {
   const { artifact, language, rubric_snapshot: challenge } = claimed.rows[0];
   const { rubric } = challenge;
   const result = await generateAssessmentJson({
-    userId, maxOutputTokens: 1400, maxAttempts: 2,
+    userId, maxOutputTokens: 1400, disableReasoning: true, maxAttempts: 2,
     beforeRequest: accountAiBudget(database, userId),
     schema: feedbackSchema(rubric),
     contents: assessmentPrompt(language, [

@@ -117,7 +117,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing, relayRou
   const cacheScope = createHash('sha256').update(JSON.stringify([endpoint.href, apiKey,
     ...(pricing ? Object.values(pricing).map(String) : [])])).digest('hex');
 
-  const payload = ({ contents, systemInstruction, schema, maxOutputTokens, careerRanking, groqContents }) => ({
+  const payload = ({ contents, systemInstruction, schema, maxOutputTokens, careerRanking, groqContents, disableReasoning }) => ({
     model,
     ...(openRouter && {
       provider: {
@@ -146,6 +146,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing, relayRou
       response_format: { type: 'json_object' },
     } : relayRouter ? {
       max_tokens: maxOutputTokens,
+      ...(disableReasoning && { thinking: { type: 'disabled' } }),
       response_format: { type: 'json_object' },
     } : {
       ...(openRouter || opencode ? { max_tokens: maxOutputTokens } : { max_completion_tokens: maxOutputTokens }),
