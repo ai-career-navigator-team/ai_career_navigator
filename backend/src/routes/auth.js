@@ -1,21 +1,34 @@
 import { Router } from 'express';
 import {
-  createAccessToken,
   assertAuthConfigured,
+  authError,
   hashPassword,
   optionalAuthentication,
   requireAuthentication,
   requireAnyIdentity,
+  sessionIdPattern,
+  validateIdentity,
   verifyAccessToken,
   verifyPassword,
 } from '../services/auth.js';
 import { normalizeEmail, normalizeUsername, profileColumns, publicProfile, validatePassword, validateProfileUpdate } from '../services/profile.js';
 import { limitAccountRequest } from '../services/account-security.js';
+import {
+  clearRefreshCookie, createDeviceSession, listDeviceSessions, readRefreshCookie, refreshDeviceSession,
+  retireLegacyToken, revokeDeviceSession, sessionResponse, usesSessionCookie,
+} from '../services/device-sessions.js';
 
 function requestError(message, status = 400) {
   const error = new Error(message);
   error.status = status;
   return error;
+}
+
+function sessionAction(handler) {
+  return (request, response, next) => {
+    response.set('Cache-Control', 'private, no-store');
+    return handler(request, response).catch(next);
+  };
 }
 
 function displayName(value) {
@@ -35,16 +48,81 @@ async function createGuest(database) {
 
 export default function createAuthRouter(database) {
   const router = Router();
+
+  // Refresh and logout accept a refresh cookie independently of an expired access token.
+  router.post('/refresh', sessionAction(async (request, response) => {
+    const credential = readRefreshCookie(request);
+    if (!credential || credential.id !== request.body?.session_id) throw authError('Invalid or expired refresh session');
+    const result = await refreshDeviceSession(database, credential);
+    if (!result) {
+      clearRefreshCookie(response);
+      throw authError('Invalid or expired refresh session');
+    }
+    return response.json({ ...sessionResponse(request, response, result.user, result.session), user: result.profile });
+  }));
+
+  router.post('/logout', sessionAction(async (request, response) => {
+    const token = /^Bearer ([^\s]+)$/i.exec(request.get('authorization') ?? '')?.[1];
+    let claims;
+    if (token) {
+      try {
+        claims = verifyAccessToken(token);
+      } catch (error) {
+        if (error.status !== 401) throw error;
+      }
+    }
+    const credential = readRefreshCookie(request);
+    const matchingCookie = credential && credential.id === (claims?.sessionId ?? request.body?.session_id);
+    if (claims?.sessionId) await revokeDeviceSession(database, claims.sessionId, claims);
+    else if (matchingCookie) await revokeDeviceSession(database, credential.id);
+    if (claims?.legacyDigest) await retireLegacyToken(database, claims);
+    if (matchingCookie) clearRefreshCookie(response);
+    return response.status(204).end();
+  }));
+
   router.use(optionalAuthentication(database));
+
+  router.post('/session', requireAnyIdentity, sessionAction(async (request, response) => {
+    if (!usesSessionCookie(request) || !request.auth.legacyDigest) throw authError('A legacy session is required', 400);
+    const client = await database.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows: [user] } = await client.query(`SELECT ${profileColumns}, session_version FROM users
+        WHERE id = $1 AND session_version = $2 AND is_guest = $3 FOR UPDATE`,
+      [request.auth.userId, request.auth.version, request.auth.isGuest]);
+      if (!user || !(await retireLegacyToken(client, request.auth))) throw authError('Invalid bearer token');
+      const session = await createDeviceSession(client, user, request);
+      await client.query('COMMIT');
+      return response.json({ ...sessionResponse(request, response, user, session), user: publicProfile(user) });
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  }));
+
+  router.get('/sessions', requireAnyIdentity, sessionAction(async (request, response) => {
+    response.json({ sessions: await listDeviceSessions(database, request.auth) });
+  }));
+
+  router.delete('/sessions/:id', requireAnyIdentity, sessionAction(async (request, response) => {
+    const { id } = request.params;
+    if (!sessionIdPattern.test(id) || !(await revokeDeviceSession(database, id, request.auth))) {
+      throw requestError('Device session not found', 404);
+    }
+    if (readRefreshCookie(request)?.id === id) clearRefreshCookie(response);
+    response.status(204).end();
+  }));
 
   router.post('/guest', async (request, response, next) => {
     try {
       if (request.auth) throw requestError('An identity is already active', 409);
       assertAuthConfigured();
       const user = await createGuest(database);
+      const session = await createDeviceSession(database, user, request);
       return response.status(201).json({
-        access_token: createAccessToken(user),
-        token_type: 'Bearer',
+        ...sessionResponse(request, response, user, session),
         user: publicProfile(user),
       });
     } catch (error) {
@@ -73,10 +151,11 @@ export default function createAuthRouter(database) {
         result = await client.query(
           `UPDATE users
            SET email = $2, password_hash = $3, display_name = COALESCE($4, display_name),
-               username = $5, preferred_language = COALESCE($6, preferred_language), is_guest = FALSE
-           WHERE id = $1 AND is_guest = TRUE
+               username = $5, preferred_language = COALESCE($6, preferred_language), is_guest = FALSE,
+               session_version = session_version + 1
+           WHERE id = $1 AND is_guest = TRUE AND session_version = $7
            RETURNING ${profileColumns}, session_version`,
-          [request.auth.userId, email, passwordHash, name, username, language],
+          [request.auth.userId, email, passwordHash, name, username, language, request.auth.version],
         );
         if (result.rows.length === 0) throw requestError('Guest account is no longer available', 409);
       } else {
@@ -88,9 +167,10 @@ export default function createAuthRouter(database) {
         );
       }
 
-      await client.query('COMMIT');
       const user = result.rows[0];
-      return response.status(201).json({ access_token: createAccessToken(user), token_type: 'Bearer', user: publicProfile(user) });
+      const session = await createDeviceSession(client, user, request);
+      await client.query('COMMIT');
+      return response.status(201).json({ ...sessionResponse(request, response, user, session), user: publicProfile(user) });
     } catch (error) {
       if (client) await client.query('ROLLBACK').catch(() => {});
       if (error.code === '23505') {
@@ -120,7 +200,8 @@ export default function createAuthRouter(database) {
       if (!user?.password_hash || !(await verifyPassword(password, user.password_hash))) {
         throw requestError('Email or password is incorrect', 401);
       }
-      return response.json({ access_token: createAccessToken(user), token_type: 'Bearer', user: publicProfile(user) });
+      const session = await createDeviceSession(database, user, request);
+      return response.json({ ...sessionResponse(request, response, user, session), user: publicProfile(user) });
     } catch (error) {
       return next(error);
     }
@@ -136,6 +217,7 @@ export default function createAuthRouter(database) {
       await client.query('BEGIN');
       const guestResult = await client.query('SELECT id FROM users WHERE id = $1 AND is_guest = TRUE FOR UPDATE', [guest.userId]);
       if (!guestResult.rows.length) throw requestError('Guest account is no longer available', 404);
+      await validateIdentity(client, guest);
       const transfer = await client.query(
         'UPDATE quiz_sessions SET user_id = $2 WHERE user_id = $1 RETURNING id',
         [guest.userId, request.auth.userId],

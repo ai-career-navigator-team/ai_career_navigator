@@ -24,7 +24,8 @@ import { reflectionDirectionFields } from '../services/assessment-directions.js'
 import { profileLifeStage, questionPhases } from '../services/assessment-progression.js';
 import { localizeBankQuestion } from '../services/assessment-language.js';
 import { addEnrichment, enrichRecommendations } from '../services/gemini.js';
-import { assertAuthConfigured, createAccessToken, optionalAuthentication, requireAnyIdentity } from '../services/auth.js';
+import { assertAuthConfigured, optionalAuthentication, requireAnyIdentity } from '../services/auth.js';
+import { createDeviceSession, sessionResponse } from '../services/device-sessions.js';
 import { assessmentAiBudget } from '../services/ai-limits.js';
 import { buildUserContext } from '../services/user-context.js';
 import { listUserSkills, skillsError } from '../services/user-skills.js';
@@ -104,6 +105,14 @@ async function createGuest(database) {
      RETURNING id`,
   );
   return result.rows[0].id;
+}
+
+async function guestCredentials(database, request, response, userId) {
+  if (request.auth) return {};
+  const user = { id: userId, is_guest: true };
+  const session = await createDeviceSession(database, user, request);
+  const { session_id: deviceSessionId, ...credentials } = sessionResponse(request, response, user, session);
+  return { ...credentials, device_session_id: deviceSessionId };
 }
 
 async function recentQuestionExposure(database, userId) {
@@ -252,7 +261,7 @@ export default function createAssessmentRouter(database) {
       return response.status(201).json({
         assessment_id: state.id,
         user_id: state.userId,
-        ...(!request.auth ? { access_token: createAccessToken({ id: userId, is_guest: true }), token_type: 'Bearer' } : {}),
+        ...await guestCredentials(database, request, response, userId),
         ...publicProgress(state, state.question),
       });
     } catch (error) {
@@ -425,7 +434,7 @@ export default function createAssessmentRouter(database) {
       });
       return response.status(201).json({
         ...result,
-        ...(!request.auth ? { access_token: createAccessToken({ id: userId, is_guest: true }), token_type: 'Bearer' } : {}),
+        ...await guestCredentials(database, request, response, userId),
       });
     } catch (error) {
       return next(error);

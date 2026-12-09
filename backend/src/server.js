@@ -11,6 +11,7 @@ if (process.env.NODE_ENV === 'production') {
     const { rows: [schema] } = await pool.query(
       `SELECT to_regclass('groq_token_reservations') IS NOT NULL
           AND to_regclass('ai_provider_daily_requests') IS NOT NULL
+          AND to_regclass('auth_sessions') IS NOT NULL AND to_regclass('retired_legacy_access_tokens') IS NOT NULL
           AND (NOT $1::boolean OR (to_regclass('relayrouter_ai_daily_usage') IS NOT NULL
             AND to_regclass('relayrouter_ai_attempts') IS NOT NULL)) AS ready`,
       [relayRouter],
@@ -18,7 +19,7 @@ if (process.env.NODE_ENV === 'production') {
     if (!schema.ready) throw new Error();
   } catch {
     await pool.end();
-    const migrations = relayRouter ? '027, 028 and 038' : '027 and 028';
+    const migrations = relayRouter ? '027, 028, 038 and 039' : '027, 028 and 039';
     throw new Error(`Production requires a reachable PostgreSQL database with migrations ${migrations} applied.`);
   }
 }

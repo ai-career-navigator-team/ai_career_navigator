@@ -59,6 +59,7 @@ const timestamp = { ...string, format: 'date-time' };
 const nullableTimestamp = { ...timestamp, nullable: true };
 const count = { type: 'integer', minimum: 0 };
 const flag = { type: 'boolean' };
+const sessionHeader = { name: 'X-Career-Session', in: 'header', required: true, schema: { type: 'string', enum: ['1'] } };
 const object = (properties, required = Object.keys(properties)) => ({
   type: 'object', properties, ...(required.length && { required }),
 });
@@ -419,6 +420,28 @@ export const openapi = {
         ...errors({ 400: 'Invalid email or password format.', 401: 'Invalid credentials or bearer token.', 429: 'Login rate limit reached.', 503: 'Authentication signing is unavailable.' }),
       },
     } },
+    '/api/auth/session': { post: {
+      tags: ['Authentication'], operationId: 'exchangeLegacySession', summary: 'Exchange a legacy bearer for a device session',
+      security: requireBearer, parameters: [sessionHeader],
+      responses: { 200: response('Device session created and legacy bearer retired.', ref('AuthResponse')),
+        ...errors({ 400: 'A legacy bearer is required.', 401: 'The legacy bearer is invalid, expired or already retired.' }) },
+    } },
+    '/api/auth/refresh': { post: {
+      tags: ['Authentication'], operationId: 'refreshDeviceSession', summary: 'Renew a device session using its HttpOnly cookie',
+      security: [], parameters: [sessionHeader],
+      requestBody: body('SessionReference', { session: example('Current device', { session_id: demoId }) }),
+      responses: { 200: response('Renewed access token.', ref('AuthResponse')),
+        ...errors({ 401: 'The refresh session is invalid, expired or revoked.' }) },
+    } },
+    '/api/auth/logout': { post: {
+      tags: ['Authentication'], operationId: 'logoutDevice', summary: 'Revoke the current device session', security: optionalBearer,
+      description: 'Use the current bearer or the refresh cookie with its matching session_id and X-Career-Session: 1.',
+      requestBody: body('SessionReference', { session: example('Current device', { session_id: demoId }) }, false),
+      responses: { 204: { description: 'Session revoked or already signed out.' }, ...errors({}) },
+    } },
+    '/api/auth/sessions': { get: protectedOperation('Authentication', 'listDeviceSessions', 'List active device sessions', ref('DeviceSessions')) },
+    '/api/auth/sessions/{id}': { delete: protectedOperation('Authentication', 'revokeDeviceSession', 'Revoke an owned device session', null,
+      { parameters: [pathId(uuid, demoId)] }) },
     '/api/auth/transfer': { post: {
       tags: ['Authentication'], operationId: 'transferGuestAssessments', summary: 'Transfer completed guest assessments',
       description: 'Authorize as the destination account and supply the source guest token in the body.',

@@ -33,9 +33,15 @@ Never place backend secrets in a `VITE_*` value. Vite embeds those values in the
 
 ## Database and startup
 
-Back up the intended production database, then run `npm run migrate` from `backend`. Migration `027` creates the shared Groq token reservation table. Migration `028` adds a daily request ledger. Migration `038` adds the RelayRouter cost ledger. Start the API with `npm start` after migration. Production startup checks provider configuration and verifies that the selected profile's ledger tables are reachable before listening.
+Back up the intended production database, then run `npm run migrate` from `backend`. Migrations `027` and `028` create the shared provider ledgers, `038` adds the RelayRouter cost ledger, and `039` adds device sessions and retirement records for legacy access tokens. Start the API with `npm start` after migration. Production startup checks provider configuration and the required tables for AI and authentication before listening.
 
 Build the frontend with `npm run build` and deploy `frontend/dist` with SPA routing. Check `GET /api/health` and `GET /api/careers` through the public endpoint. For separate origins, check that browser preflight allows the deployed frontend origin.
+
+## Device sessions
+
+Deploy the matching frontend with the API. Access tokens live in browser memory and expire after 15 minutes. Browser storage holds the device session identifier. The refresh cookie is HttpOnly and production uses Secure, SameSite=None and Partitioned to support HTTPS frontend and API on separate sites. The frontend opts into credentials for session API requests using `X-Career-Session: 1`. Ensure the frontend origin is in `CORS_ALLOWED_ORIGINS` for a separate API host. If a supported browser blocks the cross-site cookie, use same-origin `/api` routing.
+
+Ordinary and guest sessions expire after 14 days on the server and use a browser-session cookie. Remember Me uses a persistent cookie and a 30-day session. Concurrent refreshes within 10 seconds can receive the same rotated cookie. Replay outside that window revokes the device session. Signing out a device prevents its access and refresh tokens from accessing the API. Password or email changes invalidate all sessions for that account. A valid bearer issued before this change is exchanged by the frontend for a device session while retaining the same user and guest assessment data.
 
 ## AI budgets
 

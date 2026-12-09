@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ApiError, createApiClient } from '../src/lib/api.js'
 import { careerText, searchCareers } from '../src/lib/careers.js'
-import { readSessionToken, storeSessionToken } from '../src/lib/storage.js'
+import { forgetBrowserSession, readBrowserSession, storeBrowserSession } from '../src/lib/storage.js'
 import { apiErrorText } from '../src/lib/locale.js'
 import { profileFromAccount, profilePatch } from '../src/lib/profile.js'
 import { sessionReturnTo } from '../src/session/returnTo.js'
@@ -41,14 +41,25 @@ test('client sends JSON and bearer credentials only when requested', async () =>
 
 test('public requests omit credentials and support empty responses', async () => {
   const request = createApiClient({
-    fetchImpl: async (_, { method, headers, body }) => {
+    fetchImpl: async (_, { method, headers, body, credentials }) => {
       assert.equal(method, 'GET')
+      assert.equal(credentials, 'omit')
       assert.deepEqual(headers, { Accept: 'application/json' })
       assert.equal(body, undefined)
       return new Response(null, { status: 204 })
     }
   })
   assert.equal(await request('/api/careers'), null)
+})
+
+test('session cookie requests opt in to credentials and preserve the access expiry code', async () => {
+  const request = createApiClient({ fetchImpl: async (_, options) => {
+    assert.equal(options.credentials, 'include')
+    assert.equal(options.headers['X-Career-Session'], '1')
+    return Response.json({ error: 'Expired bearer token', code: 'access_token_expired' }, { status: 401 })
+  } })
+  await assert.rejects(request('/api/auth/refresh', { method: 'POST', sessionCookie: true }),
+    { status: 401, code: 'access_token_expired' })
 })
 
 test('client keeps HTTP status on JSON and non-JSON errors', async () => {
@@ -83,7 +94,7 @@ test('client preserves effective account quota details from the skills API', asy
   }
 })
 
-test('remember me uses opt-in persistence and logout clears both stores', () => {
+test('remember me persists only the device identifier and can migrate old browser storage', () => {
   const storage = () => {
     const data = new Map()
     return {
@@ -94,15 +105,20 @@ test('remember me uses opt-in persistence and logout clears both stores', () => 
   }
   globalThis.window = { localStorage: storage(), sessionStorage: storage() }
   try {
-    storeSessionToken('persistent', true)
-    assert.equal(readSessionToken(), 'persistent')
-    globalThis.window.sessionStorage = storage()
-    assert.equal(readSessionToken(), 'persistent')
-    storeSessionToken('tab-only')
-    assert.equal(readSessionToken(), 'tab-only')
+    window.localStorage.setItem('career-navigator-token', 'v1.legacy')
+    assert.deepEqual(readBrowserSession(), { id: null, token: 'v1.legacy', remember: true })
+    storeBrowserSession({ id: 'persistent', token: 'secret-token', remember: true })
     assert.equal(window.localStorage.getItem('career-navigator-token'), null)
-    storeSessionToken(null)
-    assert.equal(readSessionToken(), null)
+    assert.deepEqual(readBrowserSession(), { id: 'persistent', token: null, remember: true })
+    globalThis.window.sessionStorage = storage()
+    assert.equal(readBrowserSession().id, 'persistent')
+    storeBrowserSession({ id: 'tab-only', token: 'secret-token', remember: false })
+    assert.deepEqual(readBrowserSession(), { id: 'tab-only', token: null, remember: false })
+    assert.equal(window.localStorage.getItem('career-navigator-session'), null)
+    forgetBrowserSession({ id: 'persistent' })
+    assert.equal(readBrowserSession().id, 'tab-only')
+    forgetBrowserSession({ id: 'tab-only' })
+    assert.equal(readBrowserSession(), null)
   } finally {
     delete globalThis.window
   }

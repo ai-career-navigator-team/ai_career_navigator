@@ -4,6 +4,7 @@ import { createApp } from '../src/app.js';
 
 const users = [];
 const assessments = [];
+const deviceOwners = new Map();
 let nextUserId = 1;
 let server;
 let baseUrl;
@@ -29,6 +30,14 @@ function publicUser(user) {
 const database = {
   async query(query, values = []) {
     if (query.startsWith('INSERT INTO account_request_limits')) return { rowCount: 1 };
+    if (query.startsWith('INSERT INTO auth_sessions')) {
+      deviceOwners.set(values[0], values[1]);
+      return { rows: [{ id: values[0], refresh_generation: 0 }] };
+    }
+    if (query.startsWith('SELECT u.id, u.is_guest, u.session_version FROM users')) {
+      const user = users.find(({ id }) => id === values[0] && id === deviceOwners.get(values[1]));
+      return { rows: user ? [user] : [] };
+    }
     if (query.startsWith('SELECT id, is_guest, session_version FROM users')) {
       const user = users.find(({ id }) => id === values[0]);
       return { rows: user ? [{ id: user.id, is_guest: user.is_guest }] : [] };
@@ -62,6 +71,9 @@ const database = {
     return {
       async query(query, values = []) {
         if (query === 'BEGIN' || query === 'COMMIT' || query === 'ROLLBACK') return { rows: [] };
+        if (query.startsWith('INSERT INTO auth_sessions') || query.startsWith('SELECT u.id, u.is_guest, u.session_version')) {
+          return database.query(query, values);
+        }
         if (query.includes('lower(btrim(email))')) {
           const user = users.find(({ email, is_guest, password_hash }) => email === values[0] && is_guest && !password_hash);
           return { rows: user ? [{ id: user.id }] : [] };
@@ -83,7 +95,7 @@ const database = {
           if (!user) return { rows: [] };
           const isPromotion = query.includes('email = $2');
           Object.assign(user, isPromotion
-            ? { email: values[1], password_hash: values[2], display_name: values[3] || user.display_name, is_guest: false }
+            ? { email: values[1], password_hash: values[2], display_name: values[3] || user.display_name, is_guest: false, session_version: 1 }
             : { password_hash: values[1], display_name: values[2] || user.display_name, is_guest: false });
           return { rows: [user] };
         }
@@ -106,6 +118,7 @@ const database = {
 before(async () => {
   users.length = 0;
   assessments.length = 0;
+  deviceOwners.clear();
   nextUserId = 1;
   server = createApp(database).listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => {

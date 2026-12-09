@@ -83,6 +83,7 @@ test('CORS allows exact HTTPS production origins and loopback development origin
   } });
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://frontend.example.test');
+  assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
   assert.match(preflight.headers.get('access-control-allow-headers'), /authorization/i);
   assert.match(preflight.headers.get('vary'), /origin/i);
   for (const origin of ['https://frontend.example.test.evil.test', 'http://127.0.0.1:5173', 'null']) {

@@ -24,6 +24,7 @@ export function corsOptions(env = process.env) {
     allowed.add(url.origin);
   }
   return {
+    credentials: true,
     origin(origin, callback) {
       const url = origin && parseOrigin(origin);
       callback(null, Boolean(url && (allowed.has(url.origin) || (!production && localHosts.has(url.hostname)))));

@@ -70,6 +70,7 @@ export function createApp(database = pool, { getAccountMailer, vacancyProvider =
     if (status === 429 && Number.isInteger(error.retryAfter)) response.set('Retry-After', String(error.retryAfter));
     response.status(status).json({
       error: message,
+      ...(status === 401 && error.authCode && { code: error.authCode }),
       ...(status === 429 && error.accountAiQuota && { account_ai_quota: error.accountAiQuota }),
     });
   });
