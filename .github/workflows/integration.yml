@@ -50,7 +50,23 @@ jobs:
               -U integration -d career_integration < "backend/database/$sql"
           done
           npm run migrate --prefix backend
-      - run: RUN_SKILLS_POSTGRES_TEST=1 npm test --prefix backend
+      - name: Backend regression with production document tools
+        run: |
+          log="$RUNNER_TEMP/backend-regression.log"
+          if ! docker run --rm --network host \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/backend,dst=/app,readonly" \
+            --workdir /app --env DATABASE_URL --env DOTENV_CONFIG_PATH --env RUN_SKILLS_POSTGRES_TEST=1 \
+            node:24-trixie-slim bash -euc '
+              apt-get -o Acquire::Retries=3 update
+              apt-get install -y --no-install-recommends imagemagick-7.q16 poppler-data poppler-utils python3
+              magick -version
+              pdftotext -v
+              npm test
+            ' 2>&1 | tee "$log"; then
+            while IFS= read -r failed; do printf '::error::%s\n' "$failed"; done \
+              < <(sed -n '/^✖ .*ms)/p' "$log" | head -10)
+            exit 1
+          fi
       - run: npm test --prefix frontend
       - run: npm run lint --prefix frontend
       - run: VITE_API_BASE_URL=/ npm run build --prefix frontend
