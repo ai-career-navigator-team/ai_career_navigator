@@ -77,10 +77,27 @@ test('production RelayRouter reserves spend before dispatch and fails over to Gr
   assert.equal(charge.actual, 30);
   assert.equal(charge.accounted, charge.reserved);
   assert.ok(charge.reserved > charge.actual);
-  process.env.AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS = String(charge.reserved);
+
+  for (const name of [
+    'AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION',
+    'AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION',
+    'AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS',
+  ]) delete process.env[name];
+  await reset();
+  const unlimited = await generateAiJson(request);
+  assert.equal(unlimited.provider, 'openai-compatible');
+  assert.equal(unlimited.reply, '先做一个数据分析项目。');
+  const [unlimitedCharge] = await readBudget();
+  assert.equal(unlimitedCharge.reserved, 0);
+  assert.equal(unlimitedCharge.actual, 30);
+  assert.equal(unlimitedCharge.accounted, 30);
+
+  process.env.AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION = config.AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION;
+  process.env.AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION = config.AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION;
+  process.env.AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS = String(unlimitedCharge.accounted);
   assert.equal((await generateAiJson(request)).provider, 'groq');
   assert.deepEqual(calls, ['relay.example.test', 'api.groq.com']);
-  assert.deepEqual(await readBudget(), [charge]);
+  assert.deepEqual(await readBudget(), [unlimitedCharge]);
   process.env.AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS = config.AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS;
 
   for (const [status, code] of [[401, 'unauthorized'], [402, 'insufficient_balance'],

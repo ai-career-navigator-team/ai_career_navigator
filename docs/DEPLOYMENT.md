@@ -19,9 +19,9 @@ Use the `backend` directory as the service root and `npm start` as the API comma
 | `AI_OPENAI_COMPATIBLE_BASE_URL` | HTTPS API root supplied by RelayRouter, including its version path and omitting `/chat/completions` |
 | `AI_OPENAI_COMPATIBLE_MODEL` | `deepseek-v4.1-flash` |
 | `AI_OPENAI_COMPATIBLE_API_KEY` | Server-side RelayRouter key |
-| `AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION` | Positive integer price ceiling for one million input tokens, in USD millionths |
-| `AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION` | Positive integer price ceiling for one million output tokens, in USD millionths |
-| `AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS` | Positive integer UTC daily cap for the RelayRouter route, in USD millionths |
+| `AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION` | Optional positive integer price ceiling for one million input tokens, in USD millionths. Configure with both other RelayRouter budget settings or omit all three. |
+| `AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION` | Optional positive integer price ceiling for one million output tokens, in USD millionths. Configure with both other RelayRouter budget settings or omit all three. |
+| `AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS` | Optional positive integer UTC daily cap for the RelayRouter route, in USD millionths. Omit all three settings for no internal spend cap. |
 | `CORS_ALLOWED_ORIGINS` | Required with separate Pages and Railway origins. Use the exact public frontend HTTPS origin, with comma-separated values only if multiple frontends are intentionally public. |
 | `ACCOUNT_EMAIL_PROVIDER` | `resend` for email verification, email changes and password recovery |
 | `ACCOUNT_EMAIL_FROM` | Verified sender on the Resend domain |
@@ -97,7 +97,7 @@ On staging, confirm RelayRouter's actual DeepSeek JSON responses in both languag
 
 ## AI budgets
 
-RelayRouter reserves the estimated input cost and the full completion allowance in PostgreSQL before dispatch. Replicas using the same database share the UTC daily cap. Reservations remain charged to the local budget after dispatch, including when usage is missing or the outcome is uncertain. Reported overages increase the accounted amount and the application uses Groq for that request if eligible. Set price ceilings from the contracted route and enforce a spending limit at RelayRouter as well. The backend ledger controls dispatch using estimates and cannot cap the provider's invoice.
+When all three RelayRouter budget settings are configured, the backend reserves estimated input cost and the full completion allowance in PostgreSQL before dispatch. Replicas using the same database share the UTC daily cap. Reservations remain charged to the local budget after dispatch, including when usage is missing or the outcome is uncertain. Reported overages increase the accounted amount and the application uses Groq for that request if eligible. When all three settings are omitted, the backend records reported usage without applying an internal spend cap. The backend ledger controls dispatch using estimates and cannot cap the provider's invoice.
 
 Within the existing task and account quotas, the application uses Groq when RelayRouter is unavailable, returns invalid output, or has no remaining budget. An interrupted request keeps its RelayRouter reservation and can use Groq without retrying the paid request. A provider content refusal ends the AI attempt without sending the prompt to Groq.
 

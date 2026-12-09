@@ -141,7 +141,7 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
          FROM settled WHERE daily.usage_date = settled.usage_date`,
         [id, hasTokens ? input : null, hasTokens ? output : null, hasCost ? billedMicros : actual],
       );
-      return bypass || actual === null || actual <= reserved;
+      return pricing?.unlimited === true || bypass || actual === null || actual <= reserved;
     },
   };
 }

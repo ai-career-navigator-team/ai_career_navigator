@@ -58,13 +58,25 @@ export function relayRouterSettings(env = process.env) {
   if (!apiKey || /\s/u.test(apiKey)) {
     throw new Error('The production RelayRouter profile requires a valid AI_OPENAI_COMPATIBLE_API_KEY.');
   }
-  const inputRate = positivePriceSetting('AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION', env);
-  const outputRate = positivePriceSetting('AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION', env);
-  const limit = positivePriceSetting('AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS', env);
-  if (!inputRate || !outputRate || !limit) {
-    throw new Error('RelayRouter requires positive integer prices and a UTC daily spend limit via AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION, AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION and AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS.');
+  const budgetSettings = [
+    'AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION',
+    'AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION',
+    'AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS',
+  ];
+  const configuredBudgetSettings = budgetSettings.filter((name) => env[name]?.trim());
+  let pricing;
+  if (configuredBudgetSettings.length === 0) {
+    pricing = { inputRate: null, outputRate: null, limit: null, unlimited: true };
+  } else {
+    const inputRate = positivePriceSetting(budgetSettings[0], env);
+    const outputRate = positivePriceSetting(budgetSettings[1], env);
+    const limit = positivePriceSetting(budgetSettings[2], env);
+    if (configuredBudgetSettings.length !== budgetSettings.length || !inputRate || !outputRate || !limit) {
+      throw new Error('RelayRouter budget settings must either all be omitted or provide positive integer prices and a UTC daily spend limit via AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION, AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION and AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS.');
+    }
+    pricing = { inputRate, outputRate, limit };
   }
-  return { baseUrl: endpoint.href, model: RELAYROUTER_MODEL, apiKey, pricing: { inputRate, outputRate, limit } };
+  return { baseUrl: endpoint.href, model: RELAYROUTER_MODEL, apiKey, pricing };
 }
 
 export function openRouterPricing(model) {

@@ -24,7 +24,7 @@ test('production validates deployment settings without using external services',
   ]) assert.throws(() => validateProductionEnvironment({ ...valid, ...changes }), error);
 });
 
-test('production accepts DeepSeek via RelayRouter with Groq and requires HTTPS and a bounded budget', () => {
+test('production accepts DeepSeek via RelayRouter with Groq and optional spend limits', () => {
   const valid = {
     NODE_ENV: 'production', DATABASE_URL: 'postgresql://db.example.test/app',
     AUTH_TOKEN_SECRET: 'synthetic-signing-secret-for-deployment-test',
@@ -36,6 +36,11 @@ test('production accepts DeepSeek via RelayRouter with Groq and requires HTTPS a
     AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS: '50000',
   };
   assert.doesNotThrow(() => validateProductionEnvironment(valid));
+  const withoutBudget = { ...valid };
+  delete withoutBudget.AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION;
+  delete withoutBudget.AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION;
+  delete withoutBudget.AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS;
+  assert.doesNotThrow(() => validateProductionEnvironment(withoutBudget));
   for (const baseUrl of ['', 'http://relay.example.test/v1', 'https://localhost/v1',
     'https://user:password@relay.example.test/v1', 'https://relay.example.test/v1?key=secret',
     'https://relay.example.test/v1#route', 'https://relay.example.test/v1/chat/completions']) {
