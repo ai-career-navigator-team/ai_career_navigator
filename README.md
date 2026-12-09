@@ -17,7 +17,7 @@ AI Career Navigator is a deployed MVP. Judges can try it in a browser without lo
 | Frontend hosting | Cloudflare Pages |
 | Backend hosting | Railway |
 | Database | Supabase PostgreSQL |
-| AI providers | Groq (primary), Gemini (fallback) |
+| AI providers | DeepSeek `deepseek-v4.1-flash` via RelayRouter (primary), Groq `openai/gpt-oss-20b` (fallback) |
 
 1. Open the live application and select **Get Started** or **Sign In**.
 2. Choose **Create an Account**, complete the registration form, and submit it to open your dashboard.
@@ -48,32 +48,32 @@ Watch the 11-minute project demonstration for a walkthrough of AI Career Navigat
 
 | Layer | Implementation |
 | --- | --- |
-| Frontend | React, React Router, Vite, Tailwind CSS and project styles |
-| Backend | Node.js, Express, OpenAPI and Swagger UI |
-| Data | PostgreSQL via `pg`, SQL migrations, and a seeded career catalog |
-| AI | Groq `openai/gpt-oss-20b` as primary, Gemini as backup, and Ajv for JSON Schema validation |
+| Frontend | React, React Router, Vite and Tailwind CSS on Cloudflare Pages |
+| Backend | Node.js 24 and Express on Railway, with OpenAPI and local Swagger UI |
+| Data | Supabase PostgreSQL via `pg`, with 41 migration files through `040` and a seeded career catalog |
+| AI | DeepSeek `deepseek-v4.1-flash` via RelayRouter’s OpenAI-compatible API, Groq `openai/gpt-oss-20b` for fallback, and Ajv for JSON Schema validation |
 
 ```mermaid
 flowchart LR
-    Browser["Browser · React and Vite"]
-    API["Express API · Authentication and workflows"]
-    DB[("PostgreSQL · Catalog, records and quotas")]
+    Browser["Cloudflare Pages · React frontend"]
+    API["Railway · Express API"]
+    DB[("Supabase PostgreSQL · Catalog, records and quotas")]
     AI["AI service · Quotas, routing and validation"]
-    Groq["Groq · Primary"]
-    Gemini["Gemini · Backup"]
+    DeepSeek["RelayRouter · DeepSeek primary"]
+    Groq["Groq · Fallback"]
 
-    Browser <-->|HTTP JSON| API
+    Browser <-->|HTTPS JSON| API
     API <-->|Read and save| DB
     API <-->|Generate and validate| AI
     AI <-->|Reserve quota| DB
-    AI -->|Primary request| Groq
-    AI -->|When fallback is allowed| Gemini
+    AI -->|Primary request| DeepSeek
+    AI -->|When fallback is allowed| Groq
 ```
 
 ## AI workflow
 
 1. **Build the request.** The API uses the evidence relevant to the action, such as Career Test answers, catalog requirements, or interview excerpts. Features that use a saved résumé require explicit consent.
-2. **Check quotas and route the request.** The backend uses Groq first. Gemini can take over when the reason and the remaining attempt budget allow it.
+2. **Check quotas and route the request.** The production profile calls DeepSeek through RelayRouter first. Eligible timeouts, invalid responses and exhausted provider budgets can fall back to Groq within the task deadline.
 3. **Validate and save.** The backend checks the returned JSON against its schema and applies feature-specific checks, such as validating role slugs and evidence citations. It saves results for workflows that have a history, including Career Test, Career Match, and interview evaluations.
 4. **Report the outcome.** Career Test can still return rule-based rankings when AI is unavailable. The API reports the ranking source in `personalization.ranking_source`. AI-only actions can report that generation is unavailable.
 
@@ -81,7 +81,8 @@ flowchart LR
 | --- | --- |
 | 30 actions per day | Each registered account |
 | 1 AI-enabled Career Test per day | Each guest identity, with up to 2 attempts per enabled AI stage |
-| 900 Groq and 100 Gemini requests per UTC day | Separate shared quotas that count retries, with 90 Groq and 10 Gemini requests reserved for priority actions |
+| Optional RelayRouter daily spend limit | Shared across backend instances using the same database. Configure both token-price ceilings and the limit together. |
+| 900 Groq requests per UTC day | Shared quota that counts retries, with 90 requests reserved for priority actions |
 | 8,000 tokens per rolling minute | Groq reservation budget |
 
 Career Test, Career Match refresh, and final interview grading can use the reserved capacity. Viewing saved results does not use AI quota. Keep keys in the backend environment. Provider limits and deployment variables are documented in the [deployment guide](docs/DEPLOYMENT.md#ai-budgets).
@@ -93,8 +94,8 @@ This setup uses a fresh clone, a separate PostgreSQL cluster, and loopback-only 
 ### 1. Prerequisites
 
 - Linux with Bash. Windows judges can use WSL2 with a Linux distribution and run all commands inside it. The verification below was performed on Linux.
-- Git, curl, Node.js and npm. Use Node.js 22.12 or newer supported by Vite. The verified versions were Node.js 26.8.1 and npm 11.19.0.
-- PostgreSQL server and client tools, including `initdb`, `pg_ctl`, `createdb`, and `psql`. PostgreSQL 18.6 was verified. Run the database commands as your normal OS user.
+- Git, curl, Node.js 24 LTS and npm. Use the same Node.js major version as the production build.
+- PostgreSQL server and client tools, including `initdb`, `pg_ctl`, `createdb`, and `psql`. Use PostgreSQL 18 to match CI. Run the database commands as your normal OS user.
 - For résumé imports, install Python 3 and Poppler’s `pdftotext`. For profile photo uploads, install ImageMagick 7 with the `magick` command. ImageMagick 6’s `convert` command does not satisfy this requirement.
 
 Run these commands to check the required tools. On Debian-based systems, if `psql` is available but `initdb` is missing from your PATH, install the server package and run `export PATH="$(pg_config --bindir):$PATH"` when `pg_config` points to the installed server version.
@@ -137,11 +138,12 @@ createdb -h "$JUDGE_PG" -p 55478 career_judge
 
 export DATABASE_URL="postgresql://$(id -un)@localhost:55478/career_judge?host=$JUDGE_PG"
 export DOTENV_CONFIG_PATH=/dev/null NODE_ENV=development HOST=127.0.0.1 PORT=13000
-export AI_PRIMARY_PROVIDER=groq AI_SECONDARY_PROVIDER=gemini AI_LOCAL_UNLIMITED=false
+export AI_PRIMARY_PROVIDER=openai-compatible AI_SECONDARY_PROVIDER=groq AI_LOCAL_UNLIMITED=false
 export CORS_ALLOWED_ORIGINS=http://127.0.0.1:15173
 export AUTH_TOKEN_SECRET="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
 unset GROQ_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY ARK_API_KEY OLLAMA_MODEL \
-  AI_OPENAI_COMPATIBLE_BASE_URL AI_OPENAI_COMPATIBLE_API_KEY ACCOUNT_EMAIL_PROVIDER RESEND_API_KEY
+  AI_OPENAI_COMPATIBLE_BASE_URL AI_OPENAI_COMPATIBLE_MODEL AI_OPENAI_COMPATIBLE_API_KEY \
+  ACCOUNT_EMAIL_PROVIDER RESEND_API_KEY
 export RUN_OPENROUTER_LIVE_TEST=0 RUN_ARK_LIVE_TEST=0
 
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
@@ -150,10 +152,10 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -f backend/database/seed-expansion.sql
 npm --prefix backend run migrate
 psql "$DATABASE_URL" -X -At -c \
-  "SELECT current_database(), (SELECT count(*) FROM schema_migrations), (SELECT count(*) FROM career_roles WHERE is_active)"
+  "SELECT count(*), max(version) FROM schema_migrations"
 ```
 
-The verified output was `career_judge|29|341`. The two migrations starting with `008` have different filenames and both run. Run the schema and seed files only on this fresh database. If you rerun setup in the same database, use only `npm --prefix backend run migrate` to apply pending migrations. Keep the generated signing secret private and retain it if you restart the backend in this shell.
+Expect `41|040_release_workflows.sql`. The two migrations starting with `008` have different filenames and both run. Use the schema and seed scripts on the fresh database, then use `npm --prefix backend run migrate` to apply any later migrations. Keep the generated signing secret private and retain it when restarting the backend.
 
 ### 4. Start and check the application
 
@@ -176,6 +178,7 @@ Open [the app](http://127.0.0.1:15173/) or [the Career Test](http://127.0.0.1:15
 
 ```bash
 curl -fsS http://127.0.0.1:13000/api/health
+curl -fsS http://127.0.0.1:13000/api/ready
 curl -fsS http://127.0.0.1:13000/api/careers |
   node -e 'const roles = JSON.parse(require("node:fs").readFileSync(0, "utf8")); if (!Array.isArray(roles) || !roles.length) process.exit(1); console.log(roles.length)'
 curl -fsS -o /dev/null http://127.0.0.1:15173/career-test
@@ -185,7 +188,7 @@ curl -fsSi -X OPTIONS \
   http://127.0.0.1:13000/api/careers
 ```
 
-Expect `{"status":"ok"}`, a catalog count of 341 at the verified commit, a successful frontend deep link, and HTTP 204 with `Access-Control-Allow-Origin: http://127.0.0.1:15173`.
+Expect `{"status":"ok"}`, `{"status":"ready"}`, a non-empty career catalog, a successful frontend deep link, and HTTP 204 with `Access-Control-Allow-Origin: http://127.0.0.1:15173`.
 
 ### 5. Stop the demo
 
@@ -197,11 +200,9 @@ pg_ctl -D "$JUDGE_PG/data" -m fast -w stop
 
 ### What judges should expect
 
-- The no-key setup supports the catalog and deterministic Career Test results. AI-only actions can return an unavailable message. The repository’s `scripts/local-app.sh` expects the `frontend-integration` branch and both provider keys, so use the commands above for a fresh `main` clone.
-- If an organizer separately authorizes a live demo, use their Groq and Gemini keys in the backend shell only. The provider names above already match the intended routing. Live AI, email delivery, and upload workflows were outside this installation check.
-- Vite reported a large-chunk warning and completed the build. If the browser cannot reach the API, verify both ports, then rebuild with the exact `VITE_API_BASE_URL` above. Changing a build-time value requires a rebuild.
-
-Verified on fresh remote `main` at `af9dbfc52069293982a2252620a66b4c5080469c`. Both installs, database initialization, migration rerun, frontend build and deep link, API health, database-backed catalog, and CORS preflight passed.
+- The no-key setup supports the catalog and rule-based Career Test results. AI-only actions can report that the service is unavailable.
+- For an authorized live demo, configure RelayRouter and Groq in the backend shell using the [AI configuration below](#deepseek-and-groq).
+- If the browser cannot reach the API, check both ports and the exact `VITE_API_BASE_URL`. Rebuild the frontend after changing the URL.
 
 ## Testing
 
@@ -239,13 +240,13 @@ The Express API lives in `backend`. It reads `DATABASE_URL` from `backend/.env` 
 
 The public frontend runs on Cloudflare Pages and calls the Railway API over HTTPS. The API connects to Supabase PostgreSQL. For backend environment variables and database startup requirements, see the [deployment guide](docs/DEPLOYMENT.md).
 
-### Groq and Gemini
+### DeepSeek and Groq
 
-Groq is the default AI provider and uses `openai/gpt-oss-20b`. Set `GROQ_API_KEY` in the ignored `backend/.env` and run `npm run migrate` before restarting the backend. Set `AI_SECONDARY_PROVIDER=gemini` and supply `GEMINI_API_KEY` to enable Gemini fallback.
+For the production AI profile, set `AI_PRIMARY_PROVIDER=openai-compatible`, `AI_SECONDARY_PROVIDER=groq` and `AI_OPENAI_COMPATIBLE_MODEL=deepseek-v4.1-flash`. Set `AI_OPENAI_COMPATIBLE_BASE_URL` to the RelayRouter HTTPS API root supplied for your account, including its version path and omitting `/chat/completions`. Provide `AI_OPENAI_COMPATIBLE_API_KEY` and `GROQ_API_KEY` in the backend environment. The backend requests JSON objects from RelayRouter and validates them against each feature’s schema. See the [deployment guide](docs/DEPLOYMENT.md#railway-api) for production settings and the optional spend cap.
 
-The backend reserves prompt tokens and the full completion allowance against Groq’s 8,000-token minute limit. Processes sharing the database and Groq key share that budget, including in local unlimited mode. Requests that exceed the remaining budget can use the configured backup. Groq applies its own limits across all clients.
+The backend reserves prompt tokens and the full completion allowance against Groq’s 8,000-token minute limit. Processes sharing the database and Groq key share that budget, including in local unlimited mode. Groq applies its own limits across all clients. If Groq has no remaining capacity, Career Test can still return rule-based results.
 
-### Optional OpenRouter
+### Optional development providers
 
 OpenRouter defaults to `nvidia/nemotron-3.5-super-vl:free`, with `baidu/ernie-5.5-flash-preview:free` as the fallback. Set `OPENROUTER_API_KEY` in the ignored `backend/.env` file and run `npm run migrate`. Use `OPENROUTER_MODEL` and `OPENROUTER_FALLBACK_MODEL` to select explicit model IDs that support JSON schemas and reasoning control. Set a model slot to `none` to disable it. Free models request zero-price routes. Paid models require `OPENROUTER_ALLOW_PAID_MODELS=true` and positive token-price ceilings. Normal operation also requires a positive daily spend cap. The backend validates the returned JSON schema and feature evidence. [Historical DeepSeek and MiniMax setup](docs/archive/DEEPSEEK_CAREER_TEST_REPORT.md)
 
@@ -257,7 +258,7 @@ For offline demonstrations, set `AI_PRIMARY_PROVIDER=ollama`, leave `AI_SECONDAR
 
 Run `RUN_OPENROUTER_LIVE_TEST=1 npm run test:openrouter-live` from `backend` against a migrated local database when you want to send one live synthetic bilingual request. Paid models also require `RUN_OPENROUTER_PAID_LIVE_TEST=1`. The test checks stored token usage and cost. Ark has a separate opt-in smoke test at `RUN_ARK_LIVE_TEST=1 npm run test:ark-live`.
 
-To enable the OpenAI-compatible adapter, select `openai-compatible` as the primary or secondary provider. Set `AI_OPENAI_COMPATIBLE_BASE_URL` to the API root including its version path, such as `http://127.0.0.1:8000/v1`. Set `AI_OPENAI_COMPATIBLE_MODEL` to a model served by that endpoint and `AI_OPENAI_COMPATIBLE_API_KEY` if it requires bearer authentication. Keep keys in the server environment and use HTTPS for remote endpoints. The endpoint must support Chat Completions with `response_format.type=json_schema` and `max_completion_tokens`. Successful responses identify the adapter as `openai-compatible`. The shared service applies its usual validation, quotas, and fallbacks.
+For another OpenAI-compatible endpoint in development, select `openai-compatible` and set `AI_OPENAI_COMPATIBLE_BASE_URL` to the API root including its version path. Set `AI_OPENAI_COMPATIBLE_MODEL` to a served model and `AI_OPENAI_COMPATIBLE_API_KEY` if the endpoint requires bearer authentication. Use HTTPS for remote endpoints. The endpoint must support Chat Completions with `response_format.type=json_schema` and `max_completion_tokens`.
 
 PostgreSQL must be installed and running locally. First inspect existing databases and tables so you can reuse the intended database without disturbing existing data:
 
@@ -308,9 +309,9 @@ psql -d career_compass -c "SELECT count(*) AS active_careers, count(DISTINCT clu
 
 ## Interactive API documentation
 
-The judge setup serves [Swagger UI](http://127.0.0.1:13000/api-docs) and the [OpenAPI JSON](http://127.0.0.1:13000/api-docs/openapi.json) on port 13000. The standard local backend serves the same paths on port 3000.
+The judge setup serves [Swagger UI](http://127.0.0.1:13000/api-docs) and [OpenAPI JSON](http://127.0.0.1:13000/api-docs/openapi.json) on port 13000. The standard local backend serves the same paths on port 3000. Production disables both routes.
 
-The [frontend API integration guide](backend/API_INTEGRATION.md) lists module endpoints, persistence and language behavior, and the database upgrade path from `frontend-integration`.
+The [API integration guide](backend/API_INTEGRATION.md) lists module endpoints, persistence and language behavior. Use the [deployment guide](docs/DEPLOYMENT.md#supabase-postgresql-and-migrations) for the current migration procedure.
 
 To complete an assessment, execute **POST /api/assessment/start** in Swagger UI. For a guest assessment, copy the returned `access_token` into **Authorize**. In **POST /api/assessment/answer**, submit the same assessment ID and the current question ID with an option ID or custom text. Repeat until `complete` is true. The response shows the clarification source and final personalization status, including the fallback reason when applicable.
 
@@ -400,7 +401,7 @@ Run `npm run migrate` from `backend` to add challenge submissions. Discovery sup
 
 Evaluation sends plain text to the configured AI provider. The API sums rubric points from validated criterion results and attaches evidence quoted from the submitted text. Points describe the submitted practice artifact. Matching skills in `GET /api/skills` show a separate `challenge_practice` summary.
 
-While another request is evaluating the same submission, the evaluation endpoint returns HTTP 202. If the provider is unavailable, the submission retains its artifact and exposes the failure reason. It can be evaluated again later. Swagger UI includes example requests under **Practical Challenges** and **Learning Hub**.
+DeepSeek feedback for practical submissions uses RelayRouter’s JSON mode with thinking disabled. While another request is evaluating the same submission, the evaluation endpoint returns HTTP 202. If the provider is unavailable, the submission retains its artifact and exposes the failure reason. It can be evaluated again later. Swagger UI includes example requests under **Practical Challenges** and **Learning Hub**.
 
 ## Interview Simulator API
 
@@ -601,13 +602,13 @@ The default v2 assessment uses AI for final enrichment. Legacy v1 can also use A
 
 Each backend process enforces `AI_MAX_ATTEMPTS_PER_MINUTE` per rolling minute (default 10) and `AI_MAX_ATTEMPTS_PER_DAY` per UTC day (default 1,000) across providers. Initial requests are spaced by `AI_MIN_REQUEST_INTERVAL_MS` (default 3000), and interactive final guidance can briefly wait for that window. Requests use bounded exponential backoff with jitter, honor provider `Retry-After` cooldowns, and have a 15-second attempt timeout within a 34-second task budget. Cache hits for the same user, providers, and request expire after five minutes and leave usage allowances available.
 
-Eligible Groq failures can use a remaining attempt with configured Gemini fallback. If both providers fail or a limit is reached, the API preserves assessment progress and uses predefined clarification questions or deterministic guidance. `personalization.status` and `personalization.reason` describe final guidance independently of `clarifications.status`. A guest who has exhausted the session budget receives `session_limit`.
+Eligible DeepSeek failures can use a remaining attempt with Groq. If both providers fail or a limit is reached, the API preserves assessment progress and uses predefined clarification questions or deterministic guidance. `personalization.status` and `personalization.reason` describe final guidance independently of `clarifications.status`. A guest who has exhausted the session budget receives `session_limit`.
 
 When the backend removes an unsupported claim from the generated overview or a role explanation, `personalization.filtered_fields` identifies the replaced overview and counts the removed explanations. The response keeps the validated roadmap and rule-based role explanations.
 
 ## Authentication and profiles
 
-Authentication uses expiring bearer tokens signed with `AUTH_TOKEN_SECRET`. Passwords are stored as salted scrypt hashes. Registration requires an email and a 10–128 character password. Login uses the same email and password. Guests can be created explicitly with `POST /api/auth/guest`, or are created by an unauthenticated assessment start. Keep the returned guest token so the assessment can be continued and results can later be transferred.
+Device sessions use 15-minute bearer tokens signed with `AUTH_TOKEN_SECRET`. Browser clients renew them with an HttpOnly refresh cookie. Passwords are stored as salted scrypt hashes. Registration requires an email and a 10–128 character password. Login uses the same email and password. Guests can be created explicitly with `POST /api/auth/guest` or when starting an assessment without signing in. [Production cookies and session behavior](docs/DEPLOYMENT.md#device-sessions)
 
 Register with a guest token in the `Authorization` header to promote that guest row to an account. Completed assessments remain attached to the promoted account. To move completed guest assessments to an existing account, sign in to that account and call `POST /api/auth/transfer` with `{ "guest_access_token": "<guest token>" }`. The transfer is transactional. It moves completed assessment history and keeps the source guest row to avoid invalidating an in-progress assessment.
 
@@ -615,4 +616,4 @@ Register with a guest token in the `Authorization` header to promote that guest 
 
 The reusable user context service combines profile data and the latest assessment, and accepts future skills and CV data without persisting CV content.
 
-Available auth routes are `POST /api/auth/guest`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/transfer`, and `GET /api/auth/me`. Profile routes require a registered bearer token. Authentication responses contain `access_token`, `token_type`, and `user`.
+Use `GET /api/auth/sessions` to list devices, `DELETE /api/auth/sessions/{id}` to revoke one and `POST /api/auth/logout` to sign out of the current session. Login, registration and explicit guest sign-in return `access_token`, `token_type`, `session_id`, `expires_in`, and `user`. Profile routes that read or update private data require a registered bearer token.

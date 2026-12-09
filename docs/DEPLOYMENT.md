@@ -1,17 +1,19 @@
 # Production deployment
 
-Serve the frontend over HTTPS. Route same-origin `/api` requests to the backend or use a separate HTTPS API hostname. Terminate TLS at the hosting platform or reverse proxy and keep the Express listener behind it.
+Cloudflare Pages builds the React frontend from `main`. Railway runs the Node.js 24 Express API and notification worker. Supabase hosts PostgreSQL. The production AI profile uses DeepSeek `deepseek-v4.1-flash` via RelayRouter, with Groq `openai/gpt-oss-20b` for eligible fallback requests.
+
+Serve both public endpoints over HTTPS. The frontend can call a separate Railway API origin or use the same origin if a reverse proxy already forwards `/api`. Terminate TLS at the hosting platform or reverse proxy and keep the Express listener behind it.
 
 ## Railway API
 
-Use the `backend` directory as the service root and `npm start` as the API command. Use Node 24 for the tested release. Set `RAILPACK_NODE_VERSION=24` if using Railpack. When building from a Dockerfile, select the Node version in the image and preserve the runtime dependencies `python3`, `pdftotext`, and ImageMagick 7 (`magick`). Confirm private resume extraction and profile photo conversion on staging.
+Set the Railway service root to `backend`. The repository’s `backend/Dockerfile` uses Node.js 24 and starts the API with `node src/server.js`. The image includes Python 3, Poppler’s `pdftotext`, and ImageMagick 7 (`magick`) for uploads. If using Railpack, set `RAILPACK_NODE_VERSION=24` and start with `npm start`. Include the same OS dependencies in the Railpack build. Set the healthcheck path to `/api/ready`. [Railpack Node settings](https://railpack.com/languages/node/)
 
 | Required setting | Production value |
 |---|---|
 | `NODE_ENV` | `production` |
 | `HOST` | `0.0.0.0` |
 | `PORT` | Railway injects this value. Use its assigned port. |
-| `DATABASE_URL` | Production PostgreSQL connection string with `sslmode=verify-full` for remote connections |
+| `DATABASE_URL` | Supabase PostgreSQL connection string with `sslmode=verify-full` |
 | `AUTH_TOKEN_SECRET` | Existing dedicated signing secret, at least 32 bytes, shared by API replicas. For a new environment, generate one with `openssl rand -hex 32` and store it securely. |
 | `GROQ_API_KEY` | Server-side Groq key |
 | `AI_PRIMARY_PROVIDER` | `openai-compatible` |
@@ -19,17 +21,13 @@ Use the `backend` directory as the service root and `npm start` as the API comma
 | `AI_OPENAI_COMPATIBLE_BASE_URL` | HTTPS API root supplied by RelayRouter, including its version path and omitting `/chat/completions` |
 | `AI_OPENAI_COMPATIBLE_MODEL` | `deepseek-v4.1-flash` |
 | `AI_OPENAI_COMPATIBLE_API_KEY` | Server-side RelayRouter key |
-| `AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION` | Optional positive integer price ceiling for one million input tokens, in USD millionths. Configure with both other RelayRouter budget settings or omit all three. |
-| `AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION` | Optional positive integer price ceiling for one million output tokens, in USD millionths. Configure with both other RelayRouter budget settings or omit all three. |
-| `AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS` | Optional positive integer UTC daily cap for the RelayRouter route, in USD millionths. Omit all three settings for no internal spend cap. |
 | `CORS_ALLOWED_ORIGINS` | Required with separate Pages and Railway origins. Use the exact public frontend HTTPS origin, with comma-separated values only if multiple frontends are intentionally public. |
-| `ACCOUNT_EMAIL_PROVIDER` | `resend` for email verification, email changes and password recovery |
-| `ACCOUNT_EMAIL_FROM` | Verified sender on the Resend domain |
-| `RESEND_API_KEY` | Server-side Resend key for the API and worker |
 
-Set `AI_LOCAL_UNLIMITED=false` and `OPENROUTER_ALLOW_PAID_MODELS=false` explicitly for the release. Leave `OPENROUTER_API_KEY`, `RUN_OPENROUTER_LIVE_TEST`, and `RUN_ARK_LIVE_TEST` unset. Keep certificate verification enabled. Set `DATABASE_SSL_CA` only when the PostgreSQL host requires a custom PEM CA. Set `TRUST_PROXY_CIDRS` only after confirming the exact ingress addresses or narrow ranges and how the proxy handles forwarded headers. Leave it unset until verified. With a same-origin `/api` proxy, `CORS_ALLOWED_ORIGINS` can be blank. The app still authenticates protected requests in both layouts.
+For email verification, email changes and password recovery, configure `ACCOUNT_EMAIL_PROVIDER=resend`, `ACCOUNT_EMAIL_FROM` with a verified sender, and `RESEND_API_KEY` in the API environment. Mail delivery uses the same Resend settings in the worker.
 
-For rollback to the Groq/Gemini profile, set `AI_PRIMARY_PROVIDER=groq` and `AI_SECONDARY_PROVIDER=gemini` and supply `GEMINI_API_KEY`.
+Set `AI_LOCAL_UNLIMITED=false` and `OPENROUTER_ALLOW_PAID_MODELS=false` explicitly for the release. Leave `OPENROUTER_API_KEY`, `RUN_OPENROUTER_LIVE_TEST`, and `RUN_ARK_LIVE_TEST` unset. Set `TRUST_PROXY_CIDRS` only after confirming the ingress addresses or narrow ranges and how the proxy handles forwarded headers. With a same-origin `/api` proxy, `CORS_ALLOWED_ORIGINS` can be blank. Configure the optional RelayRouter spend limit as described under [AI budgets](#ai-budgets).
+
+For a rollback that uses the legacy Groq/Gemini profile, restore `AI_PRIMARY_PROVIDER=groq`, `AI_SECONDARY_PROVIDER=gemini`, and the previous `GEMINI_API_KEY` alongside the other rollback settings.
 
 ## Railway notification worker
 
@@ -37,7 +35,7 @@ Use a separate service from the same release with service root `backend` and sta
 
 ## Cloudflare Pages
 
-For the production build use project root `frontend`, command `npm ci --include=dev && npm run build`, and output directory `dist`. Preserve SPA fallback for `/signin`, `/settings`, and the other client routes. Set the following build variables for this build recipe.
+Set the production branch to `main`, project root to `frontend`, build command to `npm ci --include=dev && npm run build`, and build output directory to `dist`. Preserve SPA fallback for `/signin`, `/career-test`, and the other client routes. Set the following build variables.
 
 | Setting | Production value |
 |---|---|
@@ -45,11 +43,13 @@ For the production build use project root `frontend`, command `npm ci --include=
 | `SKIP_DEPENDENCY_INSTALL` | `1`, because the build command installs the lockfile explicitly |
 | `VITE_API_BASE_URL` | Public Railway API HTTPS origin, with no `/api` suffix and no trailing slash. Use `/` only if an HTTPS proxy at the frontend origin already forwards `/api` to Railway. |
 
-Cloudflare needs no backend secret. The `VITE_` value is embedded in the public bundle. Rebuild after changing it. [Cloudflare Pages build image](https://developers.cloudflare.com/pages/configuration/build-image/) · [Railpack Node settings](https://railpack.com/languages/node/)
+Keep backend secrets in Railway. `VITE_API_BASE_URL` is embedded in the public bundle and changing it requires a new frontend build. [Cloudflare Pages build image](https://developers.cloudflare.com/pages/configuration/build-image/)
 
-## Migrate the database through 040
+## Supabase PostgreSQL and migrations
 
-Run from the repository root at the verified release SHA. Point `DATABASE_URL` to the intended database with its migration-role credentials and `sslmode=verify-full`. Use the direct endpoint or a session pooler. Inject `DATABASE_SSL_CA` for Node and set `PGSSLROOTCERT` to a protected PEM file for PostgreSQL CLI tools when a custom CA is required. Back up the database and verify restore on a separate staging database before the maintenance window.
+Use the direct Supabase connection if Railway can reach it, or the Supabase session pooler if the network requires IPv4. Set `sslmode=verify-full` and use the exact hostname in the Supabase connection string. If the connection needs Supabase’s CA, set `DATABASE_SSL_CA` to the PEM certificate for Node and `PGSSLROOTCERT` to a protected copy of the certificate for `psql`. Use distinct credentials for migrations and application runtime. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+For an existing database, run the upgrade from the repository root at the release SHA with Node.js 24 and `psql` installed. Set `DATABASE_URL` to the intended database using the migration role. Back up the database and verify restoration on staging before the maintenance window. Use the [local installation guide](../README.md#local-installation-for-competition-judges) to initialize a new disposable database.
 
 ```sh
 git rev-parse HEAD
@@ -66,11 +66,11 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
   -c "SELECT count(*) AS applied_through_040 FROM schema_migrations WHERE version < '041_';"
 ```
 
-Check for 41 applied files through `040`, including `038_relayrouter_ai_usage.sql`, `039_device_sessions.sql` and `040_release_workflows.sql`. The latter adds CV revisions and worker indexes. Use the repository migration runner so it applies missing files in order and updates the ledger in one transaction. The schema and seed scripts are for an empty disposable database. Use the runtime database roles when starting the API and worker after the migration.
+Expect 41 applied migration files through `040_release_workflows.sql`. Both files numbered `008` count. `038` adds RelayRouter usage tracking, `039` adds device sessions, and `040` adds CV revisions and worker indexes. The migration runner applies pending files in order and updates the ledger in the same transaction. Use the API and worker runtime roles after migration.
 
 ## Promotion and rollback
 
-1. Record the source SHA, the previous Railway image and Cloudflare Pages deployment identifiers, the current migration ledger and environment secret versions. Treat GitHub CI and the live staging checks below as release gates. Stage both apps and the worker on separate infrastructure. If Railway continues to follow `deployment/render-runtime` and Cloudflare production follows `main`, promote the tested artifacts to those channels only during the authorized rollout. Preserve the Railway build configuration and OS dependencies when preparing the release image.
+1. Record the source SHA, previous Railway and Cloudflare deployment IDs, current migration ledger and environment secret versions. Confirm Railway’s configured deployment branch and build settings in its dashboard. GitHub CI and the staging checks below are release gates. Stage both apps and the worker on separate infrastructure. Schedule any change to `main` that triggers a Pages production build with the Railway cutover.
 2. Rehearse the upgrade from the existing schema, including a backup and restore. Confirm the production ingress and CORS using the intended hostnames. Test whichever frontend/API combination will briefly coexist at cutover. For incompatible combinations, use a maintenance window or a coordinated traffic cutover.
 3. During the window, pause the notification worker and writes that could contend with the migration. Take a fresh snapshot and run the commands above. Stop if a migration fails or the ledger is incomplete. Once migrated, bring up the new API. Require `GET /api/ready` to return `200` before routing users to it. `GET /api/health` is the liveness check.
 4. Promote the matching Cloudflare Pages build after API readiness. Verify EN/ZH login, reload and refresh, logout, direct routes, Career Test results, CV uploads and replies to support tickets. Check the live RelayRouter and Groq behavior within the approved budget. Resume the worker and verify a test notification through Resend. Watch 5xx, auth errors, quota/fallback events and queued delivery failures.
@@ -93,13 +93,21 @@ Production disables Swagger and the raw OpenAPI route. The backend emits JSON re
 
 GitHub Actions runs the frontend build and tests, backend tests with PostgreSQL, and Chromium EN/ZH against two local HTTPS sites. To repeat the browser step, prepare a disposable database using `backend/database/schema.sql`, both seed files and `npm run migrate --prefix backend`. Install `playwright==1.62.0` and Chromium, then run `DATABASE_URL=<disposable-url> python scripts/integration/browser.py`. Set `CHROMIUM_PATH` when using an existing Chromium installation. The test requires OpenSSL, Node and both projects' npm dependencies.
 
-On staging, confirm RelayRouter's actual DeepSeek JSON responses in both languages, billed usage, and fallback to Groq. Verify Resend's sender, receipt and bounce handling with test mailboxes. Test PostgreSQL TLS and connection limits with the managed provider and exercise backup plus restore. Verify the actual proxy chain, production CORS and browser cookies on the intended hostnames, including browsers that block cross-site cookies.
+On staging, confirm RelayRouter’s DeepSeek JSON responses in both languages, billed usage, and fallback to Groq. Include a practical challenge submission, which uses JSON mode with thinking disabled. Verify Resend’s sender, receipt and bounce handling with test mailboxes. Test PostgreSQL TLS and connection limits with the managed provider and exercise backup plus restore. Verify the actual proxy chain, production CORS and browser cookies on the intended hostnames, including browsers that block cross-site cookies.
 
 ## AI budgets
 
-When all three RelayRouter budget settings are configured, the backend reserves estimated input cost and the full completion allowance in PostgreSQL before dispatch. Replicas using the same database share the UTC daily cap. Reservations remain charged to the local budget after dispatch, including when usage is missing or the outcome is uncertain. Reported overages increase the accounted amount and the application uses Groq for that request if eligible. When all three settings are omitted, the backend records reported usage without applying an internal spend cap. The backend ledger controls dispatch using estimates and cannot cap the provider's invoice.
+Configure all three RelayRouter budget variables together or omit all three. Each configured value must be a positive integer in millionths of a US dollar.
 
-Within the existing task and account quotas, the application uses Groq when RelayRouter is unavailable, returns invalid output, or has no remaining budget. An interrupted request keeps its RelayRouter reservation and can use Groq without retrying the paid request. A provider content refusal ends the AI attempt without sending the prompt to Groq.
+| Variable | What it limits |
+|---|---|
+| `AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION` | Price per million input tokens |
+| `AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION` | Price per million output tokens |
+| `AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS` | Internal spend per UTC day |
+
+With the budget enabled, the backend reserves estimated input cost and the full completion allowance before dispatch. Replicas using the same PostgreSQL database share the cap. Dispatched reservations count even when usage is missing. Reported overages increase the accounted amount and can trigger Groq fallback. With all three variables omitted, the backend records reported usage without enforcing an internal spend cap. Confirm any invoice limit with RelayRouter.
+
+Within the existing task and account quotas, the application uses Groq when RelayRouter is unavailable, returns invalid output, or has no remaining budget. An interrupted request can use Groq without retrying the paid request. If budget tracking was enabled, the RelayRouter reservation remains charged. A provider content refusal ends the AI attempt without sending the prompt to Groq.
 
 AI Assistant allows up to 20 seconds for its RelayRouter attempt through `AI_ASSISTANT_RELAY_TIMEOUT_MS`. Groq uses `AI_ATTEMPT_TIMEOUT_MS` (15 seconds by default). The shared task deadline is `AI_TASK_TIMEOUT_MS` (34 seconds by default). When a backup is available, the primary attempt ends early enough to leave up to 8 seconds of the task budget for backup. A slow RelayRouter usage write waits at most 2 seconds and ends its wait by the primary deadline. The reservation stays in PostgreSQL while the usage write completes. `AI_LOG_FAILURES=true` logs the phase, timings and provider failure category without the user prompt or credentials.
 
@@ -112,9 +120,7 @@ Groq uses `openai/gpt-oss-20b`. The backend reserves estimated prompt tokens plu
 | `AI_GUEST_STAGE_ATTEMPTS` | 2 attempts per enabled assessment stage |
 | `GROQ_DAILY_REQUEST_LIMIT` | 900 provider requests per UTC day |
 | `GROQ_DAILY_PRIORITY_RESERVE` | 90 of those requests reserved for priority actions |
-| `GEMINI_DAILY_REQUEST_LIMIT` | 100 provider requests per UTC day |
-| `GEMINI_DAILY_PRIORITY_RESERVE` | 10 of those requests reserved for priority actions |
 
 Career Test, Career Match refresh, and final interview grading can use the reserved capacity. Shared provider counters include retries and requests with uncertain outcomes. Requests canceled before dispatch release their reservations. Open the saved result to view it without a quota charge. A new anonymous identity receives its own guest allowance.
 
-Each process also enforces 10 attempts per minute and 1,000 per UTC day by default. These limits are configurable through `AI_MAX_ATTEMPTS_PER_MINUTE` and `AI_MAX_ATTEMPTS_PER_DAY`. The two provider limits are shared across processes using the same PostgreSQL database. Confirm upstream provider limits before rollout. The new ledger counts requests from rollout onward.
+Each process also enforces 10 attempts per minute and 1,000 per UTC day by default. These limits are configurable through `AI_MAX_ATTEMPTS_PER_MINUTE` and `AI_MAX_ATTEMPTS_PER_DAY`. Provider reservations are shared across processes using the same PostgreSQL database. Confirm upstream provider limits before rollout.
