@@ -131,11 +131,12 @@ test('Career Assistant validates history, context consent, shared quotas and iso
         },
       };
       setAiProvidersForTests([provider]);
-      const first = await request(messages, 'POST', { message: '我应该怎样开始？', revision: 0 });
+      const first = await request(messages, 'POST', { message: '我应该怎样开始？', revision: 0, context: ['profile'] });
       assert.equal(first.status, 201);
       assert.equal(first.data.turn.source, 'ai');
       assert.equal(first.data.revision, 1);
-      assert.deepEqual(prompts[0].context, {});
+      assert.deepEqual(Object.keys(prompts[0].context), ['profile']);
+      assert.equal(prompts[0].context.profile.goals, 'Owner goal');
       assert.equal(prompts[0].language, 'Simplified Chinese');
       assert.equal((await request(messages, 'POST', { message: 'duplicate', revision: 0 })).status, 409);
 
@@ -175,6 +176,7 @@ test('Career Assistant validates history, context consent, shared quotas and iso
       const third = await request(messages, 'POST', { message: '下一步是什么？', revision: 2 });
       assert.equal(third.data.turn.source, 'ai');
       assert.deepEqual(prompts[2].context, {});
+      assert.deepEqual(prompts[2].conversation[0], { user_message: first.data.turn.user_message });
       assert.deepEqual(prompts[2].conversation[1], { user_message: second.data.turn.user_message });
       await database.query('UPDATE ai_usage_daily SET request_count = request_limit WHERE user_id = $1', [owner.id]);
       resetGeminiStateForTests();

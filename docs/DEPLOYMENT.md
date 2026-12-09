@@ -101,6 +101,8 @@ RelayRouter reserves the estimated input cost and the full completion allowance 
 
 Within the existing task and account quotas, the application uses Groq when RelayRouter is unavailable, returns invalid output, or has no remaining budget. An interrupted request keeps its RelayRouter reservation and can use Groq without retrying the paid request. A provider content refusal ends the AI attempt without sending the prompt to Groq.
 
+AI Assistant allows up to 20 seconds for its RelayRouter attempt through `AI_ASSISTANT_RELAY_TIMEOUT_MS`. Groq uses `AI_ATTEMPT_TIMEOUT_MS` (15 seconds by default). The shared task deadline is `AI_TASK_TIMEOUT_MS` (34 seconds by default). When a backup is available, the primary attempt ends early enough to leave up to 8 seconds of the task budget for backup. A slow RelayRouter usage write waits at most 2 seconds and ends its wait by the primary deadline. The reservation stays in PostgreSQL while the usage write completes. `AI_LOG_FAILURES=true` logs the phase, timings and provider failure category without the user prompt or credentials.
+
 Groq uses `openai/gpt-oss-20b`. The backend reserves estimated prompt tokens plus the maximum completion allowance against the 8,000-token limit, retaining each reservation for 65 seconds. Replicas using the same key and database share reservations. Groq applies the upstream limits across all clients, including clients outside this deployment.
 
 | Setting | Initial release default |

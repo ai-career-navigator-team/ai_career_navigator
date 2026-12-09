@@ -9,6 +9,7 @@ const TASK_TIMEOUT_MS = 34_000;
 const ATTEMPT_TIMEOUT_MS = 15_000;
 const MAX_TASK_ATTEMPTS = 3;
 const PROVIDER_CIRCUIT_COOLDOWN_MS = 30_000;
+const RELAY_SETTLEMENT_WAIT_MS = 2_000;
 const OPENCODE_CAREER_MAX_OUTPUT_TOKENS = 8192;
 const responseSchemas = new Ajv({ addUsedSchema: false });
 const cache = new Map();
@@ -103,7 +104,7 @@ function failureFor(error, canFailOverAccess = false) {
   return { reason: 'unavailable' };
 }
 
-function logAttempt(provider, unlimited, usage, reason, error) {
+function logAttempt(provider, unlimited, usage, reason, error, timing) {
   if (unlimited) {
     const status = Number(error?.status || error?.response?.status);
     const { prompt_tokens, completion_tokens, cost } = usage ?? {};
@@ -120,6 +121,7 @@ function logAttempt(provider, unlimited, usage, reason, error) {
   if (process.env.AI_LOG_FAILURES !== 'true') return;
   const status = Number(error?.status || error?.response?.status);
   console.warn('AI provider attempt failed', { provider: provider.id, reason,
+    ...timing,
     ...(status >= 400 && status <= 599 && { status }) });
 }
 
@@ -166,11 +168,17 @@ async function withinTimeout(timeoutMs, operation, onTimeout) {
   }
 }
 
-async function settleUsage(spending, usage, deadline) {
+async function settleUsage(spending, usage, deadline, relay) {
   if (!spending?.settle || !usage) return true;
   // A delayed or failed settlement leaves the existing reservation in the ledger.
-  return withinTimeout(Math.max(1, Math.ceil(deadline - performance.now())), () => spending.settle(usage))
-    .then((accepted) => accepted !== false, () => true);
+  const started = performance.now();
+  try {
+    return (await withinTimeout(Math.max(1, Math.ceil(deadline - started)), () => spending.settle(usage))) !== false;
+  } catch (error) {
+    if (relay) logAttempt(relay, false, undefined, error?.name === 'TimeoutError' ? 'timeout' : 'spending_limit_unavailable',
+      undefined, { phase: 'settlement', duration_ms: Math.round(performance.now() - started) });
+    return true;
+  }
 }
 
 async function runProviders(providers, request, options) {
@@ -195,10 +203,13 @@ async function runProviders(providers, request, options) {
     }
     // Leave one attempt for a configured secondary provider.
     const hasBackup = maxAttempts - used > 1 && index + 1 < providers.length;
-    const relayWithGroqBackup = hasBackup && provider.id === 'openai-compatible' && provider.paid &&
-      providers[index + 1].id === 'groq';
+    const relayRouter = provider.id === 'openai-compatible' && provider.paid;
+    const relayWithGroqBackup = relayRouter && hasBackup && providers[index + 1].id === 'groq';
+    const settlementProvider = relayWithGroqBackup ? provider : undefined;
     const providerLimit = Math.min(maxAttempts - Number(hasBackup), used + (provider.attemptLimit ?? maxAttempts));
     const providerDeadline = hasBackup ? deadline - Math.min(8_000, taskTimeoutMs / 3) : deadline;
+    const settlementDeadline = () => relayWithGroqBackup
+      ? Math.min(providerDeadline, performance.now() + RELAY_SETTLEMENT_WAIT_MS) : deadline;
     for (let retry = 0; used < providerLimit; retry += 1) {
       if (performance.now() >= providerDeadline) {
         reason = 'timeout';
@@ -206,17 +217,22 @@ async function runProviders(providers, request, options) {
       }
       let active = true;
       let reservation;
+      const reservationStarted = performance.now();
       try {
         reservation = await withinTimeout(Math.max(1, Math.ceil(providerDeadline - performance.now())),
           () => reserveAttempt(used === 0, options, providerDeadline, spacingDeadline, provider, providerRequest, () => active),
           () => { active = false; });
       } catch (error) {
         reason = failureFor(error).reason;
+        logAttempt(provider, limits.unlimited, undefined, reason, error,
+          { phase: 'reservation', duration_ms: Math.round(performance.now() - reservationStarted) });
         if (relayWithGroqBackup && reason === 'timeout') break;
         return fallback(reason);
       }
       if (reservation.reason) {
         reason = reservation.reason;
+        logAttempt(provider, limits.unlimited, undefined, reason, undefined,
+          { phase: 'reservation', duration_ms: Math.round(performance.now() - reservationStarted) });
         if (['spending_limit', 'spending_limit_unavailable', 'provider_daily_limit', 'provider_token_limit'].includes(reason)) break;
         if (relayWithGroqBackup && reason === 'timeout') break;
         return fallback(reason);
@@ -231,15 +247,19 @@ async function runProviders(providers, request, options) {
       let failure;
       let usage;
       let providerError;
+      const dispatchStarted = performance.now();
+      const attemptLimit = relayRouter ? options.relayAttemptTimeoutMs ?? limits.attemptTimeoutMs : limits.attemptTimeoutMs;
+      const timeoutMs = Math.min(attemptLimit, Math.max(1, Math.floor(providerDeadline - dispatchStarted)));
+      let durationMs;
       try {
-        const timeoutMs = Math.min(limits.attemptTimeoutMs, Math.max(1, Math.floor(providerDeadline - performance.now())));
         const controller = new AbortController();
         const response = await withinTimeout(timeoutMs,
           () => provider.generate({ ...providerRequest, signal: controller.signal, timeoutMs }),
           (error) => controller.abort(error));
+        durationMs = Math.round(performance.now() - dispatchStarted);
         const text = typeof response === 'string' ? response : response?.text;
         usage = response?.usage;
-        if (!(await settleUsage(reservation.spending, usage, deadline))) {
+        if (!(await settleUsage(reservation.spending, usage, settlementDeadline(), settlementProvider))) {
           reason = 'spending_limit';
           if (relayWithGroqBackup) break;
           return fallback(reason);
@@ -266,7 +286,7 @@ async function runProviders(providers, request, options) {
       } catch (error) {
         providerError = error;
         usage ??= error?.usage;
-        if (!(await settleUsage(reservation.spending, error?.usage, deadline))) {
+        if (!(await settleUsage(reservation.spending, error?.usage, settlementDeadline(), settlementProvider))) {
           reason = 'spending_limit';
           if (relayWithGroqBackup) break;
           return fallback(reason);
@@ -276,7 +296,8 @@ async function runProviders(providers, request, options) {
            (provider.id === 'opencode' && providers[index + 1]?.id === 'groq') || relayWithGroqBackup);
         failure = failureFor(error, canFailOverAccess);
       }
-      logAttempt(provider, limits.unlimited, usage, failure.reason, providerError);
+      logAttempt(provider, limits.unlimited, usage, failure.reason, providerError,
+        { phase: 'provider', duration_ms: durationMs ?? Math.round(performance.now() - dispatchStarted), attempt_timeout_ms: timeoutMs });
 
       reason = failure.reason;
       // An interrupted paid request may already have been processed upstream.
