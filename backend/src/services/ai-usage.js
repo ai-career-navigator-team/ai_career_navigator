@@ -49,9 +49,16 @@ export function reserveOpenCodeSpend(model, request, database = pool, pricing = 
   });
 }
 
+export function reserveRelayRouterSpend(model, request, pricing, database = pool) {
+  return reserveSpend({
+    model, request, database, pricing, daily: 'relayrouter_ai_daily_usage', attempts: 'relayrouter_ai_attempts',
+    acceptReportedCost: true, keepReservation: true,
+  });
+}
+
 async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit, pricing,
-  openRouter = false, acceptReportedCost = false }) {
-  const bypass = localUnlimitedAi();
+  openRouter = false, acceptReportedCost = false, keepReservation = false }) {
+  const bypass = !keepReservation && localUnlimitedAi();
   const { inputRate, outputRate, limit: configuredLimit } = pricing ?? {
     limit: configuredInteger(prefix + '_DAILY_SPEND_LIMIT_MICROS'),
     inputRate: configuredInteger(prefix + '_INPUT_COST_MICROS_PER_MILLION'),
@@ -120,7 +127,9 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
       const actual = hasCost ? BigInt(billedMicros) : !openRouter && priced && hasTokens
         ? tokenCost(input, output, inputRate, outputRate) : null;
       if (!hasTokens && !hasCost) return;
-      // Retain a paid reservation when the provider omits billing data.
+      // RelayRouter retains its full reservation as a floor, even if observed usage is lower.
+      const accountedCost = keepReservation ? 'GREATEST($4, settled.reserved_cost_micros)'
+        : 'COALESCE($4, settled.reserved_cost_micros)';
       await database.query(
         `WITH settled AS (
            UPDATE ${attempts}
@@ -128,7 +137,7 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
            WHERE id = $1 AND prompt_tokens IS NULL AND actual_cost_micros IS NULL RETURNING usage_date, reserved_cost_micros
          )
          UPDATE ${daily} AS daily
-         SET accounted_cost_micros = daily.accounted_cost_micros + COALESCE($4, settled.reserved_cost_micros) - settled.reserved_cost_micros
+         SET accounted_cost_micros = daily.accounted_cost_micros + ${accountedCost} - settled.reserved_cost_micros
          FROM settled WHERE daily.usage_date = settled.usage_date`,
         [id, hasTokens ? input : null, hasTokens ? output : null, hasCost ? billedMicros : actual],
       );

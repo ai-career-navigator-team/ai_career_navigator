@@ -24,6 +24,37 @@ test('production validates deployment settings without using external services',
   ]) assert.throws(() => validateProductionEnvironment({ ...valid, ...changes }), error);
 });
 
+test('production accepts DeepSeek via RelayRouter with Groq and requires HTTPS and a bounded budget', () => {
+  const valid = {
+    NODE_ENV: 'production', DATABASE_URL: 'postgresql://db.example.test/app',
+    AUTH_TOKEN_SECRET: 'synthetic-signing-secret-for-deployment-test',
+    AI_PRIMARY_PROVIDER: 'openai-compatible', AI_SECONDARY_PROVIDER: 'groq', GROQ_API_KEY: 'synthetic-groq',
+    AI_OPENAI_COMPATIBLE_BASE_URL: 'https://relay.example.test/v1',
+    AI_OPENAI_COMPATIBLE_MODEL: 'deepseek-v4.1-flash', AI_OPENAI_COMPATIBLE_API_KEY: 'synthetic-relay',
+    AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION: '100000',
+    AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION: '200000',
+    AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS: '50000',
+  };
+  assert.doesNotThrow(() => validateProductionEnvironment(valid));
+  for (const baseUrl of ['', 'http://relay.example.test/v1', 'https://localhost/v1',
+    'https://user:password@relay.example.test/v1', 'https://relay.example.test/v1?key=secret',
+    'https://relay.example.test/v1#route', 'https://relay.example.test/v1/chat/completions']) {
+    assert.throws(() => validateProductionEnvironment({ ...valid, AI_OPENAI_COMPATIBLE_BASE_URL: baseUrl }),
+      /AI_OPENAI_COMPATIBLE_BASE_URL/);
+  }
+  for (const [changes, error] of [
+    [{ AI_OPENAI_COMPATIBLE_MODEL: 'another-model' }, /deepseek-v4\.1-flash/],
+    [{ AI_OPENAI_COMPATIBLE_API_KEY: '  ' }, /AI_OPENAI_COMPATIBLE_API_KEY/],
+    [{ AI_OPENAI_COMPATIBLE_API_KEY: valid.AUTH_TOKEN_SECRET }, /AUTH_TOKEN_SECRET/],
+    [{ AI_OPENAI_COMPATIBLE_MAX_INPUT_COST_MICROS_PER_MILLION: '' }, /MAX_INPUT_COST/],
+    [{ AI_OPENAI_COMPATIBLE_MAX_OUTPUT_COST_MICROS_PER_MILLION: '-1' }, /MAX_OUTPUT_COST/],
+    [{ AI_OPENAI_COMPATIBLE_DAILY_SPEND_LIMIT_MICROS: '0' }, /DAILY_SPEND_LIMIT/],
+    [{ GROQ_API_KEY: '' }, /GROQ_API_KEY/],
+    [{ AI_SECONDARY_PROVIDER: 'gemini' }, /AI_SECONDARY_PROVIDER/],
+    [{ NODE_TLS_REJECT_UNAUTHORIZED: '0' }, /TLS verification/],
+  ]) assert.throws(() => validateProductionEnvironment({ ...valid, ...changes }), error);
+});
+
 test('CORS allows exact HTTPS production origins and loopback development origins', async (t) => {
   const oldMode = process.env.NODE_ENV;
   const oldOrigins = process.env.CORS_ALLOWED_ORIGINS;

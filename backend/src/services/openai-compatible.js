@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   opencodePricing, OPENCODE_DEFAULT_BASE_URL, OPENCODE_DEFAULT_MODEL, OPENCODE_FREE_BASE_URL,
-  openRouterPricing,
+  openRouterPricing, relayRouterSettings,
 } from './ai-config.js';
-import { reserveArkSpend, reserveOpenCodeSpend, reserveOpenRouterSpend } from './ai-usage.js';
+import { reserveArkSpend, reserveOpenCodeSpend, reserveOpenRouterSpend, reserveRelayRouterSpend } from './ai-usage.js';
 import { reserveGroqTokens } from './groq-budget.js';
 
 export const GROQ_MODEL = 'openai/gpt-oss-20b';
@@ -43,6 +43,9 @@ function openAiStructuredSchema(schema) {
 }
 
 export function openAiCompatibleProvider() {
+  if (process.env.NODE_ENV === 'production') {
+    return chatCompletionsProvider({ id: 'openai-compatible', relayRouter: true, ...relayRouterSettings() });
+  }
   const baseUrl = process.env.AI_OPENAI_COMPATIBLE_BASE_URL?.trim();
   const model = process.env.AI_OPENAI_COMPATIBLE_MODEL?.trim();
   const apiKey = process.env.AI_OPENAI_COMPATIBLE_API_KEY?.trim();
@@ -91,7 +94,7 @@ export function opencodeProvider() {
   });
 }
 
-function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
+function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing, relayRouter = false }) {
   if (!baseUrl || !model) return undefined;
 
   let endpoint;
@@ -108,7 +111,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
   const groq = id === 'groq';
   const openRouter = id === 'openrouter';
   const opencode = id === 'opencode';
-  const accessErrors = groq ? groqAccessErrors : opencode ? providerAccessErrors : undefined;
+  const accessErrors = groq ? groqAccessErrors : opencode || relayRouter ? providerAccessErrors : undefined;
   const gpt41Mini = openRouter && model === GPT_41_MINI;
   endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/chat/completions';
   const cacheScope = createHash('sha256').update(JSON.stringify([endpoint.href, apiKey,
@@ -127,7 +130,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       reasoning: { enabled: false },
       thinking: { type: 'disabled' },
     }),
-    messages: [{ role: 'system', content: (ark || (groq && !careerRanking))
+    messages: [{ role: 'system', content: (ark || relayRouter || (groq && !careerRanking))
       ? systemInstruction + '\nReturn one JSON object matching this schema: ' + JSON.stringify(schema)
       : systemInstruction }, { role: 'user', content: groq ? groqContents ?? contents : contents }],
     ...(groq ? {
@@ -140,6 +143,9 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
     } : ark ? {
       max_tokens: maxOutputTokens,
       thinking: { type: 'disabled' },
+      response_format: { type: 'json_object' },
+    } : relayRouter ? {
+      max_tokens: maxOutputTokens,
       response_format: { type: 'json_object' },
     } : {
       ...(openRouter || opencode ? { max_tokens: maxOutputTokens } : { max_completion_tokens: maxOutputTokens }),
@@ -174,6 +180,14 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       paid: !pricing.free,
       reserveSpend: (request) => reserveOpenCodeSpend(model, request, undefined, pricing),
     }),
+    ...(relayRouter && {
+      cooldownKey: 'relayrouter:' + cacheScope,
+      attemptLimit: 1,
+      paid: true,
+      reserveSpend: (request) => reserveRelayRouterSpend(model, {
+        messages: payload(request).messages, maxOutputTokens: request.maxOutputTokens,
+      }, pricing),
+    }),
     async generate(request) {
       const { signal } = request;
       const response = await fetch(endpoint, {
@@ -192,15 +206,18 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       });
       if (!response.ok) {
         let disposition;
+        let usage;
         if (accessErrors) {
           const result = await response.json().catch(() => undefined);
           disposition = errorDisposition(result?.error, accessErrors);
+          if (relayRouter) usage = result?.usage;
         } else {
           await response.body?.cancel().catch(() => {});
         }
         throw Object.assign(new Error('OpenAI-compatible request failed'), {
           status: response.status,
           retryAfter: response.headers.get('retry-after'),
+          ...(usage && { usage }),
           ...disposition,
         });
       }
@@ -225,7 +242,7 @@ function chatCompletionsProvider({ id, baseUrl, model, apiKey, pricing }) {
       const text = !choice?.finish_reason || choice.finish_reason === 'stop' ? choice?.message?.content : undefined;
       return {
         text, usage,
-        ...((openRouter || opencode || groq) && choice?.finish_reason && choice.finish_reason !== 'stop' && {
+        ...((openRouter || opencode || groq || relayRouter) && choice?.finish_reason && choice.finish_reason !== 'stop' && {
           completionIssue: choice.finish_reason === 'length' ? 'length' : 'non_stop',
         }),
       };

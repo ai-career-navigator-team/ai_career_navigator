@@ -8,7 +8,7 @@ const CACHE_TTL_MS = 5 * 60_000;
 const TASK_TIMEOUT_MS = 34_000;
 const ATTEMPT_TIMEOUT_MS = 15_000;
 const MAX_TASK_ATTEMPTS = 3;
-const OPENCODE_CIRCUIT_COOLDOWN_MS = 30_000;
+const PROVIDER_CIRCUIT_COOLDOWN_MS = 30_000;
 const OPENCODE_CAREER_MAX_OUTPUT_TOKENS = 8192;
 const responseSchemas = new Ajv({ addUsedSchema: false });
 const cache = new Map();
@@ -195,6 +195,8 @@ async function runProviders(providers, request, options) {
     }
     // Leave one attempt for a configured secondary provider.
     const hasBackup = maxAttempts - used > 1 && index + 1 < providers.length;
+    const relayWithGroqBackup = hasBackup && provider.id === 'openai-compatible' && provider.paid &&
+      providers[index + 1].id === 'groq';
     const providerLimit = Math.min(maxAttempts - Number(hasBackup), used + (provider.attemptLimit ?? maxAttempts));
     const providerDeadline = hasBackup ? deadline - Math.min(8_000, taskTimeoutMs / 3) : deadline;
     for (let retry = 0; used < providerLimit; retry += 1) {
@@ -209,15 +211,20 @@ async function runProviders(providers, request, options) {
           () => reserveAttempt(used === 0, options, providerDeadline, spacingDeadline, provider, providerRequest, () => active),
           () => { active = false; });
       } catch (error) {
-        return fallback(failureFor(error).reason);
+        reason = failureFor(error).reason;
+        if (relayWithGroqBackup && reason === 'timeout') break;
+        return fallback(reason);
       }
       if (reservation.reason) {
         reason = reservation.reason;
         if (['spending_limit', 'spending_limit_unavailable', 'provider_daily_limit', 'provider_token_limit'].includes(reason)) break;
+        if (relayWithGroqBackup && reason === 'timeout') break;
         return fallback(reason);
       }
       if (performance.now() >= providerDeadline) {
         void reservation.spending?.cancel?.().catch(() => {});
+        reason = 'timeout';
+        if (relayWithGroqBackup) break;
         return fallback('timeout');
       }
       used += 1;
@@ -232,7 +239,11 @@ async function runProviders(providers, request, options) {
           (error) => controller.abort(error));
         const text = typeof response === 'string' ? response : response?.text;
         usage = response?.usage;
-        if (!(await settleUsage(reservation.spending, usage, deadline))) return fallback('spending_limit');
+        if (!(await settleUsage(reservation.spending, usage, deadline))) {
+          reason = 'spending_limit';
+          if (relayWithGroqBackup) break;
+          return fallback(reason);
+        }
         if (performance.now() >= deadline) throw new DOMException('AI task timed out', 'TimeoutError');
         const report = (stage, details) => console.warn('Career ranking response rejected', {
           provider: provider.id, stage, ...details,
@@ -255,10 +266,14 @@ async function runProviders(providers, request, options) {
       } catch (error) {
         providerError = error;
         usage ??= error?.usage;
-        if (!(await settleUsage(reservation.spending, error?.usage, deadline))) return fallback('spending_limit');
+        if (!(await settleUsage(reservation.spending, error?.usage, deadline))) {
+          reason = 'spending_limit';
+          if (relayWithGroqBackup) break;
+          return fallback(reason);
+        }
         const canFailOverAccess = hasBackup &&
           ((provider.id === 'groq' && providers[index + 1]?.id === 'gemini') ||
-           (provider.id === 'opencode' && providers[index + 1]?.id === 'groq'));
+           (provider.id === 'opencode' && providers[index + 1]?.id === 'groq') || relayWithGroqBackup);
         failure = failureFor(error, canFailOverAccess);
       }
       logAttempt(provider, limits.unlimited, usage, failure.reason, providerError);
@@ -266,17 +281,18 @@ async function runProviders(providers, request, options) {
       reason = failure.reason;
       // An interrupted paid request may already have been processed upstream.
       if (provider.paid && ['timeout', 'network_error'].includes(reason)) {
-        if (provider.id === 'opencode') {
-          cooldowns.set(cooldownKey, { reason, until: Date.now() + OPENCODE_CIRCUIT_COOLDOWN_MS });
+        if (provider.id === 'opencode' || relayWithGroqBackup) {
+          cooldowns.set(cooldownKey, { reason, until: Date.now() + PROVIDER_CIRCUIT_COOLDOWN_MS });
         }
+        if (relayWithGroqBackup) break;
         return fallback(reason);
       }
       if (failure.tryBackup) break;
       if (!failure.retry) return fallback(reason);
-      const opensCircuit = provider.id === 'opencode' &&
+      const opensCircuit = (provider.id === 'opencode' || relayWithGroqBackup) &&
         ['quota_exceeded', 'service_unavailable', 'network_error', 'timeout'].includes(reason);
       if (failure.retryAfter || opensCircuit) {
-        const cooldown = failure.retryAfter || OPENCODE_CIRCUIT_COOLDOWN_MS;
+        const cooldown = failure.retryAfter || PROVIDER_CIRCUIT_COOLDOWN_MS;
         cooldowns.set(cooldownKey, { reason, until: Date.now() + Math.min(cooldown, 86_400_000) });
         break;
       }
