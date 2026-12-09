@@ -9,6 +9,7 @@ import CVSourcePicker from './analyze-cv/input/CVSourcePicker'
 import AnalysisProgress from './analyze-cv/progress/AnalysisProgress'
 import AnalysisResults from './analyze-cv/results/AnalysisResults'
 import { AgainDialog } from './analyze-cv/actions/AnalysisActions'
+import { printAnalysisReport } from './analyze-cv/actions/printAnalysisReport'
 import SavedAnalysisLibrary from './analyze-cv/actions/SavedAnalysisLibrary'
 import { resolveAnalyzedSavedCV } from './analyze-cv/utils/validateAnalysisSource'
 import { validateAnalysisSettings } from './analyze-cv/utils/analysisSettingsValidation'
@@ -32,6 +33,7 @@ export default function ScoredCVAnalysis({ repository, selected, onBack, onCreat
   const [library, setLibrary] = useState(false)
   const [again, setAgain] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [printFailed, setPrintFailed] = useState(false)
   const changeSelection = useCallback(next => {
     setSelection(next)
     setConsent(false)
@@ -118,6 +120,13 @@ export default function ScoredCVAnalysis({ repository, selected, onBack, onCreat
 
   const display = report && displayAnalysis(report.response, report.selection, t)
   return <section className="analyze-cv">
+    {display && !library && <div className="connected-tools">
+      <button onClick={() => {
+        try { printAnalysisReport(display, t, locale); setPrintFailed(false) }
+        catch { setPrintFailed(true) }
+      }}>{t('Print analysis report', '打印分析报告')}</button>
+      {printFailed && <p role="alert">{t('The report could not be opened. Check whether your browser blocks pop-ups.', '无法打开报告。请检查浏览器是否屏蔽了弹出窗口。')}</p>}
+    </div>}
     {error && <p role="alert">{error.status === 409 ? t('This résumé changed. Select the current saved version.', '简历已更新。请选择当前保存的版本。')
       : [413, 415, 422].includes(error.status) ? t('Choose a readable PDF or DOCX up to 5 MiB.', '请选择可读取的 PDF 或 DOCX，最大 5 MiB。') : apiErrorText(error, t)}</p>}
     {again && <AgainDialog canReuse={Boolean(report?.selection)} onClose={() => setAgain(false)} onChoose={kind => {
@@ -136,7 +145,7 @@ export default function ScoredCVAnalysis({ repository, selected, onBack, onCreat
           ...(report.selection?.source === 'saved' && onCopy && { openCopy: async (title) => {
             const { record } = await resolveAnalyzedSavedCV(report.selection.record, repository)
             if (!record) throw new Error('source_changed')
-            onCopy({ ...record, id: undefined, createdAt: undefined, title, status: 'draft' })
+            onCopy({ ...record, id: undefined, sourceResumeId: record.id, createdAt: undefined, title, status: 'draft' })
           } }),
           ...(!report.response.id && { saveAnalysis: async () => {
             const { resume_id, report: content, save_token } = report.response

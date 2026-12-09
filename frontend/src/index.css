@@ -8,6 +8,17 @@
 /* Import Tailwind CSS */
 @import "tailwindcss";
 
+/* Keep keyboard focus visible across pages while allowing local styles to override it. */
+:where(a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]):focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :root :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
 
 /* ==========================================
    01. DESIGN SYSTEM - COLOR PALETTE
@@ -139,6 +150,7 @@ body,
 
   /* Use at least the full screen height */
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 #root {

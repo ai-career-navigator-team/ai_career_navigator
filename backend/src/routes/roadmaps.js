@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { optionalAuthentication, requireAuthentication } from '../services/auth.js';
-import { archiveRoadmap, createRoadmap, deleteRoadmap, listRoadmaps, readRoadmap, updateMilestone } from '../services/roadmaps.js';
+import { addMilestone, archiveRoadmap, createRoadmap, deleteRoadmap, duplicateRoadmap, listRoadmaps,
+  orderMilestones, readRoadmap, removeMilestone, updateMilestone } from '../services/roadmaps.js';
 import { skillsError } from '../services/user-skills.js';
 
 export default function createRoadmapsRouter(database) {
@@ -68,6 +69,24 @@ export default function createRoadmapsRouter(database) {
     }
   });
 
+  router.post('/:id/duplicate', async (request, response, next) => {
+    try {
+      return response.status(201).json({ roadmap: await duplicateRoadmap(database, request.auth.userId, request.params.id) });
+    } catch (error) { return next(error); }
+  });
+
+  router.post('/:id/milestones', async (request, response, next) => {
+    try {
+      return response.status(201).json({ roadmap: await addMilestone(database, request.auth.userId, request.params.id, request.body) });
+    } catch (error) { return next(error); }
+  });
+
+  router.put('/:id/milestones/order', async (request, response, next) => {
+    try {
+      return response.json({ roadmap: await orderMilestones(database, request.auth.userId, request.params.id, request.body) });
+    } catch (error) { return next(error); }
+  });
+
   router.patch('/:id/milestones/:milestoneId', async (request, response, next) => {
     try {
       const roadmap = await updateMilestone(database, request.auth.userId, request.params.id, request.params.milestoneId, request.body);
@@ -75,6 +94,12 @@ export default function createRoadmapsRouter(database) {
     } catch (error) {
       return next(error);
     }
+  });
+
+  router.delete('/:id/milestones/:milestoneId', async (request, response, next) => {
+    try {
+      return response.json({ roadmap: await removeMilestone(database, request.auth.userId, request.params.id, request.params.milestoneId) });
+    } catch (error) { return next(error); }
   });
 
   router.use((error, request, response, next) => {

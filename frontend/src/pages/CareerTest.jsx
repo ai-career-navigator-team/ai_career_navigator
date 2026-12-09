@@ -1,3 +1,4 @@
+import ConnectedGuidance from '../components/career-test/guidance/ConnectedGuidance'
 import { useRef, useState } from 'react'
 import { ArrowRight, CircleCheck, Clipboard } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -10,6 +11,7 @@ import DashboardLayout from '../components/dashboard/DashboardLayout'
 import { questionView, toAnswerFields } from '../components/career-test/assessment/assessmentContract.js'
 import QuestionForm from '../components/career-test/assessment/QuestionForm'
 import CareerTestHome from '../components/career-test/home/CareerTestHome'
+import CareerProfile, { TraitScores } from '../components/career-test/profile/CareerProfile'
 import '../styles/career-test.css'
 import useDemoResource from '../components/career-demo/useDemoResource'
 import { useMutation } from '../components/connected/requests'
@@ -31,14 +33,6 @@ const phases = {
   values: ['What matters to you', '你重视什么'],
   next_steps: ['Next steps', '下一步']
 }
-const traits = {
-  analytics: ['Analytical', '分析能力'],
-  creativity: ['Creativity', '创造力'],
-  people: ['People and communication', '人际沟通'],
-  structure: ['Structure and organization', '组织规划'],
-  autonomy: ['Autonomy', '自主性']
-}
-
 const resultPath = id => assessmentPage + '/results/' + encodeURIComponent(id)
 const draftPath = id => route + '/' + encodeURIComponent(id)
 
@@ -97,60 +91,6 @@ function StartAssessment() {
     <RequestState error={mutation.error} />
     <Link to={route + '/profile'}>{t('View assessment history', '查看测评历史')}</Link>
   </AssessmentIntroduction>
-}
-
-function TraitScores({ result }) {
-  const { t } = useLocale()
-  const scores = Object.entries(result.trait_scores ?? {})
-  return <section className="career-test-results-section">
-    <h2>{t('Assessment traits', '测评特质')}</h2>
-    <p>{t('These are relative signals from your answers.', '这些分数表示从你的回答中提取的相对信号。')}</p>
-    {scores.length ? <dl className="career-test-trait-scores">
-      {scores.map(([trait, value]) => <div key={trait}>
-        <dt>{traits[trait] ? t(...traits[trait]) : trait}</dt>
-        <dd><meter min={0} max={100} value={value} />{' '}{value}</dd>
-      </div>)}
-    </dl> : <p>{t('No trait scores are available for this result.', '此结果没有可用的特质分数。')}</p>}
-  </section>
-}
-
-function CareerProfile() {
-  const { t, locale } = useLocale()
-  const history = useDemoResource(endpoint + '/history')
-  const paging = useMutation()
-  const assessments = history.data?.assessments
-  return <div className="career-test-results-dashboard">
-    <header className="career-test-results-heading"><h1>{t('My Career Profile', '我的职业档案')}</h1></header>
-    <RequestState {...history} retry={history.reload} />
-    {assessments?.[0] && <TraitScores result={assessments[0]} />}
-    <section className="career-test-results-section">
-      <h2>{t('Assessment history', '测评历史')}</h2>
-      {assessments?.length === 0 && <p>{t('No completed assessments yet.', '暂无已完成的测评。')}</p>}
-      <ul>{assessments?.map(item => <li key={item.session_id}>
-        <Link to={item.assessment_id ? resultPath(item.assessment_id) : '/career-match/my-matches'}>
-          {item.assessment_id ? t('View result', '查看结果') : t('View latest career match', '查看最新职业匹配')}
-        </Link>{' · '}{new Date(item.completed_at).toLocaleString(locale)}
-      </li>)}</ul>
-      {history.data?.next_before != null && <button type="button" disabled={paging.busy} onClick={() => paging.run(async request => {
-        const next = await request(endpoint + '/history?before=' + history.data.next_before)
-        history.setData({ ...next, assessments: [...assessments, ...next.assessments] })
-      })}>{t('Load older assessments', '加载更早的测评')}</button>}
-      <RequestState error={paging.error} />
-      <Link to={assessmentPage}>{t('Start or resume an assessment', '开始或继续测评')}</Link>
-    </section>
-  </div>
-}
-
-function Guidance() {
-  const { t } = useLocale()
-  return <section className="career-test-introduction">
-    <h1>{t('Career Guidance', '职业指导')}</h1>
-    <ul>
-      <li><Link to="/career-match/my-matches">{t('Open your career matches', '查看职业匹配')}</Link></li>
-      <li><Link to="/roadmap">{t('Plan your next steps', '规划后续步骤')}</Link></li>
-      <li><Link to="/ai-assistant">{t('Ask the Career Assistant', '咨询职业助手')}</Link></li>
-    </ul>
-  </section>
 }
 
 function Assessment({ id, view }) {
@@ -251,7 +191,7 @@ export default function CareerTest({ view }) {
         {isHome ? <CareerTestHome /> : <>
           <AssessmentBreadcrumb currentPage={id ? view ?? 'session' : view} />
           {id ? <Assessment key={id} id={id} view={view ?? 'session'} />
-            : view === 'profile' ? <CareerProfile /> : view === 'guidance' ? <Guidance /> : <StartAssessment />}
+            : view === 'profile' ? <CareerProfile /> : view === 'guidance' ? <ConnectedGuidance /> : <StartAssessment />}
         </>}
       </div>
     </DashboardLayout>

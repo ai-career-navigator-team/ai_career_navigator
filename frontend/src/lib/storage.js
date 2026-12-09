@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'career-navigator-token'
+const SESSION_KEY = 'career-navigator-session'
 
 export function readStorage(key, persistent) {
   try {
@@ -18,11 +19,27 @@ export function writeStorage(key, value, persistent) {
   }
 }
 
-export function readSessionToken() {
-  return readStorage(TOKEN_KEY, false) || readStorage(TOKEN_KEY, true)
+export function readBrowserSession() {
+  for (const remember of [false, true]) {
+    const id = readStorage(SESSION_KEY, remember)
+    const token = readStorage(TOKEN_KEY, remember)
+    if (id || token) return { id, token, remember }
+  }
+  return null
 }
 
-export function storeSessionToken(token, remember = false) {
-  writeStorage(TOKEN_KEY, remember ? null : token, false)
-  writeStorage(TOKEN_KEY, remember ? token : null, true)
+export function storeBrowserSession(session) {
+  for (const remember of [false, true]) {
+    const entry = session?.remember === remember ? session : null
+    writeStorage(SESSION_KEY, entry?.id ?? null, remember)
+    writeStorage(TOKEN_KEY, entry?.id ? null : entry?.token ?? null, remember)
+  }
+}
+
+export function forgetBrowserSession(session) {
+  if (!session) return
+  for (const remember of [false, true]) {
+    if (session.id && readStorage(SESSION_KEY, remember) === session.id) writeStorage(SESSION_KEY, null, remember)
+    if (!session.id && session.token && readStorage(TOKEN_KEY, remember) === session.token) writeStorage(TOKEN_KEY, null, remember)
+  }
 }

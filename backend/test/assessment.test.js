@@ -56,6 +56,7 @@ let baseUrl;
 let nextSessionId = 42;
 let guestInsertError;
 const drafts = new Map();
+const deviceOwners = new Map();
 const database = {
   async query(query, values = []) {
     if (query.startsWith('INSERT INTO assessment_drafts')) {
@@ -88,6 +89,13 @@ const database = {
       return { rows: [{ id: nextSessionId++, completed_at: '2026-11-24T00:00:00.000Z' }] };
     }
     if (query.startsWith('SELECT id, is_guest, session_version FROM users')) return { rows: [{ id: values[0], is_guest: true }] };
+    if (query.startsWith('INSERT INTO auth_sessions')) {
+      deviceOwners.set(values[0], values[1]);
+      return { rows: [{ id: values[0], refresh_generation: 0 }] };
+    }
+    if (query.startsWith('SELECT u.id, u.is_guest, u.session_version FROM users')) {
+      return { rows: deviceOwners.get(values[1]) === values[0] ? [{ id: values[0], is_guest: true }] : [] };
+    }
     if (query.startsWith('SELECT id FROM users')) return { rows: values[0] === 7 ? [{ id: 7 }] : [] };
     if (query.startsWith('INSERT INTO ai_usage_daily')) return { rows: [{ request_count: 1, request_limit: 1 }] };
     if (query.includes('FROM users WHERE id = $1')) return { rows: [{ id: values[0], is_guest: true, interests: [], skills: [] }] };
@@ -104,6 +112,7 @@ const database = {
 
 before(async () => {
   drafts.clear();
+  deviceOwners.clear();
   server = createApp(database).listen(0);
   await new Promise((resolve, reject) => {
     server.once('listening', resolve);

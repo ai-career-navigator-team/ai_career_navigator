@@ -19,17 +19,22 @@ const list = (name, item) => object({ [name]: array(item), next_offset: nullable
 const json = (schema) => ({ 'application/json': { schema } });
 const ticketInput = { subject: text(160), message: text(4000), language: locale };
 const ticket = { id: uuid, ...ticketInput, status: supportStatus, ...dates };
-const supportHistory = array(object({
+const supportEvent = object({
   actor: { ...string, enum: ['account', 'staff'] }, status: supportStatus, message: nullable(string), created_at: dateTime,
-}));
+});
 const jobInput = { url, title: text(200), employer: nullable(text(160)), location: nullable(text(160)), notes: nullable(text(4000)) };
-const jobUpdate = { status: jobStatus, notes: jobInput.notes, applied_on: nullable({ ...string, format: 'date' }) };
+const jobDate = nullable({ ...string, format: 'date' });
+const jobUpdate = { status: jobStatus, notes: jobInput.notes, applied_on: jobDate,
+  follow_up_on: jobDate, next_action: nullable(text(1000)) };
 const job = { id: uuid, ...jobInput, ...jobUpdate, ...dates };
 const jobHistory = array(object({ status: jobStatus, created_at: dateTime }));
 const vacancy = object({
   provider: string, external_id: string, url, title: string, employer: nullable(string),
   location: nullable(string), kind: jobKind,
 });
+const workspaceKind = { name: 'kind', in: 'path', required: true, schema: { ...string, enum: ['organizations', 'contacts', 'messages', 'analyses'] } };
+const workspaceInput = { title: text(200), details: { type: 'object' } };
+const workspaceRecord = object({ id: uuid, ...workspaceInput, revision: offset, ...dates });
 
 function operation(tag, operationId, summary, schema, { code = 200, parameters, body, publicAccess = false, extra = {} } = {}) {
   const responses = {
@@ -51,6 +56,17 @@ function operation(tag, operationId, summary, schema, { code = 200, parameters, 
 const support = (...args) => operation('Support', ...args);
 const jobs = (...args) => operation('Jobs and Internships', ...args);
 export const supportAndJobsPaths = {
+  '/api/jobs/workspace/{kind}': {
+    get: jobs('listOpportunityWorkspace', 'List your saved workspace records', list('records', workspaceRecord),
+      { parameters: [workspaceKind, query('offset', offset)] }),
+    post: jobs('createOpportunityWorkspaceRecord', 'Save an organization, contact or networking draft', object({ record: workspaceRecord }),
+      { parameters: [workspaceKind], code: 201, body: object(workspaceInput), extra: { 405: 'Use the analyzer to save an analysis.' } }),
+  },
+  '/api/jobs/workspace/{kind}/{id}': {
+    patch: jobs('updateOpportunityWorkspaceRecord', 'Edit a workspace record using its current revision', object({ record: workspaceRecord }),
+      { parameters: [workspaceKind, id], body: object({ ...workspaceInput, revision: offset }), extra: { 409: 'The record has changed.' } }),
+    delete: jobs('deleteOpportunityWorkspaceRecord', 'Delete a workspace record', null, { code: 204, parameters: [workspaceKind, id] }),
+  },
   '/api/support/tickets': {
     get: support('listSupportTickets', 'List your support tickets', list('tickets', object(ticket)), { parameters: listParams(supportStatus) }),
     post: support('createSupportTicket', 'Create a support ticket', object({ ticket: object(ticket) }), {
@@ -63,9 +79,14 @@ export const supportAndJobsPaths = {
     }),
   },
   '/api/support/tickets/{id}': {
-    get: support('getSupportTicket', 'Read a ticket and its status history', object({ ticket: object({ ...ticket, history: supportHistory }) }), {
+    get: support('getSupportTicket', 'Read a ticket and its status history', object({ ticket: object({ ...ticket,
+      can_manage: { type: 'boolean' }, history: array(supportEvent) }) }), {
       parameters: [id],
     }),
+  },
+  '/api/support/tickets/{id}/replies': {
+    post: support('replyToSupportTicket', 'Reply as the ticket owner or an authorized staff member', supportEvent,
+      { code: 201, parameters: [id], body: object({ message: text(2000) }), extra: { 409: 'Ticket is closed.' } }),
   },
   '/api/support/tickets/{id}/status': {
     patch: support('updateSupportTicketStatus', 'Record a support status update', object({ ticket: object(ticket) }), {

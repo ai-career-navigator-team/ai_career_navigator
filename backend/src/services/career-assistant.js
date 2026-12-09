@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { accountAiBudget } from './ai-limits.js';
+import { aiInteger } from './ai-config.js';
 import { generateAiJson } from './ai-service.js';
 import { assistantContext, contextSources } from './career-assistant-context.js';
 import { consentedResume } from './resumes.js';
 import { skillsBody, skillsError } from './user-skills.js';
 
 const MAX_MESSAGE_LENGTH = 2000;
+const MAX_HISTORY_MESSAGE_LENGTH = 600;
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const conversationColumns = 'id, language, revision, created_at, updated_at, title, pinned_at';
 const turnColumns = 'turn_number, user_message, assistant_message, source, provider, reason, context_used, created_at, bookmarked_at';
@@ -219,8 +221,10 @@ export async function addConversationTurn(database, userId, id, raw) {
       contents: JSON.stringify({
         language: language === 'zh-CN' ? 'Simplified Chinese' : 'English',
         conversation: turns.map(({ user_message, assistant_message, context_used }) => ({
-          user_message,
-          ...(!context_used.includes('resume') && { assistant_message }),
+          user_message: user_message.slice(0, MAX_HISTORY_MESSAGE_LENGTH).toWellFormed(),
+          ...(context_used.every((source) => source !== 'resume' && Object.hasOwn(context, source)) && {
+            assistant_message: assistant_message.slice(0, MAX_HISTORY_MESSAGE_LENGTH).toWellFormed(),
+          }),
         })),
         context,
         message: content,
@@ -228,6 +232,7 @@ export async function addConversationTurn(database, userId, id, raw) {
       systemInstruction,
       schema,
       maxOutputTokens: 900,
+      relayAttemptTimeoutMs: aiInteger('AI_ASSISTANT_RELAY_TIMEOUT_MS', 20_000, 1, 90_000),
       validate: (value) => validateReply(value, language),
       beforeRequest: accountAiBudget(database, userId),
       maxAttempts: 2,

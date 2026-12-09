@@ -4,11 +4,36 @@ import useDemoResource from '../components/career-demo/useDemoResource'
 import { MutationStatus } from '../components/connected/ConnectedControls'
 import { pathId, useMutation } from '../components/connected/requests'
 import { useLocale } from '../lib/locale'
+import { BookOpen, LifeBuoy, Mail } from 'lucide-react'
+import '../styles/connected-support.css'
 
 const endpoint = '/api/support'
 const statuses = {
   open: ['Open', '待处理'], in_progress: ['In progress', '处理中'],
   resolved: ['Resolved', '已解决'], closed: ['Closed', '已关闭']
+}
+
+function SupportCenter() {
+  const { t } = useLocale()
+  return <section className="connected-support" aria-label={t('Support Center', '支持中心')}>
+    <header><LifeBuoy aria-hidden="true" /><h2>{t('Support Center', '支持中心')}</h2>
+      <p>{t('Find an answer or send the team a support ticket.', '查找解答或向团队提交支持工单。')}</p>
+    </header>
+    <div className="connected-support-grid">
+      <article><BookOpen aria-hidden="true" /><h3>{t('Frequently asked questions', '常见问题')}</h3>
+        <details><summary>{t('Where are my Career Test results?', '在哪里查看职业测评结果？')}</summary>
+          <p><Link to="/career-test/profile">{t('Open your Career Profile', '打开职业档案')}</Link>.</p>
+        </details>
+        <details><summary>{t('How can I find my saved plans?', '如何找到已保存的计划？')}</summary>
+          <p><Link to="/roadmap/my-roadmaps">{t('Open My Roadmaps', '打开我的路线图')}</Link>.</p>
+        </details>
+      </article>
+      <article><Mail aria-hidden="true" /><h3>{t('Contact the team', '联系团队')}</h3>
+        <p><a href="#support-request">{t('Use the support form', '使用支持表单')}</a></p>
+        <p><a href="mailto:aicareer735@gmail.com">aicareer735@gmail.com</a></p>
+      </article>
+    </div>
+  </section>
 }
 
 function Tickets({ staffView }) {
@@ -20,8 +45,9 @@ function Tickets({ staffView }) {
   const mutation = useMutation()
 
   return <>
+    {!staff && <SupportCenter />}
     <Link to={staff ? '/support' : '/support?staff=1'}>{staff ? t('My support tickets', '我的支持工单') : t('Staff queue', '支持人员队列')}</Link>
-    {!staff && <form className="connected-form app-workspace-surface" onSubmit={(event) => {
+    {!staff && <form id="support-request" className="connected-form app-workspace-surface" onSubmit={(event) => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       void mutation.run(async (request) => {
@@ -52,7 +78,7 @@ function Tickets({ staffView }) {
 
 function Ticket({ id, staffView }) {
   const { t, locale } = useLocale()
-  const resource = useDemoResource(endpoint + '/tickets/' + pathId(id))
+  const resource = useDemoResource(endpoint + '/tickets/' + pathId(id), { refreshOnFocus: true })
   const ticket = resource.data?.ticket
   const { state } = useLocation()
   const staff = staffView || state?.staff === true
@@ -64,7 +90,7 @@ function Ticket({ id, staffView }) {
       <h2>{ticket.subject}</h2>
       <p>{t(...statuses[ticket.status])}</p>
       <p>{ticket.message}</p>
-      {staff && <form className="connected-form" key={ticket.updated_at} onSubmit={(event) => {
+      {staff && ticket.can_manage && <form className="connected-form" key={ticket.updated_at} onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget
         const fields = new FormData(form)
@@ -81,13 +107,27 @@ function Ticket({ id, staffView }) {
         </select></label>
         <label>{t('Status note (optional)', '状态备注（选填）')}<textarea name="message" maxLength={2000} /></label>
         <button disabled={mutation.busy}>{t('Update ticket', '更新工单')}</button>
-        <MutationStatus mutation={mutation} />
       </form>}
-      <h3>{t('Status history', '状态记录')}</h3>
+      <h3>{t('Conversation and status history', '对话和状态记录')}</h3>
       <ol className="career-demo-results">{ticket.history.map((item, index) => <li key={item.created_at + index}>
-        {t(...statuses[item.status])} · {new Date(item.created_at).toLocaleString(locale)}
+        {t(...statuses[item.status])} · {item.actor === 'staff' ? t('Support', '支持团队') : t('Account holder', '账户持有人')} · {new Date(item.created_at).toLocaleString(locale)}
         {item.message && <p>{item.message}</p>}
       </li>)}</ol>
+      {ticket.status !== 'closed' && <form className="connected-form" onSubmit={(event) => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const message = String(new FormData(form).get('reply')).trim()
+        if (!message) return
+        void mutation.run(async (request) => {
+          await request(endpoint + '/tickets/' + pathId(id) + '/replies', { method: 'POST', body: { message } })
+          form.reset()
+          resource.reload()
+        })
+      }}>
+        <label>{t('Reply', '回复')}<textarea name="reply" maxLength={2000} required /></label>
+        <button disabled={mutation.busy}>{t('Send reply', '发送回复')}</button>
+      </form>}
+      <MutationStatus mutation={mutation} />
     </article>}
   </>
 }

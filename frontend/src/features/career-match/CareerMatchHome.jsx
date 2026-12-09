@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   ArrowUpRight,
-  Bookmark,
   Compass,
   Menu,
   Target
@@ -11,7 +10,7 @@ import { Link } from 'react-router-dom'
 import { useLocale } from '../../lib/locale'
 import Sidebar from '../../components/dashboard/Sidebar'
 import careerMatchHero from '../../assets/career-match-hero.png'
-import mascotImage from '../../assets/mascot.png'
+import mascotImage from '../../assets/mascot.webp'
 import './career-match.css'
 
 const sections = [
@@ -22,23 +21,18 @@ const sections = [
     to: '/career-match/my-matches'
   },
   {
-    label: 'Compare Careers', zh: '比较职业', to: '/my-skills/profile',
+    label: 'Compare Careers', zh: '比较职业', to: '/career-match/compare-careers',
     description: 'Compare yourself with a career or compare two careers.',
     icon: ArrowLeftRight
   },
   {
-    label: 'Explore Careers', zh: '探索职业', to: '/career-match/explore',
+    label: 'Explore Careers', zh: '探索职业', to: '/career-match/explore-careers',
     description: 'Explore professions, industries and career opportunities.',
     icon: Compass
-  },
-  {
-    label: 'Saved Careers', zh: '已保存职业',
-    description: 'Access and manage your favorite careers.', to: '/career-match/saved',
-    icon: Bookmark
   }
 ]
 
-function CareerMatchHome({ children }) {
+function CareerMatchHome({ children, discovery }) {
   const { t } = useLocale()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const menuButtonRef = useRef(null)
@@ -111,7 +105,7 @@ function CareerMatchHome({ children }) {
   }, [sidebarOpen])
 
   return (
-    <div className="career-match-page">
+    <div className={discovery ? 'career-match-page career-match-page--discovery' : 'career-match-page'}>
       {sidebarOpen && (
         <button
           type="button"
@@ -197,7 +191,7 @@ function CareerMatchHome({ children }) {
                     <p className="career-match-card__description">
                       {t(description, [
                         '查看与你的个人资料匹配的职业。', '比较你的技能与职业要求。',
-                        '探索职业、行业与发展机会。', '查看和管理收藏的职业。'
+                        '探索职业、行业与发展机会。'
                       ][index])}
                     </p>
                   </div>

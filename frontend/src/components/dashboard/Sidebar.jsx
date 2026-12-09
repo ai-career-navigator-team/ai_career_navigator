@@ -14,7 +14,6 @@ import '../../styles/sidebar.css'
 import {
   LayoutDashboard,
   ShieldCheck,
-  GraduationCap,
   TrendingUp,
   Route,
   BookOpen,
@@ -30,7 +29,7 @@ import {
 } from 'lucide-react'
 
 // Import brand logo
-import mascotImage from '../../assets/mascot.png'
+import mascotImage from '../../assets/mascot.webp'
 
 // ==========================================
 // 01. MAIN NAVIGATION
@@ -48,13 +47,6 @@ const mainMenu = [
     labelZh: '职业测评',
     path: '/career-test',
     icon: ShieldCheck
-  },
-  {
-    label: 'My Skills',
-    labelZh: '我的技能',
-    path: '/my-skills',
-    registeredOnly: true,
-    icon: GraduationCap
   },
   {
     label: 'AI Career Match',

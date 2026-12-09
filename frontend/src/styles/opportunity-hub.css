@@ -115,7 +115,7 @@
       rgba(255, 255, 255, 0.45) 70%,
       rgba(255, 255, 255, 0) 100%
     ),
-    url('../assets/opportunity-hub/opportunity-background.png');
+    url('../assets/opportunity-hub/opportunity-background.webp');
   background-position: center, center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -563,7 +563,7 @@
         rgba(255, 255, 255, 0.97) 74%,
         rgba(255, 255, 255, 0.42) 100%
       ),
-      url('../assets/opportunity-hub/opportunity-background.png');
+      url('../assets/opportunity-hub/opportunity-background.webp');
     background-position: center, right center;
   }
 

@@ -10,13 +10,14 @@ import ProfessionAnalysis from '../../../components/career-match/ProfessionAnaly
 import { useMutation } from '../../../components/connected/requests'
 
 const endpoint = '/api/careers/saved'
+const comparisonLimit = 3
 const initial = { query: '', field: '', band: '', sort: 'highest' }
 const bands = {
   strong: ['Strong Match', '高度匹配'], good: ['Good Match', '良好匹配'],
   moderate: ['Moderate Match', '中等匹配'], low: ['Low Match', '低匹配'],
   unavailable: ['Score unavailable', '评分暂无']
 }
-const score = role => Number.isFinite(role.match_percent) ? role.match_percent : null
+const score = ({ match_percent: value }) => Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
 const band = role => score(role) == null ? 'unavailable' : score(role) >= 85 ? 'strong' : score(role) >= 70 ? 'good'
   : score(role) >= 55 ? 'moderate' : 'low'
 
@@ -46,6 +47,44 @@ function CareerDetails({ role, language, onClose }) {
   </dialog>
 }
 
+function CareerComparison({ roles, language, onClose }) {
+  const dialog = useRef(null)
+  const { t } = useLocale()
+  useEffect(() => {
+    const element = dialog.current
+    element.showModal()
+    return () => element.close()
+  }, [])
+  function close() {
+    dialog.current.close()
+    onClose()
+  }
+  return <dialog ref={dialog} className="my-matches-details-dialog my-matches-comparison-dialog"
+    aria-labelledby="match-comparison-title" onCancel={event => {
+      event.preventDefault()
+      close()
+    }}>
+    <header className="my-matches-intro">
+      <h2 id="match-comparison-title">{t('Compare Careers', '比较职业')}</h2>
+      <button type="button" onClick={close} aria-label={t('Close comparison', '关闭比较')}><X size={20} aria-hidden="true" /></button>
+    </header>
+    <ul className="my-matches-comparison-grid">
+      {roles.map(role => {
+        const { title, field, summary } = careerText(role, language)
+        const value = score(role)
+        return <li key={role.id}>
+          <h3 lang={language}>{title}</h3>
+          {field && <p lang={language}>{field}</p>}
+          <strong>{value == null ? t('Score unavailable', '评分暂无')
+            : t(`Relative match score: ${value}`, `相对匹配分：${value}`)}</strong>
+          {summary && <p lang={language}>{summary}</p>}
+          {role.reason && <p lang={language}>{role.reason}</p>}
+        </li>
+      })}
+    </ul>
+  </dialog>
+}
+
 export default function MatchCards({ data }) {
   const { t } = useLocale()
   const { user } = useSession()
@@ -55,8 +94,11 @@ export default function MatchCards({ data }) {
   const [filters, setFilters] = useState(initial)
   const [view, setView] = useState('grid')
   const [details, setDetails] = useState(null)
+  const [comparisonIds, setComparisonIds] = useState([])
+  const [comparing, setComparing] = useState(false)
   const opener = useRef(null)
   const roles = data.professions
+  const comparison = comparisonIds.map(id => roles.find(role => role.id === id)).filter(Boolean)
   const rows = roles.map(role => ({ role, ...careerText(role, data.language) }))
   const fields = [...new Set(rows.map(({ field }) => field).filter(Boolean))]
   const normalize = value => value.normalize('NFKC').toLowerCase().trim()
@@ -71,6 +113,12 @@ export default function MatchCards({ data }) {
   const favorites = new Set(saved.data?.saved_careers.map(({ career }) => career.slug))
   const update = (key, value) => setFilters(previous => ({ ...previous, [key]: value }))
   const clear = () => setFilters(initial)
+
+  function toggleComparison(id) {
+    const available = comparison.map(role => role.id)
+    if (available.includes(id)) setComparisonIds(available.filter(value => value !== id))
+    else if (available.length < comparisonLimit) setComparisonIds([...available, id])
+  }
 
   async function toggle(role) {
     await mutation.run(async request => {
@@ -124,12 +172,31 @@ export default function MatchCards({ data }) {
         <button type="button" aria-label={t('List view', '列表视图')} aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={18} /></button>
       </div>
     </section>
+    {roles.length > 1 && <section className="my-matches-panel my-matches-comparison" aria-label={t('Career comparison', '职业比较')}>
+      <p role="status">{t(
+        `${comparison.length} of ${comparisonLimit} careers selected. Choose at least two to compare.`,
+        `已选 ${comparison.length} 个职业，最多 ${comparisonLimit} 个。至少选择两个进行比较。`
+      )}</p>
+      {comparison.length > 0 && <ul>
+        {comparison.map(role => {
+          const { title } = careerText(role, data.language)
+          return <li key={role.id}><button type="button" onClick={() => toggleComparison(role.id)}
+            aria-label={t(`Remove ${title} from comparison`, `从比较中移除 ${title}`)}>
+            <span lang={data.language}>{title}</span> <X size={14} aria-hidden="true" />
+          </button></li>
+        })}
+      </ul>}
+      <button type="button" disabled={comparison.length < 2} onClick={() => setComparing(true)}>
+        {t('Compare selected careers', '比较所选职业')}
+      </button>
+    </section>}
     <p className="my-matches-results-summary" aria-live="polite">{t(`Showing ${visible.length} of ${roles.length} careers`, `显示 ${roles.length} 个职业中的 ${visible.length} 个`)}</p>
     <section className={`my-matches-results my-matches-results--${view}`} lang={data.language}>
       {visible.map(({ role, title, summary, field }) => {
         const value = score(role)
         const level = band(role)
         const favorited = favorites.has(role.slug)
+        const selected = comparison.some(item => item.id === role.id)
         return <article className="my-matches-card" key={role.id} data-career-id={role.id}>
           <div className="my-matches-card__top">
             <span className="my-matches-card__icon"><BriefcaseBusiness size={22} aria-hidden="true" /></span>
@@ -154,7 +221,12 @@ export default function MatchCards({ data }) {
           <div className="my-matches-card__actions"><button className="my-matches-card__details" type="button" onClick={event => {
             opener.current = event.currentTarget
             setDetails(role)
-          }}>{t('View Details', '查看详情')}</button></div>
+          }}>{t('View Details', '查看详情')}</button>
+            {roles.length > 1 && <button type="button" aria-pressed={selected}
+              aria-label={t(`Compare ${title}`, `比较 ${title}`)}
+              disabled={!selected && comparison.length >= comparisonLimit}
+              onClick={() => toggleComparison(role.id)}>{t('Compare', '比较')}</button>}
+          </div>
         </article>
       })}
     </section>
@@ -164,5 +236,7 @@ export default function MatchCards({ data }) {
       setDetails(null)
       requestAnimationFrame(() => opener.current?.focus())
     }} />}
+    {comparing && comparison.length >= 2 && <CareerComparison roles={comparison} language={data.language}
+      onClose={() => setComparing(false)} />}
   </>
 }

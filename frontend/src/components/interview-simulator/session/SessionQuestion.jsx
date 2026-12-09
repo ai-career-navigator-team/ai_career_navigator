@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { useLocale } from '../../../lib/locale'
-import mascot from '../../../assets/mascot.png'
+import mascot from '../../../assets/mascot.webp'
 
 export default function SessionQuestion({ question, index, state, onRetry }) {
   const heading = useRef(null)
   const { t } = useLocale()
   const messages = {
-    pending: 'The next question is being prepared.',
-    unavailable: 'Questions from the AI interviewer are unavailable until the question service is connected.',
-    error: 'The question could not be loaded. Try again.'
+    pending: t('The next question is being prepared.', '正在准备下一道题。'),
+    unavailable: t('The question service is unavailable.', '题目服务暂不可用。'),
+    error: t('The question could not be loaded. Try again.', '题目加载失败，请重试。')
   }
 
   useEffect(() => {
@@ -26,14 +26,14 @@ export default function SessionQuestion({ question, index, state, onRetry }) {
         {question ? (
           <p className="interview-question-text" lang={question.language}>{question.content}</p>
         ) : state === 'paused' ? (
-          <p>Resume the interview to load the next question.</p>
+          <p>{t('Resume the interview to load the next question.', '继续面试以加载下一道题。')}</p>
         ) : state === 'loading' ? (
-          <p role="status">Loading question…</p>
+          <p role="status">{t('Loading question…', '正在加载题目…')}</p>
         ) : (
           <>
             <p role="status">{messages[state]}</p>
             <button type="button" className="interview-secondary" onClick={onRetry}>
-              {state === 'pending' ? 'Check for Question' : 'Retry Question'}
+              {state === 'pending' ? t('Check for Question', '查看题目') : t('Retry Question', '重试加载题目')}
             </button>
           </>
         )}

@@ -1,22 +1,20 @@
 import {
   ChartNoAxesColumnIncreasing,
   ChevronRight,
-  Compass,
   Folder,
   Route
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import CareerRoadmapHeader from '../components/career-roadmap/CareerRoadmapHeader'
 import { useLocale } from '../lib/locale'
-import careerMascot from '../assets/mascot.png'
+import careerMascot from '../assets/mascot.webp'
 import careerRoadImage from '../assets/career-roadmap-road.png'
 import '../styles/career-roadmap-home.css'
 
 const roadmapCards = [
   ['AI Roadmap Generator', 'AI 路线图生成器', 'Create a plan for a career match or any active profession.', '为匹配的职业或目录中的任一职业创建计划。', Route, '/roadmap/generator'],
-  ['My Roadmaps', '我的路线图', 'Open active and saved plans.', '打开进行中和已保存的计划。', Folder, '#saved-roadmaps'],
-  ['Explore Roadmaps', '探索路线图', 'Browse the career catalog before building a plan.', '在创建计划前浏览职业目录。', Compass, '/roadmap/generator/career-path?source=catalog'],
-  ['My Progress', '我的进度', 'Track saved milestones.', '跟踪已保存的里程碑。', ChartNoAxesColumnIncreasing, '/roadmap?view=progress']
+  ['My Roadmaps', '我的路线图', 'Open, edit, and manage active or completed plans.', '打开、编辑和管理进行中或已完成的计划。', Folder, '/roadmap/my-roadmaps'],
+  ['My Progress', '我的进度', 'Track completed milestones and learning hours.', '跟踪已完成的里程碑和学习时间。', ChartNoAxesColumnIncreasing, '/roadmap/my-progress']
 ]
 
 function RoadmapNavigationCard({ title, description, Icon, href }) {

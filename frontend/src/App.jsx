@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, replace, Route, RouterProvider } from 'react-router-dom'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import About from './pages/About'
 import SignIn from './pages/SignIn'
 import SignUp from './pages/SignUp'
 import PasswordRecovery from './pages/PasswordRecovery'
+import NotFound from './pages/NotFound'
 import { useLocale } from './lib/locale'
 import LocaleProvider from './lib/LocaleProvider'
 import SessionProvider from './session/SessionProvider'
@@ -21,14 +22,6 @@ const JobFinder = lazy(() => import('./pages/JobFinder'))
 const Support = lazy(() => import('./pages/Support'))
 const MyProfile = lazy(() => import('./pages/MyProfile'))
 const Settings = lazy(() => import('./pages/Settings'))
-const MySkills = lazy(() => import('./pages/MySkills'))
-const MySkillProfile = lazy(() => import('./pages/MySkillProfile'))
-const SkillAssessmentLayout = lazy(() => import('./pages/SkillAssessmentLayout'))
-const SkillAssessment = lazy(() => import('./pages/SkillAssessment'))
-const SkillAttempt = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillAttempt })))
-const SkillDevelopment = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.SkillDevelopment })))
-const ExploreSkills = lazy(() => import('./pages/SkillWorkspaceViews').then(module => ({ default: module.ExploreSkills })))
-const SkillAssessmentSetup = lazy(() => import('./pages/SkillAssessmentSetup'))
 const CareerTest = lazy(() => import('./pages/CareerTest'))
 const CareerMatch = lazy(() => import('./pages/CareerMatch'))
 const InterviewSimulator = lazy(() => import('./pages/InterviewSimulator'))
@@ -40,14 +33,6 @@ function RouteLoading() {
   return <p className="integration-status" role="status">{t('Loading page…', '正在加载页面…')}</p>
 }
 
-function PageNotFound() {
-  const { t } = useLocale()
-  return <main className="integration-status">
-    <h1>{t('Page not found', '页面未找到')}</h1>
-    <Link to="/">{t('Return home', '返回首页')}</Link>
-  </main>
-}
-
 const router = createBrowserRouter(createRoutesFromElements(
   <Route>
     <Route path="/" element={<Home />} />
@@ -55,6 +40,7 @@ const router = createBrowserRouter(createRoutesFromElements(
     <Route path="/signin" element={<SignIn />} />
     <Route path="/password-recovery" element={<PasswordRecovery />} />
     <Route path="/signup" element={<SignUp />} />
+    <Route path="/my-skills/*" loader={() => replace('/dashboard')} />
     <Route element={
       <RequireSession>
         <UserProvider>
@@ -78,9 +64,22 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="/career-match/my-matches" element={<CareerMatch view="results" />} />
       <Route path="/career-match/saved" element={<CareerMatch view="saved" />} />
       <Route path="/career-match/explore" element={<CareerMatch view="explore" />} />
+      <Route path="/career-match/explore-careers" element={<CareerMatch view="explore" />} />
+      <Route path="/career-match/compare-careers" element={<CareerMatch view="compare" />} />
+      <Route path="/career-match/explore-careers/:id" element={<CareerMatch view="profession" />} />
+      <Route path="/learning-hub/my-book" element={<Navigate to="/learning-hub?view=notebooks" replace />} />
+      <Route path="/learning-hub/explore" element={<LearningHub section="catalog" />} />
+      <Route path="/learning-hub/my-learning" element={<LearningHub section="started" />} />
+      <Route path="/learning-hub/paths" element={<LearningHub section="paths" />} />
+      <Route path="/learning-hub/projects" element={<LearningHub section="practice" />} />
+      <Route path="/learning-hub/saved" element={<LearningHub section="saved" />} />
+      <Route path="/learning-hub/certificates" element={<LearningHub section="certificates" />} />
       <Route path="/learning-hub/:challengeId?" element={<LearningHub />} />
       <Route path="/job-finder/:destination?" element={<JobFinder />} />
       <Route element={<RequireSession registeredOnly />}>
+        <Route path="/roadmap/generated" element={<MyRoadmap generated />} />
+        <Route path="/roadmap/my-roadmaps" element={<MyRoadmap library />} />
+        <Route path="/roadmap/my-progress" element={<MyRoadmap progress />} />
         <Route path="/roadmap/:id?" element={<MyRoadmap />} />
         <Route path="/roadmap/generator" element={<CareerRoadmapGenerator />} />
         <Route path="/roadmap/generator/:planType" element={<MyRoadmap setup />} />
@@ -95,23 +94,13 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/interview-simulator/session" element={<InterviewSimulator view="session" />} />
         <Route path="/interview-simulator/results/:id" element={<InterviewSimulator view="results" />} />
         <Route path="/interview-simulator/:id" element={<InterviewSimulator view="session" />} />
-        <Route path="/my-skills" element={<MySkills />} />
-        <Route path="/my-skills/comparison" element={<Navigate to="/my-skills/profile#skill-comparison" replace />} />
-        <Route path="/my-skills/development" element={<SkillDevelopment />} />
-        <Route path="/my-skills/explore" element={<ExploreSkills />} />
-        <Route path="/my-skills/profile" element={<MySkillProfile />} />
-        <Route path="/my-skills/profile/assessment" element={<SkillAssessmentLayout />}>
-          <Route index element={<SkillAssessment />} />
-          <Route path="setup" element={<SkillAssessmentSetup />} />
-          <Route path=":attemptId" element={<SkillAttempt />} />
-        </Route>
         <Route path="/profile" element={<MyProfile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/resume" element={<CVBuilder />} />
         <Route path="/ai-assistant" element={<AIAssistant />} />
       </Route>
     </Route>
-    <Route path="*" element={<PageNotFound />} />
+    <Route path="*" element={<NotFound />} />
   </Route>
 ))
 

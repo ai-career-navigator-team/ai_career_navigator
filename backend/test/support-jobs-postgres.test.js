@@ -73,6 +73,15 @@ test('support and application tracking persist with account and staff isolation'
       const detail = await request(ticket);
       assert.deepEqual(detail.data.ticket.history.map(({ actor, status }) => [actor, status]), [['account', 'open'], ['staff', 'resolved']]);
       assert.equal(detail.data.ticket.history[1].message, '已处理');
+      assert.equal(detail.data.ticket.can_manage, false);
+      assert.equal((await request(ticket, 'GET', undefined, staff)).data.ticket.can_manage, true);
+      assert.equal((await request(ticket + '/replies', 'POST', { message: 'Unrelated reply' }, other)).status, 404);
+      assert.equal((await request(ticket + '/replies', 'POST', { message: '还有一个问题' })).data.actor, 'account');
+      assert.equal((await request(ticket + '/replies', 'POST', { message: '请提供详情' }, staff)).data.actor, 'staff');
+      assert.equal((await request(ticket)).data.ticket.history.at(-1).message, '请提供详情');
+      assert.equal((await database.query("SELECT count(*)::int AS count FROM user_notifications WHERE user_id = $1 AND kind = 'support_update'", [owner.id])).rows[0].count, 2);
+      assert.equal((await request(ticket + '/status', 'PATCH', { status: 'closed' }, staff)).status, 200);
+      assert.equal((await request(ticket + '/replies', 'POST', { message: 'Late reply' })).status, 409);
       assert.equal((await request(tickets, 'POST', { subject: 'Account help', message: 'Please review' }, other)).data.ticket.language, 'en');
 
       const search = await request('/jobs/search?language=zh-CN', 'GET', undefined, null);

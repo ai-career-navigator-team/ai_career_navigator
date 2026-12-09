@@ -37,15 +37,15 @@ function Navbar() {
       {/* 02. Navigation links */}
       <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
 
-        <NavLink to="/" end>
+        <NavLink to="/" end onClick={() => setMenuOpen(false)}>
           {t('Home', '首页')}
         </NavLink>
 
-        <NavLink to="/dashboard">
+        <NavLink to="/dashboard" onClick={() => setMenuOpen(false)}>
           {t('Dashboard', '仪表板')}
         </NavLink>
 
-        <NavLink to="/about">
+        <NavLink to="/about" onClick={() => setMenuOpen(false)}>
           {t('About', '关于')}
         </NavLink>
 

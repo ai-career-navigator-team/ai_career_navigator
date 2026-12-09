@@ -12,6 +12,8 @@ const headings = new Map([
 const emailPattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 
 export const editorFields = ['contact', 'styling', 'custom_sections', 'draft_progress'];
+const numericStyles = { font_size: [8, 24], line_spacing: [1, 2.5], margins: [5, 30] };
+const namedStyles = { page_size: ['A4', 'A3', 'US Letter'], columns: ['one', 'two'] };
 
 export function resumeEditorFields({ contact, styling, custom_sections: custom, draft_progress: progress }) {
   const contactFields = Object.entries(skillsBody(contact === undefined ? {} : contact, Object.keys(contactLimits)))
@@ -21,12 +23,19 @@ export function resumeEditorFields({ contact, styling, custom_sections: custom, 
       if (field === 'email' && text.match(emailPattern)?.[0] !== text) throw skillsError(400, 'Invalid contact email');
       return [field, text];
     });
-  const style = skillsBody(styling === undefined ? {} : styling, ['template', 'font_family', 'accent_color', 'font_size']);
+  const style = skillsBody(styling === undefined ? {} : styling,
+    ['template', 'font_family', 'accent_color', ...Object.keys(numericStyles), ...Object.keys(namedStyles)]);
   const validatedStyle = {};
   for (const [field, value] of Object.entries(style)) {
     if (value === null) validatedStyle[field] = null;
-    else if (field === 'font_size') {
-      if (!Number.isInteger(value) || value < 8 || value > 24) throw skillsError(400, 'font_size must be an integer from 8 to 24');
+    else if (Object.hasOwn(numericStyles, field)) {
+      const [min, max] = numericStyles[field];
+      if (!Number.isFinite(value) || value < min || value > max || (field === 'font_size' && !Number.isInteger(value))) {
+        throw skillsError(400, 'Invalid ' + field);
+      }
+      validatedStyle[field] = value;
+    } else if (Object.hasOwn(namedStyles, field)) {
+      if (!namedStyles[field].includes(value)) throw skillsError(400, 'Invalid ' + field);
       validatedStyle[field] = value;
     } else if (field === 'accent_color') {
       if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) throw skillsError(400, 'accent_color must be a six-digit hex color');

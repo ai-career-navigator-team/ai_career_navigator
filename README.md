@@ -36,7 +36,7 @@ Watch the 11-minute project demonstration for a walkthrough of AI Career Navigat
 | Feature | What you can do |
 | --- | --- |
 | Career Test and Career Match | Complete the 25-question adaptive Career Test, explore roles from the career catalog, and review recommendations grounded in your answers. |
-| My Skills and My Roadmap | Record self-assessed skills and practical results, compare them with role requirements, and track milestones in a learning plan. |
+| My Roadmap | Compare saved skills with role requirements and track milestones in a learning plan. |
 | Learning Hub and Practical Challenges | Find resources by skill or profession, save learning progress, and submit practice work for feedback. |
 | Interview Simulator | Practise interview questions, answer follow-ups, and review evidence-based evaluations and session history. |
 | Job and Internship Finder | Explore opportunities, save postings and track applications, and request guidance based on a job description. |
@@ -362,9 +362,9 @@ The selected context summary, the message, and up to four previous exchanges go 
 
 Run `RUN_SKILLS_POSTGRES_TEST=1 npm test` against a disposable, migrated and seeded database to include the Assistant's HTTP/PostgreSQL tests.
 
-## My Skills API
+## Skills API
 
-Run `npm run migrate` from `backend`, then authorize in Swagger UI with a registered account token. The `My Skills` section documents these endpoints.
+Run `npm run migrate` from `backend`, then authorize in Swagger UI with a registered account token to use the `/api/skills` endpoints.
 
 | Method and path | Purpose |
 | --- | --- |
@@ -438,7 +438,7 @@ Run the backend migrations and use a registered account bearer token. File extra
 
 The file limit is 5 MiB. Extraction reads the first 30 PDF pages or the DOCX main document and accepts up to 40,000 characters of extracted text. Image-only documents need a text layer. Uploaded text is available for review before entering structured skills, education, work experience, projects, and certifications. The resume language defaults to the account preference and supports `en` and `zh-CN`.
 
-To opt in for a single request, send `"resume_context": {"resume_id":"<owned resume UUID>","consent":true}` to Career Match refresh, My Skills compare, My Roadmap create, or Interview Simulator evaluate. The response includes temporary `resume_guidance`. Resume excerpts are labeled as user claims. The AI provider chooses from grounded improvement actions using the shared account quota and uses localized rule-based suggestions when unavailable.
+To opt in for a single request, send `"resume_context": {"resume_id":"<owned resume UUID>","consent":true}` to Career Match refresh, the skills comparison API, My Roadmap create, or Interview Simulator evaluate. The response includes temporary `resume_guidance`. Resume excerpts are labeled as user claims. The AI provider chooses from grounded improvement actions using the shared account quota and uses localized rule-based suggestions when unavailable.
 
 Original files and text are private PostgreSQL data. Resume excerpts and guidance are kept out of saved personalization and the AI result cache. Explicit consent permits the configured provider to receive selected excerpts. Database backups and provider retention follow their own retention policies.
 

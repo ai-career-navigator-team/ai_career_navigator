@@ -388,3 +388,59 @@
   background: #e1edff;
   font-size: .85rem;
 }
+
+
+/* Roadmap card redesign — homepage layout only */
+.career-roadmap-page .career-roadmap-content {
+  container-type: inline-size;
+}
+.career-roadmap-page .career-roadmap-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.career-roadmap-page .career-roadmap-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 180px;
+  padding: 12px;
+  gap: 12px;
+}
+.career-roadmap-page .career-roadmap-card-copy {
+  flex: 1;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.career-roadmap-page .career-roadmap-card-chevron {
+  align-self: flex-end;
+  margin-top: auto;
+}
+@media (min-width: 1025px) {
+  .career-roadmap-page .career-roadmap-content {
+    padding-left: clamp(20px, 3vw, 48px);
+  }
+}
+@media (min-width: 601px) and (max-width: 1024px) {
+  .career-roadmap-page .career-roadmap-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .career-roadmap-page .career-roadmap-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career-roadmap-page .career-roadmap-card { min-height: 140px; }
+}
+@container (max-width: 390px) {
+  .career-roadmap-page .career-roadmap-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Preserve the black location pin outline in both themes */
+.career-roadmap-location-pin path,
+.career-roadmap-location-pin circle,
+:where(html[data-theme="dark"]) .career-roadmap-location-pin path,
+:where(html[data-theme="dark"]) .career-roadmap-location-pin circle {
+  stroke: #000000;
+}

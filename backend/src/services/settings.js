@@ -57,25 +57,36 @@ export async function updateSettings(database, userId, raw) {
   return settingsResponse(row);
 }
 
-export async function listNotifications(database, userId, before) {
-  if (before === null) {
-    await database.query(
-      `WITH due AS (
-         UPDATE learning_resource_progress p SET remind_at = NULL FROM users u
-         WHERE p.user_id = $1 AND u.id = p.user_id AND p.remind_at <= clock_timestamp()
-           AND u.notification_settings->'learning_reminders' = 'true'::jsonb
-         RETURNING p.resource_id
-       ), reminders AS (
-         INSERT INTO user_notifications (user_id, kind, related_id)
-         SELECT $1, 'learning_reminder', resource_id FROM due
-       )
+export async function materializeNotifications(database, userId = null) {
+  const { rows: [result] } = await database.query(
+    `WITH due AS (
+       SELECT p.user_id, p.resource_id FROM learning_resource_progress p JOIN users u ON u.id = p.user_id
+       WHERE ($1::integer IS NULL OR p.user_id = $1) AND p.remind_at <= clock_timestamp()
+         AND u.notification_settings->'learning_reminders' = 'true'::jsonb
+       ORDER BY p.remind_at, p.user_id, p.resource_id LIMIT 200 FOR UPDATE OF p SKIP LOCKED
+     ), cleared AS (
+       UPDATE learning_resource_progress p SET remind_at = NULL FROM due
+       WHERE p.user_id = due.user_id AND p.resource_id = due.resource_id RETURNING p.user_id, p.resource_id
+     ), reminders AS (
        INSERT INTO user_notifications (user_id, kind, related_id)
-       SELECT $1, 'platform_update', a.id::text FROM platform_announcements a JOIN users u ON u.id = $1
-       WHERE u.notification_settings->'platform_updates' = 'true'::jsonb
-         AND a.published_at <= clock_timestamp()
-       ON CONFLICT (user_id, related_id) WHERE kind = 'platform_update' DO NOTHING`, [userId],
-    );
-  }
+       SELECT user_id, 'learning_reminder', resource_id FROM cleared RETURNING id
+     ), announcements AS (
+       INSERT INTO user_notifications (user_id, kind, related_id)
+       SELECT u.id, 'platform_update', a.id::text FROM platform_announcements a CROSS JOIN users u
+       WHERE ($1::integer IS NULL OR u.id = $1) AND NOT u.is_guest
+         AND u.notification_settings->'platform_updates' = 'true'::jsonb AND a.published_at <= clock_timestamp()
+         AND NOT EXISTS (SELECT 1 FROM user_notifications n
+           WHERE n.user_id = u.id AND n.kind = 'platform_update' AND n.related_id = a.id::text)
+       ORDER BY a.published_at, a.id, u.id LIMIT 200
+       ON CONFLICT (user_id, related_id) WHERE kind = 'platform_update' DO NOTHING RETURNING id
+     )
+     SELECT (SELECT count(*)::int FROM reminders) AS reminders, (SELECT count(*)::int FROM announcements) AS announcements`, [userId],
+  );
+  return result;
+}
+
+export async function listNotifications(database, userId, before) {
+  if (before === null) await materializeNotifications(database, userId);
   const { rows } = await database.query(
     `SELECT n.id, n.kind, n.related_id, n.created_at, n.read_at, u.preferred_language,
        CASE WHEN u.preferred_language = 'zh-CN' THEN a.message_zh ELSE a.message_en END AS announcement

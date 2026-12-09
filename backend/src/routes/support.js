@@ -64,7 +64,7 @@ export default function createSupportRouter(database) {
   router.get('/tickets/:id', handle(async (request, response, userId) => {
     const id = recordId(request.params.id);
     const { rows: [ticket] } = await database.query(
-      `SELECT ${ticketColumns}, (
+      `SELECT ${ticketColumns}, ${staffAccess} AS can_manage, (
            SELECT COALESCE(jsonb_agg(to_jsonb(e) - 'ticket_id' - 'id' ORDER BY id), '[]')
            FROM support_ticket_events e WHERE e.ticket_id = t.id
          ) AS history
@@ -72,6 +72,28 @@ export default function createSupportRouter(database) {
     );
     if (!ticket) throw skillsError(404, 'Support ticket not found');
     response.json({ ticket });
+  }));
+
+  router.post('/tickets/:id/replies', handle(async (request, response, userId) => {
+    const id = recordId(request.params.id);
+    const { message } = skillsBody(request.body, ['message']);
+    const { rows: [result] } = await database.query(
+      `WITH ticket AS (
+         SELECT id, user_id, status FROM support_tickets WHERE id = $2 AND (user_id = $1 OR ${staffAccess}) FOR UPDATE
+       ), updated AS (
+         UPDATE support_tickets t SET updated_at = clock_timestamp() FROM ticket
+         WHERE t.id = ticket.id AND ticket.status <> 'closed' RETURNING t.id, t.user_id, t.status
+       ), reply AS (
+         INSERT INTO support_ticket_events (ticket_id, actor, status, message)
+         SELECT id, CASE WHEN user_id = $1 THEN 'account' ELSE 'staff' END, status, $3 FROM updated
+         RETURNING actor, status, message, created_at
+       )
+       SELECT ticket.status, (SELECT row_to_json(reply) FROM reply) AS reply FROM ticket`,
+      [userId, id, inputText(message, 'message', 2000)],
+    );
+    if (!result) throw skillsError(404, 'Support ticket not found');
+    if (!result.reply) throw skillsError(409, 'This ticket is closed');
+    response.status(201).json(result.reply);
   }));
 
   router.patch('/tickets/:id/status', handle(async (request, response, userId) => {

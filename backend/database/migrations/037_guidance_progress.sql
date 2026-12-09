@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS career_guidance_progress (
+  session_id INTEGER NOT NULL REFERENCES quiz_sessions(id) ON DELETE CASCADE,
+  step INTEGER NOT NULL CHECK (step BETWEEN 0 AND 11),
+  completed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (session_id, step)
+);

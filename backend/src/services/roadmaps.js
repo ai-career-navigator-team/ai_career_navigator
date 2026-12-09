@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { recordId } from './account-input.js';
 import { getSavedCareerMatch } from './career-match.js';
 import { activeCareerBySlug, validateCareerSlug } from './career-catalog.js';
 import { catalogLanguage } from './challenge-catalog.js';
@@ -87,6 +88,27 @@ export async function deleteRoadmap(database, userId, id) {
   if (!rowCount) throw skillsError(404, 'Roadmap not found');
 }
 
+export async function duplicateRoadmap(database, userId, id) {
+  const copyId = randomUUID();
+  const { rowCount } = await database.query(
+    `WITH copied AS (
+       INSERT INTO roadmaps (id, user_id, assessment_session_id, language, profession,
+         prioritized_skills, personalization, weekly_study_minutes)
+       SELECT $3, user_id, assessment_session_id, language, profession, prioritized_skills,
+         personalization, weekly_study_minutes
+       FROM roadmaps WHERE user_id = $1 AND id = $2 RETURNING id
+     ), milestones AS (
+       INSERT INTO roadmap_milestones (id, roadmap_id, position, title, objective, action, outcome,
+         estimated_minutes, resources, challenges, skill_keys, notes)
+       SELECT gen_random_uuid(), copied.id, m.position, m.title, m.objective, m.action, m.outcome,
+         m.estimated_minutes, m.resources, m.challenges, m.skill_keys, m.notes
+       FROM copied CROSS JOIN roadmap_milestones m WHERE m.roadmap_id = $2
+     ) SELECT id FROM copied`, [userId, id, copyId],
+  );
+  if (!rowCount) throw skillsError(404, 'Roadmap not found');
+  return readRoadmap(database, userId, copyId);
+}
+
 function validateMinutes(value, minimum, maximum, field) {
   if (!Number.isInteger(value) || value < minimum || value > maximum) {
     throw skillsError(400, `${field} must be an integer between ${minimum} and ${maximum}`);
@@ -168,6 +190,69 @@ function validateText(value, limit, field) {
     throw skillsError(400, `${field} must be nonempty text of at most ${limit} characters`);
   }
   return value.trim();
+}
+
+export async function addMilestone(database, userId, roadmapId, raw) {
+  const { title, action, outcome, estimated_minutes: minutes } = skillsBody(raw, ['title', 'action', 'outcome', 'estimated_minutes']);
+  const values = [userId, roadmapId, randomUUID(), validateText(title, 120, 'title'), validateText(action, 400, 'action'),
+    validateText(outcome, 240, 'outcome'), validateMinutes(minutes, 5, 2400, 'estimated_minutes')];
+  try {
+    const { rowCount } = await database.query(
+      `WITH owned AS (SELECT id FROM roadmaps WHERE user_id = $1 AND id = $2 FOR UPDATE),
+       unused AS (
+         SELECT available.position FROM generate_series(1, 12) AS available(position)
+         WHERE NOT EXISTS (SELECT 1 FROM roadmap_milestones WHERE roadmap_id = $2 AND position = available.position)
+         ORDER BY available.position > COALESCE((SELECT max(position) FROM roadmap_milestones WHERE roadmap_id = $2), 0) DESC,
+           available.position LIMIT 1
+       )
+       INSERT INTO roadmap_milestones (id, roadmap_id, position, title, action, outcome, estimated_minutes, resources, challenges, skill_keys)
+       SELECT $3, owned.id, unused.position, $4, $5, $6, $7, '[]', '[]', '{}' FROM owned CROSS JOIN unused`, values,
+    );
+    if (!rowCount) {
+      await readRoadmap(database, userId, roadmapId);
+      throw skillsError(409, 'This roadmap already has 12 milestones');
+    }
+  } catch (error) {
+    if (error.constraint === 'roadmap_milestones_roadmap_id_position_key') throw skillsError(409, 'Milestone order changed. Reload the roadmap.');
+    throw error;
+  }
+  return readRoadmap(database, userId, roadmapId);
+}
+
+export async function orderMilestones(database, userId, roadmapId, raw) {
+  const { milestone_ids: ids } = skillsBody(raw, ['milestone_ids']);
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 12 || new Set(ids).size !== ids.length) {
+    throw skillsError(400, 'Supply all milestone IDs in the new order');
+  }
+  ids.forEach(id => recordId(id, 'milestone ID'));
+  try {
+    const { rowCount } = await database.query(
+      `WITH owned AS (SELECT id FROM roadmaps WHERE user_id = $1 AND id = $2 FOR UPDATE),
+       requested AS (SELECT id, position FROM unnest($3::uuid[]) WITH ORDINALITY AS items(id, position))
+       UPDATE roadmap_milestones m SET position = requested.position, updated_at = clock_timestamp()
+       FROM owned, requested WHERE m.roadmap_id = owned.id AND m.id = requested.id
+       AND (SELECT count(*) FROM roadmap_milestones WHERE roadmap_id = owned.id) = cardinality($3::uuid[])
+       AND (SELECT count(*) FROM roadmap_milestones WHERE roadmap_id = owned.id AND id = ANY($3::uuid[])) = cardinality($3::uuid[])`,
+      [userId, roadmapId, ids],
+    );
+    if (rowCount !== ids.length) {
+      await readRoadmap(database, userId, roadmapId);
+      throw skillsError(409, 'Milestones changed. Reload the roadmap.');
+    }
+  } catch (error) {
+    if (error.constraint === 'roadmap_milestones_roadmap_id_position_key') throw skillsError(409, 'Milestone order changed. Reload the roadmap.');
+    throw error;
+  }
+  return readRoadmap(database, userId, roadmapId);
+}
+
+export async function removeMilestone(database, userId, roadmapId, milestoneId) {
+  const { rowCount } = await database.query(
+    `DELETE FROM roadmap_milestones m USING roadmaps r
+     WHERE r.user_id = $1 AND r.id = $2 AND m.roadmap_id = r.id AND m.id = $3`, [userId, roadmapId, milestoneId],
+  );
+  if (!rowCount) throw skillsError(404, 'Roadmap milestone not found');
+  return readRoadmap(database, userId, roadmapId);
 }
 
 export async function updateMilestone(database, userId, roadmapId, milestoneId, raw) {

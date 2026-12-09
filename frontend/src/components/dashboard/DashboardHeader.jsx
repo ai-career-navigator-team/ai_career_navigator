@@ -16,6 +16,8 @@ function DashboardHeader({ onMenuClick }) {
   const { language, setLanguage, t } = useLocale()
   const navigate = useNavigate()
   const [openMenu, setOpenMenu] = useState(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState(null)
   const profileRef = useRef(null)
   const notificationsRef = useRef(null)
 
@@ -38,9 +40,17 @@ function DashboardHeader({ onMenuClick }) {
     }
   }, [openMenu])
 
-  function handleSignOut() {
-    signOut()
-    navigate('/signin', { replace: true })
+  async function handleSignOut() {
+    setSigningOut(true)
+    setSignOutError(null)
+    try {
+      await signOut()
+      navigate('/signin', { replace: true })
+    } catch (error) {
+      setSignOutError(error)
+    } finally {
+      setSigningOut(false)
+    }
   }
 
   return (
@@ -140,7 +150,8 @@ function DashboardHeader({ onMenuClick }) {
                 </>
               )}
               <div className="profile-divider" />
-              <button type="button" className="signout-button" onClick={handleSignOut}>
+              {signOutError && <p role="alert">{apiErrorText(signOutError, t)}</p>}
+              <button type="button" className="signout-button" onClick={handleSignOut} disabled={signingOut}>
                 <LogOut size={18} />
                 {t('Sign Out', '退出登录')}
               </button>

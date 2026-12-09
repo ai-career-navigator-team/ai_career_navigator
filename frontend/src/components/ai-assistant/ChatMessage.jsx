@@ -10,6 +10,25 @@ import { useState, useRef, useEffect } from 'react'
 import { Bot } from 'lucide-react'
 import MessageActions from './MessageActions'
 
+function fallbackNotice(reason, t) {
+  switch (reason) {
+    case 'daily_limit':
+      return t('You reached your daily AI limit. This reply uses basic guidance.', '你已达到每日 AI 使用上限。本次回复提供基础建议。')
+    case 'rate_limited':
+      return t('AI requests are temporarily limited. This reply uses basic guidance. Try again shortly.', 'AI 请求暂时受限。本次回复提供基础建议，请稍后重试。')
+    case 'provider_daily_limit':
+    case 'quota_exceeded':
+    case 'spending_limit':
+      return t('The AI service reached a usage limit. This reply uses basic guidance.', 'AI 服务已达到使用上限。本次回复提供基础建议。')
+    case 'not_configured':
+      return t('The AI service has not been configured. This reply uses basic guidance.', 'AI 服务尚未配置。本次回复提供基础建议。')
+    case 'timeout':
+      return t('The AI service took too long to respond. This reply uses basic guidance.', 'AI 服务响应超时。本次回复提供基础建议。')
+    default:
+      return t('Basic guidance was used because the AI provider was unavailable for this reply.', '本次回复无法使用 AI 服务，因此提供了基础建议。')
+  }
+}
+
 function ChatMessage({
   message,
   isSaved = false,
@@ -201,7 +220,7 @@ function ChatMessage({
 
 
             {message.source === 'fallback' && (
-              <p className="assistant-api-note">{t('Basic guidance was used because the AI provider was unavailable for this reply.', '本次回复无法使用 AI 服务，因此提供了基础建议。')}</p>
+              <p className="assistant-api-note">{fallbackNotice(message.reason, t)}</p>
             )}
             {/* MESSAGE ACTIONS */}
 

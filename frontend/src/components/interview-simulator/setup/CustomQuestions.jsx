@@ -62,7 +62,7 @@ export default function CustomQuestions({ bank, total, onChange }) {
         </p>
       </div>
       {questions.length > 0 && (
-        <ol className="custom-question-list" aria-label="Custom questions">
+        <ol className="custom-question-list" aria-label={t('Custom questions', '自定义问题')}>
           {questions.map((question, index) => (
             <li key={question}>
               <span>{question}</span>

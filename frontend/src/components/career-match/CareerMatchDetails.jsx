@@ -26,7 +26,7 @@ export default function CareerMatchDetails({ data }) {
     self_reported: t('Self-reported rating', '自评等级')
   }
   const gapStatus = {
-    missing: t('Missing from your skill profile', '技能档案中尚未记录'),
+    missing: t('Missing from your saved skills', '已保存的技能中尚未记录'),
     unrated: t('No rating recorded', '尚未记录等级'),
     below_target: t('Below the planning target', '低于规划目标')
   }

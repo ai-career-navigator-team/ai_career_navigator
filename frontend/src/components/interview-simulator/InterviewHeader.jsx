@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu } from 'lucide-react'
-import logo from '../../assets/mascot.png'
+import logo from '../../assets/mascot.webp'
 import { useLocale } from '../../lib/locale'
 import Sidebar from '../dashboard/Sidebar'
 

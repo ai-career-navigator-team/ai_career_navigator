@@ -16,6 +16,7 @@ import DashboardLayout from '../components/dashboard/DashboardLayout'
 // Import settings components
 import SettingsNavigation from '../components/settings/SettingsNavigation'
 import AccountSettings from '../components/settings/AccountSettings'
+import DeviceSessions from '../components/settings/DeviceSessions'
 import PrivacySettings from '../components/settings/PrivacySettings'
 import NotificationSettings from '../components/settings/NotificationSettings'
 import LanguageSettings from '../components/settings/LanguageSettings'
@@ -96,7 +97,7 @@ function Settings() {
     switch (activeSection) {
 
       case 'account':
-        return <AccountSettings />
+        return <><AccountSettings /><DeviceSessions /></>
 
       case 'privacy':
         return <PrivacySettings />

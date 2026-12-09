@@ -69,7 +69,7 @@ export default function CVBuilder() {
   }
 
   async function saveCV(record) {
-    upsert(await repository.save(record, Boolean(editing?.id)))
+    upsert(await repository.save({ ...record, sourceResumeId: editing?.sourceResumeId }, Boolean(editing?.id)))
     setActiveView('my-cvs')
     window.scrollTo(0, 0)
   }
@@ -120,7 +120,7 @@ export default function CVBuilder() {
         setTimeout(() => URL.revokeObjectURL(url), 1000)
       } else if (action === 'duplicate') {
         const suffix = t(' (copy)', '（副本）')
-        upsert(await repository.save({ ...record, title: [...record.title].slice(0, 120 - suffix.length).join('') + suffix }, false))
+        upsert(await repository.save({ ...record, sourceResumeId: record.id, title: [...record.title].slice(0, 120 - suffix.length).join('') + suffix }, false))
       } else if (action === 'analyze' || action === 'optimize') feature(action, record)
       else setDialog({ record, action })
     })
@@ -184,7 +184,7 @@ export default function CVBuilder() {
         {activeView === 'analyze' && <ScoredCVAnalysis repository={repository} selected={featureCV} onBack={() => setActiveView(returnView)}
           onCreate={() => openEditor()} onCopy={openEditor} />}
         {activeView === 'optimize' && <ResumeAnalysis cvs={cvs} selected={featureCV}
-          repository={repository} onBack={() => setActiveView(returnView)} />}
+          repository={repository} onCopy={openEditor} onEdit={openEditor} onBack={() => setActiveView(returnView)} />}
         {dialog?.action === 'extraction' && <ResumeExtractionDialog extraction={dialog.extraction}
           onClose={() => setDialog(null)} onApply={async (selection) => {
             const updated = await repository.applyExtraction(dialog.record.id, selection)

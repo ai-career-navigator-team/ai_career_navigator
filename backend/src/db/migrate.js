@@ -5,8 +5,12 @@ import pool from './pool.js';
 
 const migrationsPath = join(dirname(fileURLToPath(import.meta.url)), '../../database/migrations');
 
+export async function migrationFiles() {
+  return (await readdir(migrationsPath)).filter((file) => file.endsWith('.sql')).sort();
+}
+
 export async function runMigrations(database = pool) {
-  const files = (await readdir(migrationsPath)).filter((file) => file.endsWith('.sql')).sort();
+  const files = await migrationFiles();
   const client = await database.connect();
   try {
     await client.query('BEGIN');

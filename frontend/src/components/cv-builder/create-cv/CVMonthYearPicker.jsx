@@ -1,3 +1,4 @@
+import { useLocale } from '../../../lib/locale.js'
 
 // ==========================================
 // PROJECT: AI CAREER
@@ -43,6 +44,9 @@ function CVMonthYearPicker({
   maxYear = defaultMaxYear
 }) {
 
+  const { t, locale } = useLocale()
+  const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' })
+
   // Extract year and month from the stored value
 
   const [year = '', month = ''] = (value || '').split('-')
@@ -87,7 +91,7 @@ function CVMonthYearPicker({
       <select
         id={`${id}-month`}
         className="cv-month-select"
-        aria-label={`${label} month`}
+        aria-label={t(`${label} month`, `${label}（月份）`)}
         value={month}
         disabled={disabled}
         required={required && !disabled}
@@ -96,7 +100,7 @@ function CVMonthYearPicker({
         }
       >
 
-        <option value="">Month</option>
+        <option value="">{t('Month', '月')}</option>
 
         {months.map(item => (
 
@@ -104,7 +108,7 @@ function CVMonthYearPicker({
             key={item.value}
             value={item.value}
           >
-            {item.label}
+            {monthName.format(new Date(Date.UTC(2024, Number(item.value) - 1, 1)))}
           </option>
 
         ))}
@@ -117,7 +121,7 @@ function CVMonthYearPicker({
       <select
         id={`${id}-year`}
         className="cv-year-select"
-        aria-label={`${label} year`}
+        aria-label={t(`${label} year`, `${label}（年份）`)}
         value={year}
         disabled={disabled}
         required={required && !disabled}
@@ -126,7 +130,7 @@ function CVMonthYearPicker({
         }
       >
 
-        <option value="">Year</option>
+        <option value="">{t('Year', '年')}</option>
 
         {years.map(item => (
 

@@ -24,7 +24,7 @@ function WorkExperience({
   onChange,
   errors = {}
 }) {
-  const { locale } = useLocale()
+  const { t, locale } = useLocale()
   const label = (value) => cvLabel(value, locale)
 
   // ==========================================
@@ -114,7 +114,7 @@ function WorkExperience({
           <h2>{label('Work Experience')}</h2>
 
           <p>
-          Add your previous and current professional experience (optional).
+          {label('Add your previous and current professional experience (optional).')}
           </p>
 
         </div>
@@ -134,9 +134,9 @@ function WorkExperience({
             aria-hidden="true"
           />
 
-          <h3>No work experience added</h3>
+          <h3>{label('No work experience added')}</h3>
 
-          <p>Don’t have professional experience yet? You can skip this step.</p>
+          <p>{label('Don’t have professional experience yet? You can skip this step.')}</p>
 
         </div>
 
@@ -158,7 +158,7 @@ function WorkExperience({
 
             <div className="cv-experience-header">
 
-              <h3>Experience {index + 1}</h3>
+              <h3>{t(`Experience ${index + 1}`, `工作经历 ${index + 1}`)}</h3>
 
               <button
                 type="button"
@@ -166,8 +166,8 @@ function WorkExperience({
                 onClick={() =>
                   handleRemoveExperience(experience.id)
                 }
-                aria-label={`Remove experience ${index + 1}`}
-                title="Remove experience"
+                aria-label={t(`Remove experience ${index + 1}`, `删除工作经历 ${index + 1}`)}
+                title={label('Remove experience')}
               >
 
                 <Trash2 size={18} />
@@ -193,7 +193,7 @@ function WorkExperience({
                 <input
                   id={`${experience.id}-title`}
                   type="text"
-                  placeholder="e.g. Software Engineer"
+                  placeholder={label('e.g. Software Engineer')}
                   value={experience.jobTitle}
                   onChange={event =>
                     handleUpdateExperience(
@@ -213,14 +213,14 @@ function WorkExperience({
               <div className="cv-form-field">
 
                 <label htmlFor={`${experience.id}-company`}>
-                  Company
+                  {label('Company')}
                   <span className="cv-required"> *</span>
                 </label>
 
                 <input
                   id={`${experience.id}-company`}
                   type="text"
-                  placeholder="Enter company name"
+                  placeholder={label('Enter company name')}
                   value={experience.company}
                   onChange={event =>
                     handleUpdateExperience(
@@ -246,7 +246,7 @@ function WorkExperience({
                 <input
                   id={`${experience.id}-location`}
                   type="text"
-                  placeholder="City, Country"
+                  placeholder={label('City, Country')}
                   value={experience.location}
                   onChange={event =>
                     handleUpdateExperience(
@@ -265,7 +265,7 @@ function WorkExperience({
               <div className="cv-form-field">
 
                 <label htmlFor={`${experience.id}-type`}>
-                  Employment Type
+                  {label('Employment Type')}
                 </label>
 
                 <select
@@ -280,15 +280,15 @@ function WorkExperience({
                   }
                 >
 
-                  <option value="">Select employment type</option>
-                  <option value="Full-time">Full-time</option>
-                  <option value="Part-time">Part-time</option>
-                  <option value="Internship">Internship</option>
-                  <option value="Contract">Contract</option>
-                  <option value="Freelance">Freelance</option>
-                  <option value="Self-employed">Self-employed</option>
-                  <option value="Apprenticeship">Apprenticeship</option>
-                  <option value="Volunteer">Volunteer</option>
+                  <option value="">{label('Select employment type')}</option>
+                  <option value="Full-time">{label('Full-time')}</option>
+                  <option value="Part-time">{label('Part-time')}</option>
+                  <option value="Internship">{label('Internship')}</option>
+                  <option value="Contract">{label('Contract')}</option>
+                  <option value="Freelance">{label('Freelance')}</option>
+                  <option value="Self-employed">{label('Self-employed')}</option>
+                  <option value="Apprenticeship">{label('Apprenticeship')}</option>
+                  <option value="Volunteer">{label('Volunteer')}</option>
 
                 </select>
 
@@ -302,13 +302,13 @@ function WorkExperience({
 <div className="cv-form-field">
 
   <label htmlFor={`${experience.id}-start-month`}>
-    Start Date
+    {label('Start Date')}
     <span className="cv-required"> *</span>
   </label>
 
   <CVMonthYearPicker
     id={`${experience.id}-start`}
-    label="Start Date"
+    label={label('Start Date')}
     value={experience.startDate}
     required
     onChange={value =>
@@ -338,7 +338,7 @@ function WorkExperience({
 
   <CVMonthYearPicker
     id={`${experience.id}-end`}
-    label="End Date"
+    label={label('End Date')}
     value={experience.endDate}
     disabled={experience.currentlyWorking}
     required={!experience.currentlyWorking}
@@ -373,7 +373,7 @@ function WorkExperience({
                     }
                   />
 
-                  <span>I currently work here</span>
+                  <span>{label('I currently work here')}</span>
 
                 </label>
 
@@ -385,14 +385,14 @@ function WorkExperience({
               <div className="cv-form-field cv-form-field-full">
 
                 <label htmlFor={`${experience.id}-description`}>
-                  Responsibilities & Achievements
+                  {label('Responsibilities & Achievements')}
                 </label>
 
                 <textarea
                   id={`${experience.id}-description`}
                   rows={5}
                   maxLength={1000}
-                  placeholder="Describe your responsibilities, achievements and contributions..."
+                  placeholder={label('Describe your responsibilities, achievements and contributions...')}
                   value={experience.description}
                   onChange={event =>
                     handleUpdateExperience(
@@ -404,7 +404,7 @@ function WorkExperience({
                 />
 
                 <span className="cv-character-counter">
-                  {experience.description.length}/1000 characters
+                  {experience.description.length}/1000 {label('characters')}
                 </span>
 
               </div>
@@ -417,7 +417,7 @@ function WorkExperience({
             {errors[experience.id] && (
 
               <p className="cv-field-error" role="alert">
-                {errors[experience.id]}
+                {label(errors[experience.id])}
               </p>
 
             )}
@@ -439,7 +439,7 @@ function WorkExperience({
 
         <Plus size={20} />
 
-        <span>Add Work Experience</span>
+        <span>{label('Add Work Experience')}</span>
 
       </button>
 

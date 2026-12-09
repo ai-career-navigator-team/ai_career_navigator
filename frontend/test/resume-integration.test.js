@@ -20,7 +20,8 @@ test('CV Builder sends only supported resume fields and maps Simplified Chinese'
   assert.deepEqual(payload, {
     title: '数据分析简历', language: 'zh-CN',
     contact: { full_name: null, email: null, phone: '555-0100', location: null, website: null },
-    styling: { font_family: null, accent_color: null, font_size: null, template: null },
+    styling: { font_family: null, accent_color: null, font_size: null, template: null,
+      page_size: null, line_spacing: null, margins: null, columns: null },
     custom_sections: [],
     draft_progress: { current_step: 'basic', completed_steps: [] },
     sections: {
@@ -48,7 +49,9 @@ test('server editor fields restore styling, custom text and draft progress witho
   const remote = {
     id: 'resume', title: 'Draft', language: 'en', updated_at: 'now',
     contact: { full_name: 'Taylor', website: 'https://example.com' },
-    styling: { template: 'ats-friendly', font_family: 'Georgia', font_size: 13, accent_color: '#112233' },
+    styling: { template: 'ats-friendly', font_family: 'Georgia', font_size: 13, accent_color: '#112233',
+      page_size: 'US Letter', line_spacing: 1.7, columns: 'one', margins: 20 },
+    revision: 3,
     custom_sections: [{ title: 'Portfolio', content: 'Research\nCase study\n\nResults' }],
     draft_progress: { current_step: 'education', completed_steps: ['basic', 'experience'] },
     sections: {}
@@ -58,6 +61,8 @@ test('server editor fields restore styling, custom text and draft progress witho
   assert.equal(record.status, 'draft')
   assert.equal(record.data.basicInformation.email, '')
   assert.equal(record.data.design.fontSize, 13)
+  assert.equal(record.data.design.pageSize, 'US Letter')
+  assert.equal(record.revision, 3)
   assert.equal(record.data.template, 'ats-friendly')
   const payload = resumePayload(record, 'en')
   assert.deepEqual(payload.custom_sections, remote.custom_sections)

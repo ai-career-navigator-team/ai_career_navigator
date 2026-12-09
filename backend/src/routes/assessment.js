@@ -17,13 +17,15 @@ import {
   validateAnswers,
 } from '../services/assessment.js';
 import { prepareClarifications } from '../services/assessment-clarifications.js';
+import { alignRecommendationScores } from '../services/assessment-ranking.js';
 import { addCareerEvidence, careerEvidence } from '../services/career-match-evidence.js';
 import { ADAPTIVE_VERSION, DIRECTION_QUESTION_SET, LIFE_STAGES, PROGRESSIVE_QUESTION_SET, STRUCTURED_QUESTION_SET } from '../services/adaptive-assessment.js';
 import { reflectionDirectionFields } from '../services/assessment-directions.js';
 import { profileLifeStage, questionPhases } from '../services/assessment-progression.js';
 import { localizeBankQuestion } from '../services/assessment-language.js';
 import { addEnrichment, enrichRecommendations } from '../services/gemini.js';
-import { assertAuthConfigured, createAccessToken, optionalAuthentication, requireAnyIdentity } from '../services/auth.js';
+import { assertAuthConfigured, optionalAuthentication, requireAnyIdentity } from '../services/auth.js';
+import { createDeviceSession, sessionResponse } from '../services/device-sessions.js';
 import { assessmentAiBudget } from '../services/ai-limits.js';
 import { buildUserContext } from '../services/user-context.js';
 import { listUserSkills, skillsError } from '../services/user-skills.js';
@@ -105,6 +107,14 @@ async function createGuest(database) {
   return result.rows[0].id;
 }
 
+async function guestCredentials(database, request, response, userId) {
+  if (request.auth) return {};
+  const user = { id: userId, is_guest: true };
+  const session = await createDeviceSession(database, user, request);
+  const { session_id: deviceSessionId, ...credentials } = sessionResponse(request, response, user, session);
+  return { ...credentials, device_session_id: deviceSessionId };
+}
+
 async function recentQuestionExposure(database, userId) {
   const { rows } = await database.query(
     `SELECT answers FROM (
@@ -151,7 +161,7 @@ async function persistResult(database, state, evaluation, recommendations, resul
 
 function savedResult(row, userId) {
   return {
-    ...(row.assessment_result ?? {
+    ...alignRecommendationScores(row.assessment_result ?? {
       ...(row.career_match ?? { professions: row.recommended_roles, language: null }),
       trait_scores: row.trait_scores,
     }),
@@ -251,7 +261,7 @@ export default function createAssessmentRouter(database) {
       return response.status(201).json({
         assessment_id: state.id,
         user_id: state.userId,
-        ...(!request.auth ? { access_token: createAccessToken({ id: userId, is_guest: true }), token_type: 'Bearer' } : {}),
+        ...await guestCredentials(database, request, response, userId),
         ...publicProgress(state, state.question),
       });
     } catch (error) {
@@ -267,12 +277,14 @@ export default function createAssessmentRouter(database) {
         throw validationError('before must be a positive session ID');
       }
       const { rows } = await database.query(
-        `SELECT ${resultColumns} FROM quiz_sessions
+        `SELECT ${resultColumns}, hidden_in_career_match FROM quiz_sessions
          WHERE user_id = $1 AND ($2::integer IS NULL OR id < $2)
          ORDER BY id DESC LIMIT $3`, [userId, before ?? null, historyPageSize + 1],
       );
       response.set('Cache-Control', 'private, no-store').json({
-        assessments: rows.slice(0, historyPageSize).map((row) => savedResult(row, userId)),
+        assessments: rows.slice(0, historyPageSize).map((row) => ({
+          ...savedResult(row, userId), ...(row.hidden_in_career_match && { hidden_in_career_match: true }),
+        })),
         next_before: rows.length > historyPageSize ? rows[historyPageSize - 1].id : null,
       });
     } catch (error) {
@@ -422,7 +434,7 @@ export default function createAssessmentRouter(database) {
       });
       return response.status(201).json({
         ...result,
-        ...(!request.auth ? { access_token: createAccessToken({ id: userId, is_guest: true }), token_type: 'Bearer' } : {}),
+        ...await guestCredentials(database, request, response, userId),
       });
     } catch (error) {
       return next(error);

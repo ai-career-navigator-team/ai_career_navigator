@@ -11,6 +11,7 @@ export function apiErrorText(error, t, operation = '') {
   if (error.message === 'An account with this email already exists') return t('That email is already registered.', '该邮箱已注册。')
   if (error.message === 'Account email delivery is unavailable') return t('Account email delivery is unavailable. Try again later.', '邮件服务暂不可用，请稍后重试。')
   if (error.message === 'Photo processing is unavailable') return t('Photo processing is unavailable.', '头像处理服务暂不可用。')
+  if (error.message === 'Resume was updated on another device') return t('This CV changed on another device. Reopen it to see the latest version.', '此简历已在其他设备上更新。请重新打开查看最新版本。')
   if (error.status === 429) return t('Too many attempts. Please try again later.', '尝试次数过多，请稍后重试。')
   if ([413, 415, 422].includes(error.status)) return t('Choose a valid JPEG, PNG, or WebP image up to 5 MiB.', '请选择不超过 5 MiB 的有效 JPEG、PNG 或 WebP 图片。')
   if (error.status === 400 && operation === 'code') return t('Check that the code is correct and has not expired.', '请检查验证码是否正确且未过期。')

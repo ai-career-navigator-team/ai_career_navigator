@@ -10,6 +10,7 @@ import { cvLabel } from '../cvLabels.js'
 import { Country } from 'country-state-city'
 // Import international phone number input
 import PhoneInput from 'react-phone-number-input'
+import phoneLabelsZh from 'react-phone-number-input/locale/zh'
 import 'react-phone-number-input/style.css'
 // Import icons
 import { UserRound } from 'lucide-react'
@@ -47,13 +48,13 @@ export function ProfessionalSummaryField({ value = '', onChange }) {
       <label htmlFor="cv-summary">{label('Professional Summary')}</label>
       <textarea
         id="cv-summary"
-        placeholder="Write a short introduction about your professional background, skills and career goals..."
+        placeholder={label('Write a short introduction about your professional background, skills and career goals...')}
         rows={5}
         maxLength={MAX_SUMMARY_LENGTH}
         value={value}
         onChange={event => onChange(event.target.value)}
       />
-      <span className="cv-character-counter">{value.length}/{MAX_SUMMARY_LENGTH} characters</span>
+      <span className="cv-character-counter">{value.length}/{MAX_SUMMARY_LENGTH} {label('characters')}</span>
     </div>
   )
 }
@@ -66,6 +67,8 @@ function BasicInformation({
 }) {
   const { locale } = useLocale()
   const label = (value) => cvLabel(value, locale)
+
+  const regionNames = new Intl.DisplayNames([locale], { type: 'region' })
 
   return (
 
@@ -85,7 +88,7 @@ function BasicInformation({
           <h2>{label('Basic Information')}</h2>
 
           <p>
-            Let's start with your personal and professional details.
+            {label('Let\'s start with your personal and professional details.')}
           </p>
 
         </div>
@@ -108,7 +111,7 @@ function BasicInformation({
           <input
             id="cv-full-name"
             type="text"
-            placeholder="Enter your full name"
+            placeholder={label('Enter your full name')}
             autoComplete="name"
             value={data.fullName || ''}
             onChange={(event) =>
@@ -120,7 +123,7 @@ function BasicInformation({
 
           {errors.fullName && (
             <span className="cv-field-error">
-              {errors.fullName}
+              {label(errors.fullName)}
             </span>
           )}
 
@@ -132,14 +135,14 @@ function BasicInformation({
         <div className="cv-form-field">
 
           <label htmlFor="cv-job-title">
-            Job Title / Target Position
+            {label('Job Title / Target Position')}
             <span className="cv-required"> *</span>
           </label>
 
           <input
             id="cv-job-title"
             type="text"
-            placeholder="e.g. AI Engineer"
+            placeholder={label('e.g. AI Engineer')}
             value={data.jobTitle || ''}
             onChange={(event) =>
               onChange('jobTitle', event.target.value)
@@ -150,7 +153,7 @@ function BasicInformation({
 
           {errors.jobTitle && (
             <span className="cv-field-error">
-              {errors.jobTitle}
+              {label(errors.jobTitle)}
             </span>
           )}
 
@@ -162,7 +165,7 @@ function BasicInformation({
         <div className="cv-form-field">
 
           <label htmlFor="cv-email">
-            Email <span className="cv-required">*</span>
+            {label('Email')} <span className="cv-required">*</span>
           </label>
 
           <input
@@ -180,7 +183,7 @@ function BasicInformation({
 
           {errors.email && (
             <span className="cv-field-error">
-              {errors.email}
+              {label(errors.email)}
             </span>
           )}
 
@@ -207,13 +210,13 @@ function BasicInformation({
           >
 
             <option value="" disabled>
-              Select your career level
+              {label('Select your career level')}
             </option>
 
             {careerLevels.map(level => (
 
               <option key={level} value={level}>
-                {level}
+                {label(level)}
               </option>
 
             ))}
@@ -222,7 +225,7 @@ function BasicInformation({
 
           {errors.careerLevel && (
             <span className="cv-field-error">
-              {errors.careerLevel}
+              {label(errors.careerLevel)}
             </span>
           )}
 
@@ -241,9 +244,10 @@ function BasicInformation({
             id="cv-phone"
             className="cv-phone-input"
             international
+            labels={locale === 'zh-CN' ? phoneLabelsZh : undefined}
             countryCallingCodeEditable={false}
             defaultCountry={data.phoneCountry || undefined}
-            placeholder="Enter phone number"
+            placeholder={label('Enter phone number')}
             autoComplete="tel"
             value={data.phone || undefined}
             onChange={(value) =>
@@ -254,14 +258,14 @@ function BasicInformation({
             }
             aria-invalid={Boolean(errors.phone)}
             countrySelectProps={{
-              'aria-label': 'Select country calling code'
+              'aria-label': label('Select country calling code')
             }}
           />
 
           {errors.phone && (
 
             <span className="cv-field-error">
-              {errors.phone}
+              {label(errors.phone)}
             </span>
 
           )}
@@ -288,7 +292,7 @@ function BasicInformation({
           >
 
             <option value="">
-              Select a country
+              {label('Select a country')}
             </option>
 
             {countries.map(country => (
@@ -297,7 +301,7 @@ function BasicInformation({
                 key={country.isoCode}
                 value={country.isoCode}
               >
-                {country.name}
+                {regionNames.of(country.isoCode) ?? country.name}
               </option>
 
             ))}
@@ -319,7 +323,7 @@ function BasicInformation({
           <input
             id="cv-location"
             type="text"
-            placeholder="e.g. Amsterdam, Netherlands"
+            placeholder={label('e.g. Amsterdam, Netherlands')}
             value={data.location || ''}
             onChange={(event) =>
               onChange('location', event.target.value)
@@ -330,7 +334,7 @@ function BasicInformation({
 
           {errors.location && (
             <span className="cv-field-error">
-              {errors.location}
+              {label(errors.location)}
             </span>
           )}
 

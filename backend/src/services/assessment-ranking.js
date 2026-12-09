@@ -1,4 +1,4 @@
-import { roleField } from './assessment.js';
+import { MAX_CAREER_MATCH_PERCENT, roleField } from './assessment.js';
 
 const maxRecommendations = 5;
 
@@ -88,6 +88,30 @@ export function validateRanking(items, options, analysis, validText, reject) {
     });
   }
   return ranking;
+}
+
+export function alignRecommendationScores(recommendations) {
+  if (!recommendations?.professions) return recommendations;
+  const aiRanked = recommendations.personalization?.ranking_source === 'ai';
+  let previous = MAX_CAREER_MATCH_PERCENT;
+  const professions = recommendations.professions.map((role) => {
+    if (!Number.isFinite(role.match_percent)) return role;
+    const matchPercent = Math.min(role.match_percent, aiRanked ? previous : MAX_CAREER_MATCH_PERCENT);
+    previous = matchPercent;
+    return matchPercent === role.match_percent ? role : { ...role, match_percent: matchPercent };
+  });
+  const scoresBySlug = new Map(professions.map(({ slug, match_percent }) => [slug, match_percent]));
+  const align = (entries) => entries.map((entry) => {
+    const linkedScore = aiRanked ? scoresBySlug.get(entry.profession_slug) : undefined;
+    const matchPercent = linkedScore ?? (Number.isFinite(entry.match_percent)
+      ? Math.min(entry.match_percent, MAX_CAREER_MATCH_PERCENT) : entry.match_percent);
+    return matchPercent === entry.match_percent ? entry : { ...entry, match_percent: matchPercent };
+  });
+  return {
+    ...recommendations, professions,
+    ...(recommendations.directions && { directions: align(recommendations.directions) }),
+    ...(recommendations.specializations && { specializations: align(recommendations.specializations) }),
+  };
 }
 
 export function rankedRecommendations(ranking, candidates, language) {

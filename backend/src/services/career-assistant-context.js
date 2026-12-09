@@ -8,7 +8,7 @@ export const contextSources = ['profile', 'assessment', 'career_match', 'skills'
 export const recordedContextSources = [...contextSources, 'resume'];
 
 function shortText(value) {
-  return typeof value === 'string' ? value.slice(0, 240) : null;
+  return typeof value === 'string' ? value.slice(0, 240).toWellFormed() : null;
 }
 
 async function profileContext(database, userId) {
@@ -42,8 +42,8 @@ async function roadmapContext(database, userId, assessment) {
       profession: { slug: roadmap.profession.slug, title: shortText(roadmap.profession.title) },
       weekly_study_minutes: roadmap.weekly_study_minutes,
       progress: roadmap.progress,
-      milestones: roadmap.milestones.map(({ title, action, outcome, estimated_minutes, completed_at }) => ({
-        title, action: shortText(action), outcome, estimated_minutes, completed: completed_at !== null,
+      milestones: roadmap.milestones.slice(0, 5).map(({ title, action, outcome, estimated_minutes, completed_at }) => ({
+        title: shortText(title), action: shortText(action), outcome: shortText(outcome), estimated_minutes, completed: completed_at !== null,
       })),
     };
   }
@@ -94,7 +94,7 @@ export async function assistantContext(database, userId, sources, resume) {
   };
   const entries = await Promise.all(sources.map(async (source) => [source, await loaders[source]()]));
   if (resume) {
-    const evidence = resumeEvidence(resume).slice(0, 10).map(({ section, text }) => ({ section, text }));
+    const evidence = resumeEvidence(resume).slice(0, 10).map(({ section, text }) => ({ section, text: shortText(text) }));
     if (evidence.length) entries.push(['resume', { self_reported_evidence: evidence }]);
   }
   return Object.fromEntries(entries.filter(([, value]) => value !== undefined));

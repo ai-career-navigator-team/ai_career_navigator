@@ -1,3 +1,5 @@
+import { relayRouterSettings } from './services/ai-config.js';
+
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function parseOrigin(value) {
@@ -22,6 +24,7 @@ export function corsOptions(env = process.env) {
     allowed.add(url.origin);
   }
   return {
+    credentials: true,
     origin(origin, callback) {
       const url = origin && parseOrigin(origin);
       callback(null, Boolean(url && (allowed.has(url.origin) || (!production && localHosts.has(url.hostname)))));
@@ -43,14 +46,18 @@ export function validateProductionEnvironment(env = process.env) {
   }
   const signingSecret = env.AUTH_TOKEN_SECRET?.trim() ?? '';
   if (Buffer.byteLength(signingSecret) < 32 || signingSecret.startsWith('test-only-') ||
-      signingSecret === env.GROQ_API_KEY?.trim() || signingSecret === env.GEMINI_API_KEY?.trim()) {
+      [env.GROQ_API_KEY, env.GEMINI_API_KEY, env.AI_OPENAI_COMPATIBLE_API_KEY].some((key) => signingSecret === key?.trim())) {
     throw new Error('Production requires a dedicated AUTH_TOKEN_SECRET of at least 32 bytes.');
   }
-  if (!env.GROQ_API_KEY?.trim() || !env.GEMINI_API_KEY?.trim()) {
-    throw new Error('Production requires GROQ_API_KEY and GEMINI_API_KEY.');
-  }
-  if (env.AI_PRIMARY_PROVIDER?.trim() !== 'groq' || env.AI_SECONDARY_PROVIDER?.trim() !== 'gemini') {
-    throw new Error('Production requires AI_PRIMARY_PROVIDER=groq and AI_SECONDARY_PROVIDER=gemini.');
+  const primary = env.AI_PRIMARY_PROVIDER?.trim();
+  const secondary = env.AI_SECONDARY_PROVIDER?.trim();
+  if (!env.GROQ_API_KEY?.trim()) throw new Error('Production requires GROQ_API_KEY.');
+  if (primary === 'openai-compatible' && secondary === 'groq') {
+    relayRouterSettings(env);
+  } else if (primary === 'groq' && secondary === 'gemini') {
+    if (!env.GEMINI_API_KEY?.trim()) throw new Error('The Groq/Gemini profile requires GEMINI_API_KEY.');
+  } else {
+    throw new Error('Production requires AI_PRIMARY_PROVIDER=openai-compatible and AI_SECONDARY_PROVIDER=groq, or the Groq/Gemini profile.');
   }
   if (env.AI_LOCAL_UNLIMITED?.trim() === 'true' || env.OPENROUTER_ALLOW_PAID_MODELS?.trim() === 'true') {
     throw new Error('Production requires local AI quota bypass and paid OpenRouter routing to be disabled.');

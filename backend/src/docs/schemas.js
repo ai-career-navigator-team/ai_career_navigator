@@ -84,7 +84,7 @@ const matchFields = {
   match_percent: { ...score, description: 'Score relative to the top result. Zero indicates no positive ranking evidence.' },
   reason: string,
 };
-const provider = choices('gemini', 'groq', 'ollama', 'openai-compatible', 'ark', 'openrouter');
+const provider = choices('gemini', 'groq', 'ollama', 'openai-compatible', 'ark', 'openrouter', 'opencode');
 const fallbackReason = choices(
   'not_configured', 'daily_limit', 'session_limit', 'daily_limit_unavailable', 'spending_limit', 'spending_limit_unavailable', 'provider_daily_limit',
   'rate_limited', 'quota_exceeded', 'timeout', 'service_unavailable', 'network_error',
@@ -247,6 +247,10 @@ const resumeEditor = {
     template: nullableText, font_family: nullableText,
     accent_color: { ...nullableText, pattern: '^#[0-9a-fA-F]{6}$' },
     font_size: { ...integer, minimum: 8, maximum: 24, nullable: true },
+    page_size: { ...choices('A4', 'A3', 'US Letter'), nullable: true },
+    columns: { ...choices('one', 'two'), nullable: true },
+    margins: { type: 'number', minimum: 5, maximum: 30, nullable: true },
+    line_spacing: { type: 'number', minimum: 1, maximum: 2.5, nullable: true },
   }, []),
   custom_sections: array(object({
     title: { ...string, maxLength: 120 }, content: { ...string, maxLength: 4000 },
@@ -258,8 +262,10 @@ const resumeEditor = {
 };
 const resumeSummary = {
   id: uuid, title: resumeTitle, language,
+  source_resume_id: { ...uuid, nullable: true },
   file_media_type: { ...choices('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', null), nullable: true },
   created_at: dateTime, updated_at: dateTime,
+  revision: { ...integer, minimum: 0 },
   draft_progress: resumeEditor.draft_progress,
 };
 const resumeUpdate = { title: resumeTitle, language, sections: ref('ResumeSectionUpdate'), ...resumeEditor };
@@ -302,8 +308,8 @@ export const schemas = {
   AccountDelete: object({ ...currentPassword, confirmation: choices('DELETE') }),
   ResumeEntry: { ...resumeEntry, additionalProperties: false },
   ResumeSectionUpdate: { ...object(resumeSections, []), additionalProperties: false },
-  ResumeCreate: { ...object(resumeUpdate, ['title']), additionalProperties: false },
-  ResumeUpdate: { ...object(resumeUpdate, []), minProperties: 1, additionalProperties: false },
+  ResumeCreate: { ...object({ ...resumeUpdate, source_resume_id: { type: 'string', format: 'uuid' } }, ['title']), additionalProperties: false },
+  ResumeUpdate: { ...object({ ...resumeUpdate, revision: resumeSummary.revision }, []), minProperties: 1, additionalProperties: false },
   Resume: object({ ...resumeSummary, ...resumeEditor, sections: object(resumeSections), extracted_text: { ...nullableText, maxLength: 40000 } }),
   ResumeResponse: object({ resume: ref('Resume') }),
   ResumeExtraction: object({ contact: resumeEditor.contact, sections: ref('ResumeSectionUpdate'), requires_review: { ...bool, enum: [true] } }),
@@ -407,15 +413,18 @@ export const schemas = {
       ...resumeGuidance,
     }, [...Object.keys(interviewSessionSummary), 'current_question', 'transcript', 'evaluation', 'guidance']),
   }),
-  Error: object({ error: string }),
+  Error: object({ error: string, code: string }, ['error']),
   Health: object({ status: choices('ok') }),
-  Credentials: object(credentials),
+  Credentials: object({ ...credentials, remember: bool }, ['email', 'password']),
   Registration: object({
-    ...credentials, display_name: optionalPatchText(120), username, preferred_language: language,
+    ...credentials, display_name: optionalPatchText(120), username, preferred_language: language, remember: bool,
   }, ['email', 'password']),
   UserProfile: object(profileProperties),
   AuthUser: object(profileProperties, Object.keys(profileProperties).filter((field) => field !== 'created_at')),
-  AuthResponse: object({ ...token, user: ref('AuthUser') }),
+  AuthResponse: object({ ...token, session_id: uuid, expires_in: id, user: ref('AuthUser') }),
+  SessionReference: object({ session_id: uuid }),
+  DeviceSessions: object({ sessions: array(object({ id: uuid, device: string, current: bool,
+    created_at: dateTime, last_seen_at: dateTime, expires_at: dateTime })) }),
   IdentityResponse: object({ user: ref('UserProfile') }),
   GuestTransfer: object({ guest_access_token: bearer }),
   GuestTransferResult: object({ transferred_assessments: { ...integer, minimum: 0 } }),

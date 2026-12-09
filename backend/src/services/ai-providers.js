@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { geminiFetch } from './gemini-fetch.js';
 import { openRouterModels } from './ai-config.js';
 import { reserveProviderRequest } from './provider-quota.js';
-import { arkProvider, groqProvider, openAiCompatibleProvider, openRouterProvider } from './openai-compatible.js';
+import { arkProvider, groqProvider, openAiCompatibleProvider, openRouterProvider, opencodeProvider } from './openai-compatible.js';
 
 export const GEMINI_DEFAULT_MODEL = 'gemini-3.1-flash-lite';
 
@@ -121,9 +121,11 @@ export function configuredAiProviders(injectedGemini) {
     ['ollama', ollamaProvider],
     ['openai-compatible', openAiCompatibleProvider],
     ['openrouter', () => openRouterModels().map(openRouterProvider)],
+    ['opencode', opencodeProvider],
   ]);
   const primary = process.env.AI_PRIMARY_PROVIDER?.trim() || (injectedGemini ? 'gemini' : 'groq');
   const secondary = process.env.AI_SECONDARY_PROVIDER?.trim();
+  if (primary === 'opencode') return [opencodeProvider(), groqProvider()].filter(Boolean);
   const configured = [...new Set([primary, secondary])].map((name) => registry.get(name)?.());
   const [first, second] = configured;
   // Keep the explicit secondary reachable within the two-attempt workflows.

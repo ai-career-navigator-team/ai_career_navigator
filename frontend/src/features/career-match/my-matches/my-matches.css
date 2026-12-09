@@ -517,7 +517,9 @@
 
 .my-matches-card__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: .5rem;
   margin-top: 9px;
 }
 
@@ -1011,7 +1013,7 @@
   align-items: center;
   margin: 0;
 }
-.my-matches-intro p { margin-block-start: .6rem; color: #f1e5fa; }
+.my-matches-intro p { margin-block-start: .6rem; color: var(--career-match-muted); }
 .my-matches-panel, .my-matches-evidence > section {
   min-width: 0;
   padding: clamp(.85rem, 2vw, 1.3rem);
@@ -1036,9 +1038,8 @@
   cursor: pointer;
 }
 .my-matches-workspace button:disabled { opacity: .67; cursor: default; }
-.my-matches-workspace button:not(:disabled):hover { background: #593773; }
-.my-matches-workspace :is(.my-matches-recalculate, [aria-pressed="true"]),
-.my-matches-workspace .my-matches-recalculate:hover { background: #ffdc54; color: #281536; }
+.my-matches-workspace button:where(:enabled):hover { background: #593773; }
+.my-matches-workspace button:is(.my-matches-recalculate, [aria-pressed="true"]) { background: #ffdc54; color: #281536; }
 .my-matches-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto;
@@ -1051,14 +1052,19 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
 }
+.my-matches-workspace input[type="checkbox"] {
+  color-scheme: dark;
+  accent-color: var(--career-match-yellow);
+}
 .my-matches-workspace :is(input:not([type="checkbox"]), select) {
   width: 100%;
   min-width: 0;
   padding: .55rem .65rem;
-  border: 1px solid #ac85be;
+  border: 1px solid var(--career-match-panel-border);
   border-radius: 8px;
-  background: #2f1943;
+  background: var(--career-match-field);
   color: white;
+  color-scheme: dark;
   font: inherit;
 }
 .my-matches-workspace :focus-visible { outline: 2px solid #ffdc54; outline-offset: 3px; }
@@ -1097,5 +1103,61 @@
   .my-matches-toolbar { grid-template-columns: minmax(0, 1fr); }
 }
 
-.my-matches-details-dialog { width: min(44rem, calc(100% - 2rem)); max-height: 85vh; padding: 1.5rem; border: 1px solid #e0e6f2; border-radius: 1rem; color: #11204a; }
+.my-matches-details-dialog {
+  width: min(44rem, calc(100% - 2rem));
+  max-height: 85vh;
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  border: 1px solid var(--career-match-panel-border);
+  border-radius: 1rem;
+  color: #fff;
+  background: var(--career-match-panel);
+}
 .my-matches-details-dialog::backdrop { background: rgb(20 34 68 / 46%); }
+
+.my-matches-history-list {
+  display: grid;
+  gap: .6rem;
+  margin: .75rem 0;
+}
+
+.my-matches-history-list li {
+  border-block-start: 1px solid rgb(255 255 255 / 25%);
+  padding-block-start: .6rem;
+}
+
+.my-matches-comparison,
+.my-matches-comparison-grid {
+  display: grid;
+  gap: .75rem;
+}
+
+.my-matches-comparison ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.my-matches-comparison button {
+  justify-self: start;
+}
+
+.my-matches-details-dialog.my-matches-comparison-dialog {
+  width: min(64rem, calc(100% - 2rem));
+}
+
+.my-matches-comparison-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin-block-start: 1rem;
+}
+
+.my-matches-comparison-grid li {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  padding: 1rem;
+  border: 1px solid var(--career-match-panel-border);
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,7 @@
+export function questionStatus(status, t) {
+  return t(status, { Answered: '已回答', Skipped: '已跳过', Unanswered: '未回答', Unfinished: '未完成' }[status] ?? status)
+}
+
 export function countAnswerWords(answer, locale) {
   return [...new Intl.Segmenter(locale, { granularity: 'word' }).segment(answer)].filter(part => part.isWordLike).length
 }

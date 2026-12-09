@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Code, GraduationCap, Layers,
 import { useLocale } from '../../lib/locale'
 import ThemeToggleButton from '../../components/ThemeToggleButton'
 import { Link } from 'react-router-dom'
-import brandLogo from '../../assets/mascot.png'
+import brandLogo from '../../assets/mascot.webp'
 import DashboardMenuButton from '../../components/dashboard/DashboardMenuButton'
 import Sidebar from '../../components/dashboard/Sidebar'
 import mascot from './mascot.webp'
@@ -18,10 +18,10 @@ const sections = [
   { title: 'Certificates', description: 'View and organize your earned certificates.', icon: Award, detail: 'Collect certificates and associate them with your skills.' },
 ]
 const translations = [
-  ['探索学习', '发现课程、工作坊、书籍和实验。', 'catalog'],
-  ['我的学习', '查看学习进度并继续学习。', 'completed'],
-  ['学习路径', '制定目标职业的学习计划。', 'roadmap'],
-  ['实践项目', '动手完成作品集项目。', 'practice'],
+  ['探索学习', '发现课程、工作坊、书籍和实验。', 'explore'],
+  ['我的学习', '查看学习进度并继续学习。', 'my-learning'],
+  ['学习路径', '制定目标职业的学习计划。', 'paths'],
+  ['实践项目', '动手完成作品集项目。', 'projects'],
   ['已保存资源', '查找已保存的课程和资料。', 'saved'],
   ['证书', '整理你获得的证书。', 'certificates']
 ]
@@ -83,9 +83,7 @@ export default function LearningHubHome({ children, view, title }) {
                 <span><strong>{t(section.title, label)}</strong><span>{t(section.description, description)}</span></span>
                 <ArrowRight size={20} aria-hidden="true" />
               </>
-              return mode === 'roadmap' ? <Link className="learning-hub-card" key={section.title} to="/roadmap">{content}</Link>
-                : mode === 'catalog' ? <a className="learning-hub-card" key={section.title} href="#learning-library">{content}</a>
-                  : <Link className="learning-hub-card" key={section.title} to={libraryHref(mode)}>{content}</Link>
+              return <Link className="learning-hub-card" key={section.title} to={'/learning-hub/' + mode}>{content}</Link>
 
             })}
           </div>

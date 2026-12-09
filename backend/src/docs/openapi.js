@@ -59,6 +59,7 @@ const timestamp = { ...string, format: 'date-time' };
 const nullableTimestamp = { ...timestamp, nullable: true };
 const count = { type: 'integer', minimum: 0 };
 const flag = { type: 'boolean' };
+const sessionHeader = { name: 'X-Career-Session', in: 'header', required: true, schema: { type: 'string', enum: ['1'] } };
 const object = (properties, required = Object.keys(properties)) => ({
   type: 'object', properties, ...(required.length && { required }),
 });
@@ -75,7 +76,12 @@ const protectedOperation = (tag, operationId, summary, schema, options = {}) => 
     ...errors({ 400: 'Invalid request.', 401: 'A valid bearer token is required.', 404: 'Owned record not found.' }),
   },
 });
-const learningProgress = object({ resource_id: string, bookmarked_at: nullableTimestamp, completed_at: nullableTimestamp, remind_at: nullableTimestamp });
+const learningProgress = object({ resource_id: string, bookmarked_at: nullableTimestamp, completed_at: nullableTimestamp,
+  remind_at: nullableTimestamp, started_at: nullableTimestamp });
+const comparisonIds = { type: 'array', items: { type: 'integer', minimum: 1 }, minItems: 2, maxItems: 3, uniqueItems: true };
+const savedComparison = object({ id: uuid, career_ids: comparisonIds, created_at: timestamp });
+const assessmentSessionId = pathId({ type: 'integer', minimum: 1 }, 1);
+const guidanceStep = { name: 'step', in: 'path', required: true, schema: { type: 'integer', minimum: 0, maximum: 11 } };
 const assessmentReads = {
   '/drafts': ['listAssessmentDrafts', 'List your 20 most recently updated drafts', object({
     drafts: array(object({
@@ -86,7 +92,8 @@ const assessmentReads = {
   '/history': ['listAssessmentHistory', 'List your completed assessment results', object({
     assessments: array(object({
       assessment_id: { ...uuid, nullable: true }, session_id: count, user_id: count, completed_at: timestamp,
-    })),
+      hidden_in_career_match: flag,
+    }, ['assessment_id', 'session_id', 'user_id', 'completed_at'])),
     next_before: { ...count, nullable: true },
   }), [catalogQuery('before', 'Pass next_before to the next request.', { type: 'integer', minimum: 1 })]],
   '/{id}': ['readAssessment', 'Resume your assessment or read its completed result', {
@@ -139,17 +146,17 @@ const demoResult = {
   assessment_id: demoId, session_id: 12, user_id: 7, completed_at: '2026-11-25T08:30:00Z', language: 'en',
   trait_scores: { analytics: 100, creativity: 42, people: 38, structure: 65, autonomy: 59 },
   directions: [{
-    name: 'Technology & AI', match_percent: 100, score_basis: 'relative_to_top_direction',
+    name: 'Technology & AI', match_percent: 95, score_basis: 'relative_to_top_direction',
     reason: 'Your answers point to analytics and structure, which align with Technology & AI roles.',
   }],
   specializations: [{
-    name: 'Product analytics', match_percent: 100, score_basis: 'relative_to_top_profession',
+    name: 'Product analytics', match_percent: 95, score_basis: 'relative_to_top_profession',
     reason: 'This specialization connects to Data Analyst.',
   }],
   professions: [{
     id: 16, slug: 'data-analyst', title: 'Data Analyst', cluster: 'Tech & Data',
     summary: 'Turns business questions into queries and clear reporting.',
-    niche_pivot_friendly: true, match_percent: 100, score_basis: 'relative_to_top_profession',
+    niche_pivot_friendly: true, match_percent: 95, score_basis: 'relative_to_top_profession',
     market_pulse: { career_field: 'Technology & AI' }, reason: 'This fits your signals around analytics and SQL.',
   }],
   custom_analysis: [],
@@ -310,6 +317,13 @@ export const openapi = {
       tags: ['Health'], operationId: 'getHealth', summary: 'Check API health',
       responses: { 200: response('API is reachable.', ref('Health')) },
     } },
+    '/api/ready': { get: {
+      tags: ['Health'], operationId: 'getReadiness', summary: 'Check database and migration readiness',
+      responses: {
+        200: response('Database is ready.', object({ status: { ...string, enum: ['ready'] } })),
+        503: response('Database is unavailable or migrations are pending.', object({ status: { ...string, enum: ['unavailable'] } })),
+      },
+    } },
     '/api/auth/guest': { post: {
       tags: ['Authentication'], operationId: 'createGuest', summary: 'Create a guest session',
       description: 'Leave authorization empty when creating a new guest. Use the returned token for assessment and identity requests.',
@@ -413,6 +427,28 @@ export const openapi = {
         ...errors({ 400: 'Invalid email or password format.', 401: 'Invalid credentials or bearer token.', 429: 'Login rate limit reached.', 503: 'Authentication signing is unavailable.' }),
       },
     } },
+    '/api/auth/session': { post: {
+      tags: ['Authentication'], operationId: 'exchangeLegacySession', summary: 'Exchange a legacy bearer for a device session',
+      security: requireBearer, parameters: [sessionHeader],
+      responses: { 200: response('Device session created and legacy bearer retired.', ref('AuthResponse')),
+        ...errors({ 400: 'A legacy bearer is required.', 401: 'The legacy bearer is invalid, expired or already retired.' }) },
+    } },
+    '/api/auth/refresh': { post: {
+      tags: ['Authentication'], operationId: 'refreshDeviceSession', summary: 'Renew a device session using its HttpOnly cookie',
+      security: [], parameters: [sessionHeader],
+      requestBody: body('SessionReference', { session: example('Current device', { session_id: demoId }) }),
+      responses: { 200: response('Renewed access token.', ref('AuthResponse')),
+        ...errors({ 401: 'The refresh session is invalid, expired or revoked.' }) },
+    } },
+    '/api/auth/logout': { post: {
+      tags: ['Authentication'], operationId: 'logoutDevice', summary: 'Revoke the current device session', security: optionalBearer,
+      description: 'Use the current bearer or the refresh cookie with its matching session_id and X-Career-Session: 1.',
+      requestBody: body('SessionReference', { session: example('Current device', { session_id: demoId }) }, false),
+      responses: { 204: { description: 'Session revoked or already signed out.' }, ...errors({}) },
+    } },
+    '/api/auth/sessions': { get: protectedOperation('Authentication', 'listDeviceSessions', 'List active device sessions', ref('DeviceSessions')) },
+    '/api/auth/sessions/{id}': { delete: protectedOperation('Authentication', 'revokeDeviceSession', 'Revoke an owned device session', null,
+      { parameters: [pathId(uuid, demoId)] }) },
     '/api/auth/transfer': { post: {
       tags: ['Authentication'], operationId: 'transferGuestAssessments', summary: 'Transfer completed guest assessments',
       description: 'Authorize as the destination account and supply the source guest token in the body.',
@@ -505,6 +541,27 @@ export const openapi = {
         }),
       },
     } },
+    '/api/career-match/comparisons': {
+      get: protectedOperation('Career Match', 'listSavedComparisons', 'List your saved career comparisons',
+        object({ comparisons: array(savedComparison), next_offset: { ...count, nullable: true } }),
+        { parameters: [catalogQuery('offset', 'Number of results to skip.', count)] }),
+      post: {
+        tags: ['Career Match'], operationId: 'saveComparison', summary: 'Save an active career selection', security: requireBearer,
+        requestBody: jsonPatch({ career_ids: comparisonIds }),
+        responses: { 201: response('Saved comparison.', object({ comparison: savedComparison })),
+          ...errors({ 400: 'Invalid selection.', 401: 'A registered account is required.', 404: 'An active career was not found.' }) },
+      },
+    },
+    '/api/career-match/comparisons/{id}': { delete: protectedOperation('Career Match', 'deleteSavedComparison',
+      'Remove a saved career comparison', null, { parameters: [pathId(uuid, demoId)] }) },
+    '/api/career-match/history/{id}/visibility': { put: protectedOperation('Career Match', 'setMatchHistoryVisibility',
+      'Hide or restore an assessment in Career Match history', null, {
+        parameters: [assessmentSessionId], requestBody: jsonPatch({ hidden: flag }),
+      }) },
+    '/api/career-match/history/{id}/guidance-progress': { get: protectedOperation('Career Match', 'readGuidanceProgress',
+      'Read completed guidance steps', object({ completed: array(guidanceStep.schema) }), { parameters: [assessmentSessionId] }) },
+    '/api/career-match/history/{id}/guidance-progress/{step}': { put: protectedOperation('Career Match', 'updateGuidanceProgress',
+      'Complete or reopen a guidance step', null, { parameters: [assessmentSessionId, guidanceStep], requestBody: jsonPatch({ completed: flag }) }) },
     '/api/resumes': {
       get: {
         tags: ['My Resume'], operationId: 'listResumes', summary: 'List your private resumes',
@@ -634,7 +691,10 @@ export const openapi = {
     delete: protectedOperation('My Roadmap', 'deleteRoadmap', 'Delete a roadmap and its milestones',
       null, { parameters: [roadmapId] }),
     },
-    '/api/roadmaps/{id}/milestones/{milestoneId}': { patch: {
+    '/api/roadmaps/{id}/milestones/{milestoneId}': {
+      delete: protectedOperation('My Roadmap', 'removeRoadmapMilestone', 'Remove a milestone',
+        ref('RoadmapResponse'), { parameters: [roadmapId, milestoneId] }),
+      patch: {
       tags: ['My Roadmap'], operationId: 'updateRoadmapMilestone', summary: 'Edit, complete, or reopen a milestone',
       security: requireBearer,
       parameters: [roadmapId, milestoneId],
@@ -647,6 +707,23 @@ export const openapi = {
         200: response('Saved roadmap with updated milestone and progress.', ref('RoadmapResponse')),
         ...errors({ ...roadmapErrors, 400: 'Invalid IDs or milestone fields.', 404: 'Owned roadmap milestone not found.' }),
       },
+    } },
+    '/api/roadmaps/{id}/milestones': { post: {
+      tags: ['My Roadmap'], operationId: 'addRoadmapMilestone', summary: 'Add a milestone', security: requireBearer,
+      parameters: [roadmapId], requestBody: jsonPatch({ title: { ...string, maxLength: 120 }, action: { ...string, maxLength: 400 },
+        outcome: { ...string, maxLength: 240 }, estimated_minutes: { type: 'integer', minimum: 5, maximum: 2400 } }),
+      responses: { 201: response('Updated roadmap.', ref('RoadmapResponse')),
+        ...errors({ 400: 'Invalid milestone fields.', 401: 'A registered account is required.', 404: 'Owned roadmap not found.', 409: 'Milestones changed or limit reached.' }) },
+    } },
+    '/api/roadmaps/{id}/milestones/order': { put: protectedOperation('My Roadmap', 'orderRoadmapMilestones', 'Reorder the roadmap milestones',
+      ref('RoadmapResponse'), { parameters: [roadmapId], requestBody: jsonPatch({ milestone_ids: {
+        type: 'array', items: uuid, minItems: 1, maxItems: 12, uniqueItems: true,
+      } }) }) },
+    '/api/roadmaps/{id}/duplicate': { post: {
+      tags: ['My Roadmap'], operationId: 'duplicateRoadmap', summary: 'Copy a roadmap with zero completed milestones',
+      parameters: [roadmapId], security: requireBearer,
+      responses: { 201: response('Roadmap copy.', ref('RoadmapResponse')),
+        ...errors({ 400: 'Invalid roadmap ID.', 401: 'A registered account is required.', 404: 'Owned roadmap not found.' }) },
     } },
     '/api/skills': {
       get: {
@@ -772,12 +849,12 @@ export const openapi = {
         language: catalogLanguage.schema,
         progress: array(object({ ...learningProgress.properties, resource: { type: 'object', nullable: true } })),
       }), { parameters: [catalogLanguage, catalogQuery('status', 'Filter learning progress.', {
-        ...string, enum: ['all', 'bookmarked', 'completed', 'scheduled'], default: 'all',
+        ...string, enum: ['all', 'bookmarked', 'completed', 'scheduled', 'started'], default: 'all',
       })] }) },
     '/api/learning/progress/{resourceId}': { patch: protectedOperation('Learning Hub', 'updateLearningProgress',
-      'Update a resource bookmark, completion or reminder', object({ progress: learningProgress }), {
+      'Update a resource bookmark, start, completion or reminder', object({ progress: learningProgress }), {
         parameters: [{ name: 'resourceId', in: 'path', required: true, schema: string }],
-        requestBody: jsonPatch({ bookmarked: flag, completed: flag, remind_at: nullableTimestamp }, []),
+        requestBody: jsonPatch({ bookmarked: flag, started: flag, completed: flag, remind_at: nullableTimestamp }, []),
       }) },
     '/api/interviews': {
       post: {

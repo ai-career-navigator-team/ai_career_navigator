@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import pool from '../db/pool.js';
-import { localUnlimitedAi, openRouterDailyLimit, openRouterPricing } from './ai-config.js';
+import {
+  localUnlimitedAi, openRouterDailyLimit, openRouterPricing, opencodeDailyLimit, opencodePricing,
+} from './ai-config.js';
 
 export { OPENROUTER_DEFAULT_MODEL, OPENROUTER_FALLBACK_MODEL } from './ai-config.js';
 
@@ -25,7 +27,7 @@ export function reserveOpenRouterSpend(model, request, database = pool, headroom
   if (localUnlimitedAi()) {
     // The attempt ledger records every local request. The production counter has a 0–50 constraint.
     return reserveSpend({ model, request, database, pricing, daily: 'openrouter_ai_daily_usage',
-      attempts: 'openrouter_ai_attempts', openRouter: true });
+      attempts: 'openrouter_ai_attempts', openRouter: true, acceptReportedCost: true });
   }
   const requestLimit = openRouterDailyLimit();
   if (!requestLimit) return { reason: 'spending_limit' };
@@ -33,11 +35,30 @@ export function reserveOpenRouterSpend(model, request, database = pool, headroom
   return reserveSpend({
     model, request, database, pricing, daily: 'openrouter_ai_daily_usage',
     attempts: 'openrouter_ai_attempts', requestLimit: requestLimit - headroom, openRouter: true,
+    acceptReportedCost: true,
   });
 }
 
-async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit, pricing, openRouter = false }) {
-  const bypass = localUnlimitedAi();
+export function reserveOpenCodeSpend(model, request, database = pool, pricing = opencodePricing(model)) {
+  if (!pricing) return { reason: 'spending_limit' };
+  const requestLimit = localUnlimitedAi() ? undefined : opencodeDailyLimit();
+  if (requestLimit === 0) return { reason: 'provider_daily_limit' };
+  return reserveSpend({
+    model, request, database, pricing, daily: 'opencode_ai_daily_usage',
+    attempts: 'opencode_ai_attempts', requestLimit, acceptReportedCost: true,
+  });
+}
+
+export function reserveRelayRouterSpend(model, request, pricing, database = pool) {
+  return reserveSpend({
+    model, request, database, pricing, daily: 'relayrouter_ai_daily_usage', attempts: 'relayrouter_ai_attempts',
+    acceptReportedCost: true, keepReservation: true,
+  });
+}
+
+async function reserveSpend({ model, request, database, prefix, daily, attempts, requestLimit, pricing,
+  openRouter = false, acceptReportedCost = false, keepReservation = false }) {
+  const bypass = !keepReservation && localUnlimitedAi();
   const { inputRate, outputRate, limit: configuredLimit } = pricing ?? {
     limit: configuredInteger(prefix + '_DAILY_SPEND_LIMIT_MICROS'),
     inputRate: configuredInteger(prefix + '_INPUT_COST_MICROS_PER_MILLION'),
@@ -102,11 +123,13 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
       const hasTokens = [input, output].every((value) => Number.isSafeInteger(value) && value >= 0);
       const cost = usage?.cost;
       const billedMicros = Math.ceil(cost * 1_000_000);
-      const hasCost = openRouter && typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(billedMicros);
+      const hasCost = acceptReportedCost && typeof cost === 'number' && cost >= 0 && Number.isSafeInteger(billedMicros);
       const actual = hasCost ? BigInt(billedMicros) : !openRouter && priced && hasTokens
         ? tokenCost(input, output, inputRate, outputRate) : null;
       if (!hasTokens && !hasCost) return;
-      // Retain the reservation when OpenRouter omits its bill. Token counts alone cannot confirm its price.
+      // RelayRouter retains its full reservation as a floor, even if observed usage is lower.
+      const accountedCost = keepReservation ? 'GREATEST($4, settled.reserved_cost_micros)'
+        : 'COALESCE($4, settled.reserved_cost_micros)';
       await database.query(
         `WITH settled AS (
            UPDATE ${attempts}
@@ -114,11 +137,11 @@ async function reserveSpend({ model, request, database, prefix, daily, attempts,
            WHERE id = $1 AND prompt_tokens IS NULL AND actual_cost_micros IS NULL RETURNING usage_date, reserved_cost_micros
          )
          UPDATE ${daily} AS daily
-         SET accounted_cost_micros = daily.accounted_cost_micros + COALESCE($4, settled.reserved_cost_micros) - settled.reserved_cost_micros
+         SET accounted_cost_micros = daily.accounted_cost_micros + ${accountedCost} - settled.reserved_cost_micros
          FROM settled WHERE daily.usage_date = settled.usage_date`,
         [id, hasTokens ? input : null, hasTokens ? output : null, hasCost ? billedMicros : actual],
       );
-      return bypass || actual === null || actual <= reserved;
+      return pricing?.unlimited === true || bypass || actual === null || actual <= reserved;
     },
   };
 }
