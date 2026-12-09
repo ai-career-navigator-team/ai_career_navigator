@@ -12,6 +12,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import threading
 import time
+import traceback
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, ProxyHandler, build_opener
@@ -85,7 +86,7 @@ def api_proxy(port):
 
 def login(context, ui, credentials):
     page = context.new_page()
-    page.goto(ui + '/signin')
+    page.goto(ui + '/signin', wait_until='domcontentloaded')
     page.locator('input[name=email]').fill(credentials['email'])
     page.locator('input[name=password]').fill(credentials['password'])
     with page.expect_response(lambda res: res.request.method == 'POST' and res.url.endswith('/auth/login')) as logged_in:
@@ -122,7 +123,7 @@ def scenario(browser, ui, api, backend, language):
             assert cookie['httpOnly'] and cookie['secure'] and cookie['sameSite'] == 'None'
             assert cookie['partitionKey'].endswith('career.test')
             with page.expect_response(lambda res: res.request.method == 'POST' and res.url.endswith('/auth/refresh')) as renewed:
-                page.goto(ui + '/learning-hub?view=notes')
+                page.goto(ui + '/learning-hub?view=notes', wait_until='domcontentloaded')
             assert renewed.value.status == 200
             expect(page.get_by_text(text('No records yet.', '暂无记录。'), exact=True)).to_be_visible()
         desktop.get_by_label(text('Title', '标题'), exact=True).fill(note_title)
@@ -132,7 +133,7 @@ def scenario(browser, ui, api, backend, language):
         mobile.evaluate("window.dispatchEvent(new Event('focus'))")
         expect(mobile.get_by_role('heading', name=note_title, exact=True)).to_be_visible()
 
-        desktop.goto(ui + '/support')
+        desktop.goto(ui + '/support', wait_until='domcontentloaded')
         subject = text('Integration support', '集成测试支持')
         desktop.get_by_label(text('Subject', '主题'), exact=True).fill(subject)
         desktop.get_by_label(text('Message', '消息'), exact=True).fill(text('Please review.', '请查看。'))
@@ -143,7 +144,7 @@ def scenario(browser, ui, api, backend, language):
         desktop.get_by_role('button', name=text('Send reply', '发送回复')).click()
         expect(desktop.get_by_text(reply, exact=True)).to_be_visible()
 
-        desktop.goto(ui + '/ai-assistant')
+        desktop.goto(ui + '/ai-assistant', wait_until='domcontentloaded')
         cases = [(text('Suggest a project.', '推荐一个项目。'), 'openai-compatible')]
         if language == 'zh-CN':
             cases.append(('给出下一步。 [fallback]', 'groq'))
@@ -156,7 +157,7 @@ def scenario(browser, ui, api, backend, language):
             assert turn['provider'] == expected_provider
             expect(desktop.get_by_text(turn['assistant_message'], exact=True)).to_be_visible()
 
-        desktop.goto(ui + '/settings')
+        desktop.goto(ui + '/settings', wait_until='domcontentloaded')
         expect(desktop.get_by_role('heading', name=text('Device sessions', '设备会话'))).to_be_visible()
         desktop.get_by_role('button', name=text('Sign out device', '退出这台设备'), exact=True).click()
         expect(desktop.get_by_role('button', name=text('Sign out device', '退出这台设备'), exact=True)).to_have_count(0)
@@ -227,7 +228,11 @@ def main():
                     browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=[
                         '--no-proxy-server', f'--host-resolver-rules=MAP {UI_HOST} 127.0.0.1, MAP {API_HOST} 127.0.0.1'])
                     for language in ('en', 'zh-CN'):
-                        scenario(browser, ui_origin, api_origin, backend, language)
+                        try:
+                            scenario(browser, ui_origin, api_origin, backend, language)
+                        except Exception as failure:
+                            failure.add_note(f'Browser scenario: {language}')
+                            raise
                     browser.close()
             except Exception:
                 logs.seek(0)
@@ -242,4 +247,13 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as error:
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            source = traceback.extract_tb(error.__traceback__)[-1]
+            detail = ''.join(traceback.format_exception_only(type(error), error)).strip()
+            diagnostic = f'{source.name} line {source.lineno}: {detail}'
+            escaped = diagnostic.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            print(f'::error title=Browser integration::{escaped}', flush=True)
+        raise
