@@ -2,6 +2,38 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { relayRouterSettings } from '../src/services/ai-config.js';
 import { reserveRelayRouterSpend } from '../src/services/ai-usage.js';
+import { openAiCompatibleProvider } from '../src/services/openai-compatible.js';
+
+test('RelayRouter can disable reasoning for compact Practical Challenges feedback', async (t) => {
+  const env = {
+    NODE_ENV: 'production',
+    AI_OPENAI_COMPATIBLE_BASE_URL: 'https://relay.example.test/v1',
+    AI_OPENAI_COMPATIBLE_MODEL: 'deepseek-v4.1-flash',
+    AI_OPENAI_COMPATIBLE_API_KEY: 'synthetic-relay',
+  };
+  const previous = Object.fromEntries(Object.keys(env).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  let payload;
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return Response.json({ choices: [{ message: { content: '{"criteria":[]}' } }] });
+  });
+  const provider = openAiCompatibleProvider();
+  await provider.generate({
+    contents: 'Practice artifact', systemInstruction: 'Return JSON', schema: { type: 'object' },
+    maxOutputTokens: 1400, disableReasoning: true, signal: AbortSignal.timeout(1000),
+  });
+
+  assert.equal(payload.max_tokens, 1400);
+  assert.deepEqual(payload.thinking, { type: 'disabled' });
+});
 
 test('RelayRouter accepts an omitted spend budget and records usage without enforcing a cap', async () => {
   const env = {

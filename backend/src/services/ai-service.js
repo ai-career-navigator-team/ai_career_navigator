@@ -330,7 +330,7 @@ async function runProviders(providers, request, options) {
 export async function generateAiJson(options) {
   const { userId, contents, systemInstruction, schema, maxOutputTokens } = options;
   const providers = injectedProviders ?? configuredAiProviders(injectedGemini);
-  const request = { contents, systemInstruction, schema, maxOutputTokens, careerRanking: options.careerRanking, groqContents: options.groqContents, priority: options.priority };
+  const request = { contents, systemInstruction, schema, maxOutputTokens, careerRanking: options.careerRanking, groqContents: options.groqContents, priority: options.priority, disableReasoning: options.disableReasoning };
   if (!providers.length) return fallback('not_configured');
   if (!schema || typeof options.validate !== 'function') return fallback('unavailable');
   const executionOptions = {
