@@ -26,6 +26,18 @@ UI_HOST = 'ui.career.test'
 API_HOST = 'api.session.test'
 
 
+class ThreadingHTTPSServer(ThreadingHTTPServer):
+    request_queue_size = 64
+
+    def __init__(self, server_address, request_handler, context):
+        self.context = context
+        super().__init__(server_address, request_handler)
+
+    def process_request(self, request, client_address):
+        secure_request = self.context.wrap_socket(request, server_side=True, do_handshake_on_connect=False)
+        super().process_request(secure_request, client_address)
+
+
 def api_request(base, path, body=None, token=None, method=None):
     headers = {'Content-Type': 'application/json'}
     if token:
@@ -39,8 +51,7 @@ def api_request(base, path, body=None, token=None, method=None):
 
 
 def tls_server(handler, context):
-    server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
-    server.socket = context.wrap_socket(server.socket, server_side=True)
+    server = ThreadingHTTPSServer(('127.0.0.1', 0), handler, context)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
