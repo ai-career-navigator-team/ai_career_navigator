@@ -96,6 +96,51 @@ def login(context, ui, credentials):
     return page, logged_in.value.json()['access_token']
 
 
+def expect_readable(locator):
+    expect(locator).to_be_visible()
+    contrast = locator.evaluate(r'''element => {
+        const luminance = color => {
+            const channels = color.match(/[\d.]+/g).slice(0, 3).map(value => Number(value) / 255);
+            const [r, g, b] = channels.map(value => value <= 0.04045
+                ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const panel = element.closest('.career-discovery-card, .career-discovery-intro');
+        const text = luminance(getComputedStyle(element).color);
+        const surface = luminance(getComputedStyle(panel).backgroundColor);
+        return (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05);
+    }''')
+    assert contrast >= 4.5, f'Career Match text contrast is {contrast:.2f}:1'
+
+
+def verify_career_discovery(page, ui, backend, language):
+    status, catalog = api_request(backend, '/careers?view=picker')
+    assert status == 200
+    careers = [next(item for item in catalog if item['slug'] == slug) for slug in ('backend-engineer', 'data-analyst')]
+    titles = [item['title_zh'] if language == 'zh-CN' else item['title'] for item in careers]
+    status, detail = api_request(backend, '/careers/' + str(careers[1]['id']))
+    assert status == 200
+    summary = detail['market_pulse']['translations'].get(language, {}).get('summary') or detail['summary']
+
+    page.goto(ui + '/career-match/compare-careers', wait_until='domcontentloaded')
+    heading = '比较职业' if language == 'zh-CN' else 'Compare Careers'
+    expect_readable(page.get_by_role('heading', name=heading, exact=True))
+    for title in titles:
+        page.get_by_role('searchbox').fill(title)
+        option = page.get_by_role('checkbox', name=title, exact=True)
+        expect_readable(option.locator('..'))
+        option.check()
+    compare = '比较所选职业' if language == 'zh-CN' else 'Compare selected careers'
+    page.get_by_role('button', name=compare, exact=True).click()
+    for title in titles:
+        expect_readable(page.get_by_role('columnheader', name=title, exact=True))
+    expect_readable(page.get_by_role('cell', name=summary, exact=True))
+
+    page.goto(ui + '/career-match/explore-careers/' + str(careers[1]['id']), wait_until='domcontentloaded')
+    expect_readable(page.get_by_role('heading', name=titles[1], exact=True))
+    expect_readable(page.get_by_text(summary, exact=True))
+
+
 def scenario(browser, ui, api, backend, language):
     def text(en, zh):
         return zh if language == 'zh-CN' else en
@@ -104,7 +149,7 @@ def scenario(browser, ui, api, backend, language):
     status, seed = api_request(backend, '/auth/register', {**credentials, 'preferred_language': language})
     assert status == 201
     assert api_request(backend, '/auth/logout', {}, seed['access_token'])[0] == 204
-    contexts = [browser.new_context(locale=language, viewport={'width': 1366, 'height': 900},
+    contexts = [browser.new_context(locale=language, viewport={'width': 1366, 'height': 900}, color_scheme='light',
                                     ignore_https_errors=True) for _ in range(2)]
     try:
         def restrict_network(route):
@@ -132,6 +177,8 @@ def scenario(browser, ui, api, backend, language):
         expect(desktop.get_by_role('heading', name=note_title, exact=True)).to_be_visible()
         mobile.evaluate("window.dispatchEvent(new Event('focus'))")
         expect(mobile.get_by_role('heading', name=note_title, exact=True)).to_be_visible()
+
+        verify_career_discovery(desktop, ui, backend, language)
 
         desktop.goto(ui + '/support', wait_until='domcontentloaded')
         subject = text('Integration support', '集成测试支持')
@@ -165,7 +212,8 @@ def scenario(browser, ui, api, backend, language):
         desktop.get_by_role('button', name=text('Sign out here', '退出当前设备'), exact=True).click()
         expect(desktop).to_have_url(ui + '/signin')
         assert api_request(backend, '/auth/me', token=desktop_token)[0] == 401
-        print(f'{language}: cross-site cookies, two devices, sync on focus, support reply, mocked {turn["provider"]}, session revocation')
+        print(f'{language}: cross-site cookies, two devices, sync on focus, Career Match API and contrast, '
+              f'support reply, mocked {turn["provider"]}, session revocation')
     finally:
         for context in contexts:
             context.close()

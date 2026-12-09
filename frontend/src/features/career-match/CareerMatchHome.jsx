@@ -32,7 +32,7 @@ const sections = [
   }
 ]
 
-function CareerMatchHome({ children }) {
+function CareerMatchHome({ children, discovery }) {
   const { t } = useLocale()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const menuButtonRef = useRef(null)
@@ -105,7 +105,7 @@ function CareerMatchHome({ children }) {
   }, [sidebarOpen])
 
   return (
-    <div className="career-match-page">
+    <div className={discovery ? 'career-match-page career-match-page--discovery' : 'career-match-page'}>
       {sidebarOpen && (
         <button
           type="button"

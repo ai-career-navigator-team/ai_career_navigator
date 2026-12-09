@@ -177,7 +177,7 @@ export default function CareerMatch({ view }) {
     explore: <CareerExplorer />, saved: <SavedCareers />, results: <CareerMatchResults />,
     compare: <CareerComparison />, profession: <ProfessionDetails key={id} id={id} />
   }
-  return <CareerMatchHome>
+  return <CareerMatchHome discovery={view !== 'results'}>
     {content[view]}
   </CareerMatchHome>
 }

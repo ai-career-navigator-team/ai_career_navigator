@@ -1,25 +1,20 @@
 .career-discovery {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
 .career-discovery-intro, .career-discovery-card {
-  background: var(--surface, var(--app-workspace-surface, #fff));
-  border: 1px solid var(--app-border, #b9ace2);
+  min-width: 0;
+  color: #fff;
+  background: var(--career-match-panel);
+  border: 1px solid var(--career-match-panel-border);
   border-radius: 1.25rem;
   padding: clamp(1rem, 3vw, 1.75rem);
 }
 
-.career-discovery-intro {
-  background: linear-gradient(125deg, #f7f1ff, #ecf5ff);
-}
-
-html[data-theme='dark'] .career-discovery-intro {
-  background: linear-gradient(125deg, #25203b, #151f37);
-}
-
-html[data-theme='dark'] .career-discovery-card {
-  background: #1e2035;
+.career-discovery-intro p {
+  color: var(--career-match-muted);
 }
 
 .career-discovery-options, .career-discovery-chips {
@@ -38,5 +33,5 @@ html[data-theme='dark'] .career-discovery-card {
   padding: 0.65rem;
   text-align: start;
   vertical-align: top;
-  border-block-end: 1px solid #b9ace2;
+  border-block-end: 1px solid var(--career-match-panel-border);
 }

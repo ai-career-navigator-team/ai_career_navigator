@@ -38,7 +38,7 @@ export function ProfessionDetails({ id }) {
   const role = detail.data
   const text = role && careerText(role, locale)
   return <section className="my-matches-workspace career-discovery">
-    <Link to="/career-match/explore-careers">{t('Back to Explore Careers', '返回探索职业')}</Link>
+    <Link className="my-matches-breadcrumbs" to="/career-match/explore-careers">{t('Back to Explore Careers', '返回探索职业')}</Link>
     <RequestState {...detail} retry={detail.reload} />
     {role && <article className="career-discovery-card">
       <h1>{text.title}</h1><p>{text.field}</p><p>{text.summary}</p>

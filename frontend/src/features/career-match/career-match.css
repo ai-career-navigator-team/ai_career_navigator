@@ -1,6 +1,10 @@
 .career-match-page {
   --career-match-purple: #713e8d;
   --career-match-yellow: #ffd52f;
+  --career-match-panel: #532e68;
+  --career-match-panel-border: #ac87bf;
+  --career-match-field: #442452;
+  --career-match-muted: #eee0f5;
 
   position: relative;
   min-height: 100vh;
@@ -11,6 +15,18 @@
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+}
+
+.career-match-page--discovery {
+  background-image: none;
+}
+
+html[data-theme='dark'] .career-match-page {
+  --career-match-purple: #251b3b;
+  --career-match-panel: #342345;
+  --career-match-panel-border: #826497;
+  --career-match-field: #251b3b;
+  --career-match-muted: #f0e5f7;
 }
 
 .career-match-page .dashboard-sidebar {
