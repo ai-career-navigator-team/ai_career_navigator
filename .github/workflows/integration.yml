@@ -52,6 +52,7 @@ jobs:
           npm run migrate --prefix backend
       - name: Backend regression with production document tools
         run: |
+          set -o pipefail
           log="$RUNNER_TEMP/backend-regression.log"
           if ! docker run --rm --network host \
             --mount "type=bind,src=$GITHUB_WORKSPACE/backend,dst=/app,readonly" \
