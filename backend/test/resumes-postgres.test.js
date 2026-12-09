@@ -137,12 +137,18 @@ test('My Resume handles private documents, verified ownership, consent, AI fallb
       assert.deepEqual(updated.data.resume.sections.certifications, []);
       assert.deepEqual(updated.data.resume.sections.skills, [{ name: 'SQL' }]);
       const editor = await request(uri, 'PATCH', {
+        revision: updated.data.resume.revision,
         contact: { full_name: '测试用户', email: 'editor@example.test' },
-        styling: { font_family: 'Inter', accent_color: '#123456', font_size: 12 },
+        styling: { font_family: 'Inter', accent_color: '#123456', font_size: 12,
+          page_size: 'A4', columns: 'two', margins: 20, line_spacing: 1.7 },
         custom_sections: [{ title: '志愿服务', content: '测试用户参与社区公益活动。' }],
         draft_progress: { current_step: 'style', completed_steps: ['contact', 'sections'] },
       });
       assert.equal(editor.status, 200);
+      assert.equal(editor.data.resume.revision, updated.data.resume.revision + 1);
+      assert.equal((await request(uri, 'PATCH', { revision: updated.data.resume.revision, title: 'Stale device' })).status, 409);
+      assert.equal((await request(uri, 'PATCH', { revision: updated.data.resume.revision, title: 'Other account' }, other)).status, 404);
+      assert.equal((await request(uri)).data.resume.styling.line_spacing, 1.7);
       const draft = await request(uri, 'PATCH', { contact: { email: null }, draft_progress: { current_step: 'review' } });
       assert.deepEqual(draft.data.resume.contact, { full_name: '测试用户' });
       assert.deepEqual(draft.data.resume.styling, editor.data.resume.styling);

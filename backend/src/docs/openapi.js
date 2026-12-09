@@ -317,6 +317,13 @@ export const openapi = {
       tags: ['Health'], operationId: 'getHealth', summary: 'Check API health',
       responses: { 200: response('API is reachable.', ref('Health')) },
     } },
+    '/api/ready': { get: {
+      tags: ['Health'], operationId: 'getReadiness', summary: 'Check database and migration readiness',
+      responses: {
+        200: response('Database is ready.', object({ status: { ...string, enum: ['ready'] } })),
+        503: response('Database is unavailable or migrations are pending.', object({ status: { ...string, enum: ['unavailable'] } })),
+      },
+    } },
     '/api/auth/guest': { post: {
       tags: ['Authentication'], operationId: 'createGuest', summary: 'Create a guest session',
       description: 'Leave authorization empty when creating a new guest. Use the returned token for assessment and identity requests.',

@@ -10,7 +10,8 @@
     "test:openrouter-live": "node scripts/openrouter-live-test.js",
     "test:ark-live": "node scripts/ark-live-test.js",
     "test": "OPENROUTER_API_KEY= NODE_ENV=test AUTH_TOKEN_SECRET=test-only-secret-at-least-32-bytes-long node --test",
-    "notifications:deliver": "node scripts/deliver-notifications.js"
+    "notifications:deliver": "node scripts/deliver-notifications.js",
+    "notifications:worker": "node scripts/deliver-notifications.js --watch"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

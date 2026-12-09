@@ -4,7 +4,7 @@ import { editorFields, extractResumeFields, resumeEditorFields } from './resume-
 import { skillsBody, skillsError } from './user-skills.js';
 
 export const resumeSections = ['skills', 'education', 'work_experience', 'projects', 'certifications'];
-const columns = 'id, title, language, sections, file_media_type, extracted_text, created_at, updated_at, contact, styling, custom_sections, draft_progress, source_resume_id';
+const columns = 'id, title, language, sections, file_media_type, extracted_text, created_at, updated_at, contact, styling, custom_sections, draft_progress, source_resume_id, revision';
 const emptySections = Object.fromEntries(resumeSections.map((section) => [section, []]));
 
 export function resumeUuid(value) {
@@ -57,7 +57,7 @@ export async function readResume(database, userId, id) {
 
 export async function listResumes(database, userId, offset) {
   const { rows } = await database.query(
-    'SELECT id, title, language, file_media_type, created_at, updated_at, draft_progress, source_resume_id FROM resumes ' +
+    'SELECT id, title, language, file_media_type, created_at, updated_at, draft_progress, source_resume_id, revision FROM resumes ' +
     'WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 21 OFFSET $2', [userId, offset],
   );
   return { resumes: rows.slice(0, 20), next_offset: rows.length > 20 ? offset + 20 : null };
@@ -87,19 +87,26 @@ export async function createResume(database, userId, raw, upload) {
 }
 
 export async function updateResume(database, userId, id, raw) {
-  const { title, language, sections } = skillsBody(raw, ['title', 'language', 'sections', ...editorFields]);
+  const { title, language, sections, revision } = skillsBody(raw, ['title', 'language', 'sections', 'revision', ...editorFields]);
   const editor = resumeEditorFields(raw);
-  if (!Object.keys(raw).length) throw skillsError(400, 'Supply at least one resume field');
+  if (!Object.keys(raw).some((key) => key !== 'revision')) throw skillsError(400, 'Supply at least one resume field');
+  if (revision !== undefined && (!Number.isInteger(revision) || revision < 0 || revision > 2147483647)) {
+    throw skillsError(400, 'Invalid resume revision');
+  }
   const { rows: [resume] } = await database.query(
     'UPDATE resumes SET title = COALESCE($3, title), language = COALESCE($4, language), ' +
     'sections = sections || $5::jsonb, contact = jsonb_strip_nulls(contact || $6::jsonb), ' +
     'styling = jsonb_strip_nulls(styling || $7::jsonb), custom_sections = COALESCE($8::jsonb, custom_sections), ' +
-    'draft_progress = draft_progress || $9::jsonb, updated_at = clock_timestamp() ' +
-    'WHERE user_id = $1 AND id = $2 RETURNING ' + columns,
+    'draft_progress = draft_progress || $9::jsonb, updated_at = clock_timestamp(), revision = revision + 1 ' +
+    'WHERE user_id = $1 AND id = $2 AND ($10::integer IS NULL OR revision = $10) RETURNING ' + columns,
     [userId, id, title === undefined ? null : resumeText(title, 120, 'title'),
       checkLanguage(language) ?? null, JSON.stringify(readSections(sections)), JSON.stringify(editor.contact),
-      JSON.stringify(editor.styling), editor.custom === undefined ? null : JSON.stringify(editor.custom), JSON.stringify(editor.progress)],
+      JSON.stringify(editor.styling), editor.custom === undefined ? null : JSON.stringify(editor.custom), JSON.stringify(editor.progress), revision ?? null],
   );
+  if (!resume && revision !== undefined) {
+    await readResume(database, userId, id);
+    throw skillsError(409, 'Resume was updated on another device');
+  }
   if (!resume) throw skillsError(404, 'Resume not found');
   return resume;
 }

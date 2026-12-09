@@ -26,21 +26,29 @@ import settingsRouter from './routes/settings.js';
 import skillsRouter from './routes/skills.js';
 import { configuredOrganizationProvider, configuredVacancyProvider } from './services/opportunity-providers.js';
 import supportRouter from './routes/support.js';
+import { apiRateLimit, requestLog, securityHeaders, trustedProxies } from './services/http-security.js';
 
 export function createApp(database = pool, { getAccountMailer, vacancyProvider = configuredVacancyProvider(),
-  organizationProvider = configuredOrganizationProvider() } = {}) {
+  organizationProvider = configuredOrganizationProvider(), rateLimit, logRequest } = {}) {
   const app = express();
+  const production = process.env.NODE_ENV === 'production';
 
   app.disable('x-powered-by');
+  app.set('trust proxy', trustedProxies());
+  app.use(securityHeaders(production));
+  if (production || logRequest) app.use(requestLog(logRequest));
   app.use(cors(corsOptions()));
+  if (production || rateLimit) app.use(apiRateLimit(rateLimit));
   app.use('/api/resumes', resumesRouter(database));
   app.use(express.json());
-  app.get('/api-docs/openapi.json', (request, response) => response.json(openapi));
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi, {
-    customSiteTitle: 'AI Career Navigator API',
-    swaggerOptions: { docExpansion: 'list', validatorUrl: null },
-  }));
-  app.use('/api', healthRouter);
+  if (!production) {
+    app.get('/api-docs/openapi.json', (request, response) => response.json(openapi));
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi, {
+      customSiteTitle: 'AI Career Navigator API',
+      swaggerOptions: { docExpansion: 'list', validatorUrl: null },
+    }));
+  }
+  app.use('/api', healthRouter(database));
   app.use('/api/auth', accountRouter(database, getAccountMailer));
   app.use('/api/auth', authRouter(database));
   app.use('/api/profile', profileRouter(database));

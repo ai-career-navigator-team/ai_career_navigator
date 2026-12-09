@@ -78,7 +78,7 @@ function Tickets({ staffView }) {
 
 function Ticket({ id, staffView }) {
   const { t, locale } = useLocale()
-  const resource = useDemoResource(endpoint + '/tickets/' + pathId(id))
+  const resource = useDemoResource(endpoint + '/tickets/' + pathId(id), { refreshOnFocus: true })
   const ticket = resource.data?.ticket
   const { state } = useLocation()
   const staff = staffView || state?.staff === true
@@ -90,7 +90,7 @@ function Ticket({ id, staffView }) {
       <h2>{ticket.subject}</h2>
       <p>{t(...statuses[ticket.status])}</p>
       <p>{ticket.message}</p>
-      {staff && <form className="connected-form" key={ticket.updated_at} onSubmit={(event) => {
+      {staff && ticket.can_manage && <form className="connected-form" key={ticket.updated_at} onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget
         const fields = new FormData(form)
@@ -107,13 +107,27 @@ function Ticket({ id, staffView }) {
         </select></label>
         <label>{t('Status note (optional)', '状态备注（选填）')}<textarea name="message" maxLength={2000} /></label>
         <button disabled={mutation.busy}>{t('Update ticket', '更新工单')}</button>
-        <MutationStatus mutation={mutation} />
       </form>}
-      <h3>{t('Status history', '状态记录')}</h3>
+      <h3>{t('Conversation and status history', '对话和状态记录')}</h3>
       <ol className="career-demo-results">{ticket.history.map((item, index) => <li key={item.created_at + index}>
-        {t(...statuses[item.status])} · {new Date(item.created_at).toLocaleString(locale)}
+        {t(...statuses[item.status])} · {item.actor === 'staff' ? t('Support', '支持团队') : t('Account holder', '账户持有人')} · {new Date(item.created_at).toLocaleString(locale)}
         {item.message && <p>{item.message}</p>}
       </li>)}</ol>
+      {ticket.status !== 'closed' && <form className="connected-form" onSubmit={(event) => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const message = String(new FormData(form).get('reply')).trim()
+        if (!message) return
+        void mutation.run(async (request) => {
+          await request(endpoint + '/tickets/' + pathId(id) + '/replies', { method: 'POST', body: { message } })
+          form.reset()
+          resource.reload()
+        })
+      }}>
+        <label>{t('Reply', '回复')}<textarea name="reply" maxLength={2000} required /></label>
+        <button disabled={mutation.busy}>{t('Send reply', '发送回复')}</button>
+      </form>}
+      <MutationStatus mutation={mutation} />
     </article>}
   </>
 }

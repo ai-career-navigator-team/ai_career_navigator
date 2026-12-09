@@ -19,9 +19,9 @@ const list = (name, item) => object({ [name]: array(item), next_offset: nullable
 const json = (schema) => ({ 'application/json': { schema } });
 const ticketInput = { subject: text(160), message: text(4000), language: locale };
 const ticket = { id: uuid, ...ticketInput, status: supportStatus, ...dates };
-const supportHistory = array(object({
+const supportEvent = object({
   actor: { ...string, enum: ['account', 'staff'] }, status: supportStatus, message: nullable(string), created_at: dateTime,
-}));
+});
 const jobInput = { url, title: text(200), employer: nullable(text(160)), location: nullable(text(160)), notes: nullable(text(4000)) };
 const jobDate = nullable({ ...string, format: 'date' });
 const jobUpdate = { status: jobStatus, notes: jobInput.notes, applied_on: jobDate,
@@ -79,9 +79,14 @@ export const supportAndJobsPaths = {
     }),
   },
   '/api/support/tickets/{id}': {
-    get: support('getSupportTicket', 'Read a ticket and its status history', object({ ticket: object({ ...ticket, history: supportHistory }) }), {
+    get: support('getSupportTicket', 'Read a ticket and its status history', object({ ticket: object({ ...ticket,
+      can_manage: { type: 'boolean' }, history: array(supportEvent) }) }), {
       parameters: [id],
     }),
+  },
+  '/api/support/tickets/{id}/replies': {
+    post: support('replyToSupportTicket', 'Reply as the ticket owner or an authorized staff member', supportEvent,
+      { code: 201, parameters: [id], body: object({ message: text(2000) }), extra: { 409: 'Ticket is closed.' } }),
   },
   '/api/support/tickets/{id}/status': {
     patch: support('updateSupportTicketStatus', 'Record a support status update', object({ ticket: object(ticket) }), {

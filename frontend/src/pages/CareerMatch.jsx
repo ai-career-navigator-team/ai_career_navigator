@@ -68,7 +68,7 @@ function MatchHistory() {
 function CareerMatchResults() {
   const { t, locale } = useLocale()
   const { request, user } = useSession()
-  const resource = useDemoResource(endpoint)
+  const resource = useDemoResource(endpoint, { refreshOnFocus: true })
   const [busy, setBusy] = useState(false)
   const [resume, setResume] = useState(emptyResumeSelection)
   const [error, setError] = useState(null)

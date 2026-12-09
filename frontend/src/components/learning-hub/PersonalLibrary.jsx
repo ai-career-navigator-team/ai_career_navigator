@@ -13,7 +13,7 @@ function LibraryRecords({ kind, notebooks = [], resources = [], quick = false, o
   const [filter, setFilter] = useState('')
   const base = '/api/learning/' + kind
   const url = filter ? base + '?notebook_id=' + pathId(filter) : base
-  const records = useDemoResource(url)
+  const records = useDemoResource(url, { refreshOnFocus: true })
   const mutation = useMutation()
   const paging = useMutation()
   const notes = kind === 'notes'

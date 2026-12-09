@@ -314,7 +314,7 @@ function RoadmapDetail({ id }) {
   const [params] = useSearchParams()
   const edit = params.get('edit') === '1'
   const path = endpoint + '/' + pathId(id)
-  const resource = useDemoResource(path)
+  const resource = useDemoResource(path, { refreshOnFocus: true })
   const mutation = useMutation()
   const plan = resource.data?.roadmap
 

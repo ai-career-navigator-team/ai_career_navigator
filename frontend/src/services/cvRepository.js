@@ -35,6 +35,7 @@ const contactFields = [
   ['location', 'location', 160], ['website', 'website', 2048]
 ]
 const styleFields = [['font_family', 'fontFamily'], ['accent_color', 'accent'], ['font_size', 'fontSize']]
+const layoutFields = [['page_size', 'pageSize'], ['line_spacing', 'lineSpacing'], ['margins', 'margins'], ['columns', 'columns']]
 
 function customSections(data) {
   return (data.sections?.custom ?? []).flatMap(({ title, entries: items }) => {
@@ -55,6 +56,7 @@ function editorPayload(record, data) {
     }
   }
   const styling = Object.fromEntries(styleFields.map(([key, name]) => [key, data.design?.[name] ?? null]))
+  if (data.design) for (const [key, name] of layoutFields) styling[key] = data.design[name] ?? null
   if (styling.font_size !== null) styling.font_size = Math.round(styling.font_size)
   styling.template = field(data.template ?? record.templateId, 60) ?? null
   const custom = customSections(data)
@@ -103,7 +105,7 @@ function hydrateEditor(server, data, local) {
   const storeBlank = hasEditorData && (!local || server.draft_progress?.current_step)
   const contact = Object.fromEntries(contactFields.flatMap(([key, name]) =>
     storeBlank || Object.hasOwn(serverContact, key) ? [[name, serverContact[key] ?? '']] : []))
-  const design = Object.fromEntries(styleFields.flatMap(([key, name]) =>
+  const design = Object.fromEntries([...styleFields, ...layoutFields].flatMap(([key, name]) =>
     server.styling?.[key] != null ? [[name, server.styling[key]]] : []))
   const custom = server.custom_sections
   // Existing browser copies retain richer entry formatting when the saved projection matches.
@@ -120,7 +122,8 @@ function hydrateEditor(server, data, local) {
 }
 
 export function resumeRecord(server, decoration) {
-  const local = decoration?.updatedAt === server.updated_at ? decoration : null
+  const local = decoration?.updatedAt === server.updated_at &&
+    (decoration?.revision === undefined || decoration.revision === server.revision) ? decoration : null
   const progress = server.draft_progress
   const completedSteps = progress?.completed_steps ?? local?.completedSteps
   const step = resumeSteps.indexOf(progress?.current_step) + 1 || local?.step
@@ -130,7 +133,7 @@ export function resumeRecord(server, decoration) {
   const data = local?.data ?? (server.sections ? fromSections(server) : null)
   return {
     ...local, id: server.id, title: server.title, language: server.language,
-    createdAt: server.created_at, updatedAt: server.updated_at, fileType: server.file_media_type,
+    createdAt: server.created_at, updatedAt: server.updated_at, fileType: server.file_media_type, revision: server.revision,
     ...(Object.hasOwn(server, 'source_resume_id') && { sourceResumeId: server.source_resume_id }),
     extractedText: server.extracted_text, status, step, completedSteps,
     ...(data && { data: hydrateEditor(server, data, local?.data) })
@@ -192,7 +195,7 @@ export function createCVRepository(request, userId, locale) {
   const key = (id) => [userId, id]
   const readLocal = (id) => decoration('readonly', (store) => store.get(key(id))).catch(() => null)
   async function saved(server, record) {
-    const result = { ...record, id: server.id, updatedAt: server.updated_at, createdAt: server.created_at }
+    const result = { ...record, id: server.id, updatedAt: server.updated_at, createdAt: server.created_at, revision: server.revision }
     let localSaveFailed = false
     try {
       await decoration('readwrite', (store) => store.put(result, key(server.id)))
@@ -218,6 +221,7 @@ export function createCVRepository(request, userId, locale) {
     },
     async save(record, updating) {
       const body = resumePayload(record, locale)
+      if (updating && Number.isInteger(record.revision)) body.revision = record.revision
       if (!updating && record.sourceResumeId) body.source_resume_id = record.sourceResumeId
       const { resume } = await request(updating ? `${endpoint}/${record.id}` : endpoint, {
         method: updating ? 'PATCH' : 'POST', body
@@ -227,7 +231,7 @@ export function createCVRepository(request, userId, locale) {
     async rename(id, title) {
       const local = await readLocal(id)
       const before = local ? (await request(`${endpoint}/${id}`)).resume : null
-      const { resume } = await request(`${endpoint}/${id}`, { method: 'PATCH', body: { title } })
+      const { resume } = await request(`${endpoint}/${id}`, { method: 'PATCH', body: { title, revision: before?.revision } })
       return local?.updatedAt === before?.updated_at && before &&
         JSON.stringify(before.sections) === JSON.stringify(resume.sections) ? saved(resume, local) : resumeRecord(resume)
     },
@@ -260,7 +264,7 @@ export function createCVRepository(request, userId, locale) {
         return [key, [...previous, ...additions[key]]]
       }))
       const { resume } = await request(`${endpoint}/${id}`, {
-        method: 'PATCH', body: { contact: selection.contact, sections }
+        method: 'PATCH', body: { contact: selection.contact, sections, revision: before.revision }
       })
       if (!local?.data || local.updatedAt !== before.updated_at) return resumeRecord(resume)
       const extra = fromSections({ ...resume, sections: additions })
